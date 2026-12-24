@@ -9,7 +9,7 @@ A cheap and light pair of eyes, under 250 g. One printed frame with ribs, two th
 | | |
 |---|---|
 | Propeller | 3.5 inch |
-| Mass, ready to fly | 244 g |
+| Mass, ready to fly | 243 g |
 | Hover, keeping 20 % | 13 min |
 | Wind limit proposed | 8 m/s |
 | Thrust to weight | 5.3 |
@@ -29,7 +29,7 @@ A cheap and light pair of eyes, under 250 g. One printed frame with ribs, two th
 | Part | Pieces | Material | Size, mm | Mass | How |
 |---|---|---|---|---|---|
 | `frame.stl` | 1 | PA6-CF | 140 x 164 x 8 | 36 g | PA6-CF, 100 % infill, 4 walls, dry filament; ribs up, no supports |
-| `canopy.stl` | 1 | ASA night blue | 152 x 48 x 28 | 13 g | ASA, 1.0 mm wall (2 lines of 0.5 mm) |
+| `canopy.stl` | 1 | ASA night blue | 152 x 48 x 28 | 12 g | ASA, 1.0 mm wall (2 lines of 0.5 mm) |
 | `logo_inlay.stl` | 1 | ASA white | 56 x 38 x 11 | 0 g | second colour, printed together with canopy |
 | `belly.stl` | 1 | ASA pearl | 114 x 46 x 16 | 7 g | ASA, 1.0 mm wall |
 | `throat.stl` | 1 | ASA violet | 38 x 45 x 15 | 3 g | ASA violet, 1.0 mm wall |
@@ -128,7 +128,7 @@ Only after ten clean hovers is the cord removed. Before flying outdoors, read [t
 ## Files
 
 * [ORDER.md](ORDER.md): what to send to a workshop and what to buy.
-* `model.py`: the source. `step/QN035.step`: the whole assembly. `stl/`, `dxf/`: to make it. `web/QN035.glb`: for the panel. `render/`: pictures.
+* `model.py`: the source. `step/QN035.step.zip`: the whole assembly. `stl/`, `dxf/`: to make it. `web/QN035.glb`: for the panel. `render/`: pictures.
 * `verification.txt`: what the computer checked: solids, closed meshes, parts that touch, propeller distances, bed size.
 
 ![From above](render/top.png)

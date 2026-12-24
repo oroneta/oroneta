@@ -124,7 +124,7 @@ Only after ten clean hovers is the cord removed. Before flying outdoors, read [t
 ## Files
 
 * [ORDER.md](ORDER.md): what to send to a workshop and what to buy.
-* `model.py`: the source. `step/QN020.step`: the whole assembly. `stl/`, `dxf/`: to make it. `web/QN020.glb`: for the panel. `render/`: pictures.
+* `model.py`: the source. `step/QN020.step.zip`: the whole assembly. `stl/`, `dxf/`: to make it. `web/QN020.glb`: for the panel. `render/`: pictures.
 * `verification.txt`: what the computer checked: solids, closed meshes, parts that touch, propeller distances, bed size.
 
 ![From above](render/top.png)

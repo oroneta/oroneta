@@ -159,7 +159,7 @@ export class Bandada {
     if (!flying) this.dispatch.landed(k.spec.id, this.now);
     if (was && was !== "nest" && s.mode === "nest") {
       /* Told to stop while it was taking off, it stays in its nest. The order of a person that comes after that stop is still on its way. */
-      if (!k.manual || !this.dispatch.waiting(k.manualId, k.spec.id)) { k.target = undefined; k.manual = null; }
+      if (!k.manual || !this.dispatch.pending(k.manualId, k.spec.id)) { k.target = undefined; k.manual = null; }
       if (k.job) this.leaveDuty(k);
     }
     if (was !== s.mode && s.mode === "lost") this.hooks.log(k.spec.name, "Link lost", { note: "It returns to its nest by itself" });

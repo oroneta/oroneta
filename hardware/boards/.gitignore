@@ -1,0 +1,4 @@
+work/
+*.kicad_prl
+__pycache__/
+fp-info-cache

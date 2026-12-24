@@ -59,7 +59,7 @@ Tell the print service: *units are millimetres; parts are already turned; layers
 
 Tell the workshop: *scale 1:1 in millimetres; all lines are cuts; tolerance +-0.1 mm; holes to nominal size.*
 
-Ask also for a price of `motor_mount` and `arm_clamp` in aluminium 6082, for the second aircraft. Take the shape from `step/QN210.step`.
+Ask also for a price of `motor_mount` and `arm_clamp` in aluminium 6082, for the second aircraft. Take the shape from `step/QN210.step.zip`.
 
 ## 4. Turned feet
 

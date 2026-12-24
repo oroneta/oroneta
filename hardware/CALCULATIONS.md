@@ -8,7 +8,7 @@ Masses come from the CAD volumes and the bills of materials. Motor data marked *
 
 | | Nano QN020 | Mini QN035 | Micro QN050 | Plus QN100 | Pro QN210 |
 |---|---|---|---|---|---|
-| Take-off mass | **174 g** | **244 g** | **1053 g** | **2574 g** | **8942 g** |
+| Take-off mass | **174 g** | **243 g** | **1053 g** | **2574 g** | **8942 g** |
 | First target | 160 g | 245 g | 780 g | 2300 g | 9500 g |
 | Battery | 6 Wh | 13 Wh | 108 Wh | 216 Wh | 977 Wh |
 | Thrust to weight | 2.5 | 5.3 | 3.0 | 3.5 | 2.6 |
@@ -16,7 +16,7 @@ Masses come from the CAD volumes and the bills of materials. Motor data marked *
 | Battery current in hover | 4 A | 3 A | 11 A | 18 A | 22 A |
 | Battery current limit | 16 A | 42 A | 60 A | 120 A | 150 A |
 | Hover power, motors | 41 W | 38 W | 228 W | 363 W | 924 W |
-| Hover efficiency | 4.2 g/W | 6.4 g/W | 4.6 g/W | 7.1 g/W | 9.7 g/W |
+| Hover efficiency | 4.2 g/W | 6.5 g/W | 4.6 g/W | 7.1 g/W | 9.7 g/W |
 | Electronics | 6 W | 5 W | 14 W | 25 W | 45 W |
 | Hover time, 20 % kept | **6 min** | **13 min** | **20 min** | **25 min** | **45 min** |
 | Cruise time, 20 % kept | 6 min at 3 m/s | 14 min at 9 m/s | 21 min at 12 m/s | 28 min at 12 m/s | 52 min at 14 m/s |
@@ -24,7 +24,7 @@ Masses come from the CAD volumes and the bills of materials. Motor data marked *
 | Distance in cruise, still air | 1.1 km | 8.0 km | 15.7 km | 20.2 km | 43.9 km |
 | Steady speed it can hold | 17 m/s | 22 m/s | 30 m/s | 30 m/s | 34 m/s |
 | Wind limit proposed | 3 m/s | 8 m/s | 12 m/s | 12 m/s | 14 m/s |
-| Propeller speed at hover | 30640 rpm | 14167 rpm | 13504 rpm | 5642 rpm | 2822 rpm |
+| Propeller speed at hover | 30640 rpm | 14146 rpm | 13504 rpm | 5642 rpm | 2822 rpm |
 | Centre of gravity from the centre | -3 mm in x | -5 mm in x | -5 mm in x | -4 mm in x | -3 mm in x |
 | Gap between propeller tips | 11 mm | 11 mm | 13 mm | 14 mm | 37 mm |
 | Parts cost, one unit | 284 EUR | 394 EUR | 901 EUR | 1924 EUR | 7291 EUR |
@@ -32,7 +32,7 @@ Masses come from the CAD volumes and the bills of materials. Motor data marked *
 **Honest reading**
 
 - **Nano**: 174 g against a first target of 160 g, 6 min of hover against 6 min. Heavier than the target: the target changes. Time is inside the target.
-- **Mini**: 244 g against a first target of 245 g, 13 min of hover against 15 min. Mass is inside the target. Shorter than the target: the target changes. It stays under 250 g with a margin of 6 g. Weigh the first one before saying so in public.
+- **Mini**: 243 g against a first target of 245 g, 13 min of hover against 15 min. Mass is inside the target. Shorter than the target: the target changes. It stays under 250 g with a margin of 7 g. Weigh the first one before saying so in public.
 - **Micro**: 1053 g against a first target of 780 g, 20 min of hover against 20 min. Heavier than the target: the target changes. Time is inside the target. The mass is the price of a 108 Wh battery, a thermal camera, a computer and an independent flight termination.
 - **Plus**: 2574 g against a first target of 2300 g, 25 min of hover against 32 min. Heavier than the target: the target changes. Shorter than the target: the target changes.
 - **Pro**: 8942 g against a first target of 9500 g, 45 min of hover against 45 min. Mass is inside the target. Time is inside the target.
@@ -43,7 +43,7 @@ One motor at full thrust, arm fixed at the body. Safety factor against the allow
 
 | | Material | Stress | Safety factor | Tip moves | First bending mode | Propeller turns at hover | Blades pass at hover |
 |---|---|---|---|---|---|---|---|
-| Mini | PA6-CF printed, moist, E 4.5 GPa | 3 MPa | 17.7 | 0.2 mm | 170 Hz | 236 Hz (up to 541) | 708 Hz |
+| Mini | PA6-CF printed, moist, E 4.5 GPa | 3 MPa | 17.7 | 0.2 mm | 170 Hz | 236 Hz (up to 541) | 707 Hz |
 | Micro | woven carbon plate 4 mm, E 50 GPa | 21 MPa | 16.6 | 0.5 mm | 114 Hz | 225 Hz (up to 392) | 675 Hz |
 | Plus | woven tube 16x14, E 60 GPa | 28 MPa | 10.6 | 0.5 mm | 106 Hz | 94 Hz (up to 177) | 282 Hz |
 | Pro | woven tube 25x22, E 60 GPa, joint taken as rigid | 32 MPa | 9.2 | 1.7 mm | 55 Hz | 47 Hz (up to 76) | 94 Hz |

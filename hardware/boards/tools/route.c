@@ -129,8 +129,8 @@ int main(int argc, char **argv) {
         }
         for (int n = 1; n <= nets; n++) {                            /* where it still clashes, dearer from now on */
             net_t *t = &net[n]; if (t->groups < 2) continue; take(t, -1); int hit = 0;
-            for (int q = 0; q < t->n; q++) { node_t a = t->path[q]; int c = AT(a.i, a.j); if (use[t->cls][a.k][c]) { hist[a.k][c] += .4f; hit = 1; } if (q + 1 < t->n && !t->brk[q + 1] && t->path[q + 1].k != a.k && vuse[c]) { vhist[c] += .4f; hit = 1; } }
-            clash += hit; take(t, 1);
+            for (int q = 0; q < t->n; q++) { node_t a = t->path[q]; int c = AT(a.i, a.j); if (use[t->cls][a.k][c]) { hist[a.k][c] += .4f; if (turn == turns - 1 && !(hit & 1)) printf("# clash: net %d, layer %d, at %.2f %.2f\n", n, a.k, a.i * G, a.j * G); hit |= 1; } if (q + 1 < t->n && !t->brk[q + 1] && t->path[q + 1].k != a.k && vuse[c]) { vhist[c] += .4f; if (turn == turns - 1) printf("# clash: net %d, via at %.2f %.2f\n", n, a.i * G, a.j * G); hit |= 2; } }
+            clash += hit > 0; take(t, 1);
         }
         fprintf(stderr, "turn %d: %d nets clash\n", turn, clash);
         if (!clash) break;

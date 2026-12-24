@@ -32,7 +32,7 @@
    "prop_in": 3.5,
    "role": "Fast first look between obstacles",
    "radios": 1,
-   "mass_g": 244,
+   "mass_g": 243,
    "flight_min": 13,
    "cruise_ms": 9,
    "max_ms": 18,

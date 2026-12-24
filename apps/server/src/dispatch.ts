@@ -107,7 +107,7 @@ export class Dispatch {
   }
   /** It is in its nest and has been there for a while: whatever it had accepted is over. */
   /** It has not answered this order yet, and may still get it. */
-  waiting(order: string, drone: string): boolean { return this.open.some((o) => o.order.id === order && o.legs.some((l) => l.drone === drone && !l.closed && l.status !== "accepted")); }
+  pending(order: string, drone: string): boolean { return this.open.some((o) => o.order.id === order && o.legs.some((l) => l.drone === drone && !l.closed && l.status !== "accepted")); }
   landed(drone: string, now: number): void {
     for (const o of this.open) for (const l of o.legs) if (l.drone === drone && !l.closed && l.status === "accepted" && now - Math.max(l.firstAt, o.order.at) > 60_000) {
       l.closed = true; l.status = "done"; this.note(o.order, l, "It is back in its nest", now, 0); this.refresh(o);

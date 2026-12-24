@@ -10,7 +10,7 @@ Five drones, one tower and one landing pad. They share a radio, a program and a 
 | Code | [QN020](qn020/README.md) | [QN035](qn035/README.md) | [QN050](qn050/README.md) | [QN100](qn100/README.md) | [QN210](qn210/README.md) |
 | Propeller | 2 in | 3.5 in | 5 in | 10 in | 21 in |
 | For | Indoors: holds, warehouses, containers | Fast first look between obstacles | Rounds and alarm checks | 360 perimeter patrol | Long watch, zoom and radio link from above |
-| Mass | 174 g | 244 g | 1053 g | 2574 g | 8942 g |
+| Mass | 174 g | 243 g | 1053 g | 2574 g | 8942 g |
 | Hover, 20 % kept | 6 min | 13 min | 20 min | 25 min | 45 min |
 | Wind limit proposed | 3 m/s | 8 m/s | 12 m/s | 12 m/s | 14 m/s |
 | ARIS radios | 1 | 1 | 1 | 2 | 2 |

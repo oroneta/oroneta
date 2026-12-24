@@ -64,7 +64,7 @@ test("speeds and battery follow the model", () => {
   for (const x of [calm, windy]) { x.give(x.go(1000, 400)); x.run(120); }
   assert.ok(windy.d.battery < calm.d.battery - 0.5, "wind costs battery");
   const low = rig(); low.d.battery = 20; low.run(600);
-  assert.ok(Math.abs(low.d.battery - 20 - 100 * (10 / 35)) < 0.5, "charges in the nest");
+  assert.ok(Math.abs(low.d.battery - 20 - 100 * (10 / low.d.model.chargeMin)) < 0.5, "charges in the nest");
 });
 
 test("order rules: expiry, future, repeats, other drones and no authentication", () => {

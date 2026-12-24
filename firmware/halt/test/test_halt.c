@@ -3,6 +3,8 @@
 #include "../../test.h"
 #include "../core/cmac.h"
 #include "../core/halt.h"
+#include "../core/keep.h"
+#include <setjmp.h>
 
 static const halt_key_t K = { { 0x2b, 0x7e, 0x15, 0x16, 0x28, 0xae, 0xd2, 0xa6, 0xab, 0xf7, 0x15, 0x88, 0x09, 0xcf, 0x4f, 0x3c }, 0x0102 };
 
@@ -140,6 +142,23 @@ static void random_life(void) {                                       /* whateve
     }
 }
 
+static uint64_t mem[2][16]; static int budget; static jmp_buf dead;
+static void spend(uint64_t *w, uint64_t v) { if (budget-- == 0) { *w &= v | (uint64_t)xs() << 32 | xs(); longjmp(dead, 1); } *w &= v; }          /* power goes while it writes: some bits are left as they were */
+static void flash_write(int p, int i, uint64_t v) { CHECK(mem[p][i] == ~0ull); spend(&mem[p][i], v); }
+static void flash_erase(int p) { for (int i = 0; i < 16; i++) { if (budget-- == 0) longjmp(dead, 1); mem[p][i] = ~0ull; } }
+static void flash(void) {
+    static uint32_t highest; static int fired, unsure; static keep_t k;
+    memset(mem, 0xff, sizeof mem); highest = 0; fired = 0;
+    for (int i = 0; i < 20000; i++) {
+        k = (keep_t){ .page = { mem[0], mem[1] }, .words = 16, .write = flash_write, .erase = flash_erase }; budget = (int)(xs() % 60); unsure = 0;
+        if (!setjmp(dead)) {
+            keep_start(&k); CHECK(k.session > highest); CHECK(k.fired == fired); highest = k.session;
+            if (xs() % 3 == 0) { unsure = 1; keep_fired(&k, !fired); fired = !fired; unsure = 0; }
+        } else { budget = 1000; if (unsure) { keep_t r = { .page = { mem[0], mem[1] }, .words = 16, .write = flash_write, .erase = flash_erase }; keep_start(&r); CHECK(r.session > highest); highest = r.session; fired = r.fired; } }
+    }
+}
+
 int main(void) {
+    RUN(flash); 
     RUN(vectors); RUN(normal_day); RUN(how_fast); RUN(what_must_not_cut); RUN(attacker); RUN(restarts); RUN(shorted_transistor); RUN(broken_wires); RUN(random_life); DONE();
 }

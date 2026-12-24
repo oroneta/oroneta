@@ -3,7 +3,7 @@
 import json, math, os, re, sys
 import pcbnew
 from .ksym import parse, get
-from .complete import complete
+from .router import route
 
 HERE = os.path.dirname(os.path.abspath(__file__)); SHARED = os.path.dirname(os.path.dirname(HERE)) + "/shared"; ROOT = os.environ["ORO"]
 X0, Y0 = 100.0, 60.0
@@ -262,17 +262,7 @@ class Board:
         for fp, ref, r in fps: self.silk(fp, ref, r)
         d.ART(self); self.rf_tracks(); self.stubs(); self.fanout()
         json.dump(self.areas, open(self.work + "/areas.json", "w"))
-        pcbnew.SaveBoard(self.pcb, b); b = pcbnew.LoadBoard(self.pcb)
-        if not pcbnew.ExportSpecctraDSN(b, self.work + "/board.dsn"): sys.exit("DSN export failed")
-        self.inset()
-
-    def inset(self, e=.27):
-        """The router does not know the copper to edge distance of KiCad: hand it a slightly smaller board."""
-        s = open(self.work + "/board.dsn").read(); i = s.index("(boundary"); j = s.index("(path pcb 0", i) + 11; k = s.index(")", j)
-        v = [float(x) for x in s[j:k].split()]; xs, ys = v[0::2], v[1::2]; u = 1000 * e
-        c = lambda x, a: min(max(x, min(a) + u), max(a) - u)
-        s = s[:k] + re.sub(r"\(clearance 130\b", "(clearance 133", s[k:])                 # 3 um of margin for its rounding
-        open(self.work + "/board.dsn", "w").write(s[:j] + " " + " ".join("%.1f %.1f" % (c(x, xs), c(y, ys)) for x, y in zip(xs, ys)) + s[k:])
+        pcbnew.SaveBoard(self.pcb, b)
 
     def stubs(self):
         """Short tracks drawn by hand: the crystal, or a pad the router cannot leave (keep-outs of a footprint)."""
@@ -282,27 +272,9 @@ class Board:
         self.items, self.pads, self.blocks, self.marks = [], [], [], []
         for net, x, y in getattr(self.d, "VIAS", ()): self.via(x, y, net, force=True)
 
-    def trim(self):
-        """The router may join a stub before its end: cut what is left over."""
-        for net, pts, *more in getattr(self.d, "STUBS", ()):
-            if more: continue
-            if any(p.GetNetname() == net and p.HitTest(P(*pts[-1])) for p in self.b.GetPads()): continue           # it ends in a pad
-            (x0, y0), (x1, y1) = pts[-2:]; far = None; L = math.dist(pts[-2], pts[-1]); ts = [t for t in self.b.GetTracks() if t.GetNetname() == net]
-            at = lambda v: (v.x / 1e6 - X0, v.y / 1e6 - Y0)
-            stub = [t for t in ts if t.Type() != pcbnew.PCB_VIA_T and max(math.dist(at(t.GetStart()), pts[-2]), math.dist(at(t.GetEnd()), pts[-1])) < .01]
-            for t in ts:
-                if t in stub: continue
-                for v in (t.GetStart(), t.GetEnd()):
-                    x, y = at(v); u = ((x - x0) * (x1 - x0) + (y - y0) * (y1 - y0)) / L
-                    if abs((x - x0) * (y1 - y0) - (y - y0) * (x1 - x0)) / L < .01 and 0 <= u <= L + .01: far = max(far or 0, u)
-            for t in stub:
-                if far is not None: t.SetEnd(P(x0 + (x1 - x0) * far / L, y0 + (y1 - y0) * far / L))
-
     def finish(self):
         b = self.b = pcbnew.LoadBoard(self.pcb); self.areas = json.load(open(self.work + "/areas.json"))
-        if not pcbnew.ImportSpecctraSES(b, self.work + "/board.ses"): sys.exit("SES import failed")
-        self.trim(); self.rf_tracks()
-        if not os.environ.get("NOCOMPLETE"): complete(self, X0, Y0, getattr(self.d, "CLEAR", .13))
+        route(self, X0, Y0)
         self.scan(); k = 0
         for (x1, y1), (x2, y2) in zip(getattr(self.d, "RF", ()), getattr(self.d, "RF", ())[1:]):           # fence along the antenna line, below lambda/20 at the 3rd harmonic
             L = math.dist((x1, y1), (x2, y2)); m = int(L / .5) + 1

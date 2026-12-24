@@ -4,22 +4,25 @@
 
 static uint8_t dbl(uint8_t x) { return (uint8_t)((x << 1) ^ ((x >> 7) * 0x1b)); }
 
-/* The S-box is calculated: inverse in GF(2^8) and the affine step. No table to look up, no timing that depends on the key. */
+/* The S-box is calculated once, at the first use: inverse in GF(2^8) and the affine step. The Cortex-M0+ has no cache, so reading the table takes the same time for any key. */
 static uint8_t mul(uint8_t a, uint8_t b) {
     uint8_t r = 0;
     for (int i = 0; i < 8; i++) { r ^= (uint8_t)(a & (uint8_t)-(b & 1)); a = dbl(a); b >>= 1; }
     return r;
 }
-static uint8_t sbox(uint8_t x) {
+static uint8_t make(uint8_t x) {
     uint8_t p = x, r = 1;                                           /* x^254 */
     for (int i = 0; i < 7; i++) { p = mul(p, p); r = mul(r, p); }
     uint8_t s = r;
     for (int i = 0; i < 4; i++) { r = (uint8_t)((r << 1) | (r >> 7)); s ^= r; }
     return s ^ 0x63;
 }
+static uint8_t box[256];
+static uint8_t sbox(uint8_t x) { return box[x]; }
 
 void aes128(const uint8_t key[16], const uint8_t in[16], uint8_t out[16]) {
     uint8_t k[16], s[16], t[16], rc = 1;
+    if (!box[0]) for (int i = 255; i >= 0; i--) box[i] = make((uint8_t)i);        /* box[0] is 0x63, and it is written last */
     memcpy(k, key, 16);
     for (int i = 0; i < 16; i++) s[i] = in[i] ^ k[i];
     for (int round = 1; round <= 10; round++) {

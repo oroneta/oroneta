@@ -83,7 +83,7 @@ The no-fly zones and the list are part of the [configuration](ave/drone.example.
 * It has only flown in a simulator: [what ArduPilot did](SITL.md).
 * **Load the fence and the zones in ArduPilot too.** Ave does not do it. They are the barrier for when Ave fails.
 * **Set the battery alarm of ArduPilot** at what it takes to come home from the furthest place. If Ave stops in flight, the drone holds until that alarm.
-* **The server does not send the reserved way home yet.** Ave already follows it if it comes: [HOME](../spec/HOME.md). Without it, two drones that return at the same height can cross.
+* **The [reserved way home](../spec/HOME.md) has only been simulated.** Outside it, two drones that return at the same height can cross: when a drone is more than 25 m off its line, or when Ave stops and ArduPilot comes home straight.
 * Going down is still diagonal.
 * The fence cannot cross the 180° meridian.
 * Set the clock from GNSS. With a clock more than 5 s slow, a drone only obeys HOLD and RETURN.

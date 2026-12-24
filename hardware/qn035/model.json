@@ -1,8 +1,8 @@
 {
- "glb_mb": 1.49,
+ "glb_mb": 1.6,
  "interferences": 1,
  "prop_gap": 11.1,
- "prop_body_gap": 3.7,
+ "prop_body_gap": 4.0,
  "printed": {
   "frame": {
    "n": 1,
@@ -28,9 +28,9 @@
    ],
    "watertight": true,
    "fits": true,
-   "wall_p3": 0.43,
+   "wall_p3": 0.44,
    "overhang_cm2": 49.5,
-   "mass": 12.6,
+   "mass": 12.1,
    "mat": "back",
    "note": "ASA, 1.0 mm wall (2 lines of 0.5 mm)"
   },
@@ -130,24 +130,24 @@
   0.0,
   6.6
  ],
- "mass_cad": 231.0,
+ "mass_cad": 230.3,
  "ok": false,
  "cost_eur": 394,
- "mass_total": 243.5,
+ "mass_total": 242.8,
  "parts": [
   {
    "name": "frame",
    "pn": "frame",
    "kind": "printed",
    "mat": "pa_cf",
-   "mass": 35.71
+   "mass": 35.68
   },
   {
    "name": "canopy",
    "pn": "canopy",
    "kind": "printed",
    "mat": "back",
-   "mass": 12.62
+   "mass": 12.08
   },
   {
    "name": "logo_inlay",
@@ -189,7 +189,7 @@
    "pn": "throat",
    "kind": "printed",
    "mat": "throat",
-   "mass": 2.62
+   "mass": 2.57
   },
   {
    "name": "mask",
@@ -532,7 +532,7 @@
    "pn": "leg",
    "kind": "printed",
    "mat": "petg",
-   "mass": 0.84
+   "mass": 0.83
   },
   {
    "name": "foot_contact_1",
@@ -560,7 +560,7 @@
    "pn": "leg",
    "kind": "printed",
    "mat": "petg",
-   "mass": 0.84
+   "mass": 0.83
   },
   {
    "name": "foot_contact_2",
@@ -588,7 +588,7 @@
    "pn": "leg",
    "kind": "printed",
    "mat": "petg",
-   "mass": 0.84
+   "mass": 0.83
   },
   {
    "name": "foot_contact_3",
@@ -616,7 +616,7 @@
    "pn": "leg",
    "kind": "printed",
    "mat": "petg",
-   "mass": 0.84
+   "mass": 0.83
   },
   {
    "name": "foot_contact_4",

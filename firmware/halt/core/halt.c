@@ -106,7 +106,8 @@ int handset_receive(handset_t *h, const uint8_t *f, int len, uint32_t now) {
     if (s < h->session) return 0;                                   /* recorded before the last restart of the drone */
     if (s > h->session) h->counter = c;
     else if (c > h->counter) h->counter = c;
-    h->session = s; h->status = f[12]; h->cell = f[13]; h->heard = now; h->linked = 1;
+    h->session = s; h->status = f[12]; h->cell = f[13]; h->heard = now;
+    if (!h->linked) { h->linked = 1; h->sent = 0; }                 /* answer at once: a drone that saves its cell listens only for a moment */
     return 1;
 }
 

@@ -107,4 +107,4 @@ Then load the new files in every drone: the lists have changed.
 4. A person is responsible. The drone proposes, that person decides.
 
 **If the radio is lost**, the drone holds for about a minute and then comes home alone. If its battery is low, it comes home at once.
-**Do not fly two real drones at the same height yet.** Their ways home can cross until the server sends [the reserved way](../spec/HOME.md).
+**Do not fly two real drones at the same height yet.** The [reserved way home](../spec/HOME.md) keeps them apart in simulation. If the program on board stops, the autopilot comes home straight, and can cross another drone.

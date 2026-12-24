@@ -44,7 +44,7 @@ interface Known {
   /** Number of the last order that it accepted. */ obeyed: number;
   /** The height that it has now, or likes best. */ layer: number; directAt: number; next: Shape | null; then: Then | null; /** It holds here and looks at the incident: there is no free circle around it. */ watch: P | null; /** Holding since. */ waitFrom: number; retryAt: number; off: boolean;
   spec: DroneSpec; model: Model; air: Airspace; state: State | null; xy: P; at: number; /** When it said that: `at` is when we heard it. */ said: number;
-  link: Drone["link"]; job: Job | null; restUntil: number; target?: P; manual: string | null; idleSince: number; recalledAt: number;
+  link: Drone["link"]; job: Job | null; restUntil: number; target?: P; manual: string | null; /** The order that `manual` comes from. */ manualId: string; idleSince: number; recalledAt: number;
 }
 interface Duty { id: string; kind: "patrol" | "verify" | "relay"; label: string; crew: string[]; since: number; routeId?: string; incident?: string; at?: P; dueAt: number; releaseAt: number; gapAt: number; observedSince: number; seq: number; reliefAt: number; everOn: boolean }
 
@@ -100,7 +100,7 @@ export class Bandada {
     this.incidentN = this.incidents.reduce((m, i) => Math.max(m, Number(i.id.slice(2)) || 0), 0);
     for (const spec of world.drones) {
       const air = book.get(spec);
-      this.known.set(spec.id, { obeyed: 0, layer: spec.layerM, directAt: 0, next: null, then: null, watch: null, waitFrom: 0, retryAt: 0, off: false, spec, model: world.model(spec), air, state: null, xy: air.pad, at: 0, said: 0, link: { via: null, hops: 0, snr: 0, lastHeard: 0, layer: null }, job: null, restUntil: 0, manual: null, idleSince: 0, recalledAt: 0 });
+      this.known.set(spec.id, { manualId: "", obeyed: 0, layer: spec.layerM, directAt: 0, next: null, then: null, watch: null, waitFrom: 0, retryAt: 0, off: false, spec, model: world.model(spec), air, state: null, xy: air.pad, at: 0, said: 0, link: { via: null, hops: 0, snr: 0, lastHeard: 0, layer: null }, job: null, restUntil: 0, manual: null, idleSince: 0, recalledAt: 0 });
     }
     this.coverage = new CoverageMap(world);
     this.coverage.rebuild(this.outdoor());
@@ -157,7 +157,11 @@ export class Bandada {
     this.corridors.heard(k.spec.id, { at: u.at, lastOrder: s.lastOrder, nest: !flying, out: s.mode === "route" || s.mode === "observe" || s.mode === "hold", pos: k.xy });
     this.follow(k);
     if (!flying) this.dispatch.landed(k.spec.id, this.now);
-    if (was && was !== "nest" && s.mode === "nest") { k.target = undefined; k.manual = null; if (k.job) this.leaveDuty(k); }
+    if (was && was !== "nest" && s.mode === "nest") {
+      /* Told to stop while it was taking off, it stays in its nest. The order of a person that comes after that stop is still on its way. */
+      if (!k.manual || !this.dispatch.waiting(k.manualId, k.spec.id)) { k.target = undefined; k.manual = null; }
+      if (k.job) this.leaveDuty(k);
+    }
     if (was !== s.mode && s.mode === "lost") this.hooks.log(k.spec.name, "Link lost", { note: "It returns to its nest by itself" });
     if (was !== s.mode && s.mode === "fault") this.hooks.log(k.spec.name, "Fault reported", {});
   }
@@ -657,7 +661,7 @@ export class Bandada {
     if (result === RESULT.done) { if (order.op !== "ROUTE" || order.by !== ENGINE) this.hooks.log(k.spec.name, "Order done", { order: order.id }); return; }
     this.hooks.log(k.spec.name, "Order not carried out", { order: order.id, reason: order.replies.at(-1)?.result ?? "" });
     if (order.op === "RETURN") return;
-    if (order.by === ENGINE && k.job && order.op !== "SIGNAL") { this.leaveDuty(k); k.restUntil = this.now + 60_000; } else if (order.by !== ENGINE || (!k.job && order.op !== "SIGNAL" && order.op !== "LOOK")) k.manual = null;
+    if (order.by === ENGINE && k.job && order.op !== "SIGNAL") { this.leaveDuty(k); k.restUntil = this.now + 60_000; } else if (order.id === k.manualId) k.manual = null;
   }
 
   private work(d: Duty): void {
@@ -884,6 +888,7 @@ export class Bandada {
     if (!targets.length) throw new Refused(refused.length === 1 ? `${this.name(refused[0]!.drone)}: ${refused[0]!.result.slice(10)}.` : "None of the chosen drones can do it. Rehearse the order to see why.");
     if (all) { this.pausedUntil = this.now + PAUSE_MS; this.hooks.log(by, "Patrols paused for 10 minutes", {}); }
     const o = this.issue(req, by, targets);
+    if (req.op !== "LOOK" && req.op !== "SIGNAL") for (const t of targets) this.known.get(t.drone)!.manualId = o.id;
     if (refused.length) { o.replies.push(...refused); this.hooks.push({ t: "order", data: o }); }
     return o;
   }

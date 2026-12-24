@@ -323,7 +323,19 @@ class Assembly:
         L.append(f"Valid solids: {len(self.parts)-len(bad)}/{len(self.parts)}" + (f"  BAD: {bad}" if bad else ""))
         ok &= not bad
         bbs = [(p, p.shape.bounding_box()) for p in self.parts]
-        hits = []; n = 0
+        hits = []; n = 0; cache = {}
+        import manifold3d as mf
+        def solid(p):                                           # closed mesh of a part, or None
+            if id(p) not in cache:
+                v, f = self.tess(p.shape, 0.05, 0.2); q = None
+                try:
+                    m = trimesh.Trimesh(v, f, process=True); m.merge_vertices(digits_vertex=4); m.update_faces(m.nondegenerate_faces())
+                    if m.is_watertight and m.volume > 0:
+                        q = mf.Manifold(mf.Mesh(np.array(m.vertices, np.float32), np.array(m.faces, np.uint32)))
+                        if q.status() != mf.Error.NoError: q = None
+                except Exception: q = None
+                cache[id(p)] = q
+            return cache[id(p)]
         for i in range(len(bbs)):
             for j in range(i+1, len(bbs)):
                 a, A = bbs[i]; b, B = bbs[j]
@@ -331,6 +343,8 @@ class Assembly:
                 if a.group and a.group == b.group: continue
                 if (A.max.X <= B.min.X+.01 or B.max.X <= A.min.X+.01 or A.max.Y <= B.min.Y+.01 or B.max.Y <= A.min.Y+.01 or A.max.Z <= B.min.Z+.01 or B.max.Z <= A.min.Z+.01): continue
                 n += 1; vol = 0.0
+                ma, mb = solid(a), solid(b)                     # fast mesh test first; the exact kernel confirms what it finds
+                if ma is not None and mb is not None and (ma ^ mb).volume() <= 1.0: continue
                 try:
                     r = a.shape.intersect(b.shape)
                     if r is not None:
@@ -345,6 +359,7 @@ class Assembly:
                         ms.append(m)
                     try: vol = abs(trimesh.boolean.intersection(ms, engine="manifold", check_volume=False).volume)
                     except Exception: vol = -1
+                if (vol < 0 or vol <= 1.0) and ma is not None and mb is not None and (ma ^ mb).volume() > 5.0: vol = (ma ^ mb).volume()
                 if vol > 1.0 or vol < 0: hits.append((a.name, b.name, round(vol, 1)))
         L.append(f"Interferences over 1 mm3: {len(hits)} (pairs tested: {n})")
         for h in hits: L.append(f"   {h[0]} / {h[1]}: {h[2]} mm3")
@@ -354,10 +369,14 @@ class Assembly:
             gaps = [math.dist(a[:2], b[:2])-a[3]-b[3] for i, a in enumerate(self.discs) for b in self.discs[i+1:] if abs(a[2]-b[2]) < (a[4]+b[4])/2]
             L.append(f"Smallest gap between propeller tips: {min(gaps):.1f} mm")
             ok &= min(gaps) > 3
-            body = []
-            for d in self.discs:
-                c = cyl(d[0], d[1], d[2]-d[4]/2, d[2]+d[4]/2, d[3])
-                body += [(c.distance_to(p.shape), p.name) for p in self.parts if not (p.group and p.group.startswith("rotor"))]
+            body = []                                            # distance from sampled surfaces to the full disc (a short cylinder)
+            for p in self.parts:
+                if p.group and p.group.startswith("rotor"): continue
+                v, f = self.tess(p.shape, 0.05, 0.2); t = trimesh.Trimesh(v, f, process=False)
+                q = np.vstack([v, trimesh.sample.sample_surface(t, 20000, seed=1)[0]])
+                for d in self.discs:
+                    a = np.maximum(np.hypot(q[:, 0]-d[0], q[:, 1]-d[1])-d[3], 0); b = np.maximum(abs(q[:, 2]-d[2])-d[4]/2, 0)
+                    body.append((float(np.hypot(a, b).min()), p.name))
             m = min(body)
             L.append(f"Smallest gap from a full propeller disc to the body: {m[0]:.1f} mm ({m[1]})")
             ok &= m[0] > 1.0

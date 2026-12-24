@@ -1,6 +1,6 @@
 # HOME: the reserved way home
 
-Status: built and tested in the firmware (`firmware/`). **The server does not send it yet.** It adds to [Trino v1](TRINO.md) and changes nothing in it: an order without it is the same as before, byte for byte.
+Status: built in the firmware (`firmware/`) and in the server (`apps/server`), and tested together in simulation. Never by a real radio. It adds to [Trino v1](TRINO.md) and changes nothing in it: an order without it is the same as before, byte for byte.
 
 ## Why
 

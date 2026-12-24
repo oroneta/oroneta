@@ -100,12 +100,14 @@ export class Dispatch {
       /* What the last server sent a moment ago can still arrive, and its receipts are lost. */
       for (const l of s.legs) if (l.firstAt && (!l.closed || this.born - s.order.at < 60_000)) this.sent(l.drone, l.body, l.trinoId, "", true, this.born);
       if (s.legs.every((l) => l.closed)) continue;
-      const o: Open = { order: s.order, copies: s.copies, nextCopy: 0, legs: s.legs.map(({ parts, leaseIds, ...l }) => ({ ...l, lastTry: -Infinity, parts: parts.map((p) => ({ type: p.type, bytes: fromHex(p.hex), ok: p.ok, sentAt: -Infinity })), lease: leaseOf(l.drone, leaseIds) })) };
+      const o: Open = { order: s.order, copies: s.copies, nextCopy: 0, legs: s.legs.map(({ parts, leaseIds, ...l }) => ({ ...l, lastTry: -Infinity, parts: parts.map((p) => ({ type: p.type ?? TYPE.route, bytes: fromHex(p.hex), ok: p.ok, sentAt: -Infinity })), lease: leaseOf(l.drone, leaseIds) })) };
       this.open.push(o);
       for (const l of o.legs) if (!l.closed) this.byTrino.set(`${l.trinoId}/${l.shortId}`, { o, leg: l });
     }
   }
   /** It is in its nest and has been there for a while: whatever it had accepted is over. */
+  /** It has not answered this order yet, and may still get it. */
+  waiting(order: string, drone: string): boolean { return this.open.some((o) => o.order.id === order && o.legs.some((l) => l.drone === drone && !l.closed && l.status !== "accepted")); }
   landed(drone: string, now: number): void {
     for (const o of this.open) for (const l of o.legs) if (l.drone === drone && !l.closed && l.status === "accepted" && now - Math.max(l.firstAt, o.order.at) > 60_000) {
       l.closed = true; l.status = "done"; this.note(o.order, l, "It is back in its nest", now, 0); this.refresh(o);

@@ -35,7 +35,7 @@ It downloads nothing. The whole conversation is left in `build/sitl-GROUP.log`.
 | zone-battery | The same, because the battery falls | It goes round and lands with 20 % or more |
 | alone | **Ave is killed behind the zone** | ArduCopter stays where it is, in GUIDED, without moving. When its own battery alarm sounds, it comes home and goes round the real zone. It enters the margin, 15 m wide, which ArduPilot does not know |
 | climb | From 6 m to 40 m with GO, ORBIT and ROUTE | Up first: 0.3 m sideways, at most, before it is at its height |
-| reserved | The radio dies after a flight with a [reserved way home](../spec/HOME.md). The straight way home is free, and is not the reserved one | RESERVED_RESULT |
+| reserved | The radio dies after a flight with a [reserved way home](../spec/HOME.md). The straight way home is free, and is not the reserved one | It comes home by the reserved lines, never more than 0.5 m from them. The straight way is up to 81 m away |
 
 ## What it found, and is now corrected in Ave
 

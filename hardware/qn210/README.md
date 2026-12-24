@@ -9,14 +9,14 @@ The long watch. Zoom gimbal, two fisheyes, scanning lidar, parachute, and two AR
 | | |
 |---|---|
 | Propeller | 21 inch |
-| Mass, ready to fly | 8942 g |
-| Hover, keeping 20 % | 45 min |
+| Mass, ready to fly | 9160 g |
+| Hover, keeping 20 % | 44 min |
 | Wind limit proposed | 14 m/s |
-| Thrust to weight | 2.6 |
+| Thrust to weight | 2.5 |
 | Nest | L |
 | ARIS radios | 2 |
-| Parts, one unit | about 7291 EUR |
-| Computer check | REVIEW, see verification.txt |
+| Parts, one unit | about 7344 EUR |
+| Computer check | PASS |
 
 ## Look before you print
 
@@ -36,11 +36,11 @@ The long watch. Zoom gimbal, two fisheyes, scanning lidar, parachute, and two AR
 | `leg_foot_a.stl` | 2 | PETG | 34 x 40 x 43 | 12 g | PETG, 5 walls |
 | `leg_socket_b.stl` | 2 | PA6-CF | 48 x 52 x 60 | 18 g | PA6-CF, 6 walls, 40 % infill |
 | `leg_foot_b.stl` | 2 | PETG | 34 x 40 x 43 | 12 g | PETG, 5 walls |
-| `wing_root_b.stl` | 2 | ASA night blue | 75 x 16 x 33 | 2 g | ASA, 2 walls, 8 % infill, glue to the stub |
-| `wing_root_a.stl` | 2 | ASA night blue | 75 x 16 x 33 | 2 g | ASA, 2 walls, 8 % infill, glue to the stub |
-| `canopy_rear.stl` | 1 | ASA night blue | 225 x 129 x 80 | 82 g | ASA, 1.8 mm wall; the three pieces are joined with 1 mm rings and MEK or epoxy |
-| `canopy_middle.stl` | 1 | ASA night blue | 223 x 136 x 90 | 110 g | ASA, 1.8 mm wall; the three pieces are joined with 1 mm rings and MEK or epoxy |
-| `canopy_front.stl` | 1 | ASA night blue | 182 x 132 x 82 | 81 g | ASA, 1.8 mm wall; the three pieces are joined with 1 mm rings and MEK or epoxy |
+| `wing_root_b.stl` | 2 | ASA night blue | 74 x 15 x 33 | 2 g | ASA, 2 walls, 8 % infill, glue to the stub |
+| `wing_root_a.stl` | 2 | ASA night blue | 74 x 15 x 33 | 2 g | ASA, 2 walls, 8 % infill, glue to the stub |
+| `canopy_rear.stl` | 1 | ASA night blue | 225 x 129 x 80 | 81 g | ASA, 1.8 mm wall; the three pieces are joined with 1 mm rings and MEK or epoxy |
+| `canopy_middle.stl` | 1 | ASA night blue | 223 x 136 x 167 | 303 g | ASA, 1.8 mm wall; the three pieces are joined with 1 mm rings and MEK or epoxy |
+| `canopy_front.stl` | 1 | ASA night blue | 182 x 132 x 82 | 80 g | ASA, 1.8 mm wall; the three pieces are joined with 1 mm rings and MEK or epoxy |
 | `logo_inlay.stl` | 1 | ASA white | 118 x 79 x 13 | 2 g | second colour, printed together with the canopy, cut at the joint |
 | `belly_rear.stl` | 1 | ASA pearl | 225 x 134 x 83 | 106 g | ASA, 1.8 mm wall |
 | `belly_middle.stl` | 1 | ASA pearl | 223 x 138 x 83 | 110 g | ASA, 1.8 mm wall |
@@ -105,8 +105,10 @@ Links, origin and how sure we are: [BOM.csv](BOM.csv).
 | Solid-state switch between battery and ESC, 80 V, 150 A, driven only by Halt | 1 | 35 g | 40 EUR |
 | ELRS 2.4 GHz receiver for the safety pilot | 1 | 1 g | 14 EUR |
 | Folding joint for 25 mm tube, machined aluminium, with thumb lock | 4 | 62 g | 16 EUR |
+| Charge board: four foot wires, ideal diode, cell balancer, foot ID resistor | 1 | 25 g | 40 EUR |
 | Wires 10-14 AWG, XT90S, series lead, capacitors, connectors, sleeves | 1 | 330 g | 70 EUR |
 | EPDM gaskets, coating, pressure vents | 1 | 30 g | 25 EUR |
+| Marking plate 56x34x0.5 mm, anodised aluminium, laser marked, 3M 200MP adhesive | 1 | 3 g | 4 EUR |
 
 Screws, inserts and spacers: metric, see the assembly.
 

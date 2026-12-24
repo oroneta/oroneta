@@ -63,7 +63,9 @@ A.add("logo_inlay", logo, "logo", "printed", note="second colour, printed togeth
 A.add("strobe", cyl(-58, 0, sz-4, sz+0.6, 2.0), "light_green", mass=0)
 bo, bi = hull(BEL, 0, -1), hull(BEL, 0, -1, d=W, ends=(W, 0))
 bell = bo - bi + [(cyl(x, y, -40, 0, 3.4) & bo) for x, y in BOSS] - [cyl(x, y, -40, 1, 1.15) for x, y in BOSS] - [cyl(x, y, -40, -4, 2.1) for x, y in BOSS]
-bell = bell - [Location((x, s*21, -5)) * Box(2.2, 10, 5) for x in (-6, 0, 6) for s in (1, -1)] - box(66.5, 0, -4, 3, 26, 5) - slots
+bell = bell - [Location((x, s*21, -5)) * Box(2.2, 10, 5) for x in (-6, 0, 6) for s in (1, -1)] - box(66.5, 0, -4, 3, 26, 5)
+for q in (slots[0], slots[2]): bell = bell - q                  # cut the left half and mirror it: on the right the kernel forgets a cut
+bell = sym(bell)
 bz = lambda x: -float(smooth([c[0] for c in BEL], [c[2] for c in BEL], x))
 MZ = min(bz(x) for x in np.linspace(0-16, 0+16, 9))-.4; ML = Location((0, 0, MZ), (180, 0, 0))   # flat pad with the marking plate
 bell = bell + (box(0, 0, MZ, 31, 21, 9, 3) - hull(BEL, 0, -1, d=W*.5, ends=(1, 0))) - plate_recess(ML, 28, 18)

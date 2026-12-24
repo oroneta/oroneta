@@ -29,7 +29,7 @@ It arrives first and confirms: camera, thermal camera, light, and a computer tha
 
 | Part | Pieces | Material | Size, mm | Mass | How |
 |---|---|---|---|---|---|
-| `canopy.stl` | 1 | ASA night blue | 240 x 69 x 53 | 55 g | ASA, 1.6 mm wall, prints on its open edge |
+| `canopy.stl` | 1 | ASA night blue | 240 x 69 x 53 | 54 g | ASA, 1.6 mm wall, prints on its open edge |
 | `logo_inlay.stl` | 1 | ASA white | 92 x 62 x 35 | 1 g | second colour, printed together with canopy |
 | `belly.stl` | 1 | ASA pearl | 188 x 69 x 33 | 34 g | ASA, 1.6 mm wall, prints on its open edge |
 | `throat.stl` | 1 | ASA violet | 52 x 64 x 31 | 10 g | ASA violet, prints on its open edge |

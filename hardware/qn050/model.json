@@ -1,8 +1,8 @@
 {
- "glb_mb": 1.73,
+ "glb_mb": 2.52,
  "interferences": 0,
  "prop_gap": 13.0,
- "prop_body_gap": 13.9,
+ "prop_body_gap": 14.0,
  "printed": {
   "canopy": {
    "n": 1,
@@ -13,9 +13,9 @@
    ],
    "watertight": true,
    "fits": true,
-   "wall_p3": 0.8,
-   "overhang_cm2": 96.2,
-   "mass": 54.7,
+   "wall_p3": 1.02,
+   "overhang_cm2": 98.1,
+   "mass": 54.2,
    "mat": "back",
    "note": "ASA, 1.6 mm wall, prints on its open edge"
   },
@@ -28,8 +28,8 @@
    ],
    "watertight": true,
    "fits": true,
-   "wall_p3": 0.45,
-   "overhang_cm2": 12.9,
+   "wall_p3": 0.44,
+   "overhang_cm2": 13.4,
    "mass": 1.0,
    "mat": "logo",
    "note": "second colour, printed together with canopy"
@@ -43,8 +43,8 @@
    ],
    "watertight": true,
    "fits": true,
-   "wall_p3": 1.21,
-   "overhang_cm2": 84.9,
+   "wall_p3": 1.52,
+   "overhang_cm2": 85.5,
    "mass": 33.6,
    "mat": "belly",
    "note": "ASA, 1.6 mm wall, prints on its open edge"
@@ -58,8 +58,8 @@
    ],
    "watertight": true,
    "fits": true,
-   "wall_p3": 1.48,
-   "overhang_cm2": 20.3,
+   "wall_p3": 1.55,
+   "overhang_cm2": 21.0,
    "mass": 10.3,
    "mat": "throat",
    "note": "ASA violet, prints on its open edge"
@@ -73,7 +73,7 @@
    ],
    "watertight": true,
    "fits": true,
-   "wall_p3": 2.46,
+   "wall_p3": 2.15,
    "overhang_cm2": 0.0,
    "mass": 4.4,
    "mat": "petg",
@@ -88,7 +88,7 @@
    ],
    "watertight": true,
    "fits": true,
-   "wall_p3": 1.17,
+   "wall_p3": 1.16,
    "overhang_cm2": 0.1,
    "mass": 3.4,
    "mat": "pa_cf",
@@ -103,7 +103,7 @@
    ],
    "watertight": true,
    "fits": true,
-   "wall_p3": 1.14,
+   "wall_p3": 1.19,
    "overhang_cm2": 0.1,
    "mass": 3.4,
    "mat": "pa_cf",
@@ -126,14 +126,14 @@
   }
  },
  "cg": [
-  -5.1,
+  -5.2,
   -0.1,
-  11.5
+  11.3
  ],
- "mass_cad": 967.2,
+ "mass_cad": 974.6,
  "ok": true,
  "cost_eur": 901,
- "mass_total": 1053.2,
+ "mass_total": 1052.6,
  "parts": [
   {
    "name": "main_plate",
@@ -147,7 +147,7 @@
    "pn": "canopy",
    "kind": "printed",
    "mat": "back",
-   "mass": 54.68
+   "mass": 54.18
   },
   {
    "name": "logo_inlay",
@@ -189,7 +189,7 @@
    "pn": "throat",
    "kind": "printed",
    "mat": "throat",
-   "mass": 10.25
+   "mass": 10.3
   },
   {
    "name": "mask",
@@ -707,7 +707,7 @@
    "pn": "leg_left",
    "kind": "printed",
    "mat": "pa_cf",
-   "mass": 3.41
+   "mass": 3.39
   },
   {
    "name": "foot_contact_1",
@@ -749,7 +749,7 @@
    "pn": "leg_right",
    "kind": "printed",
    "mat": "pa_cf",
-   "mass": 3.41
+   "mass": 3.39
   },
   {
    "name": "foot_contact_2",
@@ -791,7 +791,7 @@
    "pn": "leg_right",
    "kind": "printed",
    "mat": "pa_cf",
-   "mass": 3.41
+   "mass": 3.39
   },
   {
    "name": "foot_contact_3",
@@ -833,7 +833,7 @@
    "pn": "leg_left",
    "kind": "printed",
    "mat": "pa_cf",
-   "mass": 3.41
+   "mass": 3.39
   },
   {
    "name": "foot_contact_4",
@@ -988,6 +988,13 @@
    "kind": "fastener",
    "mat": "brass",
    "mass": 0.22
+  },
+  {
+   "name": "charge_board",
+   "pn": "charge_board",
+   "kind": "bought",
+   "mat": "pcb",
+   "mass": 8.0
   }
  ]
 }

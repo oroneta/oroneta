@@ -1,8 +1,8 @@
 {
- "glb_mb": 1.6,
- "interferences": 1,
+ "glb_mb": 1.97,
+ "interferences": 0,
  "prop_gap": 11.1,
- "prop_body_gap": 4.0,
+ "prop_body_gap": 3.8,
  "printed": {
   "frame": {
    "n": 1,
@@ -14,7 +14,7 @@
    "watertight": true,
    "fits": true,
    "wall_p3": 3.0,
-   "overhang_cm2": 0.1,
+   "overhang_cm2": 0.0,
    "mass": 35.7,
    "mat": "pa_cf",
    "note": "PA6-CF, 100 % infill, 4 walls, dry filament; ribs up, no supports"
@@ -28,9 +28,9 @@
    ],
    "watertight": true,
    "fits": true,
-   "wall_p3": 0.44,
-   "overhang_cm2": 49.5,
-   "mass": 12.1,
+   "wall_p3": 0.46,
+   "overhang_cm2": 48.5,
+   "mass": 12.5,
    "mat": "back",
    "note": "ASA, 1.0 mm wall (2 lines of 0.5 mm)"
   },
@@ -43,8 +43,8 @@
    ],
    "watertight": true,
    "fits": true,
-   "wall_p3": 0.45,
-   "overhang_cm2": 5.2,
+   "wall_p3": 0.49,
+   "overhang_cm2": 5.3,
    "mass": 0.3,
    "mat": "logo",
    "note": "second colour, printed together with canopy"
@@ -58,9 +58,9 @@
    ],
    "watertight": true,
    "fits": true,
-   "wall_p3": 0.73,
-   "overhang_cm2": 37.6,
-   "mass": 7.3,
+   "wall_p3": 0.92,
+   "overhang_cm2": 38.7,
+   "mass": 7.1,
    "mat": "belly",
    "note": "ASA, 1.0 mm wall"
   },
@@ -68,13 +68,13 @@
    "n": 1,
    "size": [
     37.9,
-    44.9,
+    44.8,
     15.4
    ],
    "watertight": true,
    "fits": true,
-   "wall_p3": 0.86,
-   "overhang_cm2": 11.3,
+   "wall_p3": 0.95,
+   "overhang_cm2": 11.0,
    "mass": 2.6,
    "mat": "throat",
    "note": "ASA violet, 1.0 mm wall"
@@ -88,7 +88,7 @@
    ],
    "watertight": true,
    "fits": true,
-   "wall_p3": 1.07,
+   "wall_p3": 0.98,
    "overhang_cm2": 0.0,
    "mass": 1.2,
    "mat": "petg",
@@ -118,7 +118,7 @@
    ],
    "watertight": true,
    "fits": true,
-   "wall_p3": 1.79,
+   "wall_p3": 1.8,
    "overhang_cm2": 0.0,
    "mass": 2.7,
    "mat": "throat",
@@ -126,28 +126,28 @@
   }
  },
  "cg": [
-  -4.8,
+  -4.7,
   0.0,
   6.6
  ],
- "mass_cad": 230.3,
- "ok": false,
+ "mass_cad": 230.6,
+ "ok": true,
  "cost_eur": 394,
- "mass_total": 242.8,
+ "mass_total": 243.1,
  "parts": [
   {
    "name": "frame",
    "pn": "frame",
    "kind": "printed",
    "mat": "pa_cf",
-   "mass": 35.68
+   "mass": 35.7
   },
   {
    "name": "canopy",
    "pn": "canopy",
    "kind": "printed",
    "mat": "back",
-   "mass": 12.08
+   "mass": 12.52
   },
   {
    "name": "logo_inlay",
@@ -182,14 +182,14 @@
    "pn": "belly",
    "kind": "printed",
    "mat": "belly",
-   "mass": 7.33
+   "mass": 7.1
   },
   {
    "name": "throat",
    "pn": "throat",
    "kind": "printed",
    "mat": "throat",
-   "mass": 2.57
+   "mass": 2.62
   },
   {
    "name": "mask",

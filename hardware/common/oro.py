@@ -6,7 +6,11 @@ Every product script fills an Assembly; Assembly.finish() exports and verifies i
 import json, math, os, re, sys, time
 import numpy as np
 from build123d import *
+from nanocct.gp import gp_Trsf, gp_Ax2, gp_Pnt, gp_Dir
+from nanocct.BRepBuilderAPI import BRepBuilderAPI_Transform
 from nanocct.BRepTools import BRepTools
+from nanocct.BRepMesh import BRepMesh_IncrementalMesh
+from nanocct.IMeshTools import IMeshTools_Parameters
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 HW = os.path.dirname(HERE)
@@ -135,6 +139,14 @@ def cyl(x, y, z0, z1, r):
 
 def cone(x, y, z0, z1, r0, r1):
     return Location((x, y, z0)) * Cone(r0, r1, z1 - z0, align=(Align.CENTER, Align.CENTER, Align.MIN))
+
+def sym(s):
+    """Keep the left half (y > 0) and mirror it. Lofted shells: the kernel sometimes spoils one side only."""
+    h = s & Location((0, 1000, 0)) * Box(4000, 2000, 20000)
+    h = Compound(children=list(h)) if isinstance(h, (list, tuple)) else h
+    t = gp_Trsf(); t.SetMirror(gp_Ax2(gp_Pnt(0, 0, 0), gp_Dir(0, 1, 0)))
+    m = Solid(BRepBuilderAPI_Transform(h.solids()[0].wrapped, t, True).Shape())
+    return h.solids()[0].fuse(m)
 
 def box(x, y, z0, lx, ly, lz, r=0):
     b = Box(lx, ly, lz, align=(Align.CENTER, Align.CENTER, Align.MIN))
@@ -304,7 +316,10 @@ class Assembly:
     def disc(self, x, y, z, r, h=6): self.discs.append((x, y, z, r, h))
 
     def tess(self, shape, tol, ang=0.3):
-        v, f = shape.tessellate(tol, ang)
+        # tolerance in millimetres. The mesher of build123d takes it as a share of the edge length, which spoiled large shells by up to 1 mm
+        q = IMeshTools_Parameters(); q.Deflection = tol; q.Angle = ang; q.Relative = False; q.InParallel = True
+        BRepTools.Clean_s(shape.wrapped); BRepMesh_IncrementalMesh(shape.wrapped, q)
+        v, f = shape.tessellate(1e3, 10)
         return np.array([tuple(q) for q in v], dtype=np.float64), np.array(f, dtype=np.int64)
 
     def mass(self): return sum(p.mass for p in self.parts)
@@ -359,7 +374,8 @@ class Assembly:
                         ms.append(m)
                     try: vol = abs(trimesh.boolean.intersection(ms, engine="manifold", check_volume=False).volume)
                     except Exception: vol = -1
-                if (vol < 0 or vol <= 1.0) and ma is not None and mb is not None and (ma ^ mb).volume() > 5.0: vol = (ma ^ mb).volume()
+                if vol <= 1.0 and ma is not None and mb is not None:     # the kernel sees nothing: believe the mesh, except for films thinner than 0.15 mm, which are its own error (0.05 mm on each side)
+                    x = sum(c.volume() for c in (ma ^ mb).decompose() if 2*c.volume() > 0.15*c.surface_area()); vol = x if x > 5.0 else vol
                 if vol > 1.0 or vol < 0: hits.append((a.name, b.name, round(vol, 1)))
         L.append(f"Interferences over 1 mm3: {len(hits)} (pairs tested: {n})")
         for h in hits: L.append(f"   {h[0]} / {h[1]}: {h[2]} mm3")
@@ -408,7 +424,8 @@ class Assembly:
                 if repaired: L.append(f"Note: small cracks closed in the mesh of {p.pn}; volume {m.volume/1000:.2f} cm3 against {s.volume/1000:.2f} cm3 in CAD")
             if m.is_watertight:                          # the mesh volume is safer than the kernel's on lofted shells
                 mv = abs(m.volume)
-                if abs(mv-p.shape.volume) > 0.02*mv: L.append(f"Note: volume of {p.pn}: kernel {p.shape.volume/1000:.1f}, closed mesh {mv/1000:.1f} cm3. The mesh is used for the mass")
+                if abs(mv-p.shape.volume) > 0.015*mv:       # two independent ways to measure the same part
+                    ok = False; L.append(f"Volume of {p.pn} does not agree: CAD {p.shape.volume/1000:.2f}, mesh {mv/1000:.2f} cm3")
                 if abs(p.mass-p.shape.volume/1000*MATERIALS[p.mat][3]*p.fill) < 1e-6:
                     for q in self.parts:
                         if q.pn == p.pn: q.mass = mv/1000*MATERIALS[p.mat][3]*p.fill

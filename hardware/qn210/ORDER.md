@@ -2,7 +2,7 @@
 
 **Nothing of this has been built.** Order **one** set. Do not order ten before the first one has passed gate 4 of [PRODUCTION.md](../PRODUCTION.md).
 
-Parts cost about **7291 EUR** at the price of one unit, without printing service, tax or transport. Prices were read or estimated on 2026-12-24.
+Parts cost about **7344 EUR** at the price of one unit, without printing service, tax or transport. Prices were read or estimated on 2026-12-24.
 
 ## 1. Before you pay
 
@@ -116,6 +116,8 @@ Buy one spare of each: motor, propeller set (three), GNSS and antenna.
 * 1 x Pluma Duo: two ARIS-compatible radios (backbone and flock) on one 36x36 mm board
 * 1 x Halt: flight termination independent of the autopilot
 * 1 x Solid-state switch between battery and ESC, 80 V, 150 A, driven only by Halt
+* 1 x Charge board: four foot wires, ideal diode, cell balancer, foot ID resistor (for the Nest)
+* 1 x Marking plate 56x34x0.5 mm, anodised aluminium, laser marked, 3M 200MP adhesive
 
 Order Pluma from `../pluma` first: it is the only one that is drawn. Follow its bring-up page. Do not order the others until their design has been reviewed. The marking plate goes out from `../marking/QN210-prototype.svg`, **without the seal**.
 

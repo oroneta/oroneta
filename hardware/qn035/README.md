@@ -16,7 +16,7 @@ A cheap and light pair of eyes, under 250 g. One printed frame with ribs, two th
 | Nest | S |
 | ARIS radios | 1 |
 | Parts, one unit | about 394 EUR |
-| Computer check | REVIEW, see verification.txt |
+| Computer check | PASS |
 
 ## Look before you print
 

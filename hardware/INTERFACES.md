@@ -87,18 +87,18 @@ Video, remote identification and the safety pilot's ELRS receiver share the band
 
 Halt cuts the power of the motors when a person decides it. It shares nothing with the autopilot: own controller, own receiver, own 1S battery.
 
-Sizes are the **whole space available**, with parts and plugs, along x, y and z of the drone. They are the boxes drawn in the models.
+Sizes are the **whole space available**, with parts, plugs and the cell of Halt, along x, y and z of the drone. They are the boxes drawn in the models.
 
 | Halt board | Micro | Plus | Pro |
 |---|---|---|---|
 | Space, x, y, z | 21 x 30 x 6 mm | 28 x 30 x 7 mm | 34 x 30 x 9 mm |
 | Mass, with its cell | 14 g | 16 g | 20 g |
-| Own cell | 1S 150 mAh | 1S 200 mAh | 1S 300 mAh |
+| Own cell | 1S 100 mAh | 1S 200 mAh | 1S 300 mAh |
 | Fixing | Foam tape and one strap | 2 x M2 | 4 x M2 |
 
 | Halt switch | Micro | Plus | Pro |
 |---|---|---|---|
-| Space, x, y, z | 21 x 24 x 3.6 mm | 26 x 24 x 6 mm | 50 x 40 x 12 mm |
+| Space, x, y, z | 24 x 24 x 3.6 mm | 26 x 24 x 6 mm | 50 x 40 x 12 mm |
 | Mass | 8 g | 15 g | 35 g |
 | Battery | 6S, 18 to 25.2 V | 6S, 18 to 25.2 V | 12S, 36 to 52.2 V |
 | Rating of the transistors | 40 V | 40 V | 80 V |
@@ -112,13 +112,17 @@ Sizes are the **whole space available**, with parts and plugs, along x, y and z 
 
 The space of the Micro switch is thin: 3.6 mm in all. If it cannot be done, tell the mechanics before making it thicker.
 
+The switch 6S in design (24 x 21 mm) is only for the Micro. In still air it carries 33 to 39 A without end and 60 A for 10 s, calculated. **The Plus and the Pro need another one**, not laid out yet.
+
 | Connector | Type | Pins |
 |---|---|---|
-| Halt to switch | JST-SH, 4 pins | 1 SET (on), 2 RESET (off), 3 SENSE (voltage after the switch, divided to 3.3 V), 4 GND of the switch |
+| Halt to switch | 5 wires, solder pads | 1 SET (on), 2 RESET (off), 3 SENSE (voltage after the switch, divided to 3.3 V), 4 GND of the switch, 5 supply for the cell of Halt, about 7 mA |
 | Halt to autopilot, one way | JST-SH, 3 pins, after the opto-coupler | 1 READY (open collector), 2 GND of the autopilot, 3 not used |
-| Halt to parachute, Pro | JST-GH, 2 pins, locks | 1 FIRE, 2 return. The maker of the parachute gives the pulse |
-| Charging the cell | Taken from the main battery by a small charger, only while the switch is on and the drone is on the ground | No plug |
-| Antenna | U.FL, own whip of 2.4 GHz | At 40 mm from the others |
+| Switch board to parachute, Pro | JST-GH, 2 pins, locks. The relay is on the switch board | 1 FIRE, 2 return. The maker of the parachute gives the pulse |
+| Charging the cell | From the main battery, by the fifth wire, whenever the switch is on | No plug |
+| Antenna | U.FL, own whip of 434.4 MHz (Europe), away from the 2.4 GHz of video and pilot. Not done: 915 MHz countries | At 40 mm from the others |
+
+In the Micro, Halt with its cell adds up to 5.8 mm of the 6 mm, calculated. It fits only with a cell of 3.0 mm at most, swelling included, and a **low** antenna plug (2.0 mm when joined). The usual 2.5 mm plug does not fit.
 
 The switch must survive the current of a stop: the motors give energy back when they are cut. Put the surge diodes in the switch, not in Halt.
 
@@ -139,15 +143,19 @@ The feet are the charging contacts: gold-plated brass domes.
 
 | Nest | Drones | Feet, half distance from the centre (x, y) | Dome radius | Capture radius | Voltage, current limit |
 |---|---|---|---|---|---|
-| XS | Nano | 31.0, 79.8 mm | 3.1 mm | 22 mm | 13.05 V, 2 A |
-| S | Mini, Micro | 50.0, 62.0 mm | 2.7 and 4.2 mm | 31 mm | 17.4 or 25.2 V, 6 A |
-| M | Plus | 105.1, 130.0 mm | 6.2 mm | 63 mm | 25.2 V, 10 A |
-| L | Pro | 165.0, 190.0 mm | 9.0 mm | 85 mm | 51.0 V, 12 A |
+| XS | Nano | 31.0, 79.8 mm | 3.1 mm | 22 mm | 13.05 V, 1.1 A |
+| S | Mini, Micro | 50.0, 62.0 mm | 2.7 and 4.2 mm | 31 mm | 17.4 V, 1.7 A or 25.2 V, 7.5 A |
+| M | Plus | 105.1, 130.0 mm | 6.2 mm | 63 mm | 25.2 V, 13.5 A |
+| L | Pro | 165.0, 190.0 mm | 9.0 mm | 85 mm | 50.4 V, 22 A |
 
 * Left feet are +, right feet are -. Front and rear of a side are joined inside the drone.
 * **The contacts are dead until the Nest knows who landed.** It measures the identification resistor between + and - with 3.3 V through 10 kilo-ohm: Nano 1.0 k, Mini 2.2 k, Micro 4.7 k, Plus 10 k, Pro 22 k. Then it sets voltage and current. Any other value: nothing happens.
+* A side has two feet. In normal use each carries half: 0.6, 0.9, 3.8, 6.8 and 11 A. **Each contact, wire and pad must carry the whole current**, because one foot can fail. The Nest measures the four of them and stops if the two of a side differ by more than a half.
+* The spring of a contact must be softer than a quarter of the weight of the drone, or it lifts it: under 0.4 N for the Nano, 0.6 N for the Mini, 2.5 N for the Micro, 6 N for the Plus and 21 N for the Pro. Size S serves two drones, so it must obey the Mini. **Not tried: 7.5 A through a spring of 0.6 N is doubtful.** Test it first, or make one Nest S for each drone.
+* A fan under the deck blows up at the drone while it charges. 12 V, IP67: 60 mm (XS), 40 mm (S), 92 mm (M), 120 mm (L).
+* Mains: 26, 44, 225, 397 and 1270 W, from the Nano to the Pro.
 * It cuts in 10 ms if the current jumps, if a contact passes 60 C, or if the drone reports a problem.
-* 51 V is close to the limit of what is considered safe to touch when wet. The L size needs an electrical safety review.
+* 50.4 V is close to the limit of what is considered safe to touch when wet. The L size needs an electrical safety review.
 * To land inside the capture radius the drone needs to see the tag. Nano, Plus and Pro look down (the Nano only with its flow sensor: it must be helped by hand at first). **Mini and Micro have no camera that looks down**: until they get one, a person puts them on the Nest.
 
 ### Charge board, one in each drone
@@ -156,23 +164,28 @@ It takes the current of the four feet to the battery, keeps the cells equal and 
 
 | | Nano | Mini | Micro | Plus | Pro |
 |---|---|---|---|---|---|
-| Space, x, y, z | 14 x 10 x 3 mm | 18 x 12 x 3 mm | 25 x 20 x 5 mm | 20 x 35 x 6 mm | 22 x 45 x 10 mm |
+| Space, x, y, z | 14 x 10 x 3 mm | 18 x 12 x 3 mm | 32 x 20 x 5 mm | 20 x 35 x 6 mm | 22 x 45 x 10 mm |
 | Where | Over Pluma | Over the battery | Under the autopilot board | Upper plate, between autopilot and GNSS | Upper plate, between autopilot and parachute |
 | Mass, with foot wires | 2 g | 3 g | 8 g | 12 g | 25 g |
 | Cells | 3S LiHV | 4S LiHV | 6S | 6S2P | 2 x 6S in series |
-| Full voltage | 13.05 V | 17.4 V | 25.2 V | 25.2 V | 2 x 26.1 V at most: **ask the battery maker**; we limit it to 51.0 V |
-| Charging current | 0.55 A | 0.85 A | 5 A | 10 A | 12 A |
-| Time from 20 % to 100 %, about | 70 min | 70 min | 70 min | 70 min | 100 min |
-| Balancing current, each cell | 30 mA | 30 mA | 100 mA | 200 mA | 300 mA |
+| Full voltage | 13.05 V | 17.4 V | 25.2 V | 25.2 V | 2 x 25.2 V |
+| Charging current | 1.1 A | 1.7 A | 7.5 A | 13.5 A | 22 A |
+| From 20 to 90 %, shade, 20 C | 28 min | 28 min | 34 min | 37 min | 47 min |
+| The same at 35 C | 28 min | 28 min | 48 min | 53 min | 97 min |
+| Full current up to, zero at (pack) | 40, 45 C | 40, 45 C | 50, 60 C | 50, 60 C | 40, 45 C |
+| Balancing current, each cell | 30 mA | 30 mA | 40 mA | 40 mA | 90 mA |
 | Resistor | 1.0 k | 2.2 k | 4.7 k | 10 k | 22 k |
-| Foot wires | 26 AWG | 26 AWG | 20 AWG | 18 AWG | 16 AWG |
+| Foot wires | 26 AWG | 26 AWG | 18 AWG | 14 AWG | 12 AWG |
 | To the battery | Solder pads | Solder pads | XT30 | XT30 | XT60 |
-| Balance plug | JST-XH 4 | JST-XH 5 | JST-XH 7 | JST-XH 7 | 2 x JST-XH 7 |
+| Balance wires | JST-XH 4 | JST-XH 5 | 7 pads | 7 pads | 2 x JST-XH 7 |
 
 * **No voltage on the feet in flight.** The ideal diode blocks the battery. Touching the feet with a wet hand or landing on metal must do nothing.
 * The resistor sits between the feet, before the diode, so that the Nest can read it with the drone off.
-* A 10 k thermistor on the battery. Charge only from 0 to 45 C.
-* It says *charging*, *full* or *fault* to Ave by one serial line of 3.3 V, 9600 baud: JST-SH, 3 pins (TX, GND, 3.3 V in). On the Nano and Mini, two pads.
+* A 10 k thermistor on the battery. Do not charge under 0 C. **The board can only open or close.** It opens at the upper limit of the table. Before that, it tells Ave the temperature of the pack and the allowed current in percent. Ave passes it to the Nest by radio, and the Nest lowers the current.
+* **If the Nest hears nothing from the drone for 30 s, it falls to 0.2C by itself.**
+* The charge of every day stops at 90 %. The balancer works only near 4.20 V in each cell, so once a day the Nest charges to 100 % and holds the full voltage for **one hour**. Without that hour the cells are not balanced.
+* The first charge board 6S (32 x 20 mm, in design) serves the Micro at 7.5 A. For the Plus it is calculated for 13.5 A, with 90 C on the board beside a pack at 50 C. A board of its own, 20 x 35 mm, comes later.
+* It says *charging*, *full* or *fault*, the temperature and the allowed current to Ave by one serial line of 3.3 V, 9600 baud: three pads (TX, GND, 3.3 V in).
 * The Nest never charges a drone with its motors armed: Ave opens the board first.
 
 ## Sensors and cameras

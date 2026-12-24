@@ -8,10 +8,10 @@ Where a drone lands and charges. Four cones catch the four feet and lead each on
 
 | Size | For | Foot may miss by | Mass | Parts, one unit | Check |
 |---|---|---|---|---|---|
-| XS | Nano | 22 mm | 1.3 kg | 174 EUR | PASS |
-| S | Mini, Micro | 31 mm | 2.4 kg | 263 EUR | PASS |
-| M | Plus | 63 mm | 4.8 kg | 394 EUR | PASS |
-| L | Pro | 85 mm | 8.8 kg | 657 EUR | PASS |
+| XS | Nano | 22 mm | 1.3 kg | 186 EUR | PASS |
+| S | Mini, Micro | 31 mm | 3.0 kg | 309 EUR | PASS |
+| M | Plus | 63 mm | 5.9 kg | 485 EUR | PASS |
+| L | Pro | 85 mm | 11.1 kg | 911 EUR | PASS |
 
 One script makes the four sizes: `python nest/model.py M all`. Change a number in `SIZES` to make another.
 
@@ -21,7 +21,10 @@ One script makes the four sizes: `python nest/model.py M all`. Change a number i
 * The drone must land within the distance of the table. GNSS alone does not do that: it needs the visual tag, and Mini and Micro cannot see it yet.
 * The contacts are dead until the controller recognises the drone. The controller is not designed yet.
 * It has no roof. In a storm the drone does not stay on it. Ice and sand are not solved.
-* Size L charges at 51 V: electrical safety review.
+* Size L charges at 50.4 V and 22 A: electrical safety review.
+* **It needs shade at noon in a hot place.** In full sun a night-blue drone gets so warm that it hardly charges. Times for shade and sun are in [CALCULATIONS.md](../CALCULATIONS.md).
+* Do not put it in a closed cabinet without a fan. The supply also needs air.
+* Springs of the contacts: softer than a quarter of the drone's weight. In size S that is 0.6 N because of the Mini, and it must carry the 7.5 A of the Micro. Not tried.
 * The tag in the pictures is only a drawing. Print the real `tag36h11` from the [AprilTag](https://github.com/AprilRobotics/apriltag-imgs) project, matt, one number per Nest.
 
 ## Do the drones fit?
@@ -30,9 +33,9 @@ The computer lowered each drone's model into the cones, centred and moved to twe
 
 * Docking QN020: smallest gap body to nest 10 mm centred, 15 mm at half capture, 19 mm at 90 % capture: OK
 * Docking QN035: smallest gap body to nest 7 mm centred, 5 mm at half capture, 9 mm at 90 % capture: OK
-* Docking QN050: smallest gap body to nest 12 mm centred, 10 mm at half capture, 16 mm at 90 % capture: OK
-* Docking QN100: smallest gap body to nest 39 mm centred, 53 mm at half capture, 29 mm at 90 % capture: OK
-* Docking QN210: smallest gap body to nest 14 mm centred, 14 mm at half capture, 14 mm at 90 % capture: OK
+* Docking QN050: smallest gap body to nest 11 mm centred, 10 mm at half capture, 16 mm at 90 % capture: OK
+* Docking QN100: smallest gap body to nest 39 mm centred, 49 mm at half capture, 29 mm at 90 % capture: OK
+* Docking QN210: smallest gap body to nest 15 mm centred, 15 mm at half capture, 15 mm at 90 % capture: OK
 
 ## Printed parts (size M)
 
@@ -56,13 +59,14 @@ Files: `dxf/deck_4mm.dxf`
 
 | Part | Pieces | Mass each | Price each |
 |---|---|---|---|
-| Spring contact with gold-plated button, 10 A or more, M3 or M4 thread | 4 | 9 g | 9 EUR |
+| Spring contact with gold-plated button, 15 A or more by itself, spring softer than a quarter of the drone's weight, M3 or M4 thread | 4 | 9 g | 9 EUR |
 | Nest controller: ESP32-S3, contact switches off by default, foot ID check, current and temperature sensing, Ethernet | 1 | 60 g | 45 EUR |
-| CC/CV charger module, 25.2 V, 10 A, current set per drone by the controller | 1 | 260 g | 80 EUR |
-| DC supply 28 V 320 W, outdoor | 1 | 1500 g | 95 EUR |
+| CC/CV charger module, 25.2 V, 15 A, current set per drone by the controller | 1 | 260 g | 80 EUR |
+| DC supply 28 V 600 W, outdoor, with ventilation or on a heat sink | 1 | 2500 g | 170 EUR |
+| Fan 92x92 mm, 12 V, IP67 or better, blows up at the drone | 1 | 110 g | 16 EUR |
 | Green and amber status light strip, 12 V, IP67 | 2 | 15 g | 6 EUR |
 | Aluminium profile 20x20 mm with corner brackets and levelling feet | 1 | 1000 g | 30 EUR |
-| Cable, glands, connectors | 1 | 180 g | 14 EUR |
+| Cable, glands, connectors | 1 | 260 g | 14 EUR |
 
 Each size has its own `BOM.csv`.
 
@@ -71,9 +75,9 @@ Each size has its own `BOM.csv`.
 1. Join the frame, with a levelling foot at each corner.
 2. Press three M3 inserts into the base of each cone.
 3. Screw the contact holders and the cones to the deck from below, M3x10, 0.5 Nm. The drain hole points outwards.
-4. Fit the spring contacts. They must rise 1 mm over the bottom of the cone and go down with 3 N.
+4. Fit the spring contacts. They must rise 1 mm over the bottom of the cone and go down under a quarter of the drone's weight.
 5. Screw the deck to the frame, 4 x M5.
-6. Join left contacts together (+) and right contacts together (-). Fit the controller, sealed, under the deck.
+6. Join left contacts together (+) and right contacts together (-). Screw the fan under its grille, blowing up. Fit the controller, sealed, under the deck.
 7. Glue tag, swallow and lights.
 8. Level it to 1 degree. Nose of the drone towards the tag.
 

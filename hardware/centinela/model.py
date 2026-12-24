@@ -74,8 +74,8 @@ BEL = [(-175, 26, 14), (-60, 92, 34), (90, 116, 48), (270, 112, 50), (400, 58, 3
 up_h = lambda **k: hull(OUT, P1+.1, 1, **k); dn_h = lambda **k: hull(BEL, P0-.1, -1, n=NB, **k)
 co = up_h(); can = co - up_h(d=W, ends=(W, W)) + [cyl(x, y, P1+.1, P1+16, 6) & co for x, y in SHB] - [cyl(x, y, P1, P1+12, 2.8) for x, y in SHB]
 can = can - [cyl(x, y, P1, P1+9, 10) for x, y in B4]
-logo = (logo_prism(190, P1, P1+100, cx=95) & co) - up_h(d=0.8, ends=(1, 1))
-can = can - logo
+logo = (logo_prism(190, P1, P1+100, cx=95) & sym(co)) - sym(up_h(d=0.8, ends=(1, 1)))   # same mirrored skin as the canopy
+can = sym(can) - logo
 CX = (13.0, 205.0)
 def pieces(name, sh, mats, **kw):
     for tag, a, b, m in (("rear", -500, CX[0], mats[0]), ("middle", CX[0]+.2, CX[1], mats[1]), ("front", CX[1]+.2, 700, mats[2])):
@@ -89,7 +89,7 @@ inner = dn_h(d=W, ends=(W, W)) + cyl(CAMX, 0, cz+3, P0-.1, 91) - bos
 be = outer - inner - [cyl(x, y, P0-100, P0, 2.2) for x, y in SHB] - [cyl(x, y, P0-100, P0-14, 4.2) for x, y in SHB]
 be = be - cyl(0, 0, H-300, P0, 46) - box(0, 0, H-1, 152, 152, 20, 16) - [cyl(x, y, H-20, H+1, 11) for x, y in B4] - cyl(CAMX, 0, cz-1, P0, 22) - [cyl(CAMX+a, b, cz-1, P0, 2.7) for a, b in ((0, 50), (0, -50), (-35, 35), (-35, -35))]
 be = be - [cyl(V[0], s*V[1], H-200, P0, 20) for s in (1, -1)]
-pieces("belly", be, ("belly", "belly", "throat"), rot=(180, 0, 0), note="ASA, 2.4 mm wall")
+pieces("belly", sym(be), ("belly", "belly", "throat"), rot=(180, 0, 0), note="ASA, 2.4 mm wall")
 for i, (x, y) in enumerate(SHB):
     A.add(f"shell_screw_{i+1}", bolt(x, y, P0-14, 4, 30, down=False, head_h=2.4, head_d=7.6), "steel", "fastener")
     A.add(f"shell_insert_{i+1}", insert(x, y, P1+.3, 8, 5.6, 4), "brass", "fastener")

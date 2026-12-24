@@ -14,8 +14,8 @@ The tower. A lamp post that hears and speaks to the drones by ARIS radio, sees a
 | Video link | Replaceable module. First version: 2.4 GHz, 100 mW |
 | Supply | PoE++, or 24 V. Battery of 256 Wh |
 | Mass | 81 kg with the mast |
-| Parts, one unit | about 2567 EUR, without the concrete |
-| Computer check | REVIEW, see verification.txt |
+| Parts, one unit | about 2565 EUR, without the concrete |
+| Computer check | PASS |
 
 ## Look before you make it
 
@@ -42,13 +42,13 @@ Hot-dip galvanise the steel after welding, and clear the holes. Powder coat the 
 
 | Part | Pieces | Material | Size, mm | Mass | How |
 |---|---|---|---|---|---|
-| `canopy_rear.stl` | 1 | ASA night blue | 188 x 220 x 61 | 107 g | ASA, 2.4 mm wall (4 lines of 0.6 mm), vapour-smoothed or painted; joints glued on 20 mm overlap strips |
-| `canopy_middle.stl` | 1 | ASA night blue | 192 x 242 x 67 | 151 g | ASA, 2.4 mm wall (4 lines of 0.6 mm), vapour-smoothed or painted; joints glued on 20 mm overlap strips |
-| `canopy_front.stl` | 1 | ASA night blue | 195 x 242 x 66 | 145 g | ASA, 2.4 mm wall (4 lines of 0.6 mm), vapour-smoothed or painted; joints glued on 20 mm overlap strips |
+| `canopy_rear.stl` | 1 | ASA night blue | 188 x 220 x 61 | 96 g | ASA, 2.4 mm wall (4 lines of 0.6 mm), vapour-smoothed or painted; joints glued on 20 mm overlap strips |
+| `canopy_middle.stl` | 1 | ASA night blue | 192 x 242 x 67 | 143 g | ASA, 2.4 mm wall (4 lines of 0.6 mm), vapour-smoothed or painted; joints glued on 20 mm overlap strips |
+| `canopy_front.stl` | 1 | ASA night blue | 195 x 242 x 66 | 132 g | ASA, 2.4 mm wall (4 lines of 0.6 mm), vapour-smoothed or painted; joints glued on 20 mm overlap strips |
 | `logo_inlay.stl` | 1 | ASA white | 190 x 128 x 16 | 5 g | second colour, printed together with the canopy, cut at the joints |
-| `belly_rear.stl` | 1 | ASA pearl | 188 x 220 x 40 | 74 g | ASA, 2.4 mm wall |
-| `belly_middle.stl` | 1 | ASA pearl | 192 x 242 x 58 | 145 g | ASA, 2.4 mm wall |
-| `belly_front.stl` | 1 | ASA violet | 195 x 242 x 58 | 184 g | ASA, 2.4 mm wall |
+| `belly_rear.stl` | 1 | ASA pearl | 188 x 220 x 40 | 78 g | ASA, 2.4 mm wall |
+| `belly_middle.stl` | 1 | ASA pearl | 192 x 242 x 58 | 137 g | ASA, 2.4 mm wall |
+| `belly_front.stl` | 1 | ASA violet | 195 x 242 x 58 | 185 g | ASA, 2.4 mm wall |
 | `box_badge.stl` | 1 | ASA white | 170 x 114 x 1 | 6 g | ASA white, glued; or white vinyl |
 | `board_tray.stl` | 1 | PETG | 132 x 66 x 11 | 35 g | PETG, 3 mm |
 

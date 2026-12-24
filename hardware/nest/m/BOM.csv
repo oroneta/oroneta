@@ -1,15 +1,16 @@
 ref,part,qty,unit_mass_g,unit_price_eur,source,confidence,origin,non_chinese_alternative
-deck,"cut part, HPL or glass laminate 4 mm, UV stable, not metal: the drone antennas stand above it",1,1129.9,31.95,"own part, dxf/",calculated mass; price is an estimate,made by us,
+deck,"cut part, HPL or glass laminate 4 mm, UV stable, not metal: the drone antennas stand above it",1,1113.9,31.71,"own part, dxf/",calculated mass; price is an estimate,made by us,
 cone_a,"printed part, ASA or PETG, 4 walls, 12 % infill, no supports; polish the slope or line it with PTFE tape",2,118.6,7.34,"own part, stl/",calculated mass; price is an estimate,made by us,
 contact_holder,"printed part, PETG, solid",4,6.2,2.28,"own part, stl/",calculated mass; price is an estimate,made by us,
 cone_b,"printed part, ASA or PETG, 4 walls, 12 % infill, no supports; polish the slope or line it with PTFE tape",2,118.6,7.34,"own part, stl/",calculated mass; price is an estimate,made by us,
 tag_plate,"printed part, ASA white with black pattern, matt; print the real tag36h11 pattern",1,24.1,3.08,"own part, stl/",calculated mass; price is an estimate,made by us,
 logo_inlay,"printed part, ASA white, glued; or white paint",1,4.4,2.2,"own part, stl/",calculated mass; price is an estimate,made by us,
-fasteners,"modelled screws, inserts and spacers (28 pieces), see README",1,27.8,6.36,generic metric stock,calculated mass; price is an estimate,unknown,any metric supplier
-contact,"Spring contact with gold-plated button, 10 A or more, M3 or M4 thread",4,9,9,generic,estimate; test 1000 landings before choosing,unknown,
+fasteners,"modelled screws, inserts and spacers (32 pieces), see README",1,35.4,6.84,generic metric stock,calculated mass; price is an estimate,unknown,any metric supplier
+contact,"Spring contact with gold-plated button, 15 A or more by itself, spring softer than a quarter of the drone's weight, M3 or M4 thread",4,9,9,generic,estimate; test 1000 landings before choosing,unknown,
 controller,"Nest controller: ESP32-S3, contact switches off by default, foot ID check, current and temperature sensing, Ethernet",1,60,45,hardware/INTERFACES.md (own design),"target, board not designed",made by us,
-charger,"CC/CV charger module, 25.2 V, 10 A, current set per drone by the controller",1,260,80,generic,estimate,unknown,
-supply,"DC supply 28 V 320 W, outdoor",1,1500,95,generic,"estimate; sits on the ground, away from the pad",unknown,
+charger,"CC/CV charger module, 25.2 V, 15 A, current set per drone by the controller",1,260,80,generic,estimate,unknown,
+supply,"DC supply 28 V 600 W, outdoor, with ventilation or on a heat sink",1,2500,170,generic,"estimate; sits on the ground, away from the pad",unknown,
+fan,"Fan 92x92 mm, 12 V, IP67 or better, blows up at the drone",1,110,16,generic,estimate,unknown,
 lights,"Green and amber status light strip, 12 V, IP67",2,15,6,generic,estimate,unknown,
 frame,Aluminium profile 20x20 mm with corner brackets and levelling feet,1,1000,30,generic,estimate,unknown,
-wiring,"Cable, glands, connectors",1,180,14,generic,estimate,unknown,
+wiring,"Cable, glands, connectors",1,260,14,generic,estimate,unknown,

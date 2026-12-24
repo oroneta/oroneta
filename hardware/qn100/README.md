@@ -9,14 +9,14 @@ The patrol drone. Two fisheye cameras, above and below, see all around it at onc
 | | |
 |---|---|
 | Propeller | 10 inch |
-| Mass, ready to fly | 2574 g |
+| Mass, ready to fly | 2572 g |
 | Hover, keeping 20 % | 25 min |
 | Wind limit proposed | 12 m/s |
 | Thrust to weight | 3.5 |
 | Nest | M |
 | ARIS radios | 2 |
 | Parts, one unit | about 1924 EUR |
-| Computer check | REVIEW, see verification.txt |
+| Computer check | PASS |
 
 ## Look before you print
 
@@ -31,14 +31,14 @@ The patrol drone. Two fisheye cameras, above and below, see all around it at onc
 |---|---|---|---|---|---|
 | `arm_clamp.stl` | 4 | PA6-CF | 42 x 43 x 16 | 8 g | PA6-CF, 5 walls, 50 % infill |
 | `motor_mount.stl` | 4 | PA6-CF | 44 x 56 x 23 | 17 g | PA6-CF, 5 walls, 50 % infill, epoxy to the tube |
-| `leg_right.stl` | 2 | PA6-CF | 125 x 35 x 33 | 13 g | PA6-CF, 4 walls, 25 % infill, lies on its side |
-| `leg_left.stl` | 2 | PA6-CF | 125 x 35 x 33 | 13 g | PA6-CF, 4 walls, 25 % infill, lies on its side |
+| `leg_right.stl` | 2 | PA6-CF | 125 x 35 x 33 | 12 g | PA6-CF, 4 walls, 25 % infill, lies on its side |
+| `leg_left.stl` | 2 | PA6-CF | 125 x 35 x 33 | 12 g | PA6-CF, 4 walls, 25 % infill, lies on its side |
 | `wing_root_b.stl` | 2 | ASA night blue | 71 x 57 x 20 | 6 g | ASA, 2 walls, 8 % infill, glue to the tube |
 | `wing_root_a.stl` | 2 | ASA night blue | 71 x 57 x 20 | 6 g | ASA, 2 walls, 8 % infill, glue to the tube |
-| `canopy_rear.stl` | 1 | ASA night blue | 245 x 96 x 53 | 62 g | ASA, 1.6 mm wall; bond or bolt to the front half with the joint ring |
+| `canopy_rear.stl` | 1 | ASA night blue | 245 x 96 x 53 | 61 g | ASA, 1.6 mm wall; bond or bolt to the front half with the joint ring |
 | `canopy_front.stl` | 1 | ASA night blue | 110 x 94 x 52 | 33 g | ASA, 1.6 mm wall |
 | `logo_inlay.stl` | 1 | ASA white | 123 x 84 x 34 | 2 g | second colour, printed together with canopy |
-| `belly.stl` | 1 | ASA pearl | 245 x 96 x 57 | 75 g | ASA, 1.6 mm wall |
+| `belly.stl` | 1 | ASA pearl | 245 x 96 x 57 | 76 g | ASA, 1.6 mm wall |
 | `throat.stl` | 1 | ASA violet | 110 x 94 x 57 | 38 g | ASA violet, 1.6 mm wall |
 | `waist_rear.stl` | 1 | PETG | 242 x 95 x 16 | 15 g | PETG, closes the gap between the plates |
 | `waist_front.stl` | 1 | PETG | 101 x 93 x 16 | 6 g | PETG, closes the gap between the plates |

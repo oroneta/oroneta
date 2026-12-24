@@ -1,6 +1,6 @@
 {
- "glb_mb": 1.99,
- "interferences": 6,
+ "glb_mb": 2.57,
+ "interferences": 0,
  "prop_gap": 36.6,
  "prop_body_gap": 23.0,
  "printed": {
@@ -29,7 +29,7 @@
    "watertight": true,
    "fits": true,
    "wall_p3": 3.42,
-   "overhang_cm2": 20.5,
+   "overhang_cm2": 20.7,
    "mass": 49.9,
    "mat": "pa_cf",
    "note": "PA6-CF, 6 walls, 40 % infill, epoxy to the tube. Slots fit a motor circle of 24 to 32 mm"
@@ -45,7 +45,7 @@
    "fits": true,
    "wall_p3": 3.42,
    "overhang_cm2": 1.5,
-   "mass": 18.2,
+   "mass": 18.1,
    "mat": "pa_cf",
    "note": "PA6-CF, 6 walls, 40 % infill"
   },
@@ -73,9 +73,9 @@
    ],
    "watertight": true,
    "fits": true,
-   "wall_p3": 3.91,
+   "wall_p3": 3.94,
    "overhang_cm2": 1.5,
-   "mass": 18.2,
+   "mass": 18.1,
    "mat": "pa_cf",
    "note": "PA6-CF, 6 walls, 40 % infill"
   },
@@ -97,30 +97,30 @@
   "wing_root_b": {
    "n": 2,
    "size": [
-    75.1,
-    16.2,
+    73.5,
+    15.2,
     33.0
    ],
    "watertight": true,
    "fits": true,
-   "wall_p3": 1.1,
-   "overhang_cm2": 5.7,
-   "mass": 2.2,
+   "wall_p3": 0.72,
+   "overhang_cm2": 4.6,
+   "mass": 1.9,
    "mat": "back",
    "note": "ASA, 2 walls, 8 % infill, glue to the stub"
   },
   "wing_root_a": {
    "n": 2,
    "size": [
-    75.1,
-    16.2,
+    73.5,
+    15.2,
     33.0
    ],
    "watertight": true,
    "fits": true,
-   "wall_p3": 0.99,
-   "overhang_cm2": 5.8,
-   "mass": 2.2,
+   "wall_p3": 0.66,
+   "overhang_cm2": 4.7,
+   "mass": 1.9,
    "mat": "back",
    "note": "ASA, 2 walls, 8 % infill, glue to the stub"
   },
@@ -133,9 +133,9 @@
    ],
    "watertight": true,
    "fits": true,
-   "wall_p3": 1.26,
-   "overhang_cm2": 130.3,
-   "mass": 81.9,
+   "wall_p3": 1.72,
+   "overhang_cm2": 139.1,
+   "mass": 81.3,
    "mat": "back",
    "note": "ASA, 1.8 mm wall; the three pieces are joined with 1 mm rings and MEK or epoxy"
   },
@@ -144,13 +144,13 @@
    "size": [
     222.9,
     136.5,
-    90.0
+    167.0
    ],
    "watertight": true,
    "fits": true,
-   "wall_p3": 1.39,
-   "overhang_cm2": 130.0,
-   "mass": 110.1,
+   "wall_p3": 1.79,
+   "overhang_cm2": 167.4,
+   "mass": 303.0,
    "mat": "back",
    "note": "ASA, 1.8 mm wall; the three pieces are joined with 1 mm rings and MEK or epoxy"
   },
@@ -163,9 +163,9 @@
    ],
    "watertight": true,
    "fits": true,
-   "wall_p3": 1.32,
-   "overhang_cm2": 126.6,
-   "mass": 81.2,
+   "wall_p3": 1.21,
+   "overhang_cm2": 134.5,
+   "mass": 80.5,
    "mat": "back",
    "note": "ASA, 1.8 mm wall; the three pieces are joined with 1 mm rings and MEK or epoxy"
   },
@@ -178,8 +178,8 @@
    ],
    "watertight": true,
    "fits": true,
-   "wall_p3": 0.59,
-   "overhang_cm2": 23.9,
+   "wall_p3": 0.58,
+   "overhang_cm2": 23.8,
    "mass": 1.5,
    "mat": "logo",
    "note": "second colour, printed together with the canopy, cut at the joint"
@@ -193,8 +193,8 @@
    ],
    "watertight": true,
    "fits": true,
-   "wall_p3": 1.24,
-   "overhang_cm2": 166.0,
+   "wall_p3": 1.66,
+   "overhang_cm2": 164.8,
    "mass": 106.3,
    "mat": "belly",
    "note": "ASA, 1.8 mm wall"
@@ -208,9 +208,9 @@
    ],
    "watertight": true,
    "fits": true,
-   "wall_p3": 0.41,
-   "overhang_cm2": 237.2,
-   "mass": 110.0,
+   "wall_p3": 1.79,
+   "overhang_cm2": 239.8,
+   "mass": 110.4,
    "mat": "belly",
    "note": "ASA, 1.8 mm wall"
   },
@@ -223,9 +223,9 @@
    ],
    "watertight": true,
    "fits": true,
-   "wall_p3": 1.36,
-   "overhang_cm2": 150.7,
-   "mass": 111.2,
+   "wall_p3": 1.72,
+   "overhang_cm2": 147.9,
+   "mass": 111.0,
    "mat": "throat",
    "note": "ASA, 1.8 mm wall"
   },
@@ -238,8 +238,8 @@
    ],
    "watertight": true,
    "fits": true,
-   "wall_p3": 1.31,
-   "overhang_cm2": 0.5,
+   "wall_p3": 1.81,
+   "overhang_cm2": 0.4,
    "mass": 28.3,
    "mat": "petg",
    "note": "PETG, closes the gap between the plates"
@@ -253,8 +253,8 @@
    ],
    "watertight": true,
    "fits": true,
-   "wall_p3": 1.06,
-   "overhang_cm2": 4.0,
+   "wall_p3": 1.67,
+   "overhang_cm2": 0.3,
    "mass": 21.6,
    "mat": "petg",
    "note": "PETG, closes the gap between the plates"
@@ -268,7 +268,7 @@
    ],
    "watertight": true,
    "fits": true,
-   "wall_p3": 1.47,
+   "wall_p3": 1.83,
    "overhang_cm2": 0.7,
    "mass": 19.7,
    "mat": "petg",
@@ -299,7 +299,7 @@
    "watertight": true,
    "fits": true,
    "wall_p3": 4.39,
-   "overhang_cm2": 0.6,
+   "overhang_cm2": 0.0,
    "mass": 49.6,
    "mat": "throat",
    "note": "ASA, never carbon filled: it holds the antennas"
@@ -321,14 +321,14 @@
   }
  },
  "cg": [
-  -3.2,
+  -3.3,
   -0.0,
-  -13.1
+  -7.9
  ],
- "mass_cad": 8582.4,
- "ok": false,
- "cost_eur": 7291,
- "mass_total": 8942.4,
+ "mass_cad": 8799.8,
+ "ok": true,
+ "cost_eur": 7344,
+ "mass_total": 9159.8,
  "parts": [
   {
    "name": "lower_plate",
@@ -356,7 +356,7 @@
    "pn": "arm_clamp",
    "kind": "printed",
    "mat": "pa_cf",
-   "mass": 21.89
+   "mass": 21.93
   },
   {
    "name": "joint_fixed_1",
@@ -384,7 +384,7 @@
    "pn": "motor_mount",
    "kind": "printed",
    "mat": "pa_cf",
-   "mass": 49.9
+   "mass": 49.86
   },
   {
    "name": "mount_screw_1",
@@ -468,7 +468,7 @@
    "pn": "arm_clamp",
    "kind": "printed",
    "mat": "pa_cf",
-   "mass": 21.89
+   "mass": 21.93
   },
   {
    "name": "joint_fixed_2",
@@ -496,7 +496,7 @@
    "pn": "motor_mount",
    "kind": "printed",
    "mat": "pa_cf",
-   "mass": 49.91
+   "mass": 49.86
   },
   {
    "name": "mount_screw_2",
@@ -580,7 +580,7 @@
    "pn": "arm_clamp",
    "kind": "printed",
    "mat": "pa_cf",
-   "mass": 21.89
+   "mass": 21.93
   },
   {
    "name": "joint_fixed_3",
@@ -608,7 +608,7 @@
    "pn": "motor_mount",
    "kind": "printed",
    "mat": "pa_cf",
-   "mass": 49.91
+   "mass": 49.86
   },
   {
    "name": "mount_screw_3",
@@ -692,7 +692,7 @@
    "pn": "arm_clamp",
    "kind": "printed",
    "mat": "pa_cf",
-   "mass": 21.89
+   "mass": 21.93
   },
   {
    "name": "joint_fixed_4",
@@ -720,7 +720,7 @@
    "pn": "motor_mount",
    "kind": "printed",
    "mat": "pa_cf",
-   "mass": 49.9
+   "mass": 49.86
   },
   {
    "name": "mount_screw_4",
@@ -909,7 +909,7 @@
    "pn": "leg_socket_a",
    "kind": "printed",
    "mat": "pa_cf",
-   "mass": 18.16
+   "mass": 18.14
   },
   {
    "name": "leg_tube_1",
@@ -923,7 +923,7 @@
    "pn": "leg_foot_a",
    "kind": "printed",
    "mat": "petg",
-   "mass": 11.77
+   "mass": 11.76
   },
   {
    "name": "foot_contact_1",
@@ -937,7 +937,7 @@
    "pn": "leg_socket_b",
    "kind": "printed",
    "mat": "pa_cf",
-   "mass": 18.16
+   "mass": 18.15
   },
   {
    "name": "leg_tube_2",
@@ -951,7 +951,7 @@
    "pn": "leg_foot_b",
    "kind": "printed",
    "mat": "petg",
-   "mass": 11.77
+   "mass": 11.76
   },
   {
    "name": "foot_contact_2",
@@ -965,7 +965,7 @@
    "pn": "leg_socket_b",
    "kind": "printed",
    "mat": "pa_cf",
-   "mass": 18.16
+   "mass": 18.15
   },
   {
    "name": "leg_tube_3",
@@ -979,7 +979,7 @@
    "pn": "leg_foot_b",
    "kind": "printed",
    "mat": "petg",
-   "mass": 11.77
+   "mass": 11.76
   },
   {
    "name": "foot_contact_3",
@@ -993,7 +993,7 @@
    "pn": "leg_socket_a",
    "kind": "printed",
    "mat": "pa_cf",
-   "mass": 18.16
+   "mass": 18.14
   },
   {
    "name": "leg_tube_4",
@@ -1007,7 +1007,7 @@
    "pn": "leg_foot_a",
    "kind": "printed",
    "mat": "petg",
-   "mass": 11.77
+   "mass": 11.76
   },
   {
    "name": "foot_contact_4",
@@ -1021,49 +1021,49 @@
    "pn": "wing_root_b",
    "kind": "printed",
    "mat": "back",
-   "mass": 2.16
+   "mass": 1.93
   },
   {
    "name": "wing_root_2",
    "pn": "wing_root_b",
    "kind": "printed",
    "mat": "back",
-   "mass": 2.68
+   "mass": 1.93
   },
   {
    "name": "wing_root_3",
    "pn": "wing_root_a",
    "kind": "printed",
    "mat": "back",
-   "mass": 2.16
+   "mass": 1.93
   },
   {
    "name": "wing_root_4",
    "pn": "wing_root_a",
    "kind": "printed",
    "mat": "back",
-   "mass": 2.68
+   "mass": 1.93
   },
   {
    "name": "canopy_rear",
    "pn": "canopy_rear",
    "kind": "printed",
    "mat": "back",
-   "mass": 81.89
+   "mass": 81.28
   },
   {
    "name": "canopy_middle",
    "pn": "canopy_middle",
    "kind": "printed",
    "mat": "back",
-   "mass": 110.08
+   "mass": 303.01
   },
   {
    "name": "canopy_front",
    "pn": "canopy_front",
    "kind": "printed",
    "mat": "back",
-   "mass": 81.2
+   "mass": 80.55
   },
   {
    "name": "logo_inlay",
@@ -1071,6 +1071,20 @@
    "kind": "printed",
    "mat": "logo",
    "mass": 1.53
+  },
+  {
+   "name": "marking_plate",
+   "pn": "marking_plate",
+   "kind": "bought",
+   "mat": "alu_black",
+   "mass": 2.67
+  },
+  {
+   "name": "marking_text",
+   "pn": "marking_text",
+   "kind": "bought",
+   "mat": "logo",
+   "mass": 0
   },
   {
    "name": "belly_rear",
@@ -1084,35 +1098,35 @@
    "pn": "belly_middle",
    "kind": "printed",
    "mat": "belly",
-   "mass": 109.98
+   "mass": 110.37
   },
   {
    "name": "belly_front",
    "pn": "belly_front",
    "kind": "printed",
    "mat": "throat",
-   "mass": 111.24
+   "mass": 111.0
   },
   {
    "name": "waist_rear",
    "pn": "waist_rear",
    "kind": "printed",
    "mat": "petg",
-   "mass": 28.28
+   "mass": 28.27
   },
   {
    "name": "waist_middle",
    "pn": "waist_middle",
    "kind": "printed",
    "mat": "petg",
-   "mass": 21.58
+   "mass": 21.59
   },
   {
    "name": "waist_front",
    "pn": "waist_front",
    "kind": "printed",
    "mat": "petg",
-   "mass": 19.69
+   "mass": 19.67
   },
   {
    "name": "shell_screw_1",
@@ -1357,7 +1371,7 @@
    "pn": "mask",
    "kind": "printed",
    "mat": "petg",
-   "mass": 23.73
+   "mass": 23.72
   },
   {
    "name": "thermal_body",
@@ -1539,7 +1553,7 @@
    "pn": "tail_left",
    "kind": "printed",
    "mat": "throat",
-   "mass": 49.57
+   "mass": 49.56
   },
   {
    "name": "tail_screw_1",
@@ -1567,7 +1581,7 @@
    "pn": "tail_right",
    "kind": "printed",
    "mat": "throat",
-   "mass": 49.57
+   "mass": 49.56
   },
   {
    "name": "tail_screw_-1",
@@ -1589,6 +1603,13 @@
    "kind": "bought",
    "mat": "rubber",
    "mass": 4.0
+  },
+  {
+   "name": "charge_board",
+   "pn": "charge_board",
+   "kind": "bought",
+   "mat": "pcb",
+   "mass": 25.0
   }
  ]
 }

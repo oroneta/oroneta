@@ -123,6 +123,7 @@ def main():
     row("Propeller speed at hover", lambda r: f"{r['rpm']:.0f} rpm"); row("Centre of gravity from the centre", lambda r: f"{r['info']['cg'][0]:+.0f} mm in x"); row("Gap between propeller tips", lambda r: f"{r['info'].get('prop_gap', 0):.0f} mm")
     row("Parts cost, one unit", lambda r: f"{r['info']['cost_eur']} EUR")
     w("\n**Honest reading**\n"); [w("- "+x) for x in notes(R, tgt)]
+    import charge; text, X = charge.section(R); w("\n"+text)
     w("\n## Arms\n\nOne motor at full thrust, arm fixed at the body. Safety factor against the allowed stress of the material.\n\n| | Material | Stress | Safety factor | Tip moves | First bending mode | Propeller turns at hover | Blades pass at hover |\n|---|---|---|---|---|---|---|---|")
     for r in R:
         if "sig" in r: w(f"| {r['d']['name']} | {ARM[r['code']]['mat']} | {r['sig']:.0f} MPa | {r['sf']:.1f} | {r['defl']:.1f} mm | {r['f1']:.0f} Hz | {r['fp']:.0f} Hz (up to {r['fmax']:.0f}) | {r['fb']:.0f} Hz |")
@@ -145,10 +146,10 @@ def main():
     w("\nThe Nano also counts a power factor of 0.85 for its ducts.\n\n## How to replace these numbers\n\n1. Weigh every part and the whole aircraft.\n2. Run one motor and propeller on a thrust stand: thrust, volts, amps, rpm.\n3. Tap each arm and read the frequency with the autopilot's accelerometer.\n4. Fly a hover until 20 % and note the time.\n5. Write the measured value beside the calculated one, and say *measured*.")
     open(os.path.join(HW, "CALCULATIONS.md"), "w").write("\n".join(o)+"\n"); print("\n".join(o))
     if "--fleet" in sys.argv:
-        fl["_"] = "Single source of the range. Masses, times and wind limits are CALCULATED by hardware/calc/calc.py. Nothing is measured and nothing has flown. Speeds are design targets."
+        fl["_"] = "Single source of the range. Masses, times and wind limits are CALCULATED by hardware/calc/calc.py. Nothing is measured and nothing has flown. Speeds are design targets. charge_min_20_90: charge from 20 to 90 % in shade at 20 C with the fan on, flights without a pause; _hot: the same at 35 C. In full sun it can be much longer."
         for r in R:
             x = FM[r["code"]]; x["mass_g"] = int(round(r["m"]*1000)); x["flight_min"] = int(r["t_hover"]); x["wind_ms"] = int(min(r["wind"], WMAX[r["code"]]))
-            x["battery_wh"] = r["d"]["wh"]; x["thrust_to_weight"] = round(r["twr"], 1); x["cruise_min"] = int(r["t_cruise"]); x["cost_parts_eur"] = r["info"]["cost_eur"]; x["figures"] = "calculated"
+            x["battery_wh"] = r["d"]["wh"]; x["thrust_to_weight"] = round(r["twr"], 1); x["cruise_min"] = int(r["t_cruise"]); x["cost_parts_eur"] = r["info"]["cost_eur"]; x["figures"] = "calculated"; x.update(charge.fleet(X[r["code"]]))
         json.dump(fl, open(fleet_path, "w"), indent=1, ensure_ascii=False); open(fleet_path, "a").write("\n")
 
 WMAX = {"QN020": 3, "QN035": 8, "QN050": 12, "QN100": 12, "QN210": 14}      # ceiling: more is not claimed before a wind test

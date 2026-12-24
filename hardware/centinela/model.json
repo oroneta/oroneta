@@ -1,5 +1,5 @@
 {
- "glb_mb": 1.22,
+ "glb_mb": 2.08,
  "interferences": 0,
  "printed": {
   "canopy_rear": {
@@ -7,13 +7,13 @@
    "size": [
     188.0,
     219.6,
-    61.3
+    61.2
    ],
    "watertight": true,
    "fits": true,
-   "wall_p3": 1.04,
-   "overhang_cm2": 249.7,
-   "mass": 107.2,
+   "wall_p3": 2.07,
+   "overhang_cm2": 258.9,
+   "mass": 96.4,
    "mat": "back",
    "note": "ASA, 2.4 mm wall (4 lines of 0.6 mm), vapour-smoothed or painted; joints glued on 20 mm overlap strips"
   },
@@ -22,13 +22,13 @@
    "size": [
     191.8,
     242.0,
-    67.2
+    67.1
    ],
    "watertight": true,
    "fits": true,
-   "wall_p3": 2.12,
-   "overhang_cm2": 389.8,
-   "mass": 150.9,
+   "wall_p3": 1.59,
+   "overhang_cm2": 403.7,
+   "mass": 143.1,
    "mat": "back",
    "note": "ASA, 2.4 mm wall (4 lines of 0.6 mm), vapour-smoothed or painted; joints glued on 20 mm overlap strips"
   },
@@ -37,13 +37,13 @@
    "size": [
     194.8,
     241.5,
-    66.0
+    65.9
    ],
    "watertight": true,
    "fits": true,
-   "wall_p3": 2.0,
-   "overhang_cm2": 322.7,
-   "mass": 144.8,
+   "wall_p3": 2.23,
+   "overhang_cm2": 340.4,
+   "mass": 132.0,
    "mat": "back",
    "note": "ASA, 2.4 mm wall (4 lines of 0.6 mm), vapour-smoothed or painted; joints glued on 20 mm overlap strips"
   },
@@ -52,12 +52,12 @@
    "size": [
     190.0,
     127.5,
-    16.5
+    15.9
    ],
    "watertight": true,
    "fits": true,
    "wall_p3": 0.78,
-   "overhang_cm2": 60.5,
+   "overhang_cm2": 60.2,
    "mass": 5.2,
    "mat": "logo",
    "note": "second colour, printed together with the canopy, cut at the joints"
@@ -69,11 +69,11 @@
     219.6,
     40.2
    ],
-   "watertight": false,
+   "watertight": true,
    "fits": true,
-   "wall_p3": 1.32,
-   "overhang_cm2": 205.7,
-   "mass": 73.7,
+   "wall_p3": 2.06,
+   "overhang_cm2": 223.2,
+   "mass": 78.0,
    "mat": "belly",
    "note": "ASA, 2.4 mm wall"
   },
@@ -86,9 +86,9 @@
    ],
    "watertight": true,
    "fits": true,
-   "wall_p3": 1.91,
-   "overhang_cm2": 375.1,
-   "mass": 145.3,
+   "wall_p3": 2.3,
+   "overhang_cm2": 398.4,
+   "mass": 136.6,
    "mat": "belly",
    "note": "ASA, 2.4 mm wall"
   },
@@ -101,9 +101,9 @@
    ],
    "watertight": true,
    "fits": true,
-   "wall_p3": 1.89,
-   "overhang_cm2": 317.1,
-   "mass": 184.4,
+   "wall_p3": 2.24,
+   "overhang_cm2": 324.8,
+   "mass": 185.0,
    "mat": "throat",
    "note": "ASA, 2.4 mm wall"
   },
@@ -117,7 +117,7 @@
    "watertight": true,
    "fits": true,
    "wall_p3": 1.2,
-   "overhang_cm2": 0.1,
+   "overhang_cm2": 0.0,
    "mass": 6.2,
    "mat": "logo",
    "note": "ASA white, glued; or white vinyl"
@@ -139,14 +139,14 @@
   }
  },
  "cg": [
-  24.1,
+  24.0,
   -2.0,
-  2213.4
+  2212.1
  ],
- "mass_cad": 77318.0,
- "ok": false,
- "cost_eur": 2567,
- "mass_total": 80718.0,
+ "mass_cad": 77282.8,
+ "ok": true,
+ "cost_eur": 2565,
+ "mass_total": 80682.8,
  "parts": [
   {
    "name": "mast",
@@ -237,49 +237,49 @@
    "pn": "canopy_rear",
    "kind": "printed",
    "mat": "back",
-   "mass": 107.22
+   "mass": 96.35
   },
   {
    "name": "canopy_middle",
    "pn": "canopy_middle",
    "kind": "printed",
    "mat": "back",
-   "mass": 150.87
+   "mass": 143.08
   },
   {
    "name": "canopy_front",
    "pn": "canopy_front",
    "kind": "printed",
    "mat": "back",
-   "mass": 144.82
+   "mass": 132.01
   },
   {
    "name": "logo_inlay",
    "pn": "logo_inlay",
    "kind": "printed",
    "mat": "logo",
-   "mass": 5.17
+   "mass": 5.16
   },
   {
    "name": "belly_rear",
    "pn": "belly_rear",
    "kind": "printed",
    "mat": "belly",
-   "mass": 73.72
+   "mass": 78.04
   },
   {
    "name": "belly_middle",
    "pn": "belly_middle",
    "kind": "printed",
    "mat": "belly",
-   "mass": 145.27
+   "mass": 136.58
   },
   {
    "name": "belly_front",
    "pn": "belly_front",
    "kind": "printed",
    "mat": "throat",
-   "mass": 184.36
+   "mass": 184.97
   },
   {
    "name": "shell_screw_1",

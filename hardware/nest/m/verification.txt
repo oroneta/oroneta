@@ -1,15 +1,15 @@
-NEST-M landing and charging pad. Automatic check, 2026-12-24 15:15
+NEST-M landing and charging pad. Automatic check, 2026-12-24 22:58
 Capture radius (foot centre may miss by): 63 mm. Slope 25 deg: slides when friction is below 0.47
-Docking QN100: smallest gap body to nest 39 mm centred, 53 mm at half capture, 29 mm at 90 % capture: OK
-GLB: 0.48 MB
-Valid solids: 52/52
-Interferences over 1 mm3: 0 (pairs tested: 83)
+Docking QN100: smallest gap body to nest 39 mm centred, 49 mm at half capture, 29 mm at 90 % capture: OK
+GLB: 0.82 MB
+Valid solids: 57/57
+Interferences over 1 mm3: 0 (pairs tested: 96)
 Different printed parts: 5
-   cone_a x2: [144.0, 144.0, 42.6] mm, 118.6 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=16.84 mm, overhang>45deg=4.3 cm2
+   cone_a x2: [144.0, 144.0, 42.6] mm, 118.6 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=11.85 mm, overhang>45deg=4.4 cm2
    contact_holder x4: [21.2, 21.2, 14.8] mm, 6.2 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=7.98 mm, overhang>45deg=0.0 cm2
-   cone_b x2: [144.0, 144.0, 42.6] mm, 118.6 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=16.84 mm, overhang>45deg=4.3 cm2
+   cone_b x2: [144.0, 144.0, 42.6] mm, 118.6 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=11.85 mm, overhang>45deg=4.4 cm2
    tag_plate x1: [150.0, 150.0, 1.0] mm, 24.1 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=1.0 mm, overhang>45deg=0.0 cm2
-   logo_inlay x1: [161.2, 108.1, 1.0] mm, 4.4 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=0.95 mm, overhang>45deg=0.2 cm2
-Mass of the modelled parts: 2753 g. Centre of gravity: x=10.6 y=-0.0 z=-3.1 mm
+   logo_inlay x1: [161.2, 108.1, 1.0] mm, 4.4 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=0.95 mm, overhang>45deg=0.0 cm2
+Mass of the modelled parts: 2854 g. Centre of gravity: x=12.5 y=-0.0 z=-3.6 mm
 RESULT: PASS
-Take-off mass (modelled + BOM): 4752 g. Parts cost estimate: 394 EUR
+Take-off mass (modelled + BOM): 5933 g. Parts cost estimate: 485 EUR

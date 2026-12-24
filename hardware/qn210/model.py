@@ -128,10 +128,11 @@ for i, (sx, sy) in enumerate(quad):
 
 # --- wing roots
 fence = extrude(outline(-329, 298, -0.8).moved(Location((0, 0, -40))), 120, dir=(0, 0, 1))
+lowf = extrude(outline(-329, 298, -3.2).moved(Location((0, 0, -40))), 40.1, dir=(0, 0, 1))      # more room beside the edge of the belly
 for i, (x, y, cw) in enumerate(MOT):
     sx, sy = math.copysign(1, x), math.copysign(1, y); uu = np.array([sx*u[0], sy*u[1]]); c = np.array([sx, sy])*C0; dh = float(np.linalg.norm(H0-C0))
     sec = [Plane(origin=(*(c+uu*d), ZT), x_dir=(-uu[1], uu[0], 0), z_dir=(uu[0], uu[1], 0)) * Ellipse(a/2, b/2) for d, a, b in ((4, 104, 26), (15, 80, 27), (27, 52, 29.5), (dh-27, 34, 33))]
-    w_ = loft(sec) - fence - tube((*(c-uu*40), ZT), (*(c+uu*140), ZT), 25.2, 0) - Location((c[0], c[1], 0), (0, 0, math.degrees(math.atan2(uu[1], uu[0])))) * box(0, 0, -20, 44.6, 44.6, 80)
+    w_ = loft(sec) - fence - lowf - tube((*(c-uu*40), ZT), (*(c+uu*140), ZT), 25.2, 0) - Location((c[0], c[1], 0), (0, 0, math.degrees(math.atan2(uu[1], uu[0])))) * box(0, 0, -20, 44.6, 44.6, 80)
     A.add(f"wing_root_{i+1}", w_.solids().sort_by(Solid.volume)[-1], "back", "printed", pn="wing_root_"+("a" if x*y > 0 else "b"), fill=0.3, note="ASA, 2 walls, 8 % infill, glue to the stub")
 
 # --- shells

@@ -2,7 +2,7 @@
 
 **Nothing of this has been built.** Order **one** set. Do not order ten before the first one has passed gate 4 of [PRODUCTION.md](../PRODUCTION.md).
 
-Parts cost about **2567 EUR**, without foundation, crane, tax or transport.
+Parts cost about **2565 EUR**, without foundation, crane, tax or transport.
 
 ## 1. Before you pay
 

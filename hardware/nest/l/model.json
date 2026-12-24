@@ -4,7 +4,7 @@
   165.0,
   190.0
  ],
- "glb_mb": 0.48,
+ "glb_mb": 0.9,
  "interferences": 0,
  "printed": {
   "cone_a": {
@@ -16,9 +16,9 @@
    ],
    "watertight": true,
    "fits": true,
-   "wall_p3": 23.02,
+   "wall_p3": 14.38,
    "overhang_cm2": 5.6,
-   "mass": 260.5,
+   "mass": 260.4,
    "mat": "throat",
    "note": "ASA or PETG, 4 walls, 12 % infill, no supports; polish the slope or line it with PTFE tape"
   },
@@ -46,9 +46,9 @@
    ],
    "watertight": true,
    "fits": true,
-   "wall_p3": 18.14,
+   "wall_p3": 14.38,
    "overhang_cm2": 5.6,
-   "mass": 260.5,
+   "mass": 260.4,
    "mat": "throat",
    "note": "ASA or PETG, 4 walls, 12 % infill, no supports; polish the slope or line it with PTFE tape"
   },
@@ -77,35 +77,35 @@
    "watertight": true,
    "fits": true,
    "wall_p3": 0.95,
-   "overhang_cm2": 0.5,
+   "overhang_cm2": 0.0,
    "mass": 9.3,
    "mat": "logo",
    "note": "ASA white, glued; or white paint"
   }
  },
  "cg": [
-  18.8,
+  21.3,
   -0.0,
-  -0.9
+  -1.6
  ],
- "mass_cad": 5052.9,
+ "mass_cad": 5255.1,
  "ok": true,
- "cost_eur": 657,
- "mass_total": 8761.9,
+ "cost_eur": 911,
+ "mass_total": 11114.0,
  "parts": [
   {
    "name": "deck",
    "pn": "deck",
    "kind": "cut",
    "mat": "back",
-   "mass": 2286.31
+   "mass": 2261.26
   },
   {
    "name": "cone_1",
    "pn": "cone_a",
    "kind": "printed",
    "mat": "throat",
-   "mass": 260.45
+   "mass": 260.4
   },
   {
    "name": "contact_1",
@@ -119,7 +119,7 @@
    "pn": "contact_holder",
    "kind": "printed",
    "mat": "petg",
-   "mass": 10.2
+   "mass": 10.18
   },
   {
    "name": "cone_screw_00",
@@ -168,7 +168,7 @@
    "pn": "cone_b",
    "kind": "printed",
    "mat": "throat",
-   "mass": 260.45
+   "mass": 260.4
   },
   {
    "name": "contact_2",
@@ -182,7 +182,7 @@
    "pn": "contact_holder",
    "kind": "printed",
    "mat": "petg",
-   "mass": 10.2
+   "mass": 10.18
   },
   {
    "name": "cone_screw_10",
@@ -231,7 +231,7 @@
    "pn": "cone_b",
    "kind": "printed",
    "mat": "belly",
-   "mass": 260.45
+   "mass": 260.4
   },
   {
    "name": "contact_3",
@@ -245,7 +245,7 @@
    "pn": "contact_holder",
    "kind": "printed",
    "mat": "petg",
-   "mass": 10.2
+   "mass": 10.18
   },
   {
    "name": "cone_screw_20",
@@ -294,7 +294,7 @@
    "pn": "cone_a",
    "kind": "printed",
    "mat": "belly",
-   "mass": 260.45
+   "mass": 260.4
   },
   {
    "name": "contact_4",
@@ -308,7 +308,7 @@
    "pn": "contact_holder",
    "kind": "printed",
    "mat": "petg",
-   "mass": 10.2
+   "mass": 10.18
   },
   {
    "name": "cone_screw_30",
@@ -449,6 +449,41 @@
    "kind": "fastener",
    "mat": "steel",
    "mass": 3.39
+  },
+  {
+   "name": "fan",
+   "pn": "fan",
+   "kind": "bought",
+   "mat": "petg",
+   "mass": 220.0
+  },
+  {
+   "name": "fan_screw_1",
+   "pn": "fan_screw_1",
+   "kind": "fastener",
+   "mat": "steel",
+   "mass": 1.89
+  },
+  {
+   "name": "fan_screw_2",
+   "pn": "fan_screw_2",
+   "kind": "fastener",
+   "mat": "steel",
+   "mass": 1.89
+  },
+  {
+   "name": "fan_screw_3",
+   "pn": "fan_screw_3",
+   "kind": "fastener",
+   "mat": "steel",
+   "mass": 1.89
+  },
+  {
+   "name": "fan_screw_4",
+   "pn": "fan_screw_4",
+   "kind": "fastener",
+   "mat": "steel",
+   "mass": 1.89
   },
   {
    "name": "controller_box",

@@ -1,6 +1,6 @@
 ref,part,qty,unit_mass_g,unit_price_eur,source,confidence,origin,non_chinese_alternative
 frame,"printed part, PA12-CF or PETG, 100 % infill; supports only under the deck",1,29.9,3.35,"own part, stl/",calculated mass; price is an estimate,made by us,
-canopy,"printed part, ASA, 1.0 mm wall",1,6.8,2.3,"own part, stl/",calculated mass; price is an estimate,made by us,
+canopy,"printed part, ASA, 1.0 mm wall",1,6.7,2.3,"own part, stl/",calculated mass; price is an estimate,made by us,
 throat,"printed part, ASA violet, 1.0 mm wall",1,1.6,2.07,"own part, stl/",calculated mass; price is an estimate,made by us,
 logo_inlay,"printed part, second colour, printed together with canopy",1,0.2,2.01,"own part, stl/",calculated mass; price is an estimate,made by us,
 mask,"printed part, PETG black, 2.2 mm",1,0.4,2.02,"own part, stl/",calculated mass; price is an estimate,made by us,
@@ -19,6 +19,6 @@ antwifi,"2.4 GHz video antenna, U.FL lead",1,0.8,3,generic,estimate,unknown,
 flow,MicoAir MTF-02P optical flow and 6 m lidar,1,1.6,20.5,https://www.rotorama.com/product/micoair-mtf-02p,"21.6x16x6.5 mm, 1.5 g and price from shop, 2026-12-24",China (unverified),"ARK Flow, USA (https://arkelectron.com)"
 rc,ELRS 2.4 GHz receiver for the safety pilot,1,1.0,14,https://www.expresslrs.org,estimate; works with ArduPilot over CRSF,unknown,
 led,Two white 1 W LEDs,1,1.2,3,generic,estimate,unknown,
-charge,"Charge board: four foot wires, ideal diode, cell balancer, foot ID resistor (for the Nest)",1,2,8,hardware/INTERFACES.md (own design),"target, board not designed; mass counted, position not modelled yet",made by us,
+charge,"Charge board: four foot wires, ideal diode, cell balancer, foot ID resistor (for the Nest)",1,2,8,hardware/INTERFACES.md (own design),"target, board not designed",made by us,
 wiring,"Wires, XT30, 220 uF 25 V capacitor, strap",1,8.0,5,generic,estimate,unknown,
 marking,"Marking plate 27x18x0.5 mm, anodised aluminium, laser marked, 3M 200MP adhesive. Free place of 13 mm for the ARIS Alliance seal",1,0.76,4,artwork: hardware/marking/,estimate; the seal is added only after verification,made by us,

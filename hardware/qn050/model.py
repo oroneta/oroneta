@@ -131,7 +131,7 @@ A.unit("flow", "flow_lidar", box(-54, 0, flow_z+0.5, 24, 13, 10, 2), "chip")
 A.unit("gnss", "gnss", box(-97, 0, gps_z-.35, 21, 21, 8, 1), "belly")
 A.unit("video", "video_module", box(42, 0, -20.5, 35, 25, 7, 1), "aluminium")
 A.unit("halt", "halt_board", box(-97, 0, T+7.2, 21, 30, 6, 1), "throat")
-A.unit("halt_switch", "halt_switch", box(-97, 0, T+3.2, 21, 24, 3.6, 1), "chip")
+A.unit("halt_switch", "halt_switch", box(-97, 0, T+3.2, 24, 24, 3.6, 1), "chip")
 A.unit("rid", "remote_id", box(84, 0, T+.6, 13, 29, 6, 1), "throat")
 A.unit("rc", "rc_receiver", box(83, 0, T+9, 11, 18, 3), "pcb")
 for (cx, cy), sq, d, h, od in ((AIO, square(25.5), 3, 6, 5), (PLU, square(25.5), 2, 5, 4), (SBC, [(29, 11.5), (-29, 11.5), (-29, -11.5), (29, -11.5)], 2.5, 8, 4.5)):
@@ -188,6 +188,6 @@ for i, (x, y) in enumerate(BOSS):
     A.add(f"shell_screw_{i+1}", bolt(x, y, -10, 2.5, 20, down=False), "steel", "fastener")
     A.add(f"shell_insert_{i+1}", insert(x, y, T+.2, 5, 3.6, 2.5), "brass", "fastener")
 
-A.unit("charge", "charge_board", box(-14, 0, -24, 25, 20, 5), "pcb")
+A.unit("charge", "charge_board", box(-14, 0, -24, 32, 20, 5), "pcb")
 
 if __name__ == "__main__": A.main()

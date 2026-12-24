@@ -60,6 +60,8 @@ static bool value(ave_cfg_t *c, const char *k, size_t n, const char **p)
     NUM("id", short_id, uint16_t, 0, 1, 65534)
     NUM("min_altitude_m", min_alt_m, uint16_t, 0, 2, 1000)
     NUM("max_altitude_m", max_alt_m, uint16_t, 0, 2, 1000)
+    NUM("home_altitude_m", home_alt_m, uint16_t, 0, 2, 1000)
+    NUM("heights_apart_m", apart_m, uint16_t, 0, 2, 100)
     NUM("cruise_ms", cruise_dms, uint16_t, 1, 1, 1000)
     NUM("max_ms", max_dms, uint16_t, 1, 1, 1000)
     NUM("return_ms", return_dms, uint16_t, 1, 1, 1000)
@@ -101,7 +103,7 @@ static bool value(ave_cfg_t *c, const char *k, size_t n, const char **p)
 int ave_conf(ave_cfg_t *c, const char *p)
 {
     memset(c, 0, sizeof *c);
-    *c = (ave_cfg_t){ .min_alt_m = 5, .max_alt_m = 100, .reserve_pct = 25, .state_ms = 5000, .link_lost_ms = 30000, .link_hold_ms = 60000, .gnss = true };
+    *c = (ave_cfg_t){ .min_alt_m = 5, .max_alt_m = 100, .apart_m = 12, .reserve_pct = 25, .state_ms = 5000, .link_lost_ms = 30000, .link_hold_ms = 60000, .gnss = true };
     for (int line = 1; *p; line++) {
         p = blank(p);
         if (*p != '#' && *p != '\n' && *p) {

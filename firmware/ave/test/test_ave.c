@@ -532,7 +532,7 @@ static void test_link_loss(void)
     /* it does not come back: it returns and lands */
     link_up = false;
     run(30000 + 60000 + 15000);
-    EQ(C.mode, COPTER_RTL);
+    EQ(C.mode, COPTER_GUIDED);
     EQ(ave_mode(&A), TRINO_RETURNING);
     run(300000);
     CHECK(!C.armed && ave_distance(C.pos, NEST) < 2);
@@ -549,7 +549,7 @@ static void test_link_loss_finish(void)
     EQ(C.mode, COPTER_AUTO);                                            /* it goes on without link */
     EQ(ave_mode(&A), TRINO_NO_LINK);
     run(200000);                                                        /* finishes the lap, waits a minute, returns */
-    CHECK(C.mode == COPTER_RTL);
+    CHECK(A.goal == AVE_RETURN || !C.armed);
     run(60000);
     CHECK(!C.armed);
 }
@@ -559,7 +559,7 @@ static void test_module_dies(void)
     world(); start(); fly();
     module_dead = true; link_up = false;                                /* the cable, or the board */
     run(110000);
-    EQ(C.mode, COPTER_RTL);
+    EQ(A.goal, AVE_RETURN);
     run(100000);
     CHECK(!C.armed);
 }
@@ -777,6 +777,58 @@ static void test_last_resort(void)
     tell(0, T1, ME, true, TRINO_ORDER, b, n);
     ave_tick(&A, now + 600);
     CHECK(A.last_resort && A.want == COPTER_RTL);
+}
+
+/* Off its reserved way it comes home above the obstacles and between two heights of the server */
+static float highest, lowest_away;
+static bool comes_home(float alt)
+{
+    highest = 0; lowest_away = 1000;
+    ave_place_t from = C.pos;
+    for (int i = 0; i < 8000 && C.armed; i++) {
+        run(50);
+        if (C.alt > highest) highest = C.alt;
+        if (ave_distance(C.pos, from) > 8 && ave_distance(C.pos, NEST) > 8 && C.alt < lowest_away) lowest_away = C.alt;
+    }
+    (void)alt;
+    return !C.armed && ave_distance(C.pos, NEST) < 2;
+}
+static void test_height_home(void)
+{
+    static const struct { uint16_t home, flies; float want; } H[] = { { 90, 30, 90 }, { 90, 84, 90 }, { 90, 96, 102 }, { 102, 24, 102 }, { 114, 108, 114 }, { 90, 90, 90 }, { 114, 118, 118 }, { 0, 30, 30 } };
+    for (size_t i = 0; i < sizeof H / sizeof *H; i++) {
+        world(); base.max_alt_m = 120; base.home_alt_m = H[i].home; base.apart_m = 12; start();
+        EQ(try_order(go(at(200, 0), H[i].flies)), TRINO_ACCEPTED);
+        run(120000);
+        link_up = false;                                                /* no reserved way, no radio */
+        CHECK(comes_home(H[i].want));
+        CHECK(fabsf(highest - H[i].want) < 2 && lowest_away > H[i].want - 3);
+        link_up = true;
+    }
+    /* 10 m from its nest it does not climb 80 m to come down again */
+    world(); base.max_alt_m = 120; base.home_alt_m = 90; base.apart_m = 12; start();
+    EQ(try_order(go(at(10, 0), 24)), TRINO_ACCEPTED);
+    run(60000);
+    EQ(try_order(order(TRINO_RETURN)), TRINO_ACCEPTED);
+    CHECK(comes_home(24) && highest < 27);
+    /* HOLD on the way, and RETURN again: the same height, not one more */
+    world(); base.max_alt_m = 120; base.home_alt_m = 90; base.apart_m = 12; start(); fly();
+    EQ(try_order(order(TRINO_RETURN)), TRINO_ACCEPTED);
+    run(45000);
+    EQ(try_order(order(TRINO_HOLD)), TRINO_ACCEPTED);
+    run(5000);
+    EQ(try_order(order(TRINO_RETURN)), TRINO_ACCEPTED);
+    CHECK(comes_home(90) && highest < 92);
+    /* the battery counts the climb: the same place, the same charge, and it comes back before */
+    float level[2];
+    for (int k = 0; k < 2; k++) {
+        world(); base.max_alt_m = 120; base.home_alt_m = k ? 114 : 0; base.apart_m = 12; start(); fly();
+        for (C.battery = 60; C.battery > 5 && A.goal != AVE_RETURN; C.battery -= 0.5f) run(500);
+        level[k] = C.battery;
+    }
+    CHECK(level[1] > level[0] + 5);
+    world(); base.home_alt_m = 101;                                     /* above its limit: it does not start */
+    CHECK(!ave_init(&A, &base, &OPS, NULL, now));
 }
 
 static void test_climbs_first(void)
@@ -1098,6 +1150,7 @@ int main(void)
     RUN(test_no_fly_orders);
     RUN(test_way_home);
     RUN(test_last_resort);
+    RUN(test_height_home);
     RUN(test_climbs_first);
     RUN(test_who_orders);
     RUN(test_ways);

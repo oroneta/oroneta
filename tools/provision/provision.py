@@ -134,6 +134,56 @@ def landing(nest, bay):
     return [lat + east * off / 111319.5, lon - north * off / 111319.5 / math.cos(math.radians(lat))]
 
 
+# Heights of the server, src/separation.ts: 24 m and every 12 m. And 8 m over an obstacle, src/airspace.ts
+LOWEST_M, APART_M, OVER_M = 24, 12, 8
+
+
+def home_heights(site):
+    """Where a drone comes home when it is not on its reserved way: between two heights of the server, over every obstacle, and under the limit"""
+    top = max([LOWEST_M, *(z["heightM"] + OVER_M for z in site["zones"] if z["kind"] == "building")])
+    return [h for h in range(LOWEST_M + APART_M // 2, site["maxAltM"] - APART_M // 2 + 1, APART_M) if h >= top]
+
+
+# Battery of each model, mAh: its parts list. HOME_POWER: against hovering, to come home at home_speed() against the wind limit.
+# From hardware/calc/calc.py, by test/power.py: calculated, and wrong by 20 % perhaps
+CAPACITY_MAH = {"QN020": 550, "QN035": 850, "QN050": 5000, "QN100": 10000, "QN210": 22000}
+HOME_POWER = {"QN020": 1.02, "QN035": 1.74, "QN050": 1.53, "QN100": 1.42, "QN210": 1.23}
+LOW_PCT = 20                                            # under the 25 % that Ave keeps: ArduPilot must not take a healthy drone off its way
+UP_MS, DOWN_MS, LANDING_S, UP_POWER = 2.5, 1.5, 20, 1.4 # ArduPilot's own speeds; the last 10 m, slow; and more power to climb (assumed)
+LEAST_REACH_M = 150
+
+
+def home_speed(m):
+    """Over the ground, when ArduPilot comes home alone: what is left of its top speed against the wind limit"""
+    return min(10, m["max_ms"] - m["wind_ms"])
+
+
+def battery_levels(model, height):
+    """What ArduPilot does alone. Low: it comes home. Critical: it comes down where it is, before it falls.
+    reach: how far its nest can be when low arrives, against the wind limit, and still get there"""
+    m = FLEET[model]
+    full_s = m["flight_min"] * 60 / 0.8                 # flight_min leaves 20 % in the battery
+    pct = lambda s: 100 * s / full_s
+    critical = math.ceil(pct(height / DOWN_MS + LANDING_S)) + 1
+    left = LOW_PCT - pct(height / UP_MS * UP_POWER) - critical
+    return {"low": LOW_PCT, "critical": critical, "reach_m": int(max(0, left) / 100 * full_s / HOME_POWER[model] * home_speed(m) // 10 * 10)}
+
+
+def home_height(site, name):
+    """Two of the same nest do not have the same one, if there are enough. And none that its battery cannot climb to"""
+    heights, size = home_heights(site), {n["id"]: n["size"] for n in site["nests"]}
+    if not heights:
+        raise Stop(f"no free height to come home: the highest obstacle and {OVER_M} m more do not fit under {site['maxAltM']} m")
+    given = {}
+    for d in (d for d in site["drones"] if size[d["nest"]] != "XS"):
+        can = [h for h in heights if battery_levels(d["model"], h)["reach_m"] >= LEAST_REACH_M]
+        if not can:
+            raise Stop(f"{d['id']}: a {FLEET[d['model']]['name']} has no battery to climb to {heights[0]} m and come home. This site is not for it")
+        near = [h for n, h in given.values() if n == d["nest"]]
+        given[d["id"]] = d["nest"], min(can, key=lambda h: (near.count(h), [x for _, x in given.values()].count(h), h))
+    return given[name][1]
+
+
 def check_no_fly(text, site):
     """What `pnpm no-fly` prints in the server: a version, and one line for each zone, with the margin inside"""
     lines = [l.strip() for l in text.splitlines() if l.strip().startswith("no_fly")]
@@ -168,13 +218,28 @@ def ave_conf(folder, site, spec, unit, units):
     out += ["", "# The limit, inside its building" if indoor else "# The limit of the site"] + [f"fence = {at(p)}" for p in fence]
     if not indoor:
         out += ["", "# From the server, with their margin", (folder / "no-fly.txt").read_text().strip()]
-    out += ["", f"landing = {at(pad)}, 5", f"min_altitude_m = {low}", f"max_altitude_m = {high}", "",
+    out += ["", f"landing = {at(pad)}, 5", f"min_altitude_m = {low}", f"max_altitude_m = {high}"]
+    if not indoor:
+        out += ["# Off its reserved way it comes home at this height, over every obstacle. The same as RTL_ALT_M in its .parm", f"home_altitude_m = {home_height(site, spec['id'])}", f"heights_apart_m = {APART_M}"]
+    out += ["",
             "# From spec/fleet.json: targets, not measured. return_ms is half of the cruise speed, for the wind", f"cruise_ms = {m['cruise_ms']}", f"max_ms = {m['max_ms']}", f"return_ms = {m['cruise_ms'] / 2:g}",
             f"flight_min = {m['flight_min']}", "reserve_pct = 25", f"signals = {('light' in m['sensors']) + 2 * ('speaker' in m['sensors'])}", "",
             f"repeat_orders = {'yes' if unit.get('repeats') else 'no'}", f"gnss = {'no' if indoor else 'yes'}"]
     if indoor:
         out.append(f"start = {at(pad)}")
     return "\n".join(out) + "\n"
+
+
+def copter_parm(site, spec):
+    """What ArduPilot has to know of the site and of this drone, for when Ave stops. The rest: firmware/ave/test/copter.parm"""
+    indoor = next(n for n in site["nests"] if n["id"] == spec["nest"])["size"] == "XS"
+    height, mah = 0 if indoor else home_height(site, spec["id"]), CAPACITY_MAH[spec["model"]]
+    level = battery_levels(spec["model"], height or 10)
+    rows = [("RTL_ALT_M", height), ("RTL_CLIMB_MIN_M", 0 if indoor else APART_M // 2), ("RTL_CONE_SLOPE", 0), ("RTL_SPEED_MS", home_speed(FLEET[spec["model"]]))] + [("FENCE_ALT_MAX", site["maxAltM"])] * (not indoor)
+    rows += [("BATT_CAPACITY", mah), ("BATT_LOW_MAH", mah * level["low"] // 100), ("BATT_FS_LOW_ACT", 2), ("BATT_CRT_MAH", mah * level["critical"] // 100), ("BATT_FS_CRT_ACT", 1)]
+    rows += [("MAV_GCS_SYSID", 1), ("FS_GCS_ENABLE", 1), ("FS_GCS_TIMEOUT", 10)]
+    return (f"# {spec['name']}, site {site['name']}. Load it after the parameters of its model. Calculated, not measured\n"
+            f"# If Ave stops, it comes home after 10 s. If not even that works, at {level['low']} % of battery: enough from {level['reach_m']} m, against the wind limit\n") + "".join(f"{k} {v}\n" for k, v in rows)
 
 
 def write_confs(store, folder, ave):
@@ -186,6 +251,7 @@ def write_confs(store, folder, ave):
         path = folder / "conf" / f"{u['name']}.conf"
         text = ave_conf(folder, site, specs[u["name"]], u, units)
         private_file(path, text)
+        private_file(path.with_suffix(".parm"), copter_parm(site, specs[u["name"]]))
         if ave:
             p = subprocess.run([ave, "--check", str(path)], capture_output=True, text=True, stdin=subprocess.DEVNULL)
             if p.returncode:

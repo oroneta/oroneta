@@ -40,6 +40,7 @@ typedef struct {
     uint8_t  no_fly_end[AVE_NO_FLY];                                    /* where each one ends in no_fly[] */
     uint16_t no_fly_version;                                            /* given by the server. 0: nobody has loaded them */
     uint16_t min_alt_m, max_alt_m;                                      /* below the minimum it does not travel: it climbs first */
+    uint16_t home_alt_m, apart_m;                                       /* off its reserved way it comes home at home_alt_m, or that plus some times apart_m: between two heights of the server, and over every obstacle. 0: at the height it has */
     uint16_t cruise_dms, max_dms;
     uint16_t return_dms;                                                /* ground speed that is sure on the way back, against the wind */
     uint16_t flight_s;                                                  /* what a full battery lasts */
@@ -132,7 +133,7 @@ typedef struct {
     uint8_t  leg;                                                       /* it flies from this corner of way to the next one */
     int      node;                                                      /* on the way home, the node that it goes to. -1: not on it */
     ave_ways_t ways;                                                    /* without a reserved one, Ave chooses */
-    bool     straight, last_resort;                                     /* nothing in the middle; or Ave cannot do it: ArduPilot alone */
+    bool     landing, last_resort;                                      /* over the nest, down; or Ave cannot do it: ArduPilot alone */
     float    back_m, back_best;                                         /* metres to home, -1 no way */
     uint32_t back_at, back_better;
 

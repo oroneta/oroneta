@@ -12,6 +12,9 @@
 #define TAKEOFF_MAX_MS 45000u
 #define NEAR_M         3.0f
 #define CLIMB_MAX_MS   30000u
+#define OVER_M         1.5f                 /* this close to the middle of its nest, and slow, it comes down */
+#define LAST_M         13.f
+#define NO_CLIMB_M     20.f                 /* this close to its nest it does not climb to come home */
 #define STUCK_MS       30000u               /* on the way home, without coming 5 m closer */
 #define VERTICES       12                   /* of an orbit */
 #define CLIMB_MS       1.5f                 /* up and down, for the battery sums. ArduCopter comes down at 1.5 */
@@ -67,6 +70,25 @@ static float back(ave_t *a)                 /* metres to home from here, once ev
     return a->back_m < 0 ? ave_distance(a->pos, home(a)) : a->back_m;
 }
 static float alt_now(const ave_t *a) { return (float)a->alt_mm / 1000.f; }
+/* Off its reserved way, the height to come home: between two of the server, and never lower than it is. 0: the one it has */
+static uint16_t own_height(const ave_t *a, float from)
+{
+    uint32_t h = a->cfg.home_alt_m;
+    while (h && (float)h < from - 2.f) h += a->cfg.apart_m;
+    return h > a->cfg.max_alt_m ? 0 : (uint16_t)h;
+}
+/* What it goes up and down to come home from there, for the battery */
+static float up_and_down(const ave_t *a, bool reserved, float from, float metres)
+{
+    float h = reserved || metres < NO_CLIMB_M ? 0 : (float)own_height(a, from);
+    return h > from ? 2.f * h - from : from;
+}
+static bool enough_back(ave_t *a)
+{
+    float m = back(a);
+    bool reserved = a->node >= 0 || ave_way_corner(&a->way, a->leg, a->pos) >= 0;
+    return a->has_battery && (float)a->battery > cost(a, m, up_and_down(a, reserved, alt_now(a), m)) + a->cfg.reserve_pct;
+}
 
 /* ---- autopilot ---- */
 
@@ -165,7 +187,7 @@ static void set_goal(ave_t *a, ave_goal_t g)
     a->want = -1;
     a->want_seen = a->speed_set = a->fault = a->answer = false;
     a->climbing = !airborne(a);
-    a->stopping = a->lifted = a->straight = a->last_resort = false;
+    a->stopping = a->lifted = a->landing = a->last_resort = false;
     a->up_from = a->pos;
     a->upload = UPLOAD_NONE;
 }
@@ -208,6 +230,10 @@ static void start_home(ave_t *a)
     if (a->node < 0) a->node = ave_way_corner(&a->way, a->leg, a->pos);
     if (a->node >= 0 && !ave_leg_free(&a->cfg, a->pos, a->way.at[a->node])) a->node = -1;
     if (a->node < 0 && a->way.n) say(a, "far from its reserved way: it chooses another");
+    /* Any other way may cross that of another drone, or an obstacle. First up to where nobody travels, and then it moves */
+    const uint16_t h = own_height(a, alt_now(a));
+    if (a->node < 0 && h && ave_distance(a->pos, home(a)) > NO_CLIMB_M) a->alt_m = h;
+    a->climbing = alt_now(a) < (float)a->alt_m - 1.f && !ave_no_fly(&a->cfg, a->pos) && ave_inside(a->cfg.fence, a->cfg.n_fence, a->pos);
 }
 
 static void go_home(ave_t *a, const char *why)
@@ -261,31 +287,33 @@ static void upload_step(ave_t *a)
     mav_out(a, b, mav_mission_count(&a->tx, mission_len(a), b));
 }
 
-/* Straight and nothing in the middle: ArduPilot alone, with RTL. If not, Ave takes it from corner to corner until it is */
+/* From corner to corner until it is over the nest, and down. RTL would first climb: it is only for when Ave cannot do it */
 static void come_home(ave_t *a)
 {
     ave_place_t next;
-    if (!a->straight && !a->last_resort && airborne(a)) {
+    if (a->last_resort) { in_mode(a, COPTER_RTL); return; }
+    if (!a->landing && airborne(a)) {
         float left = -1;
-        const bool reserved = a->node >= 0;
-        bool nest = false;
-        if (reserved && pos_ok(a)) {
+        if (a->node >= 0 && pos_ok(a)) {
             const ave_way_t *w = &a->way;
             while (w->next[a->node] != TRINO_NEST && ave_distance(a->pos, w->at[a->node]) < NEAR_M) a->node = w->next[a->node];
             next = w->at[a->node];
             left = ave_distance(a->pos, next) + w->metres[a->node];
-            nest = w->next[a->node] == TRINO_NEST;
+            if (w->next[a->node] == TRINO_NEST && ave_distance(a->pos, next) < LAST_M) next = home(a);       /* the way ends 10 m from it, at most */
         } else if (pos_ok(a)) left = way_home(a, a->pos, &next);
-        bool low = alt_now(a) < (float)a->cfg.min_alt_m - 1.f && left > NEAR_M && SINCE(a, a->goal_at) < CLIMB_MAX_MS;
-        if (low) { next = a->up_from; a->back_better = a->now; }
+        if (alt_now(a) >= (float)a->alt_m - 1.f || left < NEAR_M || SINCE(a, a->goal_at) > CLIMB_MAX_MS + a->alt_m * 600u) a->climbing = false;
+        if (a->climbing && left >= 0) { next = a->up_from; a->back_better = a->now; }
         else if (left < a->back_best - 5.f) { a->back_best = left; a->back_better = a->now; }
         if (left < 0 || SINCE(a, a->back_better) > STUCK_MS) {
             say(a, left < 0 ? "no way home that it can see: the autopilot alone" : "it does not come closer: the autopilot alone");
             a->last_resort = true;
-        } else if (!low && (nest || !reserved) && ave_leg_free(&a->cfg, a->pos, home(a))) a->straight = true;     /* a short cut may belong to another drone */
+            in_mode(a, COPTER_RTL);
+            return;
+        }
+        if (!a->climbing && ave_distance(a->pos, home(a)) < OVER_M && a->speed_cms < 80) a->landing = true;
         else { if (in_mode(a, COPTER_GUIDED)) fly_to(a, next, a->alt_m); return; }
     }
-    in_mode(a, COPTER_RTL);
+    in_mode(a, COPTER_LAND);
 }
 
 /* Once every half second: compares what there is with what is wanted, and asks for the difference.
@@ -415,7 +443,7 @@ static uint8_t obey(ave_t *a, const trino_order_t *o, uint8_t *data)
     switch (o->op) {
     case TRINO_GO:
         if (!alt_ok(a, o->alt_m) || o->speed_dms > a->cfg.max_dms || !leg_ok(a, a->pos, p) || (o->way_id && !ave_way_covers(&a->way_in, &p, 1, false)) || from_there(a, o, p) < 0) return TRINO_OUTSIDE;
-        if (!enough(a, ave_distance(a->pos, p) + from_there(a, o, p), fabsf(o->alt_m - climb) + o->alt_m)) return TRINO_LOW_BATTERY;
+        if (!enough(a, ave_distance(a->pos, p) + from_there(a, o, p), fabsf(o->alt_m - climb) + up_and_down(a, o->way_id, o->alt_m, from_there(a, o, p)))) return TRINO_LOW_BATTERY;
         set_goal(a, AVE_GO);
         take_way(a, o);
         a->target = p;
@@ -447,7 +475,7 @@ static uint8_t obey(ave_t *a, const trino_order_t *o, uint8_t *data)
             }
         }
         float way = ave_distance(a->pos, vertex(a, k0)) + 6.2831853f * (float)o->radius_m * (float)(o->turns ? o->turns : 1);
-        bool power = ok && enough(a, way + from_there(a, o, vertex(a, k0)), fabsf(o->alt_m - climb) + o->alt_m);
+        bool power = ok && enough(a, way + from_there(a, o, vertex(a, k0)), fabsf(o->alt_m - climb) + up_and_down(a, o->way_id, o->alt_m, from_there(a, o, vertex(a, k0))));
         if (!power) { a->centre = c0; a->radius_m = r0; return ok ? TRINO_LOW_BATTERY : TRINO_OUTSIDE; }
         set_goal(a, AVE_ORBIT);
         take_way(a, o);
@@ -485,7 +513,7 @@ static uint8_t obey(ave_t *a, const trino_order_t *o, uint8_t *data)
             lap += ave_distance(at, first);
         }
         if ((o->way_id && !ave_way_covers(&a->way_in, all, n, o->turns != 1)) || from_there(a, o, at) < 0) return TRINO_OUTSIDE;
-        if (!enough(a, way + lap * (float)(o->turns ? o->turns : 1) + from_there(a, o, at), up * (float)(o->turns ? o->turns : 1) + top)) return TRINO_LOW_BATTERY;
+        if (!enough(a, way + lap * (float)(o->turns ? o->turns : 1) + from_there(a, o, at), up * (float)(o->turns ? o->turns : 1) + up_and_down(a, o->way_id, top, from_there(a, o, at)))) return TRINO_LOW_BATTERY;
         set_goal(a, AVE_ROUTE);
         take_way(a, o);
         a->n_route = (uint8_t)route_build(a, a->route);
@@ -514,7 +542,7 @@ static uint8_t obey(ave_t *a, const trino_order_t *o, uint8_t *data)
     }
     case TRINO_LOOK:
         if (!ave_inside(a->cfg.fence, a->cfg.n_fence, p) || ave_no_fly(&a->cfg, p)) return TRINO_OUTSIDE;     /* also privacy: it does not look at the neighbours */
-        if (airborne(a) && !enough(a, back(a), alt_now(a))) return TRINO_LOW_BATTERY;
+        if (airborne(a) && !enough_back(a)) return TRINO_LOW_BATTERY;
         command(a, MAV_CMD_DO_SET_ROI_LOCATION, 0, 0, 0, (float)p.lat * 1e-7f, (float)p.lon * 1e-7f, 0);
         a->looking = true;
         return TRINO_ACCEPTED;
@@ -849,8 +877,7 @@ static void watch(ave_t *a)
 
     if (pos_ok(a) && a->way.n && a->node < 0 && a->goal != AVE_OTHER) a->leg = ave_way_leg(&a->way, a->leg, a->pos);
     if (pos_ok(a)) {
-        float need = cost(a, back(a), alt_now(a)) + a->cfg.reserve_pct;
-        if (a->has_battery && (float)a->battery <= need) go_home(a, "battery: it returns");
+        if (a->has_battery && !enough_back(a)) go_home(a, "battery: it returns");
         if (ave_no_fly(&a->cfg, a->pos)) go_home(a, "inside a no-fly zone: it returns");
         if (!ave_inside(a->cfg.fence, a->cfg.n_fence, a->pos) || a->alt_mm > (a->cfg.max_alt_m + 5) * 1000) go_home(a, "outside the limits: it returns");
     }
@@ -904,6 +931,7 @@ bool ave_init(ave_t *a, const ave_cfg_t *c, const ave_ops_t *ops, void *ctx, uin
 {
     if (c->short_id < 1 || c->short_id > 65534 || c->n_groups > AVE_GROUPS || c->n_fence > AVE_FENCE || c->n_zones > AVE_ZONES || !c->n_towers ||
         c->n_towers > AVE_TOWERS || c->n_repeaters > AVE_REPEATERS || !ave_no_fly_ok(c) || !ave_fence_ok(c->fence, c->n_fence) || c->min_alt_m < 2 || c->max_alt_m < c->min_alt_m || c->max_alt_m > 1000 ||
+        (c->home_alt_m && (c->home_alt_m < c->min_alt_m || c->home_alt_m > c->max_alt_m || !c->apart_m)) ||
         !c->return_dms || !c->cruise_dms || c->cruise_dms > c->max_dms || c->flight_s < 60 || c->reserve_pct < 10 || c->reserve_pct > 90 || c->state_ms < 1000 ||
         c->state_ms > 600000 || c->link_lost_ms < 5000 || c->link_lost_ms > 600000 || c->link_hold_ms > 600000 || !ops->aris_write || !ops->mav_write || !ops->random) return false;
     memset(a, 0, sizeof *a);

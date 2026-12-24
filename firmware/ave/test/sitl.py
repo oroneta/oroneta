@@ -16,6 +16,8 @@ sys.path.insert(0, str(root / "centinela"))
 from centinela import BEACON, HOME, ORDER, REPLY, ROUTE, Frames, crc16, frame, state
 
 ME, TOWER = bytes([2, 0, 0, 0, 0, 77]), bytes([2, 0, 0, 0, 0, 1])
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[3] / "tools/provision"))
+from provision import FLEET, battery_levels, home_speed
 LAT, LON = 394500000, -3200000
 MODES = {0: "STABILIZE", 3: "AUTO", 4: "GUIDED", 5: "LOITER", 6: "RTL", 9: "LAND", 17: "BRAKE", 21: "SMART_RTL"}
 CRC = {0: 50, 1: 124, 2: 137, 22: 220, 23: 168, 24: 24, 33: 104, 40: 230, 44: 221, 46: 11, 47: 153, 51: 196, 73: 38, 77: 143, 20: 214, 253: 83}
@@ -263,7 +265,7 @@ class Rig:
         except AssertionError:
             raise AssertionError(f"{why}: answers {self.answers.get(oid)}, not {what}") from None
 
-    def home(self, seconds=150):
+    def home(self, seconds=300):
         self.run(seconds, lambda: not self.copter.armed)
         assert self.copter.away() < 5, f"it landed {self.copter.away():.0f} m from its nest"
         self.run(5)
@@ -339,12 +341,22 @@ def route(r):
         assert near < 6, f"it passed {near:.0f} m from a point"
 
 
+def went_high(r):
+    """Without a reserved way: first up to its height, 90 m, and then home at that height"""
+    seen = [p for p in r.copter.trail if p[2] > 1]
+    travel = [p[2] for p in seen if metres(p, seen[0]) > 10 and metres(p, (LAT, LON)) > 10]
+    log(f"it travelled home between {min(travel):.1f} and {max(travel):.1f} m high")
+    assert min(travel) > 87 and max(p[2] for p in seen) < 93, "not at its height"
+
+
 def back(r):
-    """RETURN: comes home, lands, disarms"""
+    """RETURN without a reserved way: climbs to its own height, comes home, lands, disarms"""
+    r.copter.trail.clear()
     o = r.order(3)
     r.answer(o, 0, 5, "RETURN")
     r.home()
     r.run(10, lambda: 1 in r.answers[o])
+    went_high(r)
 
 
 def link_loss(r):
@@ -360,8 +372,10 @@ def link_loss(r):
     at = (r.copter.lat, r.copter.lon)
     r.run(5)
     assert metres(at, (r.copter.lat, r.copter.lon)) < 3, "without link it does not hold"
-    r.run(75, lambda: r.copter.mode == 6)
+    r.run(75, lambda: r.states[-1][1] == 5)
+    r.copter.trail.clear()
     r.home()
+    went_high(r)
     r.beacons, r.next_beacon = True, 0
     r.run(3)
 
@@ -373,7 +387,7 @@ def low_battery(r):
     r.answer(o, 1, 90, "arrival")
     r.copter.set_param("BATT_CAPACITY", CAPACITY)
     log(f"the battery is made smaller: {CAPACITY} mAh")
-    r.run(400, lambda: r.copter.mode == 6)
+    r.run(400, lambda: r.states[-1][1] == 5)
     level = r.copter.battery
     log(f"it comes back with {level} %, from {r.copter.away():.0f} m")
     assert level > 25, "it waits too much"
@@ -382,9 +396,9 @@ def low_battery(r):
     assert r.copter.battery >= 20, "it has eaten its reserve"
 
 
-# The simulated drone spends about 8.2 mAh a second: this lasts 2 minutes, and that is what Ave is told
-CAPACITY = 1000
-BATTERY_CONF = "flight_min = 2\n"
+# The simulated drone spends about 8.2 mAh a second: this lasts 5 minutes, and that is what Ave is told
+CAPACITY = 2500
+BATTERY_CONF = "flight_min = 5\n"
 # In front of the nest: 100 to 150 m north, 80 m to each side. What Ave knows has 10 m more than what ArduPilot knows
 ZONE = [(9000, -9300), (9000, 9300), (13500, 9300), (13500, -9300)]
 REAL = [(9900, -8140), (9900, 8140), (12600, 8140), (12600, -8140)]
@@ -424,7 +438,7 @@ def behind(r):
 
 
 def around(r):
-    """RETURN with the zone in the middle: goes round it, at its height, and lands"""
+    """RETURN with the zone in the middle: goes up, round it, and lands"""
     r.copter.trail.clear()
     o = r.order(3)
     r.answer(o, 0, 5, "RETURN")
@@ -432,15 +446,14 @@ def around(r):
     seen = [p for p in r.copter.trail if p[2] > 1]
     log(f"flew {sum(metres(p, q) for p, q in zip(seen, seen[1:])):.0f} m to come home from {metres(seen[0], (LAT, LON)):.0f} m")
     assert not inside(r.copter.trail, ZONE), "it entered the zone"
-    high = [p[2] for p in seen if metres(p, (LAT, LON)) > 10]
-    assert min(high) > 17 and max(high) < 23, f"the height went from {min(high):.0f} to {max(high):.0f} m"
+    went_high(r)
 
 
 def around_battery(r):
     """The same, but because the battery falls"""
     behind(r)
     r.copter.trail.clear()
-    r.copter.set_param("BATT_CAPACITY", CAPACITY * 2)
+    r.copter.set_param("BATT_CAPACITY", 4000)
     r.run(400, lambda: r.states[-1][1] == 5)
     log(f"it comes back with {r.copter.battery} %")
     r.home()
@@ -449,20 +462,49 @@ def around_battery(r):
 
 
 def ave_dies(r):
-    """Ave stops behind the zone. ArduPilot alone comes home when its battery is low, and goes round the zone too"""
+    """Ave stops behind the zone. ArduPilot misses it, comes home alone, and goes round the zone too"""
     r.killed = True
     r.ave.kill()
     r.copter.trail.clear()
     log("Ave has been killed")
-    r.run(20)
-    at = r.copter.trail[-1]
-    log(f"20 s later it is {metres(at, (LAT + 22000, LON)):.1f} m from where it was, {MODES.get(r.copter.mode)}")
-    r.copter.set_param("BATT_CAPACITY", CAPACITY)
-    r.run(400, lambda: r.copter.mode == 6)
+    since = r.copter.boot
+    r.run(20, lambda: r.copter.mode == 6)
+    log(f"it comes home {r.copter.boot - since:.0f} s after Ave stopped")
     r.home(300)
+    went_high(r)
     wrong = inside(r.copter.trail, REAL)
     log(f"{len(wrong)} positions inside the real zone, {len(inside(r.copter.trail, ZONE))} inside the one with the margin")
     assert not wrong, "ArduPilot crossed the zone"
+
+
+def last_barrier(r):
+    """The levels of a Micro, from 730 m, with 12 m/s against: Ave stops, ArduPilot does not notice, and the battery is all there is"""
+    o = r.go(51000, 54000, 24)
+    r.answer(o, 0, 5, "GO")
+    r.answer(o, 1, 200, "arrival")
+    m, x = FLEET["QN050"], battery_levels("QN050", 90)
+    full = CAPACITY / 300 * m["flight_min"] * 75                                                # the battery that would give this simulated drone the time of a Micro
+    low, critical = full * x["low"] / 100, full * x["critical"] / 100
+    for name, value in (("FS_GCS_ENABLE", 0), ("RTL_SPEED_MS", home_speed(m)), ("SIM_WIND_DIR", 219), ("SIM_WIND_SPD", m["wind_ms"]), ("BATT_LOW_MAH", low), ("BATT_CRT_MAH", critical)):
+        r.copter.set_param(name, value)
+    r.run(15)                                                                                   # the wind takes a few seconds to come
+    r.killed = True
+    r.ave.kill()
+    log(f"Ave has been killed, {r.copter.away():.0f} m from the nest. Low {low:.0f} mAh, critical {critical:.0f}: enough from {x['reach_m']} m, says the calculation")
+    r.run(15)
+    assert r.copter.mode == 4, "something else brought it back"
+    used = (100 - r.copter.battery) / 100 * 5000
+    capacity = used + low + 120
+    r.copter.set_param("BATT_CAPACITY", capacity)
+    r.run(60, lambda: r.copter.mode == 6)
+    r.copter.trail.clear()
+    start, modes = r.copter.battery * capacity / 100, set()
+    r.run(400, lambda: modes.add(r.copter.mode) or not r.copter.armed)
+    left = r.copter.battery * capacity / 100
+    log(f"it came home with {start:.0f} mAh, and lands with {left:.0f}, {r.copter.away():.1f} m from its nest. {(start - left) / full * 100:.0f} % of the battery; the calculation says {x['low'] - 1} % from {x['reach_m']} m")
+    assert r.copter.away() < 5, "it did not get home"
+    went_high(r)
+    assert left > 0, "it would have fallen"
 
 
 def reserved(r):
@@ -486,6 +528,9 @@ def reserved(r):
     off = [(min(beside(p, *l) for l in lines), p) for p in r.copter.trail if p[2] > 3]
     log(f"never more than {max(off)[0]:.1f} m from the reserved lines, {len(off)} positions. The straight way home is up to {beside((LAT + 1500, LON + 16000), way[2], way[0]):.0f} m from them")
     assert max(off)[0] < 8, "it left its lines"
+    top = max(p[2] for p in r.copter.trail)
+    log(f"never higher than {top:.1f} m: the way is at 25")
+    assert top < 28, "it left its height"
 
 
 def beside(p, a, b):
@@ -519,8 +564,8 @@ def climb_first(r):
 
 
 GROUPS = {"flight": ("", (takeoff_go, fence, hold, look, route, back)), "link": ("", (link_loss,)), "battery": (BATTERY_CONF, (low_battery,)),
-          "zone": (ZONE_CONF, (load_fence, zone_refused, behind, around)), "zone-battery": (ZONE_CONF + "flight_min = 4\n", (load_fence, around_battery)), "alone": (ZONE_CONF, (load_fence, behind, ave_dies)), "climb": ("", (climb_first, back)), "reserved": ("", (reserved,))}
-NEEDS_REAL = (low_battery, around_battery, ave_dies)
+          "zone": (ZONE_CONF, (load_fence, zone_refused, behind, around)), "zone-battery": (ZONE_CONF + "flight_min = 8\n", (load_fence, around_battery)), "alone": (ZONE_CONF, (load_fence, behind, ave_dies)), "climb": ("", (climb_first, back)), "level": ("", (last_barrier,)), "reserved": ("", (reserved,))}
+NEEDS_REAL = (last_barrier, low_battery, around_battery, ave_dies)
 
 
 def params_exist(r):
@@ -560,7 +605,7 @@ def group(a):
             log(f"the clock of the simulator went at {pace:.3f} of a real one")
             if pace < 0.95:                                     # then the times of Ave are not those of the drone, and nothing here is worth much
                 failed += 1
-                log("FAIL        this computer is too slow")
+                log("INVALID     this computer is too slow: the run does not count, for good or for bad")
         finally:
             if r:
                 r.close()

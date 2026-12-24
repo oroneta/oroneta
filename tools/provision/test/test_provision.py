@@ -144,6 +144,55 @@ class Provision(unittest.TestCase):
             lat, lon = provision.landing(next(n for n in site["nests"] if n["id"] == d["nest"]), d["bay"])
             self.assertLess(abs(lat - pads[d["id"]][0]) * 111319 + abs(lon - pads[d["id"]][1]) * 85600, 0.3, d["id"])
 
+    def test_heights_home(self):
+        """Over the cranes (72 m), between two heights of the server, at least 12 m apart, never above the limit, and the same for Ave and for ArduPilot"""
+        site = json.loads(SITE.read_text())
+        self.assertEqual(provision.home_heights(site), [90, 102, 114])
+        used = [provision.home_height(site, d["id"]) for d in site["drones"] if d["model"] != "QN020"]
+        self.assertLessEqual(max(map(used.count, used)), 6)
+        pairs = [(d["nest"], h) for d, h in zip([d for d in site["drones"] if d["model"] != "QN020"], used)]
+        self.assertEqual(len(pairs), len(set(pairs)))                                            # two of the same nest never share it
+        site["maxAltM"] = 80
+        with self.assertRaises(provision.Stop):
+            provision.home_height(site, "mini-1")
+        f = self.init()
+        self.give("CN-01", "CENTINELA", 1)
+        self.give("mini-2", "QN035", 7)
+        self.give("nano-1", "QN020", 11, radios=1)
+        read = lambda n: (f / "conf" / n).read_text()
+        h = re.search(r"\nhome_altitude_m = (\d+)\n", read("mini-2.conf")).group(1)
+        self.assertIn(f"\nRTL_ALT_M {h}\n", read("mini-2.parm"))
+        self.assertIn("FENCE_ALT_MAX 120", read("mini-2.parm"))
+        self.assertTrue("home_altitude" not in read("nano-1.conf") and "RTL_ALT_M 0\nRTL_CLIMB_MIN_M 0\n" in read("nano-1.parm"))
+
+    def test_battery_levels(self):
+        """Low under the reserve of Ave, critical enough to come down, and what is written is what was calculated"""
+        for code, m in provision.FLEET.items():
+            for h in (10,) if code == "QN020" else (90, 102, 114):
+                x, full = provision.battery_levels(code, h), m["flight_min"] * 75
+                self.assertTrue(x["critical"] < x["low"] < 25, (code, h, x))
+                self.assertGreater(x["critical"] * full / 100, h / 1.5 + 20)
+                # all of it, from the reach, against the wind: it lands with something left
+                spent = h / 2.5 * 1.4 + x["reach_m"] / provision.home_speed(m) * provision.HOME_POWER[code] + h / 1.5 + 20
+                self.assertLess(spent * 100 / full, x["low"])
+                self.assertLessEqual(provision.home_speed(m) + m["wind_ms"], m["max_ms"])
+        self.assertLess(provision.battery_levels("QN035", 114)["reach_m"], provision.LEAST_REACH_M)     # so no Mini gets 114 m
+        site = json.loads(SITE.read_text())
+        self.assertLess(max(provision.home_height(site, d["id"]) for d in site["drones"] if d["model"] == "QN035"), 114)
+        text = provision.copter_parm(site, next(d for d in site["drones"] if d["id"] == "micro-1"))
+        self.assertTrue(all(f"\n{x}\n" in text for x in ("BATT_CAPACITY 5000", "BATT_LOW_MAH 1000", "BATT_FS_LOW_ACT 2", "BATT_FS_CRT_ACT 1", "FS_GCS_ENABLE 1", "MAV_GCS_SYSID 1", "RTL_SPEED_MS 10")), text)
+        for code, mah in provision.CAPACITY_MAH.items():                                         # 3.6 to 3.8 V each cell
+            cells = provision.FLEET[code]["battery_wh"] / mah * 1000 / 3.7
+            self.assertLess(abs(cells - round(cells)), 0.13, code)
+
+    def test_power_home(self):
+        """HOME_POWER still agrees with the calculation of the hardware"""
+        python = ROOT / "hardware/.venv/bin/python"
+        if not python.exists():
+            self.skipTest("the hardware tools are not installed")
+        for code, x in json.loads(subprocess.run([python, HERE / "power.py"], capture_output=True, text=True, check=True).stdout).items():
+            self.assertLess(abs(x / provision.HOME_POWER[code] - 1), 0.05, (code, x))
+
     def test_power(self):
         self.assertEqual([provision.power(r, g) for r, g in ((["EU868"], 0), (["EU868", "EU869"], 0), (["EU868", "EU869"], 5), (["KR920"], 0), (["US915"], 0), (["EU433"], 12))], [14, 14, 9, 10, 14, 2])
 

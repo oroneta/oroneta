@@ -71,7 +71,7 @@ A new unit has no key, and does nothing by radio. It joins by cable, at the site
 | 4. First the Centinelas | `./provision.py unit CN-01 --serial 2601-0001 --port /dev/ttyUSB0` |
 | 5. Then the drones, one by one | `./provision.py unit micro-1 --serial 2601-0007 --port /dev/ttyUSB0` |
 | 6. Load the file of each drone in Ave | `private/SITE/conf/micro-1.conf` |
-| 7. Load the fence and the zones in ArduPilot | [Why, and the parameters](../firmware/SITL.md#parameters) |
+| 7. In ArduPilot: `private/SITE/conf/micro-1.parm`, the fence and the zones | [Why, and the other parameters](../firmware/SITL.md#parameters) |
 | 8. Check each unit | One signed message, cut the power, and another one |
 
 * After adding a Centinela, load the files again in every drone. A drone obeys only the Centinelas of its list.
@@ -107,4 +107,4 @@ Then load the new files in every drone: the lists have changed.
 4. A person is responsible. The drone proposes, that person decides.
 
 **If the radio is lost**, the drone holds for about a minute and then comes home alone. If its battery is low, it comes home at once.
-**Do not fly two real drones at the same height yet.** The [reserved way home](../spec/HOME.md) keeps them apart in simulation. If the program on board stops, the autopilot comes home straight, and can cross another drone.
+**Do not fly two real drones at the same height yet.** The [reserved way home](../spec/HOME.md) keeps them apart in simulation. If the program on board stops, the autopilot first climbs to a height of its own and then comes home. That makes a crossing less likely, not impossible.

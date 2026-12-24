@@ -21,7 +21,7 @@ make sitl SITL=/path/to/arducopter    # against the real ArduCopter, simulated
 make size       # what it takes in a Cortex-M4. Needs arm-none-eabi-gcc
 ```
 
-Size in a Cortex-M4, compiled: **27.6 KB of flash and 17 KB of RAM**, without the port.
+Size in a Cortex-M4, compiled: **28.4 KB of flash and 17 KB of RAM**, without the port.
 
 ## Ave
 
@@ -75,7 +75,8 @@ The no-fly zones and the list are part of the [configuration](ave/drone.example.
 * **Up first.** To a place that is higher, it climbs where it is, and then it moves.
 * **Stops before it holds.** HOLD in the middle of a leg brakes, and stays where it stops.
 * **Home by its reserved way**, if the order brought one. It never takes a short cut: that air may belong to another drone.
-* **If not, home by a way that is allowed.** If the straight line touches nothing, ArduPilot does it alone, with RTL. If not, Ave goes from corner to corner by the shortest way, at the height it has, until the line is free.
+* **If not, up first, and home by a way that is allowed.** It climbs to its own height (`home_altitude_m`), over every obstacle and between two heights of the server. Then it goes round the no-fly zones by the shortest way, and comes down over its nest.
+* **If Ave stops**, ArduPilot does the same with `RTL_ALT_M`. The installer gives both the same height.
 * **The last resort.** Without a position, without a way, or after 30 s without coming closer, ArduPilot does it alone. That is why it also needs the fence and the zones: [the parameters](SITL.md#parameters).
 
 ### Before a real flight
@@ -83,7 +84,7 @@ The no-fly zones and the list are part of the [configuration](ave/drone.example.
 * It has only flown in a simulator: [what ArduPilot did](SITL.md).
 * **Load the fence and the zones in ArduPilot too.** Ave does not do it. They are the barrier for when Ave fails.
 * **Set the battery alarm of ArduPilot** at what it takes to come home from the furthest place. If Ave stops in flight, the drone holds until that alarm.
-* **The [reserved way home](../spec/HOME.md) has only been simulated.** Outside it, two drones that return at the same height can cross: when a drone is more than 25 m off its line, or when Ave stops and ArduPilot comes home straight.
+* **The [reserved way home](../spec/HOME.md) has only been simulated.** Outside it, when a drone is more than 25 m off its line or when Ave stops, it comes home [at a height of its own](../spec/HOME.md#off-the-reserved-way). That makes a crossing less likely. It does not rule it out.
 * Going down is still diagonal.
 * The fence cannot cross the 180° meridian.
 * Set the clock from GNSS. With a clock more than 5 s slow, a drone only obeys HOLD and RETURN.
@@ -96,7 +97,7 @@ What it tries, what happened and what it needs: **[SITL.md](SITL.md)**.
 
 ### ESP32-S3
 
-It **builds** with ESP-IDF 5.0 (246 KB). It has never run on a board.
+It **builds** with ESP-IDF 5.0 (247 KB). It has never run on a board.
 
 ```bash
 cd ave/port/esp32s3 && idf.py -B ../../../build/esp32s3 build

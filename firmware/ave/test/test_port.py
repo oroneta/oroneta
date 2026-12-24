@@ -73,7 +73,7 @@ try:
     ave.stdin.flush()
     run(5, lambda: any(t == ALERT and d[7] == 3 and d[8] == 88 for t, d in heard))
     back = order(3)
-    run(40, lambda: 1 in replies(back))
+    run(120, lambda: 1 in replies(back))             # it climbs to its own height, 90 m, and comes down
     print("ok   the program flies an order, refuses another, reports an alert and comes home")
 finally:
     for p in (ave, copter):

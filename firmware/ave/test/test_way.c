@@ -221,7 +221,7 @@ static float off_lines(const flight_t *f, ave_place_t p)
     return m;
 }
 
-static float closest;
+static float closest, truly;                /* sideways, between two at the same height; and the true distance */
 static void run(int n, uint32_t ms)
 {
     for (uint32_t end = now + ms; now != end;) {
@@ -239,6 +239,7 @@ static void run(int n, uint32_t ms)
         }
         for (int i = 0; i < n; i++) for (int k = i + 1; k < n; k++) {
             const copter_t *a = &D[i].copter, *b = &D[k].copter;
+            if (a->alt > 0.5f && b->alt > 0.5f) truly = fminf(truly, hypotf(ave_distance(a->pos, b->pos), a->alt - b->alt));
             if (a->alt > 0.5f && b->alt > 0.5f && fabsf(a->alt - b->alt) < 9) closest = fminf(closest, ave_distance(a->pos, b->pos));
         }
     }
@@ -265,14 +266,20 @@ static int fly(drone_t *d, int n, const flight_t *f, uint16_t way_id)
     return d->result;
 }
 
-/* Everybody flies, and at some moment nobody hears anything any more */
+/* Everybody flies, and at some moment nobody hears anything any more.
+ * With astray, `astray` of them, from number `first`, are not on their reserved way either: they come home on their own at 90, 102 or 114 m, or at the height they have */
+static int astray, first_astray;
+static bool own_heights;
 static float all_lost(uint32_t after_ms, bool reserved, float *off)
 {
     const int n = COUNT(FLEET) < DRONES ? COUNT(FLEET) : DRONES;
     now = 1000000;
     link_up = true;
-    closest = INFINITY;
-    for (int i = 0; i < n; i++) put_drone(&D[i], &FLEET[i]);
+    closest = truly = INFINITY;
+    for (int i = 0; i < n; i++) {
+        put_drone(&D[i], &FLEET[i]);
+        if (own_heights) { D[i].ave.cfg.max_alt_m = 120; D[i].ave.cfg.apart_m = 12; D[i].ave.cfg.home_alt_m = (uint16_t)(90 + 12 * (i % 3)); }
+    }
     run(n, 3000);
     for (int i = 0; i < n; i++) {
         if (reserved) for (int k = 0; k < FLEET[i].n_parts; k++) home_part(&D[i], &FLEET[i], k);
@@ -280,6 +287,7 @@ static float all_lost(uint32_t after_ms, bool reserved, float *off)
     }
     run(n, after_ms);
     link_up = false;
+    for (int i = 0; i < astray; i++) memset(&D[(first_astray + i) % n].ave.way, 0, sizeof D[0].ave.way);
     run(n, 900000);
     *off = 0;
     for (int i = 0; i < n; i++) {
@@ -301,6 +309,24 @@ static void test_all_lose_the_radio(void)
     }
     printf("     %d drones, radio lost at 31 moments: never closer than %.1f m, never more than %.1f m from their lines. Without the reserved way: %.1f m\n", COUNT(FLEET), (double)worst, (double)far, (double)alone);
     CHECK(worst >= 10 && far < 5);
+}
+
+static void test_astray(void)
+{
+    for (int k = 1; k <= DRONES; k += k == 1 ? 1 : DRONES - 2) {
+        float worst[2] = { INFINITY, INFINITY }, off;
+        int close[2] = { 0, 0 };
+        for (int i = 0; i < 28; i++) for (int own = 0; own < 2; own++) {
+            astray = k; first_astray = i % DRONES; own_heights = own;
+            all_lost((uint32_t)(20 + 11 * i) * 1000, true, &off);
+            worst[own] = fminf(worst[own], truly);
+            close[own] += truly < 5;
+        }
+        printf("     %d of %d off their way, 28 flights. Closest, true distance: %.1f m at the height that they have (%d flights under 5 m); %.1f m with their own heights (%d under 5 m)\n", k, DRONES, (double)worst[0], close[0], (double)worst[1], close[1]);
+        CHECK(close[1] <= close[0]);
+        if (k == 1) CHECK(close[1] == 0);
+    }
+    astray = 0; own_heights = false;
 }
 
 static void test_no_complete_way(void)
@@ -441,5 +467,6 @@ int main(void)
     RUN(test_orbits);
     RUN(test_stopped_on_the_way);
     RUN(test_all_lose_the_radio);
+    RUN(test_astray);
     DONE();
 }

@@ -9,7 +9,7 @@ import { bearing, circle, dist, inflate, inside, pathLength, segmentHits, type P
 import { SENSOR } from "./separation.ts";
 import { WayIn, wayCorner, wayCovers, wayLeg, wayNodes, waySafe, type Way } from "./way.ts";
 import type { Rng } from "./rng.ts";
-import type { DroneSpec, Model, World } from "./site.ts";
+import { chargeRate, type DroneSpec, type Model, type World } from "./site.ts";
 
 /** Nothing from any Centinela for this long: the link is lost. Each one sends a beacon every 10 s. */
 export const LINK_LOST_MS = 30_000;
@@ -283,7 +283,7 @@ export class SimDrone {
   step(dt: number, now: number, wind: P): void {
     const windMs = this.air.indoor ? 0 : Math.hypot(wind.x, wind.y);
     if (this.mode === "nest") {
-      if (this.chargePower) this.battery = Math.min(100, this.battery + (100 / (this.model.chargeMin * 60)) * dt);
+      if (this.chargePower) this.battery = Math.min(100, this.battery + (chargeRate(this.model.charge, this.battery) / 60) * dt);
     } else {
       this.drift(dt);
       if (this.way && !this.homeward && this.mode !== "takeoff") this.wayLeg = wayLeg(this.way, this.wayLeg, this.seenAt);

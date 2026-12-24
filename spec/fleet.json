@@ -1,5 +1,5 @@
 {
- "_": "Single source of the range. Masses, times and wind limits are CALCULATED by hardware/calc/calc.py. Nothing is measured and nothing has flown. Speeds are design targets.",
+ "_": "Single source of the range. Masses, times and wind limits are CALCULATED by hardware/calc/calc.py. Nothing is measured and nothing has flown. Speeds are design targets. charge_min_20_90: charge from 20 to 90 % in shade at 20 C with the fan on, flights without a pause; _hot: the same at 35 C. In full sun it can be much longer.",
  "models": [
   {
    "code": "QN020",
@@ -24,7 +24,17 @@
    "thrust_to_weight": 2.5,
    "cruise_min": 6,
    "cost_parts_eur": 284,
-   "figures": "calculated"
+   "figures": "calculated",
+   "charge_a": 1.1,
+   "charge_min_20_90": 28,
+   "charge_min_20_90_hot": 28,
+   "charge_min_20_99": 58,
+   "flight_min_90_20": 5,
+   "nest_mains_w": 30,
+   "battery_flights": [
+    210,
+    430
+   ]
   },
   {
    "code": "QN035",
@@ -48,7 +58,17 @@
    "thrust_to_weight": 5.3,
    "cruise_min": 14,
    "cost_parts_eur": 394,
-   "figures": "calculated"
+   "figures": "calculated",
+   "charge_a": 1.7,
+   "charge_min_20_90": 28,
+   "charge_min_20_90_hot": 28,
+   "charge_min_20_99": 58,
+   "flight_min_90_20": 12,
+   "nest_mains_w": 40,
+   "battery_flights": [
+    210,
+    430
+   ]
   },
   {
    "code": "QN050",
@@ -74,7 +94,17 @@
    "thrust_to_weight": 3.0,
    "cruise_min": 21,
    "cost_parts_eur": 901,
-   "figures": "calculated"
+   "figures": "calculated",
+   "charge_a": 7.5,
+   "charge_min_20_90": 34,
+   "charge_min_20_90_hot": 48,
+   "charge_min_20_99": 64,
+   "flight_min_90_20": 17,
+   "nest_mains_w": 220,
+   "battery_flights": [
+    710,
+    1430
+   ]
   },
   {
    "code": "QN100",
@@ -101,7 +131,17 @@
    "thrust_to_weight": 3.5,
    "cruise_min": 28,
    "cost_parts_eur": 1924,
-   "figures": "calculated"
+   "figures": "calculated",
+   "charge_a": 15.0,
+   "charge_min_20_90": 34,
+   "charge_min_20_90_hot": 52,
+   "charge_min_20_99": 64,
+   "flight_min_90_20": 22,
+   "nest_mains_w": 440,
+   "battery_flights": [
+    710,
+    1430
+   ]
   },
   {
    "code": "QN210",
@@ -131,7 +171,17 @@
    "thrust_to_weight": 2.6,
    "cruise_min": 52,
    "cost_parts_eur": 7291,
-   "figures": "calculated"
+   "figures": "calculated",
+   "charge_a": 22.0,
+   "charge_min_20_90": 47,
+   "charge_min_20_90_hot": 95,
+   "charge_min_20_99": 76,
+   "flight_min_90_20": 40,
+   "nest_mains_w": 1270,
+   "battery_flights": [
+    430,
+    1710
+   ]
   }
  ]
 }

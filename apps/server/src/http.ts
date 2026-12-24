@@ -194,6 +194,6 @@ export class Http {
       if (ws.readyState === 1) ws.send(text);
     }
   }
-  tick(): void { const a = this.o.app, b = a.bandada; if (this.live.size) this.push({ t: "tick", now: a.now, drones: b.drones(), vessels: a.field.vessels(), radio: a.field.radio(), windMs: a.field.windMs() }); }
+  tick(): void { const a = this.o.app, b = a.bandada; if (this.live.size) this.push({ t: "tick", now: a.now, drones: b.drones(), vessels: a.field.vessels(), radio: a.field.radio(), windMs: a.field.windMs(), patrols: b.patrols() }); }
   close(): Promise<void> { for (const ws of this.wss.clients) ws.terminate(); this.server.closeAllConnections(); return new Promise((r) => this.server.close(() => r())); }
 }

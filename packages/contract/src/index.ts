@@ -70,15 +70,24 @@ export interface Incident {
 }
 /** Heat map of the patrol: when each square of cellM metres was last seen. 0 = never. */
 export interface Coverage { cellM: number; cells: { pos: LatLon; seenAt: number }[] }
+/**
+ * How well a patrol was really kept in the last `windowMin` minutes: at most 240, and fewer after a start.
+ * continuous: pct is the share of the time with a drone on its line and in contact. rounds: the share of the rounds that were due and were flown.
+ */
+export interface PatrolWatch { routeId: string; kind: "continuous" | "rounds"; pct: number; windowMin: number;
+  /** Since when nobody is there. Absent: somebody is there now. Only for continuous. */
+  emptySince?: number;
+  /** Only for rounds. */
+  done?: number; due?: number; lastAt?: number }
 export interface LogEntry { seq: number; at: number; actor: string; action: string; detail: Record<string, unknown>; prev: string; hash: string }
 export interface RadioHop { from: string; to: string; layer: "bandada" | "troncal"; at: number; ok: boolean; kind: "order" | "reply" | "status" | "alert" | "beacon" }
 export interface RadioStats { engine: "aris" | "model"; delivered: number; lost: number; p50Ms: number; p95Ms: number; airtimePct: { bandada: number; troncal: number } }
-export interface Snapshot { now: number; simulated: true; speed: number; windMs: number; site: Site; models: DroneModel[]; drones: Drone[]; vessels: Vessel[]; routes: Route[]; incidents: Incident[]; orders: Order[]; radio: RadioStats; coverage?: Coverage; events?: SimEvent[] }
+export interface Snapshot { now: number; simulated: true; speed: number; windMs: number; site: Site; models: DroneModel[]; drones: Drone[]; vessels: Vessel[]; routes: Route[]; incidents: Incident[]; orders: Order[]; radio: RadioStats; coverage?: Coverage; events?: SimEvent[]; patrols?: PatrolWatch[] }
 
 /** WebSocket /api/live?token=. First "snapshot", then changes. */
 export type Live =
   | { t: "snapshot"; data: Snapshot }
-  | { t: "tick"; now: number; drones: Drone[]; vessels: Vessel[]; radio: RadioStats; windMs: number }
+  | { t: "tick"; now: number; drones: Drone[]; vessels: Vessel[]; radio: RadioStats; windMs: number; patrols?: PatrolWatch[] }
   | { t: "sentinels"; data: Sentinel[] } | { t: "nests"; data: Nest[] }
   | { t: "incident"; data: Incident } | { t: "order"; data: Order } | { t: "route"; data: Route }
   | { t: "hops"; data: RadioHop[] } | { t: "log"; data: LogEntry }

@@ -2,7 +2,8 @@
  * Bandada, the swarm engine: who goes where, who takes over from whom, and who goes to look at an alert.
  * It knows of the drones only what they said by radio. It proposes; a person decides what an incident is.
  */
-import type { AlertClass, Drone, Incident, LatLon, Live, Nest, Order, OrderRequest, Rehearsal, Route, Sensor, Sentinel, SimEvent, Site, Snapshot } from "@oroneta/contract";
+import { PatrolLog } from "./watch.ts";
+import type { AlertClass, Drone, Incident, LatLon, Live, Nest, Order, OrderRequest, PatrolWatch, Rehearsal, Route, Sensor, Sentinel, SimEvent, Site, Snapshot } from "@oroneta/contract";
 import { DIRECTION_ONLY, RESULT, TYPE, TrinoError, decodeAlert, decodeReply, decodeState, encodeHome, encodeRoute, type Alert, type OrderBody, type RoutePoint, type State } from "@oroneta/trino";
 import { type Airspace, AirspaceBook } from "./airspace.ts";
 import { CoverageMap } from "./coverage.ts";
@@ -26,6 +27,8 @@ const READY_PCT = 88;
 const TOWER_REACH_M = 800;
 /** With the last piece of a patrol done, how long a drone waits in the air for free lines to the next one. */
 const NO_LINES_MS = 90_000;
+/** Longer without a word, and a drone does not count as being on its patrol. */
+const HEARD_MS = 30_000;
 /** Two directions, or a direction and a place, are about the same thing if they differ by less than this. */
 const IN_LINE_DEG = 12;
 /** The stress test goes up to here (scripts/stress.ts). More have never been tried, so the server does not allow them, whatever the site says. */
@@ -84,6 +87,7 @@ export class Bandada {
   private readonly noGo: Poly[];
   /** Heights that only the Centinelas use, when they are left alone. */
   private standby = new Set<number>();
+  private readonly kept = new PatrolLog();
   /** How many times there were no free lines for a flight, for the tests. */
   noLines = 0;
 
@@ -564,9 +568,9 @@ export class Bandada {
       const n = pts.reduce((b, x, i) => (dist(x.p, here) < dist(pts[b]!.p, here) ? i : b), 0);
       return [...pts.slice(n), ...pts.slice(0, n)].slice(0, 60);
     }
-    /* A watch from above keeps to its points. The rest also go to the squares of their area that have waited longest. */
+    /* A watch from above keeps to its points, and a round goes to all of its own: that is what it promises. The rest also go to the squares of their area that have waited longest. */
     const line = r.points.map((x) => this.world.frame.toXY(x.pos)), watch = pts.some((x) => x.holdS >= 60);
-    const old = watch ? [] : this.coverage.oldest(line, 8, this.now).filter((p) => !k.air.blocked(p)).map((p) => ({ p, holdS: 0 }));
+    const old = watch || r.everyMin ? [] : this.coverage.oldest(line, 8, this.now).filter((p) => !k.air.blocked(p)).map((p) => ({ p, holdS: 0 }));
     const left = [...pts, ...old].map((x) => ({ ...x, age: this.coverage.age(x.p, this.now) * this.rng.range(0.6, 1.4) })), out: { p: P; holdS: number }[] = [];
     let at = here;
     for (let n = r.everyMin ? pts.length : Math.min(5, pts.length); n > 0; n--) {
@@ -586,9 +590,9 @@ export class Bandada {
   }
   private sendPiece(k: Known, d: Duty): boolean {
     const r = this.routes.find((x) => x.id === d.routeId)!;
-    /* Each try is another piece, and shorter: somebody may have the lines of the first. */
+    /* Each try is another piece, and shorter: somebody may have the lines of the first. A round is never shorter, only in another order. */
     for (let n = 0; n < (r.unpredictable ? 4 : 1); n++) {
-      const all = this.piece(k, r), pts = n ? all.slice(0, Math.max(1, all.length - n)) : all;
+      const all = this.piece(k, r), pts = n && !r.everyMin ? all.slice(0, Math.max(1, all.length - n)) : all;
       if (!pts.length) return false;
       if (!this.assign(k, this.along(pts, 1), { op: "ROUTE", to: { drones: [k.spec.id] }, routeId: r.id, turns: 1, ttlS: 90 }, ENGINE)) continue;
       k.target = pts[0]!.p;
@@ -699,7 +703,7 @@ export class Bandada {
     for (const id of [...d.crew]) {
       const k = this.known.get(id)!;
       if (d.kind === "patrol" && k.job?.phase === "on" && k.state?.mode === "hold" && this.still(k) && this.now - k.job.since > 6000) {
-        if (this.routes.find((r) => r.id === d.routeId)?.everyMin) { d.dueAt = d.since + Math.ceil((this.now - d.since) / (this.every(d) * 60_000)) * this.every(d) * 60_000; this.sendHome(k); return; }
+        if (this.routes.find((r) => r.id === d.routeId)?.everyMin) { this.kept.round(d.routeId!, this.now); d.dueAt = d.since + Math.ceil((this.now - d.since) / (this.every(d) * 60_000)) * this.every(d) * 60_000; this.sendHome(k); return; }
         if (this.now < k.retryAt || this.sendPiece(k, d)) continue;
         /* No free lines at its height. It tries again in a moment. If it stays like this it goes home, and another one takes another height. */
         k.retryAt = this.now + 5000;
@@ -781,6 +785,7 @@ export class Bandada {
     this.searches = 0;
     const first = { verify: 0, relay: 1, patrol: 2 };
     if (this.online()) for (const d of [...this.duties.values()].sort((a, b) => first[a.kind] - first[b.kind])) this.work(d);
+    for (const r of this.routes) this.kept.see(r.id, this.there(r), now);
     const nests = this.nests(), key = JSON.stringify(nests);
     if (key !== this.nestKey) { this.nestKey = key; this.hooks.push({ t: "nests", data: nests }); }
     const events = this.field.active?.() ?? [], ev = events.join();
@@ -910,6 +915,7 @@ export class Bandada {
     const at = this.routes.findIndex((r) => r.id === id);
     if (at < 0) throw new Refused("That route does not exist.", 404);
     const [r] = this.routes.splice(at, 1);
+    this.kept.forget(id);
     this.syncDuties();
     this.coverage.rebuild(this.outdoor());
     this.hooks.log(by, "Route removed", { route: id, name: r!.name });
@@ -941,9 +947,12 @@ export class Bandada {
   sentinelList(): Sentinel[] { return this.sentinels; }
   /** Routes with the drones on them now, so the panel can show who patrols what. */
   routeList(): Route[] { return this.routes; }
+  /** On its patrol, and heard not long ago. On its way there does not count. */
+  private there(r: Route): boolean { return this.dutyCrew(r.id).some((id) => { const k = this.known.get(id)!; return k.job?.phase === "on" && this.now - k.at < HEARD_MS && (k.state?.mode === "route" || k.state?.mode === "hold"); }); }
+  patrols(): PatrolWatch[] { return this.kept.list(this.routes, this.now); }
   dutyCrew(routeId: string): string[] { return this.duties.get(`P:${routeId}`)?.crew ?? []; }
   site(): Site { const f = this.world.file; return { id: f.id, name: f.name, fictional: true, centre: f.centre, zones: f.zones, sentinels: this.sentinels, nests: this.nests(), maxAltM: f.maxAltM, maxDronesPerPilot: f.maxDronesPerPilot, maxDronesNote: f.maxDronesNote, pilotsOnDuty: f.pilotsOnDuty, remoteAccess: this.field.remoteAccess?.() ?? true, timeZone: f.timeZone, radioRegions: f.radioRegions }; }
   snapshot(speed: number): Snapshot {
-    return { now: this.now, simulated: true, speed, windMs: this.wind(), site: this.site(), models: this.world.rawModels, drones: this.drones(), vessels: this.field.vessels(), routes: this.routeList(), incidents: this.incidents.slice(-100), orders: this.dispatch.orders.slice(-50), radio: this.field.radio(), coverage: this.coverage.contract(), events: this.field.active?.() ?? ([] as SimEvent[]) };
+    return { now: this.now, simulated: true, speed, windMs: this.wind(), site: this.site(), models: this.world.rawModels, drones: this.drones(), vessels: this.field.vessels(), routes: this.routeList(), incidents: this.incidents.slice(-100), orders: this.dispatch.orders.slice(-50), radio: this.field.radio(), coverage: this.coverage.contract(), events: this.field.active?.() ?? ([] as SimEvent[]), patrols: this.patrols() };
   }
 }

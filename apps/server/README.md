@@ -54,17 +54,31 @@ The site is invented, 6 × 4 km, with 2.5 drones for each one in the air. `pnpm 
 
 | Drones | Flock layer, sum of all | Backbone, sum of all | Busiest Centinela | Order to yes, median |
 |---|---|---|---|---|
-AIRTABLE
+| 18, without HOME | 4.6 % | 10.1 % | 0.13 % | 0.6 s |
+| 18, with HOME | 4.9 % | 10.8 % | 0.15 % | 1.2 s |
+| 60, without | 14.1 % | 34.2 % | 0.25 % | 0.6 s |
+| 60, with | 14.9 % | 36.0 % | 0.38 % | 1.2 s |
+| 100, without | 51.9 % | 99.9 % | 0.22 % | 0.6 s |
+| 100, with | 53.2 % | 99.9 % | 0.25 % | 1.2 s |
 
-**The 18 drones do not cover the port with the calculated figures.** Share of the time with a drone on each continuous patrol, 5 quiet hours, seed 11:
+With 100 drones the backbone is full, with HOME or without it. The slowest 5 % of the orders then take from 3 to 7 s.
 
-| | North | South | Quays | High watch |
+**The 18 drones do not cover the four continuous patrols of the port.**
+Time with a drone on its line and in contact, lowest of 3 runs of 8 quiet hours. Calculated flight and charge times, nothing measured:
+
+| Fleet | North | South | Quays | High watch |
 |---|---|---|---|---|
-| 18 drones, as calculated | 49 % | 37 % | 79 % | 64 % |
-| 18 drones, charge in 35 min | 97 % | 97 % | 100 % | 95 % |
-| 26 drones (6 Plus and 2 Pro more), as calculated | 87 % | 86 % | 91 % | 99 % |
+| 18 drones, 20 C | 56 % | 69 % | 98 % | 79 % |
+| 18 drones, 35 C | 46 % | 44 % | 96 % | 54 % |
+| 23 drones, 20 C: 4 Plus and 1 Pro more | 98 % | 98 % | 99 % | 95 % |
+| 27 drones, 35 C: 7 Plus and 2 Pro more | 98 % | 97 % | 99 % | 98 % |
 
-The charger is what matters: with the calculated flight times and a fast charge, the port is covered.
+23 and 27 are the smallest fleets found, not proven to be the smallest. They leave no spare drone for repairs, nor for the daily charge that balances the cells (the hour at full voltage is not simulated).
+
+**What 18 drones can keep, at 20 and at 35 C:** the quays all the time (99 % or more), both perimeters every 20 minutes, the high watch every 30, the fishing dock every 20 and the warehouse every 30. No round was missed in 6 runs of 8 quiet hours. A round goes to every point of its line.
+With an incident every 11 minutes, patrols lose drones to the checks: that case was measured only with the patrols as they are now.
+
+**What was really kept** is in the snapshot and in each tick, as `patrols`: percent, minutes measured, and since when a line is empty. A drone on its way does not count.
 
 **When a Centinela fails.** Without the site network, it repeats nearby the orders that it hears on the backbone radio.
 If it goes down and leaves an area without radio, a Plus or a Pro goes there and repeats. Only single orders fit through a relay. A patrol does not, nor a flight with corners on its way.
@@ -75,7 +89,7 @@ If it goes down and leaves an area without radio, a Plus or a Pro goes there and
 
 **Same decisions as the firmware.** `test/parity.test.ts` runs one script through the simulated drone and through `firmware/ave`.
 It includes the way home: with the same HOME from this server, both stay on the reserved lines. `test/silence.test.ts` turns off every Centinela at once, also in the middle of changes.
-Not covered: a drone more than 25 m from its leg chooses its own way, and if Ave stops, the autopilot comes home straight. Then only the heights keep drones apart.
+Not covered: a drone more than 25 m from its leg, or without Ave, comes home straight, and meeting another one is less likely but possible: [HOME](../../spec/HOME.md), "Off the reserved way". The simulated drone does not do the climb that Ave does there.
 
 **No-fly zones on board.** A drone says which version it carries, and without the right one it does not take off. `pnpm no-fly` prints the lines for its settings.
 
@@ -84,5 +98,5 @@ Whoever has both the database and the key can rewrite it: keep a copy somewhere 
 
 ## What is assumed
 
-Climb rates and camera ranges are assumptions. Flight times and wind limits come from `spec/fleet.json`, calculated and not measured. The time to charge comes from [`hardware/INTERFACES.md`](../../hardware/INTERFACES.md): 88 minutes from empty to full, and 125 for the Pro. The port is invented and `spec/port-llevant.json` comes from `pnpm site`.
+Climb rates and camera ranges are assumptions. Flight times and wind limits come from `spec/fleet.json`, calculated and not measured. So does the time to charge: fast up to 90 %, slow after that, in the shade with the fan on. In full sun it can be much longer. The port is invented and `spec/port-llevant.json` comes from `pnpm site`.
 The limit of 10 drones per pilot assumes an authorisation, and one pilot on duty.

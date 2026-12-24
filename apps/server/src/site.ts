@@ -11,15 +11,24 @@ export interface SiteFile { id: string; name: string; centre: LatLon; maxAltM: n
 
 export interface XYZone extends Zone { poly: Poly }
 export interface PlacedNest extends NestSpec { xy: P; dir: P }
-export interface Model extends DroneModel { climbMs: number; sinkMs: number; footprintM: number; thermal: boolean; chargeMin: number }
+export interface Model extends DroneModel { climbMs: number; sinkMs: number; footprintM: number; thermal: boolean; charge: Charge }
+/** Minutes to charge from 20 to 90 %, and from 20 to 99 %. The last part is slow. */
+export interface Charge { to90: number; to99: number }
 
 /** Not in fleet.json: assumptions of the simulator, to be replaced by measured values. */
 const ASSUMED: Record<ModelCode, { climbMs: number; sinkMs: number; footprintM: number }> = {
   QN020: { climbMs: 1, sinkMs: 0.8, footprintM: 12 }, QN035: { climbMs: 4, sinkMs: 3, footprintM: 55 }, QN050: { climbMs: 5, sinkMs: 3, footprintM: 75 },
   QN100: { climbMs: 4, sinkMs: 3, footprintM: 120 }, QN210: { climbMs: 4, sinkMs: 3, footprintM: 170 },
 };
-/** Minutes from empty to full in the nest. hardware/INTERFACES.md calculates about 70 min from 20 % to 100 %, and 100 for the Pro, for the first charge board: nothing is measured. */
-export const CHARGE_MIN: Record<ModelCode, number> = { QN020: 88, QN035: 88, QN050: 88, QN100: 88, QN210: 125 };
+/** Calculated in hardware/calc and written in spec/fleet.json, for a nest in the shade with its fan on. `hot`: at 35 C instead of 20. Nothing is measured. */
+export function chargeOf(m: DroneModel, hot = false): Charge {
+  const f = m as DroneModel & { charge_min_20_90?: number; charge_min_20_90_hot?: number; charge_min_20_99?: number };
+  if (!f.charge_min_20_90 || !f.charge_min_20_90_hot || !f.charge_min_20_99) throw new Error(`spec/fleet.json does not say how long ${m.name} takes to charge.`);
+  const to90 = hot ? f.charge_min_20_90_hot : f.charge_min_20_90;
+  return { to90, to99: to90 + f.charge_min_20_99 - f.charge_min_20_90 };
+}
+/** Percent per minute in the nest. */
+export const chargeRate = (c: Charge, battery: number): number => (battery < 90 ? 70 / c.to90 : 9 / (c.to99 - c.to90));
 
 export class World {
   readonly file: SiteFile;
@@ -37,9 +46,9 @@ export class World {
   /** 1-65535, made from the no-fly zones: if a zone changes, so does this. A drone says which one it carries. */
   readonly noFlyVersion: number;
   /** The site, and the models of spec/fleet.json. In Node, portWorld() of node.ts reads both from disk. */
-  constructor(file: SiteFile, models: DroneModel[]) {
+  constructor(file: SiteFile, models: DroneModel[], hot = false) {
     this.file = file; this.rawModels = models;
-    this.models = new Map(this.rawModels.map((m) => [m.code, { ...m, ...ASSUMED[m.code], thermal: m.sensors.includes("thermal"), chargeMin: CHARGE_MIN[m.code] }]));
+    this.models = new Map(this.rawModels.map((m) => [m.code, { ...m, ...ASSUMED[m.code], thermal: m.sensors.includes("thermal"), charge: chargeOf(m, hot) }]));
     this.frame = new Frame(this.file.centre);
     this.zones = this.file.zones.map((z) => ({ ...z, poly: z.polygon.map(this.frame.toXY) }));
     this.fence = this.zones.find((z) => z.kind === "geofence")!.poly;

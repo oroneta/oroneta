@@ -100,7 +100,7 @@ Details that avoid misunderstandings:
 * **Who may give orders.** Each drone has a list of ARIS addresses, written when it is commissioned: the Centinelas, and the Plus or Pro whose repeated orders it has to obey. ORDER and ROUTE from any other address are ignored. The time of a BEACON is only taken from a Centinela.
 * **No-fly zones.** Up to 16 polygons, good at any height, loaded with their version when the drone is commissioned. The margin is already inside them. Result 4 if a leg of GO, ROUTE or ORBIT touches one, if LOOK points into one, or if there is no way home from the end.
 * **Up first.** GO, ORBIT and ROUTE climb over the place where the drone is, and then move.
-* **RETURN goes round the no-fly zones**, at the height that the drone has. If the straight line is free, it flies straight.
+* **RETURN goes round the no-fly zones.** By its [reserved way](HOME.md), at the height that the drone has. Without one, it first climbs to [a height of its own](HOME.md#off-the-reserved-way).
 * An id is remembered as soon as that order is replied to, whatever the result. Exception: 7 (no clock) is not remembered, so another copy is good once there is a good clock.
 * Repeated: for a single drone the reply is 3, with the first result in `data`. For all or a group there is no reply. Otherwise the 3 copies to 100 drones would give 300 replies.
 * Battery is only checked for GO, ORBIT, ROUTE and LOOK. HOLD, RETURN and LAND are never refused for battery.

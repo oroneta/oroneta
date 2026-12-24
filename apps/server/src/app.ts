@@ -12,6 +12,7 @@ import { World, type SiteFile } from "./site.ts";
 export const STEP_MS = 200;
 export interface AppOptions {
   seed: number; now: number; site: SiteFile; models: DroneModel[];
+  /** 35 C instead of 20: drones take longer to charge. */ hot?: boolean;
   /** The air of the simulator. Without it, the simple model. */ radio?: Radio;
   /** Real Centinelas instead of the simulator. */ field?: Field;
   push?(m: Live): void; log?(actor: string, action: string, detail: Record<string, unknown>): void; saveIncident?(i: Incident): void;
@@ -27,7 +28,7 @@ export class App {
     this.bandada = new Bandada(world, book, field, { push: o.push ?? (() => {}), log: o.log ?? (() => {}), saveIncident: o.saveIncident ?? (() => {}), saveOrder: o.saveOrder ?? (() => {}), saveLeases: o.saveLeases ?? (() => {}) }, { now: o.now, seed: o.seed, incidents: o.incidents ?? [], routes: o.routes ?? [], removedRoutes: o.removedRoutes ?? [], orders: o.orders ?? [], leases: o.leases ?? [] });
   }
   static async create(o: AppOptions): Promise<App> {
-    const world = new World(o.site, o.models), book = new AirspaceBook(world);
+    const world = new World(o.site, o.models, o.hot), book = new AirspaceBook(world);
     if (o.field) return new App(world, book, o.field, null, o);
     const cielo = new Cielo(world, book, o.radio ?? new ModelRadio(o.seed), { seed: o.seed, now: o.now });
     await cielo.start();

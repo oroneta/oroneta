@@ -69,7 +69,37 @@ Both corners are reserved, so if both cost the same, either is right. After a HO
 ## When it leaves its lines
 
 * A drone more than 25 m from its leg, because a pilot moved it or the wind did, chooses its own way.
-* If it does not come 5 m closer in 30 s, or it has no position, ArduPilot comes home alone, straight.
+* If it does not come 5 m closer in 30 s, or it has no position, ArduPilot comes home alone.
+* If Ave stops, ArduPilot does not know the reserved lines.
+
+## Off the reserved way
+
+Then the height is all that keeps it away from the others, and from the cranes. So it **first climbs, and then comes home**.
+
+| Rule | Port |
+|---|---|
+| 8 m or more over the highest obstacle | 72 m, so 80 m |
+| Halfway between two heights of the server, so nobody travels there | 6 m from each |
+| Its highest error stays under the limit of the site | 120 m |
+| Neighbours do not have the same one | 90, 102 and 114 m, in turns |
+
+`tools/provision` works it out and gives the same height to Ave (`home_altitude_m`) and to ArduPilot (`RTL_ALT_M`).
+A different height for each of the 18 drones would need 216 m. It does not fit.
+
+14 drones, 28 flights, true distance in a pretend flight:
+
+| Off their way | At the height that they have | With their own height |
+|---|---|---|
+| 1 | 3.8 m | 6.3 m |
+| 2 | 3.8 m | 6.3 m |
+| All 14 | 0.6 m | 0.9 m |
+
+**It is less likely that they meet, not impossible.**
+
+* 6 m is half of the distance that the server keeps. With the worst errors of two barometers, nothing is left.
+* While it climbs, it goes through the heights of others.
+* Two drones can share the same height. If many lose their way at once, this does not solve it.
+* The choice is deliberate: a crane is always there, another drone almost never.
 * The same if Ave stops: ArduPilot does not know the reserved lines. Different heights still keep them apart; at one height nothing does.
 
 ## For the server

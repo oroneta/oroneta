@@ -11,11 +11,20 @@ const dark = (b: Bench) => { const c = b.app.cielo as unknown as { power(t: unkn
 const changing = (b: Bench) => b.app.bandada.dispatch.orders.filter((o) => (o.status === "queued" || o.status === "sent") && ["GO", "ORBIT", "ROUTE"].includes(o.op)).length;
 
 /** seed, and how many flights are being changed when the radio goes. */
-for (const [seed, least] of [[3, 0], [4, 3], [5, 3], [6, 3]] as const) test(`a port with 60 drones goes silent${least ? ` with ${least} or more flights in the middle of a change` : ""}, seed ${seed}`, async (t) => {
+for (const [seed, least] of [[3, 0], [4, 3], [5, 3], [6, 3], [7, 2]] as const) test(`a port with 60 drones goes silent${least ? ` with ${least} or more flights in the middle of a change` : ""}, seed ${seed}`, async (t) => {
   const b = await bench({ site: crowd(portFile(), 60), seed });
   try {
     await b.run(300 + 37 * seed);
-    if (least) assert.ok(await b.until(() => changing(b) >= least, 600), "changes at the same time");
+    /* A person sends some of them somewhere else, and the radio goes a moment later. */
+    if (least) {
+      for (const d of b.app.cielo!.drones.filter((x) => x.mode === "route" && !x.air.indoor)) {
+        const goal = d.air.nearestFree({ x: d.at.x + 90, y: d.at.y + 40 });
+        if (goal) try { b.app.bandada.order({ op: "GO", to: { drones: [d.spec.id] }, pos: b.app.world.frame.toLatLon(goal), ttlS: 90 }, "t"); } catch { /* No free lines there. */ }
+        if (changing(b) >= least + 3) break;
+      }
+      await b.run(seed - 3);
+      assert.ok(changing(b) >= least, `${changing(b)} changes at the same time`);
+    }
     const up = b.app.cielo!.drones.filter((d) => d.flying && !d.air.indoor), n = up.length, busy = changing(b);
     assert.ok(n >= 12, `${n} in the air`);
     b.worst.sep = Infinity;

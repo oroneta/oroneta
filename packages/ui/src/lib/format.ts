@@ -22,15 +22,17 @@ export const ago = (at: number, now: number) => (now - at < 2000 ? t.unit.now : 
 
 /** Times are shown in the zone of the site, wherever the operator sits. */
 let zone: string | undefined;
-let clockFmt = new Intl.DateTimeFormat(t.locale, { timeStyle: "medium" }), dateFmt = clockFmt;
+let clockFmt = new Intl.DateTimeFormat(t.locale, { timeStyle: "medium" }), dateFmt = clockFmt, shortFmt = clockFmt;
 export function setZone(z: string | undefined) {
   if (z === zone && dateFmt !== clockFmt) return;
   zone = z;
   clockFmt = new Intl.DateTimeFormat(t.locale, { timeStyle: "medium", timeZone: z });
+  shortFmt = new Intl.DateTimeFormat(t.locale, { timeStyle: "short", timeZone: z });
   dateFmt = new Intl.DateTimeFormat(t.locale, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", second: "2-digit", timeZone: z });
 }
 setZone(undefined);
 export const clock = (at: number) => clockFmt.format(at);
+export const hourMinute = (at: number) => shortFmt.format(at);
 export const dateTime = (at: number) => dateFmt.format(at);
 export const compass = (d: number) => t.compass[Math.round((((d % 360) + 360) % 360) / 45) % 8]!;
 

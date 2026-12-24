@@ -6,7 +6,7 @@ import { health } from "../src/lib/health";
 import { LEG_MS, LINGER_MS, schedule, trail } from "../src/lib/hops";
 import { brokenLink, detailText } from "../src/lib/log";
 import { openEdges } from "../src/lib/site";
-import { airLimit, applyLive, missing, queue, remoteAccess } from "../src/lib/state";
+import { airLimit, applyLive, kept, missing, queue, remoteAccess } from "../src/lib/state";
 
 const centre: [number, number] = [39.748, -0.17], size = { w: 1000, h: 600 };
 const hop = (from: string, to: string, at: number, extra: Partial<RadioHop> = {}): RadioHop => ({ from, to, at, layer: "troncal", ok: true, kind: "order", ...extra });
@@ -75,6 +75,24 @@ describe("live state", () => {
   it("knows an internet outage from a site problem", () => { expect(remoteAccess(snapshot())).toBe(true); expect(remoteAccess(snapshot({ events: ["internet_down"] }))).toBe(false); expect(remoteAccess(snapshot({ events: ["site_link_down"] }))).toBe(true); });
   it("reads health from what the drone reports", () => {
     expect(health(drone(), 1000).tone).toBe("ok"); expect(health(drone(), 20_000).tone).toBe("warn"); expect(health(drone({ mode: "fault" }), 0).tone).toBe("bad"); expect(health(drone({ battery: 12 }), 0).tone).toBe("warn");
+  });
+});
+describe("patrols", () => {
+  const min = 60_000, now = 500 * min;
+  it("says how much of the time somebody was there, and since when nobody is", () => {
+    expect(kept({ routeId: "R", kind: "continuous", pct: 79, windowMin: 240, emptySince: now - 6.5 * min }, now)).toEqual({ text: "79% of the last 4 h", more: "Nobody there for 6 min", low: true });
+    expect(kept({ routeId: "R", kind: "continuous", pct: 95, windowMin: 12 }, now)).toEqual({ text: "95% of the last 12 min", low: false });
+    expect(kept({ routeId: "R", kind: "continuous", pct: 0, windowMin: 0, emptySince: now }, now)).toEqual({ text: "Just started", more: "Nobody there right now", low: false });
+  });
+  it("counts rounds", () => {
+    const w = kept({ routeId: "R", kind: "rounds", pct: 91, windowMin: 240, done: 11, due: 12, lastAt: now }, now);
+    expect(w.text).toBe("11 of 12 rounds"); expect(w.more).toMatch(/^last at \d\d:\d\d$/); expect(w.low).toBe(true);
+    expect(kept({ routeId: "R", kind: "rounds", pct: 100, windowMin: 2, done: 0, due: 0 }, now)).toEqual({ text: "No round due yet", low: false });
+  });
+  it("follows the ticks, and keeps the last ones when a tick has none", () => {
+    const tick = { t: "tick", now: 1, drones: [], vessels: [], radio: snapshot().radio, windMs: 0 } as Live, patrols = [{ routeId: "R", kind: "rounds" as const, pct: 100, windowMin: 1 }];
+    const s = applyLive(snapshot(), { ...tick, patrols } as Live);
+    expect(s!.patrols).toEqual(patrols); expect(applyLive(s, tick)!.patrols).toEqual(patrols);
   });
 });
 describe("radio hops", () => {

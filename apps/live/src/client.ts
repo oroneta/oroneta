@@ -8,7 +8,7 @@ import type { Caught, Watched } from "./radio/desk";
 export const SLOW = 1 / 20;
 export interface Letter extends Caught { orderId: number; mine: boolean }
 interface State {
-  place: Place; ready: boolean; opening: number; failed: string | null;
+  place: Place; ready: boolean; radioUp: boolean; opening: number; failed: string | null;
   paused: boolean;
   /** What the visitor chose. */
   speed: number;
@@ -18,7 +18,7 @@ interface State {
   letters: Letter[]; replies: Record<number, Caught>;
   kept: number | null;
 }
-export const useLive = create<State>(() => ({ place: "port", ready: false, opening: 0, failed: null, paused: false, speed: 1, following: null, follow: true, letters: [], replies: {}, kept: null }));
+export const useLive = create<State>(() => ({ place: "port", ready: false, radioUp: false, opening: 0, failed: null, paused: false, speed: 1, following: null, follow: true, letters: [], replies: {}, kept: null }));
 const { getState: get, setState: set } = useLive;
 export const speedNow = (s = get()) => (s.paused ? 0 : s.following ? SLOW : s.speed);
 
@@ -92,7 +92,7 @@ export function start() {
   const fail = (e: ErrorEvent) => set({ failed: e.message || "a worker did not start" });
   engine.onerror = radio.onerror = fail;
   engine.onmessage = (e: MessageEvent<FromEngine>) => fromEngine(e.data);
-  radio.onmessage = (e: MessageEvent<{ t: "caught"; c: Caught } | { t: "watched"; w: Watched }>) => (e.data.t === "caught" ? caught(e.data.c) : watched(e.data.w));
+  radio.onmessage = (e: MessageEvent<{ t: "up" } | { t: "caught"; c: Caught } | { t: "watched"; w: Watched }>) => (e.data.t === "up" ? set({ radioUp: true }) : e.data.t === "caught" ? caught(e.data.c) : watched(e.data.w));
   const wire = new MessageChannel();
   engine.postMessage({ t: "port", port: wire.port1 }, [wire.port1]);
   radio.postMessage({ t: "open", wasm: new URL("aris-air.wasm", document.baseURI).href, port: wire.port2 }, [wire.port2]);

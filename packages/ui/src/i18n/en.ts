@@ -65,6 +65,10 @@ export const en = {
     } as Record<string, [string, string]>,
     patrolKey: "Violet: seen just now. It fades over 30 minutes. No colour: not seen lately.", heardKey: "Blue: a drone answered from there. Stronger colour, better signal. No colour: not known yet.",
   },
+  patrol: {
+    label: "Patrols", share: (p: string, d: string) => `${p} of the last ${d}`, started: "Just started", empty: (d: string) => `Nobody there for ${d}`, emptyNow: "Nobody there right now",
+    rounds: (a: number, b: number) => `${a} of ${n(b, "round")}`, notDue: "No round due yet", last: (at: string) => `last at ${at}`, hint: "What really happened, not what was planned", low: "Below 95 %", show: (r: string) => `Show ${r} on the map`,
+  },
   ops: {
     detail: "Details", queue: "Open incidents", openCount: (c: number) => n(c, "open incident"), calm: "All calm", calmText: "There are no open incidents.", next: "Next incident",
     out: (c: number) => (c ? `${c} out of the nest` : "All in their nests"), of: (c: number) => `of ${c}`, inAir: (a: number, b: number) => `In the air: ${a} of ${b} allowed`, outLabel: "Drones out of the nest", howTo: "Choose a drone on the map to give it an order.",

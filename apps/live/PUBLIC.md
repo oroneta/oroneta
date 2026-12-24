@@ -4,7 +4,7 @@ A security drone flock in a simulated port, running in your browser: **<https://
 
 Drones and towers talk by radio, not over the internet. The radio is [ARIS](https://github.com/aris-radio), open and created for this project.
 
-**Simulated:** the port, the flight and the radio waves. No drone has been built or flown, and nothing is certified.
+Give an order and watch it jump from tower to tower. Send an intruder, start a fire, switch off a tower and see how the flock answers. The port, the flights and the radio waves are simulated; the engine and the radio code are the ones of Oroneta.
 
 This repository only holds the built page.
 

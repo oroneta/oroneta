@@ -59,8 +59,12 @@ try {
   const calm = async () => { await press("Calm patrol"); await until("calm", `!document.querySelector(".trouble") && /no open incidents/i.test(${text(".stage")})`, 30); };
 
   await size(1280, 720);
+  await send("Page.addScriptToEvaluateOnNewDocument", { source: `window.said = []; new MutationObserver(() => { const x = document.querySelector(".opening")?.textContent; if (x && window.said.at(-1) !== x) window.said.push(x); }).observe(document, { subtree: true, childList: true, characterData: true });` }, page);
   await send("Page.navigate", { url: home }, page);
+  // It can be over between two looks, so the page keeps every text it showed.
+  await test("says what it is loading", async () => { await until("the count", `window.said.some((x) => /Flying the first patrols, \\d+ %/.test(x)) && window.said.some((x) => /Loading the radio/.test(x))`, 60); });
   await test("opens with patrols out", async () => { await until("patrols", `/[1-9]\\d* out of the nest/.test(${text(".stage")})`, 90); await wait(1000); await shot("port-1280"); });
+  await test("patrols say how well they were kept", async () => { await until("a share or rounds", `/% of the last|Just started/.test(${text(".patrols")}) && /round/.test(${text(".patrols")})`, 20); });
   await test("first load is under 1.5 MB, without 3D", async () => { console.log(`      ${(bytes / 1e6).toFixed(2)} MB`); if (bytes > 1.5e6) throw new Error(`${bytes} bytes`); });
   await test("an order travels in slow motion and is answered", async () => {
     await press("Choose a drone for me"); await press("Wait"); await until("rehearsal", `[...document.querySelectorAll("button")].some((b) => b.textContent.trim() === "Send order" && !b.disabled)`, 15);
@@ -100,7 +104,7 @@ try {
   await test("no section is wider than the window", async () => {
     for (const [w, h] of [[1280, 720], [1920, 1080], [390, 844]]) {
       await size(w, h, w < 700); await wait(700);
-      for (const id of ["port", "how", "order", "drones", "things", "real"]) { await run(`document.getElementById("${id}").scrollIntoView()`); await wait(500); await shot(`${w}-${id}`); }
+      for (const id of ["port", "how", "order", "drones", "things", "project"]) { await run(`document.getElementById("${id}").scrollIntoView()`); await wait(500); await shot(`${w}-${id}`); }
       const over = await run(`(() => { const m = document.getElementById("content"); return Math.max(m.scrollWidth - m.clientWidth, document.documentElement.scrollWidth - innerWidth); })()`);
       if (over > 1) throw new Error(`${over} px too wide at ${w}`);
     }

@@ -7,7 +7,8 @@ A public page with the simulated port, running wholly in the visitor's browser. 
 | The radio | `radio/src` and the C code of [ARIS](https://github.com/aris-radio), compiled to WebAssembly, in a worker of its own |
 | The engine | `@oroneta/server/engine`, the same code as the server, in another worker |
 | Map, panels, 360 view, styles | `packages/ui`, shared with Mirador |
-| 3D models and calculated figures | `hardware/`, copied by `scripts/models.mjs` when building |
+| 3D models | `hardware/`, copied by `scripts/models.mjs` when building |
+| Figures of the drones | `spec/fleet.json`: calculated, and the same ones that the simulator flies with |
 
 Waves, flight, weather and port are simulated. Nothing has flown and nothing is certified; the page says so.
 

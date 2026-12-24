@@ -1,4 +1,4 @@
-/* Copies the 3D models that exist in hardware/ and the calculated figures. What is not there yet is left out of the page. */
+/* Copies the 3D models that exist in hardware/. What is not there yet is left out of the page. */
 import { createHash } from "node:crypto";
 import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 
@@ -23,13 +23,8 @@ for (const [id, path] of Object.entries(MODELS)) {
   copyFileSync(at(path), new URL(`public/models/${id}.glb`, here));
   files[id] = b.length;
 }
-/* The table "Drones" of hardware/CALCULATIONS.md, which calc.py writes. */
-const rows = Object.fromEntries(readFileSync(at("hardware/CALCULATIONS.md"), "utf8").split("\n## Drones")[1].split("\n## ")[0].split("\n").filter((l) => l.startsWith("|")).map((l) => l.split("|").slice(1, -1).map((c) => c.replaceAll("*", "").trim())).map(([k, ...v]) => [k, v]).reverse());
-const row = (k) => { if (rows[k]?.length !== 5) throw new Error(`hardware/CALCULATIONS.md has no row "${k}"`); return rows[k]; };
-const mass = row("Take-off mass"), hover = row("Hover time, 20 % kept"), cruise = row("Cruise time, 20 % kept"), wind = row("Wind limit proposed");
-const calculated = Object.fromEntries(["QN020", "QN035", "QN050", "QN100", "QN210"].map((c, i) => [c, { mass: mass[i], hover: hover[i], cruise: cruise[i], wind: wind[i] }]));
 mkdirSync(new URL("src/generated/", here), { recursive: true });
-writeFileSync(new URL("src/generated/hardware.json", here), JSON.stringify({ files, calculated }, null, 1) + "\n");
+writeFileSync(new URL("src/generated/hardware.json", here), JSON.stringify({ files }, null, 1) + "\n");
 /* GPL: whoever receives the WebAssembly must be able to get the sources that are ours. Those of ARIS are at their own address. */
 mkdirSync(new URL("public/aris-air-source/", here), { recursive: true });
 for (const f of ["radio/src/main.c", "radio/src/air.c", "radio/src/air.h", "apps/live/wasm/line.c", "apps/live/wasm/chunks.c", "apps/live/wasm/build.sh"]) copyFileSync(at(f), new URL(`public/aris-air-source/${f.split("/").pop()}`, here));

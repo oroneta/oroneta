@@ -13,7 +13,7 @@ const SECTIONS: { id: string; icon: IconName; name: string; short: string; body:
   { id: "order", icon: "network", name: "One order", short: "Order", body: <OneOrder /> },
   { id: "drones", icon: "fleet", name: "The drones", short: "Drones", body: <Drones /> },
   { id: "things", icon: "box", name: "Tower, nest, radio", short: "Parts", body: <Things /> },
-  { id: "real", icon: "check", name: "What is real", short: "Real", body: <Real /> },
+  { id: "project", icon: "check", name: "The project", short: "Project", body: <Real /> },
 ];
 export const goTo = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
 setGo(() => goTo("port"));
@@ -64,7 +64,7 @@ function Header({ title }: { title: string }) {
       <div className="facts">
         {ready && <><span className="wind" title="Wind"><Icon name="wind" size={16} />{speed(wind ?? 0)}</span><time title="Time at the site">{clock(now)}</time>
           <button type="button" className="icon-btn" aria-pressed={sound} aria-label="Incident sound" title={sound ? "Incident sound is on" : "Turn on incident sound"} onClick={() => { setSound(!sound); set(!sound); }}><Icon name={sound ? "sound" : "mute"} /></button></>}
-        <button type="button" className="recall" onClick={() => { openCamera(null); goTo("real"); }}>What is real?</button>
+        <button type="button" className="recall" onClick={() => { openCamera(null); goTo("project"); }}>The project</button>
       </div>
     </header>
   );

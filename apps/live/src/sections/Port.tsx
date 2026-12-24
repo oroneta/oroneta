@@ -40,10 +40,20 @@ export function Port() {
       </div>
       <div className="stage operations">
         {failed ? <div className="loading"><Tile size={44} /><p role="alert">The simulation could not go on in this browser: {failed}</p><button type="button" onClick={() => location.reload()}>Start again</button></div>
-          : ready ? <><Operation inPage /><Slow /></> : <div className="loading"><Tile size={44} /><p role="status">{opening ? `Sending out the first patrols, ${opening} %` : "Opening the port…"}</p></div>}
+          : ready ? <><Operation inPage /><Slow /></> : <Opening done={opening} />}
       </div>
       <Controls />
     </>
+  );
+}
+/** The seconds before the port is there. The patrols are flown for real, only quicker, so that part can be counted. */
+function Opening({ done }: { done: number }) {
+  const radio = useLive((s) => s.radioUp), at = !radio ? 0 : !done ? 1 : 2;
+  return (
+    <div className="loading opening"><Tile size={44} />
+      <ol>{["Loading the radio, the real ARIS code", "Starting the port, its towers and its drones", "Flying the first patrols"].map((x, i) => <li key={x} className={i < at ? "done" : i === at ? "now" : ""} aria-current={i === at ? "step" : undefined}>{x}{i === 2 && at === 2 ? `, ${done} %` : ""}</li>)}</ol>
+      <progress max={100} value={at === 2 ? done : 0} aria-label="First patrols" />
+    </div>
   );
 }
 /** What is wrong right now, in the words of the operator. */

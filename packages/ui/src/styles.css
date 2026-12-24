@@ -138,6 +138,8 @@ main{flex:1;min-height:0;position:relative}
 .drone-line .pill.bad{color:#ff8a90}.drone-line .pill.warn{color:var(--amber)}
 .drone-line .battery{min-width:72px;justify-content:flex-end}
 .drone-glyph{flex:none}
+.kept{color:var(--text-2);font-weight:500}.kept.low,.kept .empty{color:var(--amber)}
+.patrols ul{margin-top:4px}.patrols .line{min-height:40px;padding-block:3px}
 .queue ul,.air ul,.many,.near{margin-top:8px}
 .queue .quiet,.air>.quiet{margin-top:4px}
 .incident-line[aria-current]{background:var(--surface-2);box-shadow:inset 3px 0 0 var(--violet)}

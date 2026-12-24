@@ -5,9 +5,9 @@ import { api } from "../lib/api";
 import { ago, degrees, duration, latency, metres, ORDER_TONE, pct, speed } from "../lib/format";
 import { dist } from "../lib/geo";
 import { trail } from "../lib/hops";
-import { airLimit, missing, NEEDS_POINT, orderDrones, orderKey, queue } from "../lib/state";
+import { airLimit, kept, missing, NEEDS_POINT, orderDrones, orderKey, queue } from "../lib/state";
 import { showSelected } from "../map/actions";
-import { MapView } from "../map/MapView";
+import { MapView, theMap } from "../map/MapView";
 import { clearSelection, compose, flying, focusOn, nodeName, onHops, openCamera, selectDrones, toast, toggleDrone, useCanAct, useIsOperator, useStore } from "../store";
 import { Charge, DroneGlyph, ModePill, Pill, Row, modelLabel } from "../ui/bits";
 import { Icon, type IconName } from "../ui/Icon";
@@ -76,8 +76,26 @@ function Queue({ compact }: { compact: boolean }) {
         {open.length ? <ul>{(compact ? rest.slice(0, 3) : open).map((i) => <li key={i.id}><IncidentLine i={i} onOpen={() => { focusOn({ kind: "incident", id: i.id }); showSelected(); }} /></li>)}</ul>
           : <p className="quiet">{t.ops.calmText}</p>}
       </section>
-      {!compact && <InTheAir />}
+      {!compact && <><Patrols /><InTheAir /></>}
     </>
+  );
+}
+/** What a patrol achieved: "79 % of the last 4 h", "11 of 12 rounds". Amber when it is less than promised. */
+export function Kept({ routeId }: { routeId: string }) {
+  const w = useStore((s) => s.snap!.patrols?.find((p) => p.routeId === routeId)), now = useStore((s) => s.snap!.now);
+  if (!w) return null;
+  const k = kept(w, now);
+  return <small className={`kept ${k.low ? "low" : ""}`} title={k.low ? t.patrol.low : undefined}>{k.text}{k.more && <span className={w.emptySince === undefined ? "" : "empty"}> · {k.more}</span>}</small>;
+}
+function Patrols() {
+  const routes = useStore((s) => s.snap!.routes), watched = useStore((s) => s.snap!.patrols);
+  const list = routes.filter((r) => watched?.some((w) => w.routeId === r.id));
+  if (!list.length) return null;
+  return (
+    <section className="card patrols" aria-label={t.patrol.label}>
+      <header title={t.patrol.hint}><h2>{t.patrol.label}</h2></header>
+      <ul>{list.map((r) => <li key={r.id}><button type="button" className="line" title={t.patrol.show(r.name)} onClick={() => theMap.current?.show(r.points.map((p) => p.pos))}><span><strong>{r.name}</strong><Kept routeId={r.id} /></span></button></li>)}</ul>
+    </section>
   );
 }
 const DroneLine = ({ d, onClick, title, extra }: { d: Drone; onClick(): void; title?: string; extra?: string }) => (

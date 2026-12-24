@@ -17,6 +17,7 @@ self.onmessage = async (e: MessageEvent<FromPage>) => {
     if (!r.ok) throw new Error(`the radio did not load (${r.status})`);
     const d = (desk = new Desk(await loadAir(await r.arrayBuffer()), (c) => postMessage({ t: "caught", c }), (w) => postMessage({ t: "watched", w })));
     d.watching = watching;
+    postMessage({ t: "up" });
     m.port.onmessage = (q: MessageEvent<string>) => { try { m.port.postMessage({ lines: d.run(q.data) }); } catch (x) { m.port.postMessage({ fail: String(x) }); } };
   } catch (x) { m.port.postMessage({ fail: String(x) }); }
 };

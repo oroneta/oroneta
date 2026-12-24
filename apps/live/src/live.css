@@ -9,6 +9,9 @@ main{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-
 .stage{position:relative;flex:1;min-height:0}
 .controls{display:flex;align-items:center;gap:8px 18px;padding:9px 20px 9px 24px;flex-wrap:wrap}
 .controls .tabs{margin:0}.radio-count{margin-left:auto;font-size:13px;font-variant-numeric:tabular-nums}
+.opening ol{display:grid;gap:6px;font-size:14px}.opening li{padding-left:22px;position:relative;opacity:.55}.opening li.now{opacity:1;color:var(--text)}.opening li.done{opacity:.9}
+.opening li::before{content:"";position:absolute;left:2px;top:.45em;width:8px;height:8px;border-radius:2px;border:1px solid #6b6a78}.opening li.now::before{background:var(--violet);border-color:var(--violet-text)}.opening li.done::before{background:var(--green);border-color:var(--green)}
+.opening progress{appearance:none;width:260px;height:4px;border:0;border-radius:2px;background:#34333d;overflow:hidden}.opening progress::-webkit-progress-bar{background:#34333d}.opening progress::-webkit-progress-value{background:var(--violet)}.opening progress::-moz-progress-bar{background:var(--violet)}
 .trouble{font-size:13px;font-weight:600;color:var(--amber)}
 .slow-key{position:absolute;left:60px;bottom:12px;max-width:calc(100% - 440px);background:rgba(21,20,25,.92);border-radius:var(--radius);box-shadow:inset 3px 0 0 var(--violet);padding:10px 14px 10px 16px;display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;font-size:12px;color:#d5dae4}
 .slow-key strong{flex:1 0 100%;font-size:13px;color:#fff}.slow-key span{display:flex;align-items:center;gap:6px}

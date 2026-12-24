@@ -347,6 +347,7 @@ export class PortMap {
       g.fillStyle = C.building; g.fill(); g.strokeStyle = C.edge; g.lineWidth = 1; g.stroke();
     }
     if (v.layers.zones) for (const z of of("geofence")) { this.trace(g, z.polygon); g.strokeStyle = "rgba(157,141,255,.6)"; g.lineWidth = 1.2; g.setLineDash([10, 6]); g.stroke(); g.setLineDash([]); }
+    this.names = [];
     if (v.layers.labels) this.zoneLabels(g);
     if (v.stale) { g.fillStyle = "rgba(12,11,16,.45)"; g.fillRect(0, 0, this.size.w, this.size.h); }
   }
@@ -390,12 +391,15 @@ export class PortMap {
     }
   }
   /** Space the towers and their names use, so other names stay out of it. */
+  private names: Rect[] = [];
+  /** On a small screen the whole port leaves no room for names. They appear when you zoom in, and what is selected keeps its own. */
+  private get tight() { return this.size.w < 600 && this.cam.k <= 0.22; }
   private towerLabels(): Rect[] {
     if (this.cam.k <= 0.22) return [];
     return this.view!.snap.site.sentinels.flatMap((s): Rect[] => { const q = this.at(s.pos), w = (s.name.length - 8) * 3.4; return [[q.x - w, q.y + 11, q.x + w, q.y + (s.online && !s.internet ? 41 : 28)], [q.x - 12, q.y - 12, q.x + 12, q.y + 12]]; });
   }
   private zoneLabels(g: CanvasRenderingContext2D) {
-    const taken = this.towerLabels(), rank = { land: 9, water: 1, restricted: 2, no_fly: 2, building: 3, geofence: 9 };
+    const taken = this.towerLabels(), towers = taken.length, rank = { land: 9, water: 1, restricted: 2, no_fly: 2, building: 3, geofence: 9 };
     g.font = `600 11px ${FONT}`;
     for (const z of [...this.view!.snap.site.zones].sort((a, b) => rank[a.kind] - rank[b.kind])) {
       if (z.kind === "geofence" || z.kind === "land" || !z.name) continue;
@@ -403,11 +407,13 @@ export class PortMap {
       const name = z.kind === "building" ? z.name : z.name.toUpperCase(), w = g.measureText(name).width + 10;
       const span = Math.max(...q.map((p) => p.x)) - Math.min(...q.map((p) => p.x));
       if (z.kind === "building" && span < w * 0.75) continue;
+      if (this.tight && (span < w * 1.2 || z.kind === "water")) continue;
       const box: Rect = [c.x - w / 2, c.y - 9, c.x + w / 2, c.y + 9];
       if (!clear(box, taken)) continue;
       taken.push(box);
       this.text(g, name, c.x, c.y, { size: z.kind === "building" ? 10 : 11, color: z.kind === "restricted" ? "#d9a457" : z.kind === "no_fly" ? "#f58a8f" : C.label, halo: "rgba(10,10,12,.8)" });
     }
+    this.names = taken.slice(towers);
   }
 
   private drawTop(now: number) {
@@ -489,7 +495,8 @@ export class PortMap {
     g.fillStyle = "#4a4d57"; g.strokeStyle = hot ? C.violetLight : "#9aa0ad"; g.lineWidth = hot ? 2 : 1;
     g.fill(); g.stroke();
     g.restore();
-    if (label && (this.cam.k > 0.5 || hot)) this.text(g, name, q.x, q.y + 14, { size: 10, color: C.label });
+    const w = name.length * 3 + 3;
+    if (label && (hot || (this.cam.k > 0.5 && clear([q.x - w, q.y + 7, q.x + w, q.y + 21], [...this.towerLabels(), ...this.names])))) this.text(g, name, q.x, q.y + 14, { size: 10, color: C.label });
   }
   private sentinel(g: CanvasRenderingContext2D, id: string, online: boolean, internet: boolean, q: XY, name: string, v: View) {
     const hot = this.isFocus("sentinel", id), color = online ? C.white : "#8b93a3";
@@ -627,9 +634,12 @@ export class PortMap {
       const s = this.shown.get(d.id);
       if (!s) continue;
       const q = project(s, this.cam, this.size), r = DRONE_GLYPH[d.model].px * 0.62 + 9, w = d.name.length * 6.2 + 6;
-      const at = [[q.x, q.y - r], [q.x, q.y + r], [q.x + r + w / 2 - 6, q.y], [q.x - r - w / 2 + 6, q.y]].find(([x, y]) => clear([x! - w / 2, y! - 7, x! + w / 2, y! + 7], taken));
-      if (!at) continue;
-      const [x, y] = at as [number, number];
+      const at = ([[q.x, q.y - r], [q.x, q.y + r], [q.x + r + w / 2 - 6, q.y], [q.x - r - w / 2 + 6, q.y]]) as [number, number][];
+      const free = (others: Rect[]) => at.find(([x, y]) => clear([x - w / 2, y - 7, x + w / 2, y + 7], others));
+      // The name of a drone matters more than the name of a place, and the one that is selected always has its name.
+      const spot = free([...taken, ...this.names]) ?? free(taken) ?? (chosen.has(d.id) ? at[0] : undefined);
+      if (!spot) continue;
+      const [x, y] = spot;
       taken.push([x - w / 2, y - 7, x + w / 2, y + 7]);
       this.text(g, d.name, x, y, { size: 11, color: d.mode === "lost" || d.mode === "fault" ? "#ff8a90" : C.white });
     }

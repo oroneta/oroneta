@@ -1,5 +1,6 @@
-import type { Incident, Live, Order, OrderOp, OrderRequest, Snapshot } from "@oroneta/contract";
+import type { Incident, Live, Order, OrderOp, OrderRequest, PatrolWatch, Snapshot } from "@oroneta/contract";
 import { t } from "../i18n";
+import { duration, hourMinute, pct } from "./format";
 
 const upsert = <T extends { id: string }>(list: T[], item: T): T[] =>
   list.some((x) => x.id === item.id) ? list.map((x) => (x.id === item.id ? item : x)) : [item, ...list];
@@ -9,7 +10,7 @@ export function applyLive(s: Snapshot | null, m: Live): Snapshot | null {
   if (m.t === "snapshot") return m.data;
   if (!s) return s;
   switch (m.t) {
-    case "tick": return { ...s, now: m.now, drones: m.drones, vessels: m.vessels, radio: m.radio, windMs: m.windMs };
+    case "tick": return { ...s, now: m.now, drones: m.drones, vessels: m.vessels, radio: m.radio, windMs: m.windMs, ...(m.patrols && { patrols: m.patrols }) };
     case "sentinels": return { ...s, site: { ...s.site, sentinels: m.data } };
     case "nests": return { ...s, site: { ...s.site, nests: m.data } };
     case "incident": return { ...s, incidents: upsert(s.incidents, m.data) };
@@ -32,6 +33,15 @@ export function airLimit(s: Snapshot): string | null {
   if (!maxDronesPerPilot) return null;
   const outdoor = new Set(s.models.filter((m) => m.sensors.some((x) => x.startsWith("gnss"))).map((m) => m.code));
   return t.ops.inAir(s.drones.filter((d) => outdoor.has(d.model) && d.mode !== "nest" && d.mode !== "fault").length, maxDronesPerPilot * pilotsOnDuty);
+}
+/** Below this share, a patrol is not being kept as promised. */
+const KEPT_PCT = 95;
+/** How well a patrol was really kept, in words. */
+export function kept(w: PatrolWatch, now: number): { text: string; more?: string; low: boolean } {
+  const p = t.patrol, low = w.windowMin > 0 && w.pct < KEPT_PCT;
+  if (w.kind === "rounds") return { text: w.due ? p.rounds(w.done ?? 0, w.due) : p.notDue, ...(w.lastAt && { more: p.last(hourMinute(w.lastAt)) }), low };
+  const empty = w.emptySince === undefined ? null : Math.floor((now - w.emptySince) / 60_000);
+  return { text: w.windowMin ? p.share(pct(w.pct), duration(w.windowMin * 60)) : p.started, ...(empty !== null && { more: empty ? p.empty(duration(empty * 60)) : p.emptyNow }), low };
 }
 /** Whether people outside can connect. Losing it does not stop anything at the site. */
 export const remoteAccess = (s: Snapshot) => s.site.remoteAccess !== false && !s.events?.includes("internet_down");

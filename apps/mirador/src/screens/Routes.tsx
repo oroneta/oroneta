@@ -1,6 +1,6 @@
 import type { LatLon, ModelCode, Route } from "@oroneta/contract";
 import { useMemo, useState } from "react";
-import { api, Dialog, dist, DroneGlyph, duration, Empty, go, Icon, MapView, metres, MODEL_NAME, nodeName, t, theMap, toast, useCanAct, useIsOperator, usePad, useStore } from "@oroneta/ui";
+import { api, Dialog, dist, DroneGlyph, duration, Empty, go, Icon, Kept, MapView, metres, MODEL_NAME, nodeName, t, theMap, toast, useCanAct, useIsOperator, usePad, useStore } from "@oroneta/ui";
 
 const w = t.routes;
 const length = (p: LatLon[], loop: boolean) => p.reduce((s, x, i) => s + (i ? dist(p[i - 1]!, x) : 0), 0) + (loop && p.length > 2 ? dist(p.at(-1)!, p[0]!) : 0);
@@ -77,7 +77,7 @@ export function RoutesScreen() {
               const on = snap.drones.filter((d) => d.routeId === r.id), who = r.drones.length ? r.drones : on.map((d) => d.id), pts = r.points.map((p) => p.pos);
               return (
                 <li key={r.id} className={open === r.id ? "open" : ""}>
-                  <button type="button" className="line" aria-expanded={open === r.id} onClick={() => { const next = open === r.id ? null : r.id; setOpen(next); if (next) theMap.current?.show(pts); }}><span><strong>{r.name}</strong><small>{metres(length(pts, r.loop))} · {r.everyMin ? w.every(duration(r.everyMin * 60)) : w.always}</small></span>{on.length > 0 && <span className="pill ok">{on.map((d) => d.name).join(", ")}</span>}</button>
+                  <button type="button" className="line" aria-expanded={open === r.id} onClick={() => { const next = open === r.id ? null : r.id; setOpen(next); if (next) theMap.current?.show(pts); }}><span><strong>{r.name}</strong><small>{metres(length(pts, r.loop))} · {r.everyMin ? w.every(duration(r.everyMin * 60)) : w.always}</small><Kept routeId={r.id} /></span>{on.length > 0 && <span className="pill ok">{on.map((d) => d.name).join(", ")}</span>}</button>
                   {open === r.id && <div className="route-more"><p>{w.points(r.points.length)}{r.loop ? `, ${w.closedLoop}` : ""}. {r.unpredictable && `${w.unpredictable} `}{!!r.models?.length && `${w.onlyModels(t.list(r.models.map((m) => MODEL_NAME[m])))} `}{who.length ? w.flownBy(who.map((d) => nodeName(snap, d))) : w.unassigned}</p>
                     {operator && <RouteFly route={r} preset={who} fly={fly} edit={() => { setOpen(null); setDraft(draftOf(r)); }} drop={() => setDrop(r)} />}</div>}
                 </li>);

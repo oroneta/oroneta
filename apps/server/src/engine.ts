@@ -2,7 +2,7 @@
  * The engine without the server: for a browser, in a Web Worker. Nothing here, or reached from here, may import from Node (test/engine.test.ts checks it).
  * It gives the same Snapshot and Live messages as the server, and refuses with the same words. There are no users and nothing is stored.
  */
-import type { DroneModel, Incident, Live, LogEntry, Order, OrderRequest, Rehearsal, Route, SimEvent, Snapshot } from "@oroneta/contract";
+import type { DroneModel, Incident, Live, LogEntry, Order, OrderRequest, Rehearsal, Route, SimEvent, Snapshot, StepCheck, StepMove, StepRequest } from "@oroneta/contract";
 import { App, STEP_MS } from "./app.ts";
 import { ZERO_HASH, canonical, entryText, sha256 } from "./chain.ts";
 import type { Radio } from "./radio.ts";
@@ -63,6 +63,9 @@ export class Engine {
   /* These throw Refused, with a message ready to show and the HTTP status that the server would give. */
   rehearse(r: OrderRequest): Rehearsal { return this.app.bandada.rehearse(r); }
   order(r: OrderRequest): Order { return this.app.bandada.order(r, this.user); }
+  steps(drone: string, size?: 5 | 10 | 25, degrees?: 15 | 45): Record<StepMove, StepCheck> { return this.app.bandada.steps(drone, this.user, size, degrees); }
+  step(drone: string, r: StepRequest): Order { return this.app.bandada.step(drone, r, this.user); }
+  giveBack(drone: string): void { this.app.bandada.giveBack(drone, this.user); }
   decide(incident: string, state: "confirmed" | "dismissed", note?: string): Incident { return this.app.bandada.decide(incident, state, note, this.user); }
   verify(incident: string): Incident { return this.app.bandada.verify(incident, this.user); }
   addRoute(r: Omit<Route, "id">): Route { return this.app.bandada.addRoute(r, this.user); }

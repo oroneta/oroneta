@@ -79,7 +79,7 @@ function simulator(c: Case): Seen {
       for (const end = now + s.run * 1000; now < end;) { now += 200; if (link && now >= beacon) { d.lastHeard = now; beacon += 10_000; } d.step(0.2, now, { x: 0, y: 0 }); drain(); if (d.flying && now % 1000 === 0) trail.simulator.push(d.at); }
       const due = later.filter((x) => x.at <= now);
       for (const x of due) later.splice(later.indexOf(x), 1);
-      out.push({ mode: d.mode, replies: sort(due.map((x) => x.r)) });
+      out.push({ mode: d.said, replies: sort(due.map((x) => x.r)) });
     }
   }
   return out;

@@ -62,7 +62,12 @@ export class Dispatch {
     return order;
   }
 
+  /** The last kind of flight that goes with an order number, for the last orders of each drone. */
+  private readonly ops = new Map<number, OrderBody["op"]>();
+  opOf(id: number | undefined): OrderBody["op"] | undefined { return id === undefined ? undefined : this.ops.get(id); }
   private sent(drone: string, body: OrderBody, id: number, tag: string, receipt: boolean, now: number): void {
+    this.ops.set(id, body.op);
+    if (this.ops.size > 3000) this.ops.delete(this.ops.keys().next().value!);
     if (body.op === "LOOK" || body.op === "SIGNAL") return;
     const list = this.onAir.get(drone) ?? [];
     this.onAir.set(drone, [...list.filter((x) => x.until > now - 60_000 && x.id !== id), { id, tag, from: list.find((x) => x.id === id)?.from ?? now, until: now + (receipt ? LATE_MS : LATE_SAID_MS) }]);
@@ -105,9 +110,9 @@ export class Dispatch {
       for (const l of o.legs) if (!l.closed) this.byTrino.set(`${l.trinoId}/${l.shortId}`, { o, leg: l });
     }
   }
-  /** It is in its nest and has been there for a while: whatever it had accepted is over. */
   /** It has not answered this order yet, and may still get it. */
   pending(order: string, drone: string): boolean { return this.open.some((o) => o.order.id === order && o.legs.some((l) => l.drone === drone && !l.closed && l.status !== "accepted")); }
+  /** It is in its nest and has been there for a while: whatever it had accepted is over. */
   landed(drone: string, now: number): void {
     for (const o of this.open) for (const l of o.legs) if (l.drone === drone && !l.closed && l.status === "accepted" && now - Math.max(l.firstAt, o.order.at) > 60_000) {
       l.closed = true; l.status = "done"; this.note(o.order, l, "It is back in its nest", now, 0); this.refresh(o);

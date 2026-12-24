@@ -3,7 +3,8 @@
  *
  *  - A reservation has the whole flight: the way there, the work, and the way home from every corner. So a drone that loses its link, or runs low, needs to ask nobody.
  *  - What it has already flown past is given back, so the same air serves many drones.
- *  - Height is an extra dimension: the same place can be used at several heights, SEP_V apart. Height changes only over the own landing place.
+ *  - Height is an extra dimension: the same place can be used at several heights, SEP_V apart. Height changes only over the own landing place, or by a step of a person:
+ *    then the reservation has all the heights from the old one to the new one, until the drone says that it is there.
  *  - An order that may not have arrived keeps its lines and the old ones, both, until the drone says which it obeys.
  */
 import { MAX_NODES, NEST, NO_LOOP, type HomeWay } from "@oroneta/trino";
@@ -75,8 +76,12 @@ export class Lease {
   until: number;
   /** Everything before this corner has been given back. */
   passed = 0;
+  /** The height where it begins, while it has not got to `alt`. */
+  from: number;
   private cache: Line[] | null = null;
-  constructor(drone: string, alt: number, indoor: boolean, t: Track, until: number) { this.drone = drone; this.alt = alt; this.indoor = indoor; this.track = t; this.until = until; }
+  constructor(drone: string, alt: number, indoor: boolean, t: Track, until: number) { this.drone = drone; this.alt = alt; this.indoor = indoor; this.track = t; this.until = until; this.from = alt; }
+  get low(): number { return Math.min(this.alt, this.from); }
+  get high(): number { return Math.max(this.alt, this.from); }
   get lines(): Line[] {
     if (this.cache) return this.cache;
     const { corners, homes } = this.track, seen = new Set<string>(), out: Line[] = [];
@@ -93,9 +98,9 @@ export class Lease {
   off(p: P): number { return this.lines.reduce((m, l) => Math.min(m, distToSegment(p, l.a, l.b)), Infinity); }
 }
 
-export type SavedLease = Pick<Lease, "drone" | "alt" | "indoor" | "track" | "ids" | "confirmedAt" | "until" | "passed">;
-export const saveLease = ({ drone, alt, indoor, track, ids, confirmedAt, until, passed }: Lease): SavedLease => ({ drone, alt, indoor, track, ids, confirmedAt, until, passed });
-export function loadLease(s: SavedLease): Lease { const l = new Lease(s.drone, s.alt, s.indoor, s.track, s.until); l.ids.push(...s.ids); l.confirmedAt = s.confirmedAt; l.passed = s.passed; return l; }
+export type SavedLease = Pick<Lease, "drone" | "alt" | "indoor" | "track" | "ids" | "confirmedAt" | "until" | "passed"> & { from?: number };
+export const saveLease = ({ drone, alt, indoor, track, ids, confirmedAt, until, passed, from }: Lease): SavedLease => ({ drone, alt, indoor, track, ids, confirmedAt, until, passed, from });
+export function loadLease(s: SavedLease): Lease { const l = new Lease(s.drone, s.alt, s.indoor, s.track, s.until); l.ids.push(...s.ids); l.confirmedAt = s.confirmedAt; l.passed = s.passed; l.from = s.from ?? s.alt; return l; }
 
 export class Corridors {
   private readonly held = new Map<string, Lease[]>();
@@ -107,10 +112,10 @@ export class Corridors {
   count(): number { return this.held.size; }
 
   /** The drone that has something too close to these lines, or null. */
-  conflict(drone: string, alt: number, indoor: boolean, lines: Line[]): string | null {
+  conflict(drone: string, alt: number, indoor: boolean, lines: Line[], from = alt): string | null {
     const sep = indoor ? SEP_INDOOR : SEP_H - 0.1, high = indoor ? SEP_INDOOR : SEP_V - 0.1;
     for (const [id, list] of this.held) if (id !== drone) for (const l of list) {
-      if (l.indoor !== indoor || Math.abs(l.alt - alt) >= high) continue;
+      if (l.indoor !== indoor || Math.max(l.low - Math.max(alt, from), Math.min(alt, from) - l.high) >= high) continue;
       for (const p of l.lines) for (const q of lines)
         if (p.maxX + sep > q.minX && q.maxX + sep > p.minX && p.maxY + sep > q.minY && q.maxY + sep > p.minY && gap(p, q) < sep) return id;
     }
@@ -129,13 +134,17 @@ export class Corridors {
     this.put(l.drone, list.slice(n));
   }
   /** What a drone has just said: which order it follows, and whether it is in its nest. */
-  heard(drone: string, s: { at: number; lastOrder: number | undefined; nest: boolean; out: boolean; pos: P }): void {
+  heard(drone: string, s: { at: number; lastOrder: number | undefined; nest: boolean; out: boolean; pos: P; alt?: number | undefined }): void {
     let list = this.of(drone);
     if (!list.length) return;
     const now = list.findLastIndex((l) => s.lastOrder !== undefined && l.ids.includes(s.lastOrder));
     if (now >= 0) { list[now]!.confirmedAt ||= s.at; list = list.slice(now); }
     list = list.filter((l) => (s.nest ? (l.confirmedAt ? s.at < l.confirmedAt + 3000 : s.at <= l.until) : l.confirmedAt || s.at <= l.until || list.length === 1));
     if (list.length !== this.of(drone).length) this.put(drone, list);
-    if (s.out && list.length === 1) list[0]!.progress(s.pos);
+    if (s.out && list.length === 1) {
+      const l = list[0]!;
+      l.progress(s.pos);
+      if (l.from !== l.alt && s.alt !== undefined && Math.abs(s.alt - l.alt) <= 1) { l.from = l.alt; this.put(drone, list); }
+    }
   }
 }

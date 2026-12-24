@@ -4,11 +4,10 @@ import type { SiteFile } from "../src/site.ts";
 import { bench, open } from "./helpers.ts";
 
 const EVENTS: SimEvent[] = ["intruder", "fire", "vessel_dark", "man_overboard", "sentinel_down", "internet_down", "site_link_down", "gnss_jam", "low_battery", "strong_wind"];
-const continuous = ["RT-01", "RT-02", "RT-03", "RT-05"];
 
 /** Hours of work at the port, with every drone watched at each step. hot: at 35 C. */
 export async function soak(seed: number, hours: number, radio: "model" | "aris", events: boolean, { hot = false, site }: { hot?: boolean; site?: SiteFile } = {}) {
-  const b = await bench({ seed, radio, hot, ...(site ? { site } : {}) }), covered = new Map(continuous.map((r) => [r, 0]));
+  const b = await bench({ seed, radio, hot, ...(site ? { site } : {}) }), continuous = b.app.bandada.routes.filter((r) => !r.everyMin).map((r) => r.id), covered = new Map(continuous.map((r) => [r, 0]));
   let samples = 0, most = 0;
   try {
     for (let m = 0; m < hours * 60; m++) {

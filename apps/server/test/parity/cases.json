@@ -2941,6 +2941,414 @@
      ]
     }
    ]
+  },
+  {
+   "name": "steps: up, down and to the side, each with its HOME, and done when it is there",
+   "steps": [
+    {
+     "home": 1,
+     "work": [
+      [
+       200,
+       0
+      ]
+     ],
+     "alt": 36
+    },
+    {
+     "order": {
+      "op": "GO",
+      "n": 200,
+      "e": 0,
+      "alt": 36,
+      "wayId": 1
+     },
+     "id": 1
+    },
+    {
+     "run": 80,
+     "mode": "hold",
+     "replies": [
+      [
+       1,
+       0,
+       0
+      ],
+      [
+       1,
+       1,
+       0
+      ]
+     ]
+    },
+    {
+     "home": 2,
+     "from": [
+      200,
+      0
+     ],
+     "work": [
+      [
+       200,
+       0
+      ]
+     ],
+     "alt": 41
+    },
+    {
+     "order": {
+      "op": "GO",
+      "n": 200,
+      "e": 0,
+      "alt": 41,
+      "speed": 4,
+      "wayId": 2
+     },
+     "id": 2
+    },
+    {
+     "run": 12,
+     "mode": "hold",
+     "replies": [
+      [
+       2,
+       0,
+       0
+      ],
+      [
+       2,
+       1,
+       0
+      ]
+     ]
+    },
+    {
+     "home": 3,
+     "from": [
+      200,
+      0
+     ],
+     "work": [
+      [
+       200,
+       0
+      ]
+     ],
+     "alt": 36
+    },
+    {
+     "order": {
+      "op": "GO",
+      "n": 200,
+      "e": 0,
+      "alt": 36,
+      "speed": 4,
+      "wayId": 3
+     },
+     "id": 3
+    },
+    {
+     "run": 12,
+     "mode": "hold",
+     "replies": [
+      [
+       3,
+       0,
+       0
+      ],
+      [
+       3,
+       1,
+       0
+      ]
+     ]
+    },
+    {
+     "home": 4,
+     "from": [
+      200,
+      0
+     ],
+     "work": [
+      [
+       200,
+       10
+      ]
+     ],
+     "alt": 36
+    },
+    {
+     "order": {
+      "op": "GO",
+      "n": 200,
+      "e": 10,
+      "alt": 36,
+      "speed": 4,
+      "wayId": 4
+     },
+     "id": 4
+    },
+    {
+     "run": 15,
+     "mode": "hold",
+     "replies": [
+      [
+       4,
+       0,
+       0
+      ],
+      [
+       4,
+       1,
+       0
+      ]
+     ]
+    },
+    {
+     "home": 5,
+     "from": [
+      200,
+      10
+     ],
+     "work": [
+      [
+       175,
+       10
+      ]
+     ],
+     "alt": 36
+    },
+    {
+     "order": {
+      "op": "GO",
+      "n": 175,
+      "e": 10,
+      "alt": 36,
+      "speed": 4,
+      "wayId": 5
+     },
+     "id": 5
+    },
+    {
+     "run": 20,
+     "mode": "hold",
+     "replies": [
+      [
+       5,
+       0,
+       0
+      ],
+      [
+       5,
+       1,
+       0
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "steps: after a turn it says that it observes when it holds, and it still takes steps",
+   "steps": [
+    {
+     "home": 1,
+     "work": [
+      [
+       200,
+       0
+      ]
+     ],
+     "alt": 36
+    },
+    {
+     "order": {
+      "op": "GO",
+      "n": 200,
+      "e": 0,
+      "alt": 36,
+      "wayId": 1
+     },
+     "id": 1
+    },
+    {
+     "run": 80,
+     "mode": "hold",
+     "replies": [
+      [
+       1,
+       0,
+       0
+      ],
+      [
+       1,
+       1,
+       0
+      ]
+     ]
+    },
+    {
+     "order": {
+      "op": "LOOK",
+      "n": 300,
+      "e": 100
+     },
+     "id": 2
+    },
+    {
+     "run": 3,
+     "mode": "observe",
+     "replies": [
+      [
+       2,
+       0,
+       0
+      ]
+     ]
+    },
+    {
+     "home": 3,
+     "from": [
+      200,
+      0
+     ],
+     "work": [
+      [
+       210,
+       0
+      ]
+     ],
+     "alt": 36
+    },
+    {
+     "order": {
+      "op": "GO",
+      "n": 210,
+      "e": 0,
+      "alt": 36,
+      "speed": 4,
+      "wayId": 3
+     },
+     "id": 3
+    },
+    {
+     "run": 15,
+     "mode": "observe",
+     "replies": [
+      [
+       3,
+       0,
+       0
+      ],
+      [
+       3,
+       1,
+       0
+      ]
+     ]
+    },
+    {
+     "order": {
+      "op": "HOLD"
+     },
+     "id": 4
+    },
+    {
+     "run": 3,
+     "mode": "observe",
+     "replies": [
+      [
+       4,
+       0,
+       0
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "steps: the radio is lost in the middle of one up, and it comes home",
+   "steps": [
+    {
+     "home": 1,
+     "work": [
+      [
+       200,
+       0
+      ]
+     ],
+     "alt": 36
+    },
+    {
+     "order": {
+      "op": "GO",
+      "n": 200,
+      "e": 0,
+      "alt": 36,
+      "wayId": 1
+     },
+     "id": 1
+    },
+    {
+     "run": 80,
+     "mode": "hold",
+     "replies": [
+      [
+       1,
+       0,
+       0
+      ],
+      [
+       1,
+       1,
+       0
+      ]
+     ]
+    },
+    {
+     "home": 2,
+     "from": [
+      200,
+      0
+     ],
+     "work": [
+      [
+       200,
+       0
+      ]
+     ],
+     "alt": 41
+    },
+    {
+     "order": {
+      "op": "GO",
+      "n": 200,
+      "e": 0,
+      "alt": 41,
+      "speed": 4,
+      "wayId": 2
+     },
+     "id": 2
+    },
+    {
+     "link": false
+    },
+    {
+     "run": 400,
+     "mode": "nest",
+     "replies": [
+      [
+       2,
+       0,
+       0
+      ],
+      [
+       2,
+       1,
+       0
+      ]
+     ]
+    }
+   ]
   }
  ],
  "gaps": []

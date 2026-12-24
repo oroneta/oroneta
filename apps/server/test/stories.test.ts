@@ -8,7 +8,8 @@ for (const [event, classes] of stories) for (const seed of [5, 6, 7]) test(`${ev
   const b = await bench({ seed });
   await b.run(240);
   b.app.cielo!.trigger(event);
-  assert.ok(await b.until(() => open(b).length > 0, 90), "nobody noticed");
+  /* No fixed camera knows a person in the water: a drone has to pass by. That can take 7 minutes. */
+  assert.ok(await b.until(() => open(b).length > 0, event === "man_overboard" ? 600 : 90), "nobody noticed");
   const i = open(b)[0]!;
   assert.ok(classes.includes(i.class), i.class);
   assert.equal(i.proposal, undefined, "one source is not enough");

@@ -207,3 +207,15 @@ test("gateway: a real Centinela signs in with its token, and orders and states g
     c.ws.close(); assert.ok(await wait(() => !g.app.bandada.sentinelList().find((s) => s.id === "CN-06")!.online));
   } finally { await g.stop(); }
 });
+test("moving by steps over HTTP: who may, what is checked, and what a refusal carries", async () => {
+  const at = () => r.app.bandada.drones().find((d) => d.id === "micro-5")!, post = (p: string, body: unknown, role: Role = "operator") => call("POST", `/api/drones/micro-5/${p}`, { token: token[role], body });
+  for (const [m, p] of [["GET", "steps"], ["POST", "step"], ["POST", "give-back"]] as const) { assert.equal((await call(m, `/api/drones/micro-5/${p}`)).status, 401); assert.equal((await call(m, `/api/drones/micro-5/${p}`, { token: token.viewer, ...(m === "POST" ? { body: { move: "up" } } : {}) })).status, 403); }
+  assert.equal((await post("step", { move: "jump" })).status, 400); assert.equal((await post("step", { move: "up", size: 7 })).status, 400); assert.equal((await post("step", { move: "up", speed: 9 })).status, 400);
+  assert.equal((await call("GET", "/api/drones/micro-5/steps?size=8", { token: token.operator })).status, 400);
+  await call("POST", "/api/orders", { token: token.operator, body: { op: "GO", to: { drones: ["micro-5"] }, pos: r.app.world.frame.toLatLon({ x: -900, y: -300 }), ttlS: 300 } });
+  for (let s = 0; s < 400 && !(at().mode === "hold" && at().speed < 0.5); s++) await r.app.advance(1000);
+  const all = await call("GET", "/api/drones/micro-5/steps?size=10&degrees=15", { token: token.operator }); assert.equal(all.status, 200); assert.equal(Object.keys(all.json).length, 8); assert.equal(at().manual, undefined, "to ask changes nothing");
+  const move = (["forward", "back", "left", "right"] as const).find((m) => all.json[m].ok)!, o = await post("step", { move, size: 10 }); assert.equal(o.status, 200, JSON.stringify(o.json)); assert.deepEqual(o.json.step, { move, size: 10 }); assert.equal(at().manual!.busy, true);
+  const no = await post("step", { move }); assert.equal(no.status, 409); assert.match(no.json.error, /One step at a time/);
+  assert.equal((await post("give-back", {})).status, 200); assert.equal(at().manual, undefined);
+});

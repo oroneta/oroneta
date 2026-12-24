@@ -27,6 +27,8 @@ export class SimDrone {
   /** Where it believes that it flies, and how high: on its line. The truth is `pos` and `trueAlt`. */
   at: P; alt = 0; heading = 0; speed = 0; battery: number;
   light = false; speaker = false; look: P | undefined;
+  /** Like Ave: once it has looked at something, it says "observe" and not "hold" whenever it stays in a place. */
+  private looked = false;
   /** What the GNSS says minus the truth. */
   gnssError: P = { x: 0, y: 0 };
   gnssJammed = false;
@@ -82,6 +84,8 @@ export class SimDrone {
     this.nav = { x: rng.gauss() * s, y: rng.gauss() * s };
     this.nextState = now + rng.range(0, 5000);
   }
+  /** The mode that it reports. */
+  get said(): TrinoMode { return this.mode === "hold" && this.looked ? "observe" : this.mode; }
   get flying(): boolean { return this.mode !== "nest"; }
   /** Where it really is: gusts move it, and its sensors deceive it. */
   get pos(): P { return this.mode === "nest" ? this.pad : { x: this.at.x + this.offset.x - this.nav.x, y: this.at.y + this.offset.y - this.nav.y }; }
@@ -94,7 +98,7 @@ export class SimDrone {
 
   private stateBytes(): Uint8Array {
     const [lat, lon] = this.world.frame.toLatLon(this.seenAt);
-    return encodeState({ shortId: this.spec.shortId, mode: this.mode, battery: Math.max(0, Math.min(100, Math.floor(this.battery))), lat, lon, alt: this.alt, speed: this.speed, direction: this.heading, ...(this.lastOrder === undefined ? {} : { lastOrder: this.lastOrder }), ...(this.mode === "nest" && this.noFly ? { noFly: this.noFly } : {}) });
+    return encodeState({ shortId: this.spec.shortId, mode: this.said, battery: Math.max(0, Math.min(100, Math.floor(this.battery))), lat, lon, alt: this.alt, speed: this.speed, direction: this.heading, ...(this.lastOrder === undefined ? {} : { lastOrder: this.lastOrder }), ...(this.mode === "nest" && this.noFly ? { noFly: this.noFly } : {}) });
   }
   private reply(order: number, result: number, data = 0, delayMs = 0, all = false): void {
     this.out.push({ all, ...(this.replyTo && !all ? { to: this.replyTo } : {}), type: TYPE.reply, bytes: encodeReply({ shortId: this.spec.shortId, orderId: order, result, data }), delayMs });
@@ -201,7 +205,7 @@ export class SimDrone {
       }
       case "LOOK":
         if (!inside(xy(o), this.world.fence) || this.noGo.some((z) => inside(xy(o), z))) return [RESULT.outOfBounds, 0];
-        this.look = xy(o); if (this.speed < 0.5) this.heading = bearing(this.at, this.look); return [RESULT.accepted, 0];
+        this.look = xy(o); this.looked = true; if (this.speed < 0.5) this.heading = bearing(this.at, this.look); return [RESULT.accepted, 0];
       case "SIGNAL": {
         const has = (s: string) => this.model.sensors.includes(s);
         if ((o.light && !has("light")) || (o.speaker && !has("speaker"))) return [RESULT.unsupported, 0];
@@ -337,7 +341,7 @@ export class SimDrone {
         this.speed = 0;
         if (this.look && this.mode !== "return") this.heading = bearing(this.at, this.look);
       }
-      if (!this.path.length) { if (this.mode === "return") { this.homeward = []; this.setMode("landing", now); } else this.arrived(now); }
+      if (!this.path.length) { if (this.mode === "return") { this.homeward = []; this.setMode("landing", now); } /* Like Ave: it is there when its height is right too. */ else if (!this.mission || this.mode === "hold" || Math.abs(this.alt - this.layer) <= 1) this.arrived(now); }
     }
     this.battery = Math.max(0, this.battery - drain(m, airSpeed) * dt);
     if (this.mode === "nest") { this.offset = { x: 0, y: 0 }; return; }

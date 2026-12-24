@@ -2,15 +2,16 @@
  * Bandada, the swarm engine: who goes where, who takes over from whom, and who goes to look at an alert.
  * It knows of the drones only what they said by radio. It proposes; a person decides what an incident is.
  */
+import { LEVEL, MOVES, STEP, ahead, turned } from "./steps.ts";
 import { PatrolLog } from "./watch.ts";
-import type { AlertClass, Drone, Incident, LatLon, Live, Nest, Order, OrderRequest, PatrolWatch, Rehearsal, Route, Sensor, Sentinel, SimEvent, Site, Snapshot } from "@oroneta/contract";
+import type { AlertClass, Drone, Incident, LatLon, Live, Nest, Order, OrderRequest, PatrolWatch, Rehearsal, StepCheck, StepMove, StepRequest, Route, Sensor, Sentinel, SimEvent, Site, Snapshot } from "@oroneta/contract";
 import { DIRECTION_ONLY, RESULT, TYPE, TrinoError, decodeAlert, decodeReply, decodeState, encodeHome, encodeRoute, type Alert, type OrderBody, type RoutePoint, type State } from "@oroneta/trino";
 import { type Airspace, AirspaceBook } from "./airspace.ts";
 import { CoverageMap } from "./coverage.ts";
 import { Corridors, Lease, homeWay, loadLease, saveLease, track, type SavedLease, type Track } from "./corridors.ts";
 import { Dispatch, type SavedOrder, type Target } from "./dispatch.ts";
 import { onBoard, orbitRing } from "./ave.ts";
-import { SEP_H, layers } from "./separation.ts";
+import { SEP_H, SEP_V, layers } from "./separation.ts";
 import { TRIGGER_PCT, climbS, drain, flightPct, groundSpeed, reserve } from "./energy.ts";
 import type { Field, Standing, Uplink } from "./field.ts";
 import { bearing, dist, edgeDist, inside, pathLength, type P, type Poly } from "./geo.ts";
@@ -20,7 +21,7 @@ import type { DroneSpec, Model, World } from "./site.ts";
 const ENGINE = "Bandada";
 /** With its proposal ready, how long a drone stays above while a person decides. Then it is free, and anyone can ask for another look. */
 const WAIT_CONFIRM_MS = 8 * 60_000, WAIT_DISMISS_MS = 45_000;
-const VIDEO_RANGE_M = 420, STALE_MS = 90_000, PAUSE_MS = 10 * 60_000, LOOK_MS = 75_000;
+const VIDEO_RANGE_M = 420, STALE_MS = 90_000, PAUSE_MS = 10 * 60_000, LOOK_MS = 75_000, /** A drone sees it, but no second kind of sensor does: after this time a person decides. */ UNSURE_MS = 180_000;
 /** After a landing the engine leaves a drone alone until it has at least this. A person may still use it. */
 const READY_PCT = 88;
 /** A Centinela is heard well up to here. The mean range of the flock layer is 1021 m. */
@@ -38,7 +39,7 @@ const SEARCHES = 5;
 
 interface Job { duty: string; phase: "called" | "on"; since: number; entry: P }
 /** What an order makes a drone fly: the points of the work, and the order itself once the height is known. */
-interface Shape { work: (air: Airspace, from: P) => P[] | null; repeats: boolean; body: (alt: number) => OrderBody; /** Seconds to wait at each point of the work. */ holds?: number[] }
+interface Shape { work: (air: Airspace, from: P) => P[] | null; repeats: boolean; body: (alt: number) => OrderBody; /** Another height than the one that the drone has. */ alt?: number; /** Where it ends, when that depends on where the drone stops. */ goal?: () => P; /** Seconds to wait at each point of the work. */ holds?: number[] }
 /** What travels for a flight: the order, its route if it has one, and its reserved way home. */
 type Flown = Pick<Target, "body" | "route"> & { home: Uint8Array[] };
 /** What a drone does when it gets to where the last order took it. */
@@ -47,12 +48,14 @@ interface Known {
   /** Number of the last order that it accepted. */ obeyed: number;
   /** The height that it has now, or likes best. */ layer: number; directAt: number; next: Shape | null; then: Then | null; /** It holds here and looks at the incident: there is no free circle around it. */ watch: P | null; /** Holding since. */ waitFrom: number; retryAt: number; off: boolean;
   spec: DroneSpec; model: Model; air: Airspace; state: State | null; xy: P; at: number; /** When it said that: `at` is when we heard it. */ said: number;
-  link: Drone["link"]; job: Job | null; restUntil: number; target?: P; manual: string | null; /** The order that `manual` comes from. */ manualId: string; idleSince: number; recalledAt: number;
+  link: Drone["link"]; job: Job | null; restUntil: number; target?: P; manual: string | null; /** The order that `manual` comes from. */ manualId: string;
+  /** Somebody moves it by steps. `aim`: when it was last told to turn its nose back, and how many times. */ steps: { by: string; until: number; heading: number; order: Order | null; aim: { at: number; n: number } } | null; ended: { at: number; why: string } | null;
+  /** Its last flight order was a circle, so "observe" means moving. */ circling: boolean; idleSince: number; recalledAt: number;
 }
 interface Duty { id: string; kind: "patrol" | "verify" | "relay"; label: string; crew: string[]; since: number; routeId?: string; incident?: string; at?: P; dueAt: number; releaseAt: number; gapAt: number; observedSince: number; seq: number; reliefAt: number; everOn: boolean }
 
 export interface BandadaHooks { push(m: Live): void; log(actor: string, action: string, detail: Record<string, unknown>): void; saveIncident(i: Incident): void; saveOrder(o: SavedOrder): void; saveLeases(drone: string, list: SavedLease[]): void }
-export class Refused extends Error { readonly status: number; constructor(message: string, status = 422) { super(message); this.status = status; } }
+export class Refused extends Error { readonly status: number; /** The largest step in metres that would fit. */ readonly fits: StepCheck["fits"]; constructor(message: string, status = 422, fits?: StepCheck["fits"]) { super(message); this.status = status; this.fits = fits; } }
 
 const FAMILY: Record<AlertClass, number> = { person: 1, intrusion: 1, vehicle: 1, fire: 2, smoke: 2, hotspot: 2, vessel: 3, object_in_water: 3, tamper: 4, interference: 5 };
 const WHAT: Record<AlertClass, string> = { person: "Person", vehicle: "Vehicle", vessel: "Vessel without identification", fire: "Fire", smoke: "Smoke", intrusion: "Person in a restricted area", object_in_water: "Possible person in the water", hotspot: "Hot spot", tamper: "A Centinela does not answer. Possible tampering", interference: "Satellite positioning is being disturbed" };
@@ -104,7 +107,7 @@ export class Bandada {
     this.incidentN = this.incidents.reduce((m, i) => Math.max(m, Number(i.id.slice(2)) || 0), 0);
     for (const spec of world.drones) {
       const air = book.get(spec);
-      this.known.set(spec.id, { manualId: "", obeyed: 0, layer: spec.layerM, directAt: 0, next: null, then: null, watch: null, waitFrom: 0, retryAt: 0, off: false, spec, model: world.model(spec), air, state: null, xy: air.pad, at: 0, said: 0, link: { via: null, hops: 0, snr: 0, lastHeard: 0, layer: null }, job: null, restUntil: 0, manual: null, idleSince: 0, recalledAt: 0 });
+      this.known.set(spec.id, { manualId: "", steps: null, ended: null, circling: false, obeyed: 0, layer: spec.layerM, directAt: 0, next: null, then: null, watch: null, waitFrom: 0, retryAt: 0, off: false, spec, model: world.model(spec), air, state: null, xy: air.pad, at: 0, said: 0, link: { via: null, hops: 0, snr: 0, lastHeard: 0, layer: null }, job: null, restUntil: 0, manual: null, idleSince: 0, recalledAt: 0 });
     }
     this.coverage = new CoverageMap(world);
     this.coverage.rebuild(this.outdoor());
@@ -152,13 +155,16 @@ export class Bandada {
     if (u.layer !== "troncal" && said < k.said - 1000) return;
     /* Said again by somebody: older than what we heard straight from it. */
     if (u.layer === "troncal") { if (this.now - k.directAt < 9000 || u.at - u.latencyMs - 1000 < k.at || u.latencyMs > 10_000) return; } else k.directAt = u.at;
-    const was = k.state?.mode;
+    const was = k.state?.mode, op = this.dispatch.opOf(s.lastOrder);
+    if (op && op !== "LOOK" && op !== "SIGNAL") k.circling = op === "ORBIT";
+    /* Ave also says "observe" when it stays in a place and has looked at something before. For every rule here that is a hold. */
+    if (s.mode === "observe" && !k.circling && (op || s.speed <= 0.5)) s.mode = "hold";
     k.state = s; k.at = u.at; k.said = said;
     if (s.lat !== undefined && s.lon !== undefined) k.xy = this.world.frame.toXY([s.lat, s.lon]);
     k.link = { via: u.sentinel, hops: u.hops, snr: u.snr, lastHeard: u.at, layer: u.layer };
     const flying = s.mode !== "nest";
     if (s.mode !== "hold") k.waitFrom = 0; else k.waitFrom ||= this.now;
-    this.corridors.heard(k.spec.id, { at: u.at, lastOrder: s.lastOrder, nest: !flying, out: s.mode === "route" || s.mode === "observe" || s.mode === "hold", pos: k.xy });
+    this.corridors.heard(k.spec.id, { at: u.at, lastOrder: s.lastOrder, nest: !flying, out: s.mode === "route" || s.mode === "observe" || s.mode === "hold", pos: k.xy, alt: s.alt });
     this.follow(k);
     if (!flying) this.dispatch.landed(k.spec.id, this.now);
     if (was && was !== "nest" && s.mode === "nest") {
@@ -166,6 +172,7 @@ export class Bandada {
       if (!k.manual || !this.dispatch.pending(k.manualId, k.spec.id)) { k.target = undefined; k.manual = null; }
       if (k.job) this.leaveDuty(k);
     }
+    if (k.steps && ["return", "landing", "lost", "fault", "nest"].includes(s.mode)) this.endSteps(k, s.mode === "fault" ? "It reports a fault, so it is no longer yours to move." : s.mode === "lost" ? "It lost the link, so it comes home by itself." : "It is on its way home.");
     if (was !== s.mode && s.mode === "lost") this.hooks.log(k.spec.name, "Link lost", { note: "It returns to its nest by itself" });
     if (was !== s.mode && s.mode === "fault") this.hooks.log(k.spec.name, "Fault reported", {});
   }
@@ -303,7 +310,7 @@ export class Bandada {
   private describe(i: Incident, eta?: { drone: string; s: number }): void {
     const what = `${WHAT[i.class]} ${i.directionOnly ? this.towards(i) : this.at(this.world.frame.toXY(i.pos))}.`, seen = [...new Map(i.sources.map((s) => [s.by + s.sensor, `${this.name(s.by)} (${EYE[s.sensor]})`])).values()];
     const by = `Seen by ${seen.length > 1 ? `${seen.slice(0, 3).join(", ")}${seen.length > 3 ? " and others" : ""}` : seen[0]}.`;
-    const next = i.proposal === "confirm" ? "Proposal: confirm." : i.proposal === "dismiss" ? `${i.assigned[0] ? this.name(i.assigned[0]) : "The drone"} has looked and sees nothing. Proposal: dismiss.`
+    const next = i.proposal === "confirm" ? (new Set(i.sources.map((s) => s.sensor)).size > 1 && i.confidence >= 80 ? "Proposal: confirm." : "A drone saw it too, but no other kind of sensor is sure. Proposal: confirm.") : i.proposal === "dismiss" ? `${i.assigned[0] ? this.name(i.assigned[0]) : "The drone"} has looked and sees nothing. Proposal: dismiss.`
       : eta ? `${this.name(eta.drone)} arrives in ${Math.round(eta.s)} s.` : i.assigned.length ? `${this.name(i.assigned[0]!)} is on its way.` : i.directionOnly ? "No drone goes until its place is known." : "Looking for a drone to check it.";
     i.summary = `${what} ${by}${i.state === "new" || i.state === "verifying" ? ` ${next}` : ""}`;
   }
@@ -416,7 +423,8 @@ export class Bandada {
     if ((k.state?.lastOrder ?? 0) < k.obeyed) return false;
     if (!this.dispatch.settled(k.spec.id, k.said, k.state?.lastOrder)) return false;
     if (l?.confirmedAt && l.ids.length && (k.state?.lastOrder ?? 0) < Math.min(...l.ids)) return false;
-    return m === "nest" || (m === "hold" && k.state!.speed <= 0.5);
+    /* At less than 1.5 m/s and braking it stops within a metre: two seconds later there is no need to hear it again. */
+    return m === "nest" || (m === "hold" && (k.state!.speed <= 0.5 || (k.state!.speed <= 1.5 && this.now - k.said > 2000)));
   }
   /** Over its own landing place, where it may change height. */
   private atHome(k: Known): boolean { return k.state?.mode === "nest" || (this.still(k) && dist(k.xy, k.air.pad) < 3); }
@@ -425,9 +433,12 @@ export class Bandada {
   /** Looks for a height where the whole flight, with its ways home, is free. Away from its landing place, the height is the one it has. */
   private fit(k: Known, shape: Shape, ttlMs: number): Lease | string {
     const home = this.atHome(k), start = home ? k.air.pad : k.xy;
-    const alts = k.air.indoor ? [k.spec.layerM] : home ? this.heights.filter((h) => !this.standby.has(h)).sort((a, b) => Math.abs(a - k.spec.layerM) - Math.abs(b - k.spec.layerM)) : [k.layer];
+    const alts = k.air.indoor ? [k.spec.layerM] : shape.alt !== undefined ? [shape.alt] : home ? this.heights.filter((h) => !this.standby.has(h)).sort((a, b) => Math.abs(a - k.spec.layerM) - Math.abs(b - k.spec.layerM)) : [k.layer];
+    const air0 = k.air;
     let why = "There is no way there that respects the limits";
-    if (!home && this.standby.has(k.layer)) return "It flies at a height kept for the Centinelas. It has to land first";
+    if ((!home || shape.alt !== undefined) && [...this.standby].some((h) => Math.abs(h - alts[0]!) < SEP_V)) return shape.alt !== undefined ? `${shape.alt} m is too close to a height kept for the Centinelas` : "It flies at a height kept for the Centinelas. It has to land first";
+    /* It changes height where it is, so it needs all the heights in between. */
+    const now = home && shape.alt === undefined ? undefined : k.state?.alt, begins = (alt: number) => (now === undefined || air0.indoor || Math.abs(now - alt) <= 2 ? alt : Math.round(now));
     const done = new Map<Airspace, ReturnType<typeof track>>();
     for (const alt of alts) {
       const air = this.book.get(k.spec, alt);
@@ -435,7 +446,9 @@ export class Bandada {
       if (t === undefined) { const work = shape.work(air, start); t = work && track(air, start, work, shape.repeats); done.set(air, t); }
       if (!t) continue;
       if (t.way.length > 96) { why = "The way there has too many corners for one route"; continue; }
-      const lease = new Lease(k.spec.id, alt, air.indoor, t, this.now + ttlMs + 10_000), other = this.corridors.conflict(k.spec.id, alt, air.indoor, lease.lines);
+      const lease = new Lease(k.spec.id, alt, air.indoor, t, this.now + ttlMs + 10_000);
+      lease.from = begins(alt);
+      const other = this.corridors.conflict(k.spec.id, alt, air.indoor, lease.lines, lease.from);
       if (!other && !homeWay(t, this.ll)) { why = "Its ways home have too many corners for one message"; continue; }
       if (!other) return lease;
       why = `${this.name(other)} has the lines it needs${alts.length > 1 ? ", and the other heights are taken too" : ""}`;
@@ -456,13 +469,14 @@ export class Bandada {
   private cost(k: Known, shape: Shape, l: Lease): { metres: number; use: number; need: number } {
     const { corners, homes, loop } = l.track, body = shape.body(l.alt), laps = "turns" in body && body.turns > 1 ? body.turns : 1;
     const metres = loop > 0 ? pathLength(corners.slice(0, loop + 1)) + laps * pathLength(corners.slice(loop)) : pathLength(corners), waits = laps * (shape.holds ?? []).reduce((s, x) => s + x, 0);
-    const up = k.state?.mode === "nest" || k.state?.mode === "takeoff" ? climbS(k.model, l.alt) : 0, home = homes.at(-1)!.reduce((m, x) => m + dist(x.a, x.b), 0);
+    const up = k.state?.mode === "nest" || k.state?.mode === "takeoff" ? climbS(k.model, l.alt) : l.alt - (k.state?.alt ?? l.alt) > 2 ? climbS(k.model, l.alt - k.state!.alt!) : 0, home = homes.at(-1)!.reduce((m, x) => m + dist(x.a, x.b), 0);
     return { metres, use: flightPct(k.model, metres, this.wind(k)) + drain(k.model, 0) * (up + waits), need: reserve(k.model, home, l.alt, this.wind(k)) + TRIGGER_PCT };
   }
   private affords(k: Known, shape: Shape, l: Lease): boolean { const c = this.cost(k, shape, l); return k.state!.battery - c.use > c.need; }
   private booked(k: Known, shape: Shape, l: Lease): Target {
     const stop = this.moving(k);
     k.next = stop ? shape : null; k.then = null; k.watch = null;
+    if (shape.goal) k.target = shape.goal();
     if (stop) return { ...this.target(k, shape.body(l.alt)), stop };
     this.corridors.take(l);
     return { ...this.target(k, shape.body(l.alt)), ...this.told(k, shape, l), lease: l };
@@ -510,7 +524,7 @@ export class Bandada {
       const l = this.fit(k, k.next, Math.max(0, w.order.at + (w.order.ttlS ?? 60) * 1000 - this.now));
       const next = k.next;
       k.next = null;
-      if (typeof l === "string") this.dispatch.refuse(w.drone, l, this.now); else { this.corridors.take(l); this.dispatch.release(w.drone, l, this.now, this.told(k, next, l)); }
+      if (typeof l === "string") this.dispatch.refuse(w.drone, l, this.now); else { if (next.goal) k.target = next.goal(); this.corridors.take(l); this.dispatch.release(w.drone, l, this.now, this.told(k, next, l)); }
     }
   }
 
@@ -689,6 +703,12 @@ export class Bandada {
       this.describe(incident); this.saveIncident(incident);
       this.hooks.log(ENGINE, "Second look sees nothing", { incident: incident.id, proposal: "dismiss" });
     }
+    if (incident && incident.state === "verifying" && !incident.proposal && d.observedSince && this.now - d.observedSince > UNSURE_MS) {
+      /* The confidence stays as it is: more time looking does not make it surer. */
+      incident.proposal = "confirm";
+      this.describe(incident); this.saveIncident(incident);
+      this.hooks.log(ENGINE, "Second look is not sure", { incident: incident.id, confidence: incident.confidence, proposal: "confirm" });
+    }
     if (incident?.proposal && incident.state === "verifying" && d.releaseAt === Infinity) d.releaseAt = this.now + (incident.proposal === "confirm" ? WAIT_CONFIRM_MS : WAIT_DISMISS_MS);
     if (d.kind === "patrol" && (this.now < d.dueAt || this.now < this.pausedUntil)) return;
     if (!d.crew.length) {
@@ -774,13 +794,14 @@ export class Bandada {
       if (m === "route" || m === "hold" || m === "observe") {
         if (k.job || k.manual) k.idleSince = 0; else k.idleSince ||= now;
         if (!this.online() || now - k.recalledAt < 30_000) continue;
-        if (this.wind(k) > k.model.wind_ms) { this.hooks.log(ENGINE, "Called home by the wind", { drone: k.spec.name, windMs: this.wind() }); k.manual = null; k.recalledAt = now; this.sendHome(k); }
+        if (this.wind(k) > k.model.wind_ms) { this.hooks.log(ENGINE, "Called home by the wind", { drone: k.spec.name, windMs: this.wind() }); this.endSteps(k, "The wind is over its limit, so it comes home."); k.manual = null; k.recalledAt = now; this.sendHome(k); }
         /* Flying without a job: left over from an outage or a cancelled duty. */
         else if (k.idleSince && now - k.idleSince > 25_000) { k.recalledAt = now; this.sendHome(k); }
       } else k.idleSince = 0;
     }
     this.stopped();
     this.arrivals();
+    for (const k of this.known.values()) this.keepSteps(k);
     if (now - this.relayAt > 5000) { this.relayAt = now; this.relays(); }
     this.searches = 0;
     const first = { verify: 0, relay: 1, patrol: 2 };
@@ -885,17 +906,139 @@ export class Bandada {
       const l = p.shape && this.fit(k, p.shape, (req.ttlS ?? 60) * 1000);
       if (typeof l === "string") { refused.push({ drone: id, result: `Not sent: ${l}`, at: this.now, hops: 0, latencyMs: 0 }); continue; }
       targets.push(p.shape && l ? this.booked(k, p.shape, l) : this.target(k, p.body));
+      if (req.op === "LOOK" && k.steps && p.target) k.steps.heading = bearing(k.xy, p.target);
       if (req.op === "LOOK" || req.op === "SIGNAL") continue;
       this.leaveDuty(k);
-      k.target = p.target; k.manual = k.state?.mode === "nest" && (req.op === "HOLD" || req.op === "RETURN" || req.op === "LAND") ? null : req.op;
+      k.target = p.target; k.ended = null;
+      /* To stop is part of moving by steps. Anything else from the map ends it. */
+      if (k.steps && req.op === "HOLD") { k.steps.until = this.now + this.stepMs; k.steps.order = null; continue; }
+      this.endSteps(k);
+      k.manual = k.state?.mode === "nest" && (req.op === "HOLD" || req.op === "RETURN" || req.op === "LAND") ? null : req.op;
       if (req.op === "RETURN" || req.op === "LAND") k.restUntil = this.now + 5 * 60_000;
     }
     if (!targets.length) throw new Refused(refused.length === 1 ? `${this.name(refused[0]!.drone)}: ${refused[0]!.result.slice(10)}.` : "None of the chosen drones can do it. Rehearse the order to see why.");
     if (all) { this.pausedUntil = this.now + PAUSE_MS; this.hooks.log(by, "Patrols paused for 10 minutes", {}); }
     const o = this.issue(req, by, targets);
-    if (req.op !== "LOOK" && req.op !== "SIGNAL") for (const t of targets) this.known.get(t.drone)!.manualId = o.id;
+    if (req.op !== "LOOK" && req.op !== "SIGNAL") for (const t of targets) { const k = this.known.get(t.drone)!; if (!k.steps) k.manualId = o.id; }
     if (refused.length) { o.replies.push(...refused); this.hooks.push({ t: "order", data: o }); }
     return o;
+  }
+
+  /* ---- moving a drone by steps: each step is an order like the others, with the same checks ---- */
+
+  private get stepMs(): number { return (this.world.file.stepTimeoutS ?? STEP.timeoutS) * 1000; }
+  private onStep(k: Known): boolean {
+    const o = k.steps?.order, l = this.corridors.of(k.spec.id).at(-1);
+    if (!o || !["queued", "sent", "partial", "accepted"].includes(o.status)) return false;
+    /* Its "done" can get lost: that it says it is there, and still, is as good. */
+    return !(o.status === "accepted" && l && k.target && this.still(k) && dist(k.xy, k.target) < 5 && Math.abs((k.state?.alt ?? l.alt) - l.alt) <= 2);
+  }
+  /** Why it cannot take any step now. */
+  private noStep(k: Known, by: string): string | null {
+    const why = this.usable(k), m = k.state?.mode, old = Math.round((this.now - k.at) / 1000);
+    if (why) return why;
+    if (m === "nest" || m === "takeoff") return "It is not in the air yet";
+    if (m === "return") return "It is on its way home. Order Hold first";
+    if (k.steps && k.steps.by !== by) return `${k.steps.by} is moving it`;
+    if (this.onStep(k)) return "One step at a time: the last one has not ended";
+    if (this.now - k.at > STEP.oldMs) return `Its last report is ${old} s old. Wait for the next one`;
+    return null;
+  }
+  private stepShape(k: Known, r: StepRequest): Shape {
+    const v = ahead(LEVEL[r.move] === undefined ? 0 : (r.size ?? STEP.size), (k.steps?.heading ?? k.state!.direction ?? 0) + (LEVEL[r.move] ?? 0));
+    let goal = { x: k.xy.x + v.x, y: k.xy.y + v.y };
+    const up = r.move === "up" ? STEP.upM : r.move === "down" ? -STEP.upM : 0;
+    return {
+      /* From where it stops, if it is flying now. Straight on: a step does not go round anything. */
+      work: (air, from) => { goal = { x: from.x + v.x, y: from.y + v.y }; return air.blocked(goal) || !air.clear(from, goal) ? null : [goal]; },
+      repeats: false, goal: () => goal, ...(up ? { alt: Math.round(k.state!.alt ?? k.layer) + up } : {}),
+      body: (alt) => { const [lat, lon] = this.toLL(goal); return { op: "GO", lat, lon, alt, speed: STEP.speedMs }; },
+    };
+  }
+  /** Why a flight of this size does not fit, or null. */
+  private stepFits(k: Known, r: StepRequest): string | null {
+    const shape = this.stepShape(k, r), alt = shape.alt ?? k.layer;
+    if (shape.alt !== undefined) {
+      if (k.air.indoor) return "Inside the warehouse it keeps its height";
+      if (alt > this.heights.at(-1)!) return `${this.heights.at(-1)} m is the highest it may fly here`;
+      if (alt < this.heights[0]!) return `${this.heights[0]} m is the lowest it may fly here`;
+    }
+    const air = this.book.get(k.spec, alt), v = shape.goal!();
+    /* The first thing in the way, seen every metre. */
+    for (let n = Math.ceil(dist(k.xy, v)), i = 0; i <= n; i++) { const b = air.blocked(n ? { x: k.xy.x + ((v.x - k.xy.x) * i) / n, y: k.xy.y + ((v.y - k.xy.y) * i) / n } : v); if (b) return i ? b : `Where it is now: ${b}`; }
+    const l = this.fit(k, shape, STEP.ttlS * 1000);
+    if (typeof l === "string") return l;
+    if (l.track.way.length !== 1) return "There is something in between";
+    const { use, need } = this.cost(k, shape, l), left = k.state!.battery - use;
+    return left <= need ? `Not enough battery: it would have ${Math.max(0, Math.round(left))} % left and needs ${Math.ceil(need)} % to come back` : null;
+  }
+  /** A place to look at in that direction. A drone does not look outside the limits or into a no-fly zone. */
+  private lookAt(k: Known, heading: number): P | null {
+    for (const m of [200, 120, 70, 40, 20]) { const v = ahead(m, heading), p = { x: k.xy.x + v.x, y: k.xy.y + v.y }; if (inside(p, this.world.fence) && !this.noGo.some((z) => inside(p, z))) return p; }
+    return null;
+  }
+  private checkStep(k: Known, r: StepRequest, by: string): StepCheck {
+    const heading = k.steps?.heading ?? k.state?.direction ?? 0, turn = turned(r), here = Math.round(k.state?.alt ?? 0), no = this.noStep(k, by);
+    if (turn) {
+      const to = (heading + turn + 360) % 360, reason = no ?? (this.lookAt(k, to) ? null : "There it would look outside the limits");
+      return { ok: !reason, pos: this.toLL(k.xy), alt: here, heading: Math.round(to), ...(reason ? { reason: `${reason}.` } : {}) };
+    }
+    const goal = this.stepShape(k, r), reason = no ?? this.stepFits(k, r), base = { pos: this.toLL(goal.goal!()), alt: goal.alt ?? here, heading: Math.round(heading) % 360 };
+    if (!reason) return { ok: true, ...base };
+    const fits = no || LEVEL[r.move] === undefined ? undefined : STEP.sizes.toReversed().find((size) => size < (r.size ?? STEP.size) && !this.stepFits(k, { ...r, size }));
+    return { ok: false, ...base, reason: `${reason}.`, ...(fits ? { fits } : {}) };
+  }
+  private inStep(id: string): Known { const k = this.known.get(id); if (!k) throw new Refused(`There is no drone called ${id}.`, 404); return k; }
+  /** The eight steps at once: what would happen. Nothing is sent. */
+  steps(id: string, by: string, size: 5 | 10 | 25 = 10, degrees: 15 | 45 = 45): Record<StepMove, StepCheck> {
+    const k = this.inStep(id);
+    return Object.fromEntries(MOVES.map((move) => [move, this.checkStep(k, { move, size, degrees }, by)])) as Record<StepMove, StepCheck>;
+  }
+  step(id: string, r: StepRequest, by: string): Order {
+    const k = this.inStep(id), c = this.checkStep(k, r, by);
+    if (!c.ok) {
+      this.hooks.log(by, "Step refused", { drone: k.spec.name, move: r.move, ...(LEVEL[r.move] === undefined ? {} : { metres: r.size ?? STEP.size }), reason: c.reason! });
+      throw new Refused(`${k.spec.name}: ${c.reason}`, 409, c.fits);
+    }
+    const heading = turned(r) ? c.heading : (k.steps?.heading ?? k.state!.direction ?? 0), to = { drones: [id] }, still = !this.moving(k), step = { ...r }, req = { to, step, ttlS: STEP.ttlS };
+    if (!k.steps) { this.leaveDuty(k); this.hooks.log(by, "Moves a drone by hand", { drone: k.spec.name }); }
+    k.next = null; k.then = null; k.watch = null; k.ended = null; k.manual = "STEPS"; k.manualId = "";
+    const steps = k.steps = { by, until: this.now + this.stepMs, heading, order: null as Order | null, aim: { at: this.now, n: 0 } };
+    if (turned(r)) {
+      /* On the move it stops first, and turns when it is still: see keepSteps(). */
+      if (still) { const [lat, lon] = this.toLL(this.lookAt(k, heading)!); steps.order = this.issue({ ...req, op: "LOOK", pos: [lat, lon] }, by, [this.target(k, { op: "LOOK", lat, lon })]); }
+      else { k.target = undefined; steps.aim.at = 0; steps.order = this.issue({ ...req, op: "HOLD" }, by, [this.target(k, { op: "HOLD" })]); }
+    } else {
+      const shape = this.stepShape(k, r), l = this.fit(k, shape, STEP.ttlS * 1000);
+      if (typeof l === "string") throw new Refused(`${k.spec.name}: ${l}.`, 409);
+      steps.order = this.issue({ ...req, op: "GO", pos: c.pos, alt: l.alt }, by, [this.booked(k, shape, l)]);
+    }
+    return steps.order;
+  }
+  giveBack(id: string, by: string): void {
+    const k = this.inStep(id);
+    if (!k.steps) return;
+    this.endSteps(k);
+    this.hooks.log(by, "Gives the drone back", { drone: k.spec.name });
+  }
+  /** Oroneta has it again: a patrol takes it, or it goes home. With a reason, it was not the person who ended it. */
+  private endSteps(k: Known, why?: string): void {
+    if (!k.steps) return;
+    if (why) { k.ended = { at: this.now, why }; this.hooks.log(ENGINE, "Takes the drone back", { drone: k.spec.name, from: k.steps.by, why }); }
+    k.steps = null;
+    if (k.manual === "STEPS") k.manual = null;
+  }
+  private keepSteps(k: Known): void {
+    if (k.ended && this.now - k.ended.at > STEP.sayMs) k.ended = null;
+    const s = k.steps;
+    if (!s) return;
+    if (this.now >= s.until) { const min = this.stepMs / 60_000; this.endSteps(k, `No step for ${min >= 1 ? `${Math.round(min * 10) / 10} ${min === 1 ? "minute" : "minutes"}` : `${Math.round(this.stepMs / 1000)} seconds`}, so Oroneta has it again.`); return; }
+    /* In flight the nose may follow the way. Once there, it looks where the person left it. */
+    const off = Math.abs(((k.state?.direction ?? s.heading) - s.heading + 540) % 360 - 180);
+    if (this.onStep(k) || k.next || off < STEP.offDeg || s.aim.n >= 4 || this.now - s.aim.at < STEP.aimMs || !this.still(k)) return;
+    const p = this.lookAt(k, s.heading);
+    s.aim = { at: this.now, n: s.aim.n + 1 };
+    if (p) { const [lat, lon] = this.toLL(p); this.issue({ op: "LOOK", to: { drones: [k.spec.id] }, pos: [lat, lon] }, ENGINE, [this.target(k, { op: "LOOK", lat, lon })]); }
   }
 
   addRoute(r: Omit<Route, "id">, by: string): Route {
@@ -928,11 +1071,12 @@ export class Bandada {
     return [...this.known.values()].map((k) => {
       const p = this.position(k), s = k.state, mode = s?.mode ?? "nest", duty = k.job && this.duties.get(k.job.duty);
       const text = mode === "nest" ? ((s?.battery ?? 0) < 100 ? "Charging" : "Ready in its nest") : mode === "landing" ? "Landing" : mode === "return" ? "Returning to its nest" : mode === "lost" ? "No link: returns by itself" : mode === "fault" ? "Fault"
-        : duty ? (k.job!.phase === "called" && duty.crew.length > 1 ? `Taking over from ${this.name(duty.crew.find((x) => x !== k.spec.id)!)}: ${duty.label}` : duty.label) : k.manual ? "Under direct order" : "Waiting";
+        : duty ? (k.job!.phase === "called" && duty.crew.length > 1 ? `Taking over from ${this.name(duty.crew.find((x) => x !== k.spec.id)!)}: ${duty.label}` : duty.label) : k.steps ? `Moved by ${k.steps.by}` : k.manual ? "Under direct order" : "Waiting";
       return {
         id: k.spec.id, shortId: k.spec.shortId, dic: k.spec.dic, name: k.spec.name, model: k.spec.model, mode, pos: this.toLL(p), alt: Math.round((s?.alt ?? 0) * 10) / 10, heading: Math.round(s?.direction ?? 0), speed: Math.round((s?.speed ?? 0) * 10) / 10,
         battery: s?.battery ?? 0, spareMin: this.spareMin(k), homeNest: k.spec.nest, link: k.link, duty: text,
         video: mode !== "nest" && this.now - k.at < 15_000 && this.sentinels.some((t) => t.online && t.internet && dist(this.world.frame.toXY(t.pos), p) < VIDEO_RANGE_M),
+        ...(k.steps ? { manual: { by: k.steps.by, until: k.steps.until, heading: Math.round(k.steps.heading) % 360, busy: this.onStep(k) } } : {}), ...(k.ended ? { manualEnded: k.ended } : {}),
         ...(duty?.kind === "relay" ? { relay: duty.id.slice(2) } : {}), ...(duty?.routeId ? { routeId: duty.routeId } : {}), ...(duty?.incident ? { taskId: duty.incident } : {}), ...(k.target && mode !== "nest" && mode !== "return" && mode !== "landing" ? { target: this.toLL(k.target) } : {}),
       };
     });

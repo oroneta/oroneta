@@ -3,7 +3,7 @@ import { createReadStream, existsSync, statSync } from "node:fs";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import { extname, join, normalize, sep } from "node:path";
 import type { Duplex } from "node:stream";
-import type { Live, OrderRequest, Role, Route, SimEvent } from "@oroneta/contract";
+import type { Live, OrderRequest, Role, Route, StepRequest, SimEvent } from "@oroneta/contract";
 import { WebSocketServer, type WebSocket } from "ws";
 import { z } from "zod";
 import type { App } from "./app.ts";
@@ -22,6 +22,8 @@ const Order = z.strictObject({
   pos: Pos.optional(), alt: z.number().min(1).max(120).optional(), speed: z.number().min(0).max(30).optional(), radius: z.number().min(0).max(500).optional(), turns: z.number().int().min(0).max(255).optional(),
   routeId: z.string().max(40).optional(), light: z.boolean().optional(), speaker: z.boolean().optional(), messageId: z.number().int().min(0).max(255).optional(), ttlS: z.number().int().min(1).max(3600).optional(),
 });
+const Size = z.union([z.literal(5), z.literal(10), z.literal(25)]), Degrees = z.union([z.literal(15), z.literal(45)]);
+const Step = z.strictObject({ move: z.enum(["forward", "back", "left", "right", "up", "down", "turn_left", "turn_right"]), size: Size.optional(), degrees: Degrees.optional() });
 const RouteBody = z.strictObject({
   name: z.string().trim().min(1).max(60), points: z.array(z.strictObject({ pos: Pos, alt: z.number().min(1).max(120), holdS: z.number().min(0).max(255) })).min(1).max(96),
   loop: z.boolean(), drones: z.array(DroneId).max(200), everyMin: z.number().min(5).max(1440).optional(), unpredictable: z.boolean().optional(), models: z.array(z.enum(["QN020", "QN035", "QN050", "QN100", "QN210"])).max(5).optional(),
@@ -85,7 +87,7 @@ export class Http {
     if (!this.reachable(req)) return this.json(res, 503, { error: "The site has no internet. It works on its own network." });
     if (path !== "/api" && !path.startsWith("/api/")) { this.file(req, res, path); return; }
     try { await this.api(req, res, url, path); } catch (e) {
-      if (e instanceof Bad || e instanceof Refused) this.json(res, e.status, { error: e.message }); else throw e;
+      if (e instanceof Bad || e instanceof Refused) this.json(res, e.status, { error: e.message, ...(e instanceof Refused && e.fits ? { fits: e.fits } : {}) }); else throw e;
     }
   }
   private async api(req: IncomingMessage, res: ServerResponse, url: URL, path: string): Promise<void> {
@@ -103,6 +105,15 @@ export class Http {
     if (key === "GET /api/snapshot") { this.need(req, "viewer"); return this.json(res, 200, b.snapshot(this.o.speed)); }
     if (key === "POST /api/rehearse") { this.need(req, "viewer"); return this.json(res, 200, b.rehearse((await this.body(req, Order)) as OrderRequest)); }
     if (key === "POST /api/orders") { const u = this.need(req, "operator"); return this.json(res, 200, b.order((await this.body(req, Order)) as OrderRequest, u.email)); }
+    const move = /^(GET|POST) \/api\/drones\/([\w-]{1,40})\/(steps|step|give-back)$/.exec(key), did = move && `${move[1]} ${move[3]}`;
+    if (did === "GET steps") {
+      const u = this.need(req, "operator"), n = (k: string, or: number) => Number(url.searchParams.get(k) ?? or), size = Size.safeParse(n("size", 10)), degrees = Degrees.safeParse(n("degrees", 45));
+      if (!size.success) throw new Bad(400, "Check size: 5, 10 or 25.");
+      if (!degrees.success) throw new Bad(400, "Check degrees: 15 or 45.");
+      return this.json(res, 200, b.steps(move![2]!, u.email, size.data, degrees.data));
+    }
+    if (did === "POST step") { const u = this.need(req, "operator"); return this.json(res, 200, b.step(move![2]!, (await this.body(req, Step)) as StepRequest, u.email)); }
+    if (did === "POST give-back") { const u = this.need(req, "operator"); b.giveBack(move![2]!, u.email); return this.json(res, 200, {}); }
     if (key === "POST /api/routes") {
       const u = this.need(req, "operator"), r = b.addRoute((await this.body(req, RouteBody)) as Omit<Route, "id">, u.email);
       store.put("route", r);

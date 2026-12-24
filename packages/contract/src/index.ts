@@ -21,6 +21,10 @@ export interface Drone {
   duty?: string;
   /** It holds its place as a flying radio relay, instead of this Centinela. */
   relay?: string;
+  /** Somebody moves it by steps. `heading`: where "forward" points. `until`: Oroneta takes it back then, if there is no other step. `busy`: a step is on its way, so another one would be refused. */
+  manual?: { by: string; until: number; heading: number; busy: boolean };
+  /** Oroneta took it back by itself: when, and why in one sentence. Until the next order of a person, or ten minutes. */
+  manualEnded?: { at: number; why: string };
 }
 /** internet: it reaches the server over the site network. Without it, it goes round by the backbone radio. */
 export interface Sentinel { id: string; name: string; pos: LatLon; heightM: number; online: boolean; internet: boolean; camera360: boolean; neighbours: string[]; dutyPct: number }
@@ -49,9 +53,17 @@ export interface Route { id: string; name: string; points: { pos: LatLon; alt: n
   models?: ModelCode[] }
 
 export type OrderOp = "GO" | "HOLD" | "RETURN" | "LAND" | "ORBIT" | "ROUTE" | "LOOK" | "SIGNAL";
+/** Forward, back, left and right are seen from the drone, with its nose at `manual.heading`, or at `heading` before the first step. */
+export type StepMove = "forward" | "back" | "left" | "right" | "up" | "down" | "turn_left" | "turn_right";
+/** size: metres for the four moves on the level, 10 if absent. Up and down are always 5 m. degrees: for the turns, 45 if absent. */
+export interface StepRequest { move: StepMove; size?: 5 | 10 | 25; degrees?: 15 | 45 }
+/** Where a step would end. reason: why not, ready to show. fits: the largest size in metres that does fit, if there is one. */
+export interface StepCheck { ok: boolean; pos: LatLon; alt: number; heading: number; reason?: string; fits?: 5 | 10 | 25 }
 export type OrderStatus = "queued" | "sent" | "partial" | "accepted" | "done" | "rejected" | "expired";
 export interface OrderRequest { op: OrderOp; to: { all: true } | { drones: string[] }; pos?: LatLon; alt?: number; speed?: number; radius?: number; turns?: number; routeId?: string; light?: boolean; speaker?: boolean; messageId?: number; ttlS?: number }
-export interface Order extends OrderRequest { id: string; by: string; at: number; status: OrderStatus; replies: { drone: string; result: string; at: number; hops: number; latencyMs: number }[] }
+export interface Order extends OrderRequest { id: string; by: string; at: number; status: OrderStatus; replies: { drone: string; result: string; at: number; hops: number; latencyMs: number }[];
+  /** This order is a step of somebody who moves the drone by hand. op is GO, or LOOK for a turn. */
+  step?: StepRequest }
 
 /** An alert becomes an incident. Only a person closes it. */
 export interface Incident {
@@ -102,6 +114,9 @@ export interface Rehearsal { ok: boolean; perDrone: { drone: string; ok: boolean
  * POST /api/session {email,password}      -> { token, user: { email, name, role } }
  * GET  /api/snapshot                      -> Snapshot
  * POST /api/rehearse OrderRequest         -> Rehearsal
+ * GET  /api/drones/:id/steps?size=10&degrees=45 -> Record<StepMove, StepCheck>. Sends nothing, logs nothing
+ * POST /api/drones/:id/step StepRequest   -> Order, or 409 { error, fits? }. The first one takes the drone out of its patrol
+ * POST /api/drones/:id/give-back          -> {}. Oroneta has it again
  * POST /api/orders OrderRequest           -> Order           (operator)
  * POST /api/routes Omit<Route,"id">       -> Route           (operator)
  * DELETE /api/routes/:id                  -> 204             (operator)

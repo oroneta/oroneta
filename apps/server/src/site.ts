@@ -7,7 +7,8 @@ export interface DroneSpec { id: string; shortId: number; dic: string; name: str
 export interface NestSpec { id: string; name: string; pos: LatLon; size: Nest["size"]; bays: number; exit: "n" | "s" | "e" | "w" }
 export interface SentinelSpec { id: string; shortId: number; name: string; pos: LatLon; heightM: number }
 export interface VesselSpec extends Vessel { track?: LatLon[]; speedMs?: number }
-export interface SiteFile { id: string; name: string; centre: LatLon; maxAltM: number; maxDronesPerPilot: number; maxDronesNote: string; pilotsOnDuty: number; timeZone: string; radioRegions: { bandada: string; troncal: string }; zones: Zone[]; sentinels: SentinelSpec[]; nests: NestSpec[]; drones: DroneSpec[]; routes: Route[]; vessels: VesselSpec[] }
+export interface SiteFile { id: string; name: string; centre: LatLon; maxAltM: number; maxDronesPerPilot: number; maxDronesNote: string; pilotsOnDuty: number; timeZone: string; radioRegions: { bandada: string; troncal: string }; zones: Zone[]; sentinels: SentinelSpec[]; nests: NestSpec[]; drones: DroneSpec[]; routes: Route[]; vessels: VesselSpec[];
+  /** Seconds without a step after which Oroneta takes a drone back from the person who moves it. 180 if absent. */ stepTimeoutS?: number }
 
 export interface XYZone extends Zone { poly: Poly }
 export interface PlacedNest extends NestSpec { xy: P; dir: P }

@@ -2,13 +2,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { dist } from "../src/geo.ts";
-import { portFile } from "../src/node.ts";
 import { bench } from "./helpers.ts";
 
 test("18 drones: the perimeters every 20 minutes, the high watch every 30, and each round complete", async (t) => {
-  const site = portFile(), every: Record<string, number> = { "RT-01": 20, "RT-02": 20, "RT-05": 30 };
-  for (const r of site.routes) if (every[r.id]) r.everyMin = every[r.id]!;
-  const b = await bench({ site, seed: 11 });
+  const b = await bench({ seed: 11 });
   try {
     const rounds = b.app.bandada.routes.filter((r) => r.everyMin && r.id !== "RT-06"), seen = new Map(rounds.map((r) => [r.id, new Set<number>()])), counted = new Map(rounds.map((r) => [r.id, 0]));
     for (let s = 0; s < 2 * 3600; s++) {

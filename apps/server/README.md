@@ -63,8 +63,9 @@ The site is invented, 6 × 4 km, with 2.5 drones for each one in the air. `pnpm 
 
 With 100 drones the backbone is full, with HOME or without it. The slowest 5 % of the orders then take from 3 to 7 s.
 
-**The 18 drones do not cover the four continuous patrols of the port.**
-Time with a drone on its line and in contact, lowest of 3 runs of 8 quiet hours. Calculated flight and charge times, nothing measured:
+**The port has 18 drones: the quays all the time, both perimeters every 20 minutes and the high watch every 30.**
+Continuous watch on all four is an option, with 23 to 27 drones.
+If the four were continuous: time with a drone on its line and in contact, lowest of 3 runs of 8 quiet hours. Calculated flight and charge times, nothing measured:
 
 | Fleet | North | South | Quays | High watch |
 |---|---|---|---|---|
@@ -75,13 +76,34 @@ Time with a drone on its line and in contact, lowest of 3 runs of 8 quiet hours.
 
 23 and 27 are the smallest fleets found, not proven to be the smallest. They leave no spare drone for repairs, nor for the daily charge that balances the cells (the hour at full voltage is not simulated).
 
-**What 18 drones can keep, at 20 and at 35 C:** the quays all the time (99 % or more), both perimeters every 20 minutes, the high watch every 30, the fishing dock every 20 and the warehouse every 30. No round was missed in 6 runs of 8 quiet hours. A round goes to every point of its line.
-With an incident every 11 minutes, patrols lose drones to the checks: that case was measured only with the patrols as they are now.
+**What 18 drones keep of that plan.** Six runs of 8 hours for each line. In turns: an intruder, a fire, a Centinela down. A person decides 2 minutes after the proposal. Simulated, nothing measured:
+
+| Incidents | Quays covered, worst run | Longest gap | North rounds kept | South | High watch |
+|---|---|---|---|---|---|
+| none, 20 C | 99.8 % | 0.4 min | 100 % | 100 % | 100 % |
+| none, 35 C | 99.4 % | 1.9 min | 100 % | 99.3 % | 96.8 % |
+| every 60 min, 20 C | 99.2 % | 1.8 min | 99.3 % | 97.9 % | 100 % |
+| every 60 min, 35 C | 97.2 % | 4.4 min | 92.3 % | 85.0 % | 90.2 % |
+| every 30 min, 20 C | 98.2 % | 2.1 min | 98.6 % | 98.6 % | 100 % |
+| every 30 min, 35 C | 96.0 % | 6.6 min | 88.9 % | 65.7 % | 71.6 % |
+| every 11 min, 20 C | 91.7 % | 6.4 min | 68.7 % | 71.3 % | 64.4 % |
+| every 11 min, 35 C | 77.4 % | 14.2 min | 50.0 % | 44.3 % | 30.8 % |
+
+The fishing dock and the warehouse kept every round in all of them.
+
+**The figure to promise, up to 20 C and one incident every 30 minutes:** the quays 98 % of the time and 95 % of the rounds. At 35 C promise only the quays, 95 %. Who needs the rounds in that heat needs more drones: 27 kept continuous watch in quiet hours, but they were not measured with incidents.
 
 **What was really kept** is in the snapshot and in each tick, as `patrols`: percent, minutes measured, and since when a line is empty. A drone on its way does not count.
 
 **When a Centinela fails.** Without the site network, it repeats nearby the orders that it hears on the backbone radio.
 If it goes down and leaves an area without radio, a Plus or a Pro goes there and repeats. Only single orders fit through a relay. A patrol does not, nor a flight with corners on its way.
+
+**Moving a drone by steps.** `POST /api/drones/:id/step`: forward, back, left, right (5, 10 or 25 m from where the nose points), up, down (5 m), turn (15 or 45 degrees).
+A step is an ordinary GO, LOOK or HOLD, with the same checks. One at a time. What does not fit is refused with the reason and the largest size that fits. `GET .../steps` says it before, without sending anything.
+Hold and return always pass. `POST .../give-back` ends it, and so do 3 minutes without a step (`stepTimeoutS` in the site file).
+In simulation with 18 drones, from the click until it moves, median: 7 s for the first step out of a patrol, because it stops first, and 1 s for the next ones.
+
+**Two devices see it, but with the same kind of sensor.** After 3 minutes Oroneta proposes to confirm, says that it is not sure, and a person decides. Before, the check had no end and used up the charged drones.
 
 **After a restart** the server still has the incidents without a decision, the orders on their way and the routes.
 

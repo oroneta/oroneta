@@ -42,8 +42,8 @@ To get a new order, a drone in flight stops first. That costs a few seconds, and
 
 | Simulated, one hour | 60 drones in the air | 100 in the air |
 |---|---|---|
-| Closest true distance | 10.5 m | 9.7 m |
-| Pieces of patrol per hour | 1330 | 2148 |
+| Closest true distance | 10.5 m | 9.6 m |
+| Pieces of patrol per hour | 1306 | 2164 |
 
 The site is invented, 6 × 4 km, with 2.5 drones for each one in the air. `pnpm stress` repeats it. The server refuses more than 100: nobody has tried.
 

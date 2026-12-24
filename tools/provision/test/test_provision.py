@@ -1,0 +1,197 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: MIT
+"""With the real `arisr` of ARIS against a pretend module. ARISR_PYTHON: where its python folder is (~/aris/lib-arisr-c/python). It is only read."""
+import contextlib, datetime, io, json, os, pathlib, re, shutil, stat, subprocess, sys, tempfile, unittest
+
+HERE = pathlib.Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parent))
+sys.dont_write_bytecode = True
+import pretend, provision
+
+ROOT = HERE.parents[2]
+ARISR = pathlib.Path(os.environ.get("ARISR_PYTHON", pathlib.Path.home() / "aris/lib-arisr-c/python"))
+SITE = ROOT / "spec/port-llevant.json"
+AVE = ROOT / "firmware/build/ave"
+DAY = datetime.date(2026, 1, 5)
+NO_FLY = "no_fly_version = 9\n" + "no_fly = 39.7450000, -0.1700000, 39.7450000, -0.1690000, 39.7460000, -0.1690000\n" * 3
+
+
+def mac(n):
+    return bytes([2, 0, 0, 0, 0, n])
+
+
+@unittest.skipUnless((ARISR / "arisr/__init__.py").exists(), "arisr is not here: set ARISR_PYTHON")
+class Provision(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.dir = pathlib.Path(self.tmp.name, "private")
+        self.no_fly = pathlib.Path(self.tmp.name, "no-fly.txt")
+        self.no_fly.write_text(NO_FLY)
+        self.said = ""
+        os.environ.update(PYTHONPATH=f"{HERE / 'shim'}:{ARISR}", PYTHONDONTWRITEBYTECODE="1")
+
+    def tearDown(self):
+        self.no_secret_was_said()
+        self.tmp.cleanup()
+
+    def run_(self, *args, ok=True):
+        out = io.StringIO()
+        real = provision.datetime.date
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
+            try:
+                class Day(datetime.date):
+                    today = classmethod(lambda c: c(2026, 1, 5))
+                provision.datetime.date = Day
+                code = provision.main(["--private", str(self.dir), "--arisr", f"{sys.executable} -m arisr", *(["--ave", str(AVE)] if AVE.exists() else []), *args])
+            finally:
+                provision.datetime.date = real
+        self.said += out.getvalue()
+        self.assertEqual(code, 0 if ok else 1, out.getvalue())
+        return out.getvalue()
+
+    def no_secret_was_said(self):
+        for f in [*self.dir.rglob("*.key"), *self.dir.rglob("*.next")]:
+            self.assertNotIn(f.read_text().strip(), self.said.lower())
+        self.assertIsNone(re.search(r"[0-9a-f]{32}", self.said.lower()))
+
+    def init(self):
+        self.run_("init", str(SITE), "--no-fly", str(self.no_fly))
+        return next(self.dir.glob("*/site.json")).parent
+
+    def give(self, name, model, n, *extra, radios=2, **kw):
+        s = re.search(r"S/N (\S+)", self.run_("serial", model)).group(1)
+        with pretend.module(mac=mac(n), radios=radios) as m:
+            self.run_("unit", name, "--serial", s, "--port", m.port, "--yes", *extra, **kw)
+            return m, s
+
+    def test_serials(self):
+        for want, model in (("2602-0001", "QN050"), ("2602-0002", "QN050"), ("2602-0001", "QN100")):
+            self.assertIn(f"S/N {want}\n", self.run_("serial", model))
+        s = provision.Store(self.dir)
+        self.assertEqual(s.next_serial("QN050", datetime.date(2027, 1, 1)), "2653-0003")       # the week belongs to the year before, and the count goes on
+        s.units.append({"model": "QN050", "serial": "2701-9999"})
+        with self.assertRaises(provision.Stop):
+            s.next_serial("QN050", DAY)
+        self.run_("serial", "QN051", ok=False)
+        self.run_("serial", "QN050", "--rev", "a", ok=False)
+
+    def test_keys_are_private(self):
+        f = self.init()
+        self.give("CN-01", "CENTINELA", 1)
+        for p in self.dir.rglob("*"):
+            self.assertEqual(stat.S_IMODE(p.stat().st_mode), 0o700 if p.is_dir() else 0o600, p)
+        self.assertNotEqual((f / "flock.key").read_text(), (f / "backbone.key").read_text())
+        self.assertFalse(any((f / "flock.key").read_text().strip() in p.read_text() for p in self.dir.rglob("*") if p.is_file() and p.name != "flock.key"))
+        ignored = subprocess.run(["git", "check-ignore", "tools/provision/private/x/flock.key"], cwd=ROOT, capture_output=True)
+        self.assertIn(ignored.returncode, (0, 128))
+        self.assertIn("tools/provision/private", (ROOT / ".gitignore").read_text().split())
+        (f / "flock.key").chmod(0o644)
+        self.assertIn("can be read by others", self.give("CN-02", "CENTINELA", 2, ok=False) and self.said)
+        self.run_("init", str(SITE), "--no-fly", str(self.no_fly), ok=False)                     # never writes over the keys of a site
+
+    def test_units(self):
+        f = self.init()
+        key = lambda n: (f / n).read_text().strip()
+        s = re.search(r"S/N (\S+)", self.run_("serial", "QN050")).group(1)
+        with pretend.module(mac=mac(7)) as m:
+            self.assertIn("Prepare them first", self.run_("unit", "micro-1", "--serial", s, "--port", m.port, "--yes", ok=False))
+            self.assertEqual(m.saved, {})
+        t, _ = self.give("CN-01", "CENTINELA", 1)
+        self.assertEqual((t.key(0), t.key(1)), (key("flock.key"), key("backbone.key")))
+        self.assertEqual((t.saved[2], t.saved[1], t.saved[4], t.saved[16], t.saved[17], t.saved[18], t.saved[19], t.saved[7]), (b"\0", b"\0", b"\0", b"\1", b"\0", b"\7", b"\7", b"\0\x1e"))
+        self.assertNotIn(12, t.saved)                                                            # no frequency of its own
+        with pretend.module(mac=mac(7)) as m:
+            self.run_("unit", "micro-1", "--serial", s, "--port", m.port, "--yes")
+            self.assertEqual((m.key(0), m.key(1), len(m.saved[15])), (key("flock.key"), "", 16))      # one radio: it does not get the key of the backbone
+            self.assertNotEqual(m.saved[15], t.saved[15])
+            self.assertIn("already has a network", self.run_("unit", "micro-1", "--serial", s, "--port", m.port, "--yes", ok=False))
+            self.run_("unit", "micro-1", "--serial", s, "--port", m.port, "--yes", "--replace")
+        self.give("plus-1", "QN100", 9, "--repeats")
+        self.give("nano-1", "QN020", 11, radios=1)
+        micro, plus, nano = ((f / "conf" / f"{n}.conf").read_text() for n in ("micro-1", "plus-1", "nano-1"))
+        self.assertIn("tower = 02:00:00:00:00:01\nrepeater = 02:00:00:00:00:09\n", micro)
+        self.assertIn("no_fly_version = 9", micro)
+        self.assertEqual(micro.count("no_fly = "), 3)
+        self.assertTrue("repeat_orders = no" in micro and "repeat_orders = yes" in plus and "repeater" not in plus)
+        self.assertTrue("gnss = no" in nano and "start = " in nano and "no_fly" not in nano and "signals = 0" in nano)
+        rows = json.loads((self.dir / "units.json").read_text())
+        self.assertEqual(next(r for r in rows if r.get("name") == "micro-1"), {"serial": s, "model": "QN050", "rev": "A", "made": "2026-01-05", "site": f.name, "name": "micro-1", "address": "02:00:00:00:00:07", "radio": "2.4.0", "installed": "2026-01-05"})
+        self.assertIn("micro-1", self.run_("list"))
+        self.assertIn("is already", self.give("CN-02", "CENTINELA", 1, ok=False) and self.said)    # the same module twice
+
+    def test_refuses(self):
+        f = self.init()
+        with pretend.module(radios=1) as m:
+            s = re.search(r"S/N (\S+)", self.run_("serial", "CENTINELA")).group(1)
+            self.assertIn("two radios", self.run_("unit", "CN-01", "--serial", s, "--port", m.port, "--yes", ok=False))
+            self.assertIn("no CENTINELA has", self.run_("unit", "CN-01", "--serial", "2602-0044", "--port", m.port, "--yes", ok=False))
+            self.assertIn("is not in the site", self.run_("unit", "CN-99", "--serial", s, "--port", m.port, "--yes", ok=False))
+            self.assertEqual(m.saved, {})
+        with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+            provision.main(["unit", "CN-01", "--serial", s, "--port", "x", "--freq-a", "868000000"])
+        with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+            provision.main(["init", str(SITE), "--region", "XX999"])
+        self.no_fly.write_text(NO_FLY.rsplit("no_fly", 1)[0])
+        shutil.rmtree(f)
+        self.assertIn("no-fly zones and the file 2", self.run_("init", str(SITE), "--no-fly", str(self.no_fly), ok=False))
+        self.assertIn("give that file", self.run_("init", str(SITE), ok=False))
+        self.assertEqual(list(self.dir.rglob("*.key")), [])
+
+    def test_landing_places(self):
+        """Every drone lands where the server says. pads.json is what World.pad() gives for the port"""
+        site, pads = json.loads(SITE.read_text()), json.loads((HERE / "pads.json").read_text())
+        for d in site["drones"]:
+            lat, lon = provision.landing(next(n for n in site["nests"] if n["id"] == d["nest"]), d["bay"])
+            self.assertLess(abs(lat - pads[d["id"]][0]) * 111319 + abs(lon - pads[d["id"]][1]) * 85600, 0.3, d["id"])
+
+    def test_power(self):
+        self.assertEqual([provision.power(r, g) for r, g in ((["EU868"], 0), (["EU868", "EU869"], 0), (["EU868", "EU869"], 5), (["KR920"], 0), (["US915"], 0), (["EU433"], 12))], [14, 14, 9, 10, 14, 2])
+
+    def test_rekey(self):
+        f = self.init()
+        tower, _ = self.give("CN-01", "CENTINELA", 1)
+        self.give("CN-02", "CENTINELA", 2)
+        self.give("plus-1", "QN100", 9, "--repeats")
+        self.give("micro-1", "QN050", 7, radios=1)
+        old = [(f / n).read_text() for n in ("flock.key", "backbone.key")]
+        with pretend.module(mac=mac(1), radios=2, silent=("02:00:00:00:00:02",)) as m:
+            m.saved = dict(tower.saved)
+            self.assertIn("has NOT changed", self.run_("rekey", "--lost", "plus-1", "--port", m.port, ok=False))
+            self.assertEqual((f / "flock.key").read_text(), old[0])
+            self.assertFalse((f / "modules.txt").exists())
+            m.silent, m.given = (), []
+            self.run_("rekey", "--lost", "plus-1", "--port", m.port)                              # again: it is already out of the list
+            self.assertEqual((m.key(0), m.key(1)), tuple((f / n).read_text().strip() for n in ("flock.key", "backbone.key")))
+            admin = dict(l.split() for l in (f / "admin.txt").read_text().splitlines())
+            self.assertEqual({(a, n) for a, k, n in m.given if k == admin.get(a)}, {("02:00:00:00:00:01", 0), ("02:00:00:00:00:02", 0), ("02:00:00:00:00:07", 0), ("02:00:00:00:00:01", 1), ("02:00:00:00:00:02", 1)} - {("02:00:00:00:00:01", 0), ("02:00:00:00:00:01", 1)})
+            self.assertNotIn("02:00:00:00:00:09", [a for a, _, _ in m.given])
+        self.assertTrue(all((f / n).read_text() != o for n, o in zip(("flock.key", "backbone.key"), old)))
+        self.assertNotIn("repeater", (f / "conf/micro-1.conf").read_text())
+        self.assertIn("OUT", self.run_("list"))
+        self.assertEqual(list(f.glob("*.next")), [])
+
+    def test_dry_run(self):
+        self.init()
+        self.give("CN-01", "CENTINELA", 1)
+        s = re.search(r"S/N (\S+)", self.run_("serial", "QN050")).group(1)
+        before = {p: p.read_bytes() for p in self.dir.rglob("*") if p.is_file()}
+        out = self.run_("unit", "micro-1", "--serial", s, "--dry-run")
+        self.assertTrue("REHEARSAL" in out and "tower = 02:00:00:00:00:01" in out)
+        self.assertEqual({p: p.read_bytes() for p in self.dir.rglob("*") if p.is_file()}, before)
+
+    @unittest.skipUnless(AVE.exists(), "Ave is not compiled")
+    def test_every_drone_of_the_port_starts(self):
+        """The configurations of the whole port, with the real no-fly zones of the server, are good for the real Ave"""
+        self.no_fly.write_text((HERE / "no-fly-port.txt").read_text())
+        f = self.init()
+        self.give("CN-01", "CENTINELA", 1)
+        site = json.loads(SITE.read_text())
+        store = provision.Store(self.dir)
+        for i, d in enumerate(site["drones"]):
+            store.units.append({"serial": f"2602-{i + 500}", "model": d["model"], "rev": "A", "site": f.name, "name": d["id"], "address": mac(i + 20).hex(":"), "radio": "2.4.0"})
+        store.save()
+        self.assertEqual(len(self.run_("conf").splitlines()), len(site["drones"]))
+
+
+if __name__ == "__main__":
+    unittest.main()

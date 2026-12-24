@@ -1,6 +1,6 @@
 {
  "glb_mb": 2.15,
- "interferences": 1,
+ "interferences": 2,
  "prop_gap": 14.0,
  "prop_body_gap": 17.8,
  "printed": {
@@ -104,8 +104,8 @@
    "watertight": false,
    "fits": true,
    "wall_p3": 0.92,
-   "overhang_cm2": 134.1,
-   "mass": 60.9,
+   "overhang_cm2": 134.3,
+   "mass": 61.5,
    "mat": "back",
    "note": "ASA, 1.6 mm wall; bond or bolt to the front half with the joint ring"
   },
@@ -118,9 +118,9 @@
    ],
    "watertight": true,
    "fits": true,
-   "wall_p3": 1.4,
-   "overhang_cm2": 53.4,
-   "mass": 32.4,
+   "wall_p3": 1.37,
+   "overhang_cm2": 53.3,
+   "mass": 32.7,
    "mat": "back",
    "note": "ASA, 1.6 mm wall"
   },
@@ -148,9 +148,9 @@
    ],
    "watertight": true,
    "fits": true,
-   "wall_p3": 0.83,
-   "overhang_cm2": 138.6,
-   "mass": 74.7,
+   "wall_p3": 0.91,
+   "overhang_cm2": 138.7,
+   "mass": 75.3,
    "mat": "belly",
    "note": "ASA, 1.6 mm wall"
   },
@@ -163,9 +163,9 @@
    ],
    "watertight": true,
    "fits": true,
-   "wall_p3": 0.8,
+   "wall_p3": 0.68,
    "overhang_cm2": 56.8,
-   "mass": 37.6,
+   "mass": 37.9,
    "mat": "throat",
    "note": "ASA violet, 1.6 mm wall"
   },
@@ -246,14 +246,14 @@
   }
  },
  "cg": [
-  -3.8,
+  -4.1,
   -0.1,
-  -0.7
+  -0.6
  ],
- "mass_cad": 2355.9,
+ "mass_cad": 2369.8,
  "ok": false,
  "cost_eur": 1924,
- "mass_total": 2571.9,
+ "mass_total": 2573.8,
  "parts": [
   {
    "name": "lower_plate",
@@ -806,14 +806,14 @@
    "pn": "canopy_rear",
    "kind": "printed",
    "mat": "back",
-   "mass": 60.85
+   "mass": 61.53
   },
   {
    "name": "canopy_front",
    "pn": "canopy_front",
    "kind": "printed",
    "mat": "back",
-   "mass": 32.45
+   "mass": 32.73
   },
   {
    "name": "logo_inlay",
@@ -841,14 +841,14 @@
    "pn": "belly",
    "kind": "printed",
    "mat": "belly",
-   "mass": 74.7
+   "mass": 75.32
   },
   {
    "name": "throat",
    "pn": "throat",
    "kind": "printed",
    "mat": "throat",
-   "mass": 37.58
+   "mass": 37.85
   },
   {
    "name": "waist_rear",
@@ -1353,6 +1353,13 @@
    "kind": "bought",
    "mat": "rubber",
    "mass": 3.0
+  },
+  {
+   "name": "charge_board",
+   "pn": "charge_board",
+   "kind": "bought",
+   "mat": "pcb",
+   "mass": 12.0
   }
  ]
 }

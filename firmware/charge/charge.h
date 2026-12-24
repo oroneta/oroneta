@@ -1,0 +1,18 @@
+/* SPDX-License-Identifier: MIT */
+/* Charge board on the drone: decides if the feet are joined to the battery. The Nest limits current and voltage. The over-voltage cut-off is hardware and does not pass through here. */
+#ifndef CHARGE_H
+#define CHARGE_H
+#include <stdint.h>
+enum { CHARGE_OFF_FEET, CHARGE_WAIT, CHARGE_ON, CHARGE_FULL, CHARGE_OPENED, CHARGE_FAULT };
+enum { CHARGE_OK, CHARGE_COLD, CHARGE_HOT, CHARGE_BATTERY, CHARGE_FEET, CHARGE_CUTOFF };      /* reason of a fault */
+typedef struct { uint32_t now; uint16_t feet, bat; uint16_t ntc; } charge_in_t;              /* ms, mV, mV; ntc: 0 to 1000, part of the supply on the NTC */
+typedef struct { uint32_t since, bad_since; uint8_t state, why, opened, on, cells, bad, latched; } charge_t;
+void charge_init(charge_t *c, int cells);
+/* Every 10 ms or so. Returns 1 if the switch must conduct. Without a call for 1 s the watchdog restarts the controller and the switch opens. */
+int  charge_step(charge_t *c, const charge_in_t *in);
+/* A letter from the drone computer: 'O' opens the board and keeps it open until 'G' or until the feet leave the Nest. */
+void charge_command(charge_t *c, char letter);
+int  charge_celsius(uint16_t ntc);
+/* "$C,state,reason,feet mV,battery mV,C*xx\n" with the xor of the characters between $ and *. Returns its length. */
+int  charge_line(const charge_t *c, const charge_in_t *in, char out[40]);
+#endif

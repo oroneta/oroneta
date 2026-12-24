@@ -2,11 +2,12 @@
  * One simulated drone: how it moves, and Ave, the program on board that obeys, checks limits and decides when left alone.
  * It knows only its own sensors, its stored map and the bytes that arrive by radio. Receiver rules: spec/TRINO.md.
  */
-import { RESULT, TYPE, TrinoError, decodeOrder, decodeRoutePart, encodeReply, encodeState, type RoutePoint, type TrinoMode, type TrinoOrder } from "@oroneta/trino";
+import { RESULT, TYPE, TrinoError, decodeHomePart, decodeOrder, decodeRoutePart, encodeReply, encodeState, type RoutePoint, type TrinoMode, type TrinoOrder } from "@oroneta/trino";
 import type { Airspace, AirspaceBook } from "./airspace.ts";
 import { TRIGGER_PCT, climbS, drain, flightPct, groundSpeed, reserve } from "./energy.ts";
 import { bearing, circle, dist, inflate, inside, pathLength, segmentHits, type P, type Poly } from "./geo.ts";
 import { SENSOR } from "./separation.ts";
+import { WayIn, wayCorner, wayCovers, wayLeg, wayNodes, waySafe, type Way } from "./way.ts";
 import type { Rng } from "./rng.ts";
 import type { DroneSpec, Model, World } from "./site.ts";
 
@@ -49,6 +50,10 @@ export class SimDrone {
   /** It changes height where it is, and only then goes on. */
   private levelling = false;
   private homeward: P[] | null = null;
+  /** The reserved way home of this flight, on which of its legs it is, and the one that arrives. */
+  private way: Way | null = null; private wayLeg = 0; private readonly wayIn = new WayIn();
+  /** It was moving when it was told to stop. */
+  private braking = false;
   private stopped: Pause | null = null;
   private replyTo: string | undefined;
   private path: P[] = [];
@@ -81,12 +86,14 @@ export class SimDrone {
   /** Where it really is: gusts move it, and its sensors deceive it. */
   get pos(): P { return this.mode === "nest" ? this.pad : { x: this.at.x + this.offset.x - this.nav.x, y: this.at.y + this.offset.y - this.nav.y }; }
   get trueAlt(): number { return this.mode === "nest" ? 0 : Math.max(0, this.alt - this.baro); }
+  /** Where it says that it is. */
+  private get seenAt(): P { return { x: this.at.x + this.offset.x + this.gnssError.x, y: this.at.y + this.offset.y + this.gnssError.y }; }
   private get returning(): boolean { return this.mode === "return" || this.mode === "landing"; }
 
   /* ---- radio ---- */
 
   private stateBytes(): Uint8Array {
-    const [lat, lon] = this.world.frame.toLatLon({ x: this.at.x + this.offset.x + this.gnssError.x, y: this.at.y + this.offset.y + this.gnssError.y });
+    const [lat, lon] = this.world.frame.toLatLon(this.seenAt);
     return encodeState({ shortId: this.spec.shortId, mode: this.mode, battery: Math.max(0, Math.min(100, Math.floor(this.battery))), lat, lon, alt: this.alt, speed: this.speed, direction: this.heading, ...(this.lastOrder === undefined ? {} : { lastOrder: this.lastOrder }), ...(this.mode === "nest" && this.noFly ? { noFly: this.noFly } : {}) });
   }
   private reply(order: number, result: number, data = 0, delayMs = 0, all = false): void {
@@ -100,6 +107,7 @@ export class SimDrone {
     this.replyTo = repeater;
     const windMs = this.air.indoor ? 0 : outsideWind;
     if (type === TYPE.route) { this.receiveRoute(bytes); return; }
+    if (type === TYPE.home) { try { const h = decodeHomePart(bytes); if (h.shortId === this.spec.shortId) this.wayIn.take(h, this.world.frame.toXY); } catch { /* damaged: the order that needs it will ask again */ } return; }
     if (type !== TYPE.order) return;
     let o: TrinoOrder;
     try { o = decodeOrder(bytes); } catch (e) {
@@ -141,19 +149,29 @@ export class SimDrone {
   private obey(o: TrinoOrder, now: number, windMs: number): [result: number, data: number] {
     const xy = (p: { lat: number; lon: number }): P => this.world.frame.toXY([p.lat, p.lon]);
     const map = (alt: number) => this.book.get(this.spec, alt), indoor = this.air.indoor;
-    /* It flies straight to each point. It knows the limit and the no-fly zones; buildings and landing columns are the business of the server, which sends the corners. */
-    const free = (a: P, b: P) => (indoor ? this.air.clear(a, b) : !this.noGo.some((z) => inside(a, z) || inside(b, z) || segmentHits(a, b, z)));
+    const free = (a: P, b: P) => this.free(a, b);
     const bounds = (p: P, alt: number) => alt > 0 && alt <= this.world.maxAltM && (indoor ? !this.air.blocked(p) : inside(p, this.world.fence) && free(p, p));
     const legs = (pts: P[], again: boolean) => [this.at, ...pts].every((p, i, l) => i === 0 || free(l[i - 1]!, p)) && (!again || free(pts.at(-1)!, pts[0]!));
-    const enough = (p: P, alt: number) => {
-      const air = map(alt), use = flightPct(this.model, dist(this.at, p), windMs) + drain(this.model, 0) * climbS(this.model, Math.max(0, alt - this.alt));
-      return this.battery - use > reserve(this.model, air.homeDist(p), alt, windMs) + TRIGGER_PCT ? RESULT.accepted : RESULT.lowBattery;
+    /* An order with a reserved way home is only good with that way. What it flies now does not change. */
+    let way: Way | null = null;
+    if ("wayId" in o && o.wayId !== undefined) {
+      way = this.wayIn.ready;
+      if (way?.id !== o.wayId) return [RESULT.noRoute, 0];
+      const lines = (a: P, b: P) => free(a, b) && (indoor || (inside(a, this.world.fence) && inside(b, this.world.fence)));
+      if (!waySafe(way, lines, this.pad, this.seenAt)) return [RESULT.outOfBounds, 0];
+    }
+    /* The whole order, and the way home from its last place. Without an end, one lap. */
+    const enough = (m: Pick<Mission, "pts" | "lapsLeft" | "look">, alt: number) => {
+      const pts = m.pts.map((x) => x.p), laps = Number.isFinite(m.lapsLeft) ? m.lapsLeft : 1, again = m.lapsLeft !== 1 && pts.length > 1, last = again && m.look ? pts[0]! : pts.at(-1)!;
+      const metres = dist(this.at, pts[0]!) + laps * pathLength(again ? [...pts, pts[0]!] : pts), waits = laps * m.pts.reduce((s, x) => s + x.holdS, 0);
+      const use = flightPct(this.model, metres, windMs) + drain(this.model, 0) * (climbS(this.model, Math.max(0, alt - this.alt)) + waits);
+      return this.battery - use > reserve(this.model, way ? way.metres[way.corners - 1]! : map(alt).homeDist(last), alt, windMs) + TRIGGER_PCT;
     };
     const start = (m: Omit<Mission, "order" | "i">, alt: number): [number, number] => {
-      const fit = enough(m.pts[0]!.p, alt);
-      if (fit !== RESULT.accepted) return [fit, 0];
+      if (way && !wayCovers(way, m.pts.map((x) => x.p), m.lapsLeft !== 1)) return [RESULT.outOfBounds, 0];
+      if (!enough(m, alt)) return [RESULT.lowBattery, 0];
       this.layer = alt; this.air = map(alt);
-      this.mission = { ...m, order: o, i: 0 };
+      this.mission = { ...m, order: o, i: 0 }; this.way = way; this.wayLeg = 0;
       this.look = m.look; this.path = []; this.waitUntil = 0; this.returnOrder = null; this.homeward = null; this.stopped = null; this.leg = [this.at, this.at];
       /* Over its own landing place it first climbs, and only then leaves. */
       if (!this.flying || this.mode === "takeoff") { this.setMode("takeoff", now); return [RESULT.accepted, 0]; }
@@ -170,7 +188,9 @@ export class SimDrone {
       case "ORBIT": {
         const c = xy(o);
         if (o.alt <= 0 || o.alt > this.world.maxAltM) return [RESULT.outOfBounds, 0];
-        const ring = orbitRing(c, o.radius, this.at);
+        /* The reserved way says where the circle begins, and in which direction. */
+        let ring = orbitRing(c, o.radius, way ? way.at[way.loop < way.corners ? way.loop : way.corners - 1]! : this.at);
+        if (way && !wayCovers(way, ring, true)) ring = [ring[0]!, ...ring.slice(1).reverse()];
         if (!ring.every((p) => bounds(p, o.alt)) || !legs(ring, true)) return [RESULT.outOfBounds, 0];
         return start({ pts: ring.map((p) => ({ p, holdS: 0 })), lapsLeft: o.turns || Infinity, look: c, doneMode: "hold", speed: Math.min(this.model.cruise_ms, 6) }, o.alt);
       }
@@ -202,9 +222,20 @@ export class SimDrone {
 
   /* ---- flight ---- */
 
-  /** Stays where it is. It remembers the leg, because the reserved way home begins there. */
-  private stop(): void { if (this.path[0] && this.homeward) this.homeward = this.path; this.mission = null; this.path = []; this.speed = 0; this.waitUntil = 0; }
-  private wayHome(): P[] { return this.homeward ?? (this.path[0] ? this.air.homeFromLeg(this.at, this.leg[0], this.path[0]) : this.air.homeFromLeg(this.at, ...this.leg)); }
+  /** It flies straight to each point. It knows the limit and the no-fly zones; buildings and landing columns are the business of the server, which sends the corners. */
+  private free(a: P, b: P): boolean { return this.air.indoor ? this.air.clear(a, b) : !this.noGo.some((z) => inside(a, z) || inside(b, z) || segmentHits(a, b, z)); }
+  /** Brakes and stays where it stops. It remembers the leg, because the reserved way home begins there. */
+  private stop(): void { if (this.path[0] && this.homeward) this.homeward = this.path; this.mission = null; this.path = []; this.braking = this.speed > 0; this.waitUntil = 0; }
+  /** By the lines that the server reserved, if it has them. If it was already on them and somebody stopped it, by the same place. */
+  private wayHome(): P[] {
+    if (this.homeward) return this.homeward;
+    if (this.way) {
+      const k = wayCorner(this.way, this.wayLeg, this.seenAt);
+      if (k >= 0 && this.free(this.at, this.way.at[k]!)) return [...wayNodes(this.way, k).slice(0, -1), this.pad];
+      return this.air.home(this.at);
+    }
+    return this.path[0] ? this.air.homeFromLeg(this.at, this.leg[0], this.path[0]) : this.air.homeFromLeg(this.at, ...this.leg);
+  }
   private goHome(now: number): void {
     if (this.mode === "landing" || this.mode === "return") return;
     this.homeward = this.wayHome();
@@ -255,6 +286,7 @@ export class SimDrone {
       if (this.chargePower) this.battery = Math.min(100, this.battery + (100 / (this.model.chargeMin * 60)) * dt);
     } else {
       this.drift(dt);
+      if (this.way && !this.homeward && this.mode !== "takeoff") this.wayLeg = wayLeg(this.way, this.wayLeg, this.seenAt);
       this.fly(dt, now, windMs);
       this.watch(now, windMs);
     }
@@ -273,7 +305,7 @@ export class SimDrone {
     } else if (this.mode === "landing") {
       this.alt = Math.max(0, this.alt - (this.alt > 5 ? m.sinkMs : 0.7) * dt);
       if (this.alt <= 0) {
-        this.at = this.pad; this.leg = [this.pad, this.pad]; this.homeward = null; this.speed = 0; this.landedWith = this.battery; this.light = this.speaker = false; this.gnssError = { x: 0, y: 0 }; this.baro = 0;
+        this.at = this.pad; this.leg = [this.pad, this.pad]; this.homeward = null; this.way = null; this.speed = 0; this.landedWith = this.battery; this.light = this.speaker = false; this.gnssError = { x: 0, y: 0 }; this.baro = 0;
         if (this.returnOrder !== null) { this.reply(this.returnOrder, RESULT.done); this.returnOrder = null; }
         this.setMode("nest", now);
       }
@@ -284,6 +316,7 @@ export class SimDrone {
       if (!this.mission || Math.abs(this.alt - this.layer) <= 1) this.levelling = false;
       const next = this.levelling ? undefined : this.path[0];
       if (next) {
+        this.braking = false;
         const left = dist(this.at, next);
         this.speed = Math.min(want, this.speed + ACCEL * dt, Math.sqrt((this.path.length > 1 || this.passing ? CORNER_MS : 0.6) ** 2 + 2 * ACCEL * left));
         let go = this.speed * dt;
@@ -292,6 +325,13 @@ export class SimDrone {
           if (d > 0.01) this.heading = bearing(this.at, p);
           if (d <= go) { this.at = p; go -= d; this.path = this.path.slice(1); this.leg = [p, this.path[0] ?? p]; } else { this.at = { x: this.at.x + ((p.x - this.at.x) * go) / d, y: this.at.y + ((p.y - this.at.y) * go) / d }; go = 0; }
         }
+        airSpeed = this.speed + windMs * 0.6;
+      } else if (this.braking) {
+        /* Straight on, as it was going. Before a corner it was already slow, so it leaves its line by less than 2 m. */
+        this.speed = Math.max(0, this.speed - ACCEL * dt);
+        const a = (this.heading * Math.PI) / 180;
+        this.at = { x: this.at.x + Math.sin(a) * this.speed * dt, y: this.at.y + Math.cos(a) * this.speed * dt };
+        this.braking = this.speed > 0;
         airSpeed = this.speed + windMs * 0.6;
       } else {
         this.speed = 0;

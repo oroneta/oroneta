@@ -27,7 +27,8 @@ int main(void)
         if (!strcmp(what, "time")) { printf("time %u\n", unix_now()); }
         else if (!strcmp(what, "run")) {
             if (scanf("%ld", &v) != 1) return 2;
-            run((uint32_t)v);
+            /* Where it is, once a second: to see on which lines it flies. */
+            for (; v > 0; v -= 1000) { run(v < 1000 ? (uint32_t)v : 1000); if (C.alt > 0.5f) printf("at %ld %ld\n", (long)C.pos.lat, (long)C.pos.lon); }
             for (; told < nS; told++) if (S[told].type == TRINO_REPLY) printf("reply %u %d %d\n", get_u32(S[told].data + 3), S[told].data[7], S[told].data[8]);
             nS = told = 0;
             printf("mode %d\n", (int)ave_mode(&A));

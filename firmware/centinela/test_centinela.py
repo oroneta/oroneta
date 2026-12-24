@@ -4,7 +4,7 @@
 import base64, hashlib, json, os, pathlib, pty, random, select, socket, struct, subprocess, sys, tempfile, threading, time, unittest
 
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
-from centinela import ALERT, ALL, BEACON, ORDER, REPLY, ROUTE, STATE, Bad, Bridge, Frames, frame, order_head, state
+from centinela import ALERT, ALL, BEACON, HOME, ORDER, REPLY, ROUTE, STATE, Bad, Bridge, Frames, frame, order_head, state
 
 ME, DRONE, OTHER, FIRST = (bytes([2, 0, 0, 0, 0, n]) for n in (5, 77, 6, 1))
 UNIX = 1790000000
@@ -220,6 +220,39 @@ class Decisions(unittest.TestCase):
         w.hear(1, OTHER, ORDER, order(oid=9))
         w.run(3)
         self.assertEqual(len(w.said(ORDER, 1)), 1)
+
+    def test_way_home(self):
+        """HOME comes from the backbone before its order, and goes on in the same order. With internet, not at all"""
+        w = World()
+        w.hear(1, OTHER, HOME, b"\x01" + bytes(26))
+        w.run(2)
+        self.assertEqual(w.said(HOME), [])
+        w.b.disconnected(w.now)
+        w.hear(1, OTHER, HOME, b"\x01" + bytes(26), auth=0)
+        w.hear(0, OTHER, HOME, b"\x01" + bytes(26))
+        w.run(2)
+        self.assertEqual(w.said(HOME), [])
+        w.hear(1, OTHER, HOME, b"\x01" + bytes(26))
+        w.hear(1, OTHER, ORDER, order(oid=77))
+        w.run(3)
+        self.assertEqual(len(w.said(HOME, 0)), 1)
+        self.assertLess(w.module.sent.index(w.said(HOME)[0]), w.module.sent.index(w.said(ORDER)[0]))
+        # and the patrols that go on without the server
+        way, part = [b"\x01home0", b"\x01home1"], b"\x01\x00\x09\x00\x01" + bytes(12)
+        plan = [{"routeId": "R", "altM": 50, "on": [7], "crew": [{"shortId": 7, "radioRouteId": 60000, "parts": [part.hex()], "wayId": 300, "home": [h.hex() for h in way]}]}]
+        w = World()
+        w.cmd(t="standing", list=plan)
+        w.b.disconnected(w.now)
+        for _ in range(12):
+            w.hear(0, DRONE, STATE, of(7, 3, 80))
+            w.run(5)
+        self.assertEqual([m["data"] for m in w.said(HOME)][:2], way)
+        o = w.said(ORDER)[0]
+        self.assertEqual(o["data"][12:], struct.pack(">BHHBH", 1, 7, 60000, 1, 300))
+        self.assertGreater(w.module.sent.index(o), w.module.sent.index(w.said(HOME)[1]))
+        for wrong in ({"wayId": 0}, {"home": []}, {"wayId": "3"}, {"home": ["zz"]}):
+            with self.assertRaises(Bad):
+                w.b.command({"t": "standing", "list": [{**plan[0], "crew": [{**plan[0]["crew"][0], **wrong}]}]}, w.now, w.unix)
 
     def test_standing(self):
         parts = [b"\x01\x00\x09\x00\x02" + bytes(12), b"\x01\x00\x09\x01\x02" + bytes(12)]

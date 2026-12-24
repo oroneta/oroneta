@@ -1,12 +1,15 @@
 import assert from "node:assert/strict";
 import type { SimEvent } from "@oroneta/contract";
+import { CHARGE_MIN } from "../src/site.ts";
 import { bench, open } from "./helpers.ts";
 
 const EVENTS: SimEvent[] = ["intruder", "fire", "vessel_dark", "man_overboard", "sentinel_down", "internet_down", "site_link_down", "gnss_jam", "low_battery", "strong_wind"];
 const continuous = ["RT-01", "RT-02", "RT-03", "RT-05"];
 
-/** Hours of work at the port, with every drone watched at each step. */
-export async function soak(seed: number, hours: number, radio: "model" | "aris", events: boolean) {
+/** Hours of work at the port, with every drone watched at each step. chargeMin: another time to charge than the calculated one. */
+export async function soak(seed: number, hours: number, radio: "model" | "aris", events: boolean, chargeMin?: number) {
+  const usual = { ...CHARGE_MIN };
+  if (chargeMin) for (const m of Object.keys(CHARGE_MIN) as (keyof typeof CHARGE_MIN)[]) CHARGE_MIN[m] = chargeMin;
   const b = await bench({ seed, radio }), covered = new Map(continuous.map((r) => [r, 0]));
   let samples = 0, most = 0;
   try {
@@ -25,5 +28,5 @@ export async function soak(seed: number, hours: number, radio: "model" | "aris",
     assert.ok(b.app.cielo!.drones.every((d) => d.mode !== "fault"));
     assert.ok(most <= 10, `${most} drones in the air`);
     return { ...b.worst, most, handovers: b.app.bandada.handovers.length, covered: continuous.map((r) => Math.round((100 * covered.get(r)!) / samples)), oldestMin: Math.round(b.app.bandada.coverage.oldestS(b.app.now) / 60) };
-  } finally { b.app.close(); }
+  } finally { Object.assign(CHARGE_MIN, usual); b.app.close(); }
 }

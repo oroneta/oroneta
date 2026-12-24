@@ -17,7 +17,7 @@ FLOCK, BACKBONE = 0, 1
 LAYERS = {"bandada": FLOCK, "troncal": BACKBONE}
 NEST, HOLD = 0, 3           # modes of the state
 ALONE_S = 30                # nobody has a server for this long: the Centinelas go on by themselves
-STATE, ORDER, REPLY, ALERT, ROUTE, BEACON = 0x0001, 0xFF10, 0xFF11, 0xFF12, 0xFF13, 0xFF14
+STATE, ORDER, REPLY, ALERT, ROUTE, BEACON, HOME = 0x0001, 0xFF10, 0xFF11, 0xFF12, 0xFF13, 0xFF14, 0xFF15
 ALL = b"\xff" * 6
 UNIX_2025 = 1735689600
 MAX_FRAME = 8192            # of the module; PEERS with 128 nodes takes 3713
@@ -199,12 +199,12 @@ class Bridge:
 
     @staticmethod
     def _check_standing(rows):
-        """The patrols that go on without the server, prepared by it: who may fly each one, and its route in Trino."""
+        """The patrols that go on without the server, prepared by it: who may fly each one, its route in Trino, and the way home that is reserved for it (spec/HOME.md)."""
         try:
             out = []
             for s in rows:
-                crew = [(c["shortId"], c["radioRouteId"], [bytes.fromhex(p) for p in c["parts"]]) for c in s["crew"]]
-                if any(type(i) is not int or type(n) is not int or not 1 <= i <= 65534 or not 0 <= n <= 65535 or not 1 <= len(p) <= 8 for i, n, p in crew) or not all(type(i) is int for i in s["on"]):
+                crew = [(c["shortId"], c["radioRouteId"], [bytes.fromhex(p) for p in c["parts"]], c.get("wayId", 0), [bytes.fromhex(p) for p in c.get("home", [])]) for c in s["crew"]]
+                if any(type(i) is not int or type(n) is not int or not 1 <= i <= 65534 or not 0 <= n <= 65535 or not 1 <= len(p) <= 8 or type(w) is not int or not 0 <= w <= 65535 or len(h) > 8 or bool(w) != bool(h) for i, n, p, w, h in crew) or not all(type(i) is int for i in s["on"]):
                     raise ValueError("crew")
                 if type(s["altM"]) not in (int, float) or not 0 < s["altM"] < 1000:
                     raise ValueError("altM")
@@ -257,6 +257,10 @@ class Bridge:
         if typ == ORDER:
             if net == BACKBONE:
                 self._pass_on(data, now, unix)
+            return
+        if typ == HOME:                                             # the way of an order that comes behind it: for drones that only we reach
+            if net == BACKBONE and not self.online:
+                self._push(now + 0.01, FLOCK, ALL, HOME, data, False, None)
             return
         if typ == STATE and state(data):
             who, mode, battery, height = state(data)
@@ -372,20 +376,21 @@ class Bridge:
             pick = up[0] if up else max((c for c in here if c[0] not in taken and fresh[c[0]][2] == NEST and fresh[c[0]][3] > 85), key=lambda c: fresh[c[0]][3], default=None)
             if not pick:
                 continue
-            who, route, parts = pick
+            who, route, parts, way, home = pick
             s["on"] = [who]
             self.standing_at = now + 20                             # one at a time, and time to see it move
-            order = struct.pack(">BBIIHBHHB", VERSION, 6, self.rnd.getrandbits(32), int(unix), 60, 1, who, route, 1)
+            order = struct.pack(">BBIIHBHHB", VERSION, 6, self.rnd.getrandbits(32), int(unix), 60, 1, who, route, 1) + (struct.pack(">H", way) if way else b"")
+            parts = [(HOME, b) for b in home] + [(ROUTE, b) for b in parts]
             self.launch = [set(range(len(parts))), order, fresh[who][0], now + 20]
-            for n, b in enumerate(parts):
-                self._push(now, FLOCK, fresh[who][0], ROUTE, b, True, ("standing", n))
+            for n, (typ, b) in enumerate(parts):
+                self._push(now, FLOCK, fresh[who][0], typ, b, True, ("standing", n))
             return
 
     def _send(self, now, unix):
         if self.asking or not self.mac:
             return
         ready = [i for i in self.queue if i[0] <= now]
-        for item in sorted(ready, key=lambda i: (i[3] != ORDER, i[0])):         # orders first
+        for item in sorted(ready, key=lambda i: (i[3] not in (ORDER, HOME), i[0])):       # orders first, each behind its way home
             self.queue.remove(item)
             _, layer, dest, typ, data, reliable, tag, _ = item
             o = order_head(data) if typ == ORDER else None

@@ -5,6 +5,8 @@
  *   ave --conf drone.conf --aris /dev/ttyUSB0 --mav udp:14551
  *   ave --conf drone.conf --aris tcp:127.0.0.1:7001 --mav tcp:127.0.0.1:5760
  *
+ *   ave --check drone.conf       says if Ave would start with that configuration, and nothing else
+ *
  * Each link is a serial port (--aris at 115200, --mav at --baud), udp:PORT (listens and answers to whoever spoke last)
  * or tcp:HOST:PORT. The camera program says what it sees by stdin, one per line, or with --alerts PORT in UDP datagrams to
  * 127.0.0.1, one per datagram:
@@ -131,7 +133,9 @@ int main(int argc, char **argv)
     size_t line_n = 0;
     bool in_open = true;
     ave_cfg_t cfg;
-    for (int i = 1; i + 1 < argc; i += 2) {
+    const bool check = argc == 3 && !strcmp(argv[1], "--check");
+    if (check) conf = argv[2];
+    else for (int i = 1; i + 1 < argc; i += 2) {
         if (!strcmp(argv[i], "--conf")) conf = argv[i + 1];
         else if (!strcmp(argv[i], "--aris")) aris.where = argv[i + 1];
         else if (!strcmp(argv[i], "--mav")) mav.where = argv[i + 1];
@@ -139,7 +143,7 @@ int main(int argc, char **argv)
         else if (!strcmp(argv[i], "--alerts") && atoi(argv[i + 1]) > 0) { snprintf(eyes_where, sizeof eyes_where, "udp:%d", atoi(argv[i + 1])); eyes.where = eyes_where; }
         else conf = NULL, argc = 0;
     }
-    if (!conf || !aris.where || !mav.where || argc % 2 == 0) { fprintf(stderr, "usage: ave --conf FILE --aris PORT --mav PORT [--baud N] [--alerts UDP_PORT]\nPORT: a serial device, udp:PORT or tcp:HOST:PORT\n"); return 2; }
+    if (!conf || (!check && (!aris.where || !mav.where || argc % 2 == 0))) { fprintf(stderr, "usage: ave --conf FILE --aris PORT --mav PORT [--baud N] [--alerts UDP_PORT]\n       ave --check FILE\nPORT: a serial device, udp:PORT or tcp:HOST:PORT\n"); return 2; }
     FILE *f = fopen(conf, "r");
     size_t n = f ? fread(text, 1, sizeof text - 1, f) : 0;
     if (!f || !feof(f)) { fprintf(stderr, "%s: cannot read it, or it is too long\n", conf); return 1; }
@@ -150,6 +154,8 @@ int main(int argc, char **argv)
     signal(SIGPIPE, SIG_IGN);
     if (eyes.where && (eyes.fd = open_port(&eyes)) < 0) { fprintf(stderr, "--alerts: that port is taken\n"); return 1; }
     if (!ave_init(&a, &cfg, &ops, NULL, now_ms())) { fprintf(stderr, "%s: not safe to fly with this. It needs id, tower, a fence of 3 or more points without crossings, cruise_ms, max_ms, return_ms, flight_min\n", conf); return 1; }
+
+    if (check) return 0;
 
     for (;;) {
         port_t *ports[2] = { &aris, &mav };

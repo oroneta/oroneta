@@ -17,7 +17,25 @@ const BEACON_MS = 10_000;
 const JAM_RADIUS_M = 140;
 const BEACON_FAR_MS = 30_000;
 /** A drone that relays says again the states of the others at most this often in all, and each of them once in 15 s: the backbone may be used 10 % of the time. */
-const ECHO_MS = 3000, ECHO_EACH_MS = 15_000;
+const ECHO_MS = 3000, ECHO_EACH_MS = 15_000, ECHO_NEST_MS = 40_000;
+/** Whoever says the states of others again: when the next turn is, when each one had its last, and the newest state of each that waits. */
+interface Echo { echoAt: number; echoed: Map<number, number>; waiting: Map<number, { at: number; nest: boolean; bytes: Uint8Array }> }
+/** Takes note of a state, and if there is a turn gives the one to say now: those in flight first, and of them who has waited longest. If it went to whoever speaks first, one could be left out for more than a minute. */
+function nextEcho(e: Echo, bytes: Uint8Array, now: number): Uint8Array | null {
+  const s = decodeState(bytes);
+  e.waiting.set(s.shortId, { at: now, nest: s.mode === "nest", bytes });
+  if (now < e.echoAt) return null;
+  let best: { id: number; nest: boolean; last: number; bytes: Uint8Array } | null = null;
+  for (const [id, w] of e.waiting) {
+    const last = e.echoed.get(id) ?? 0;
+    if (now - w.at > 10_000) { e.waiting.delete(id); continue; }
+    if (now - last < (w.nest ? ECHO_NEST_MS : ECHO_EACH_MS)) continue;
+    if (!best || (best.nest && !w.nest) || (best.nest === w.nest && last < best.last)) best = { id, nest: w.nest, last, bytes: w.bytes };
+  }
+  if (!best) return null;
+  e.waiting.delete(best.id); e.echoed.set(best.id, now); e.echoAt = now + ECHO_MS;
+  return best.bytes;
+}
 
 type Kind = "person" | "fire" | "vessel_dark" | "man" | "jammer" | "van" | "broken_tower";
 /** How each sensor names each thing, and how sure it is at best. */
@@ -31,8 +49,8 @@ const LOOKS: Record<Kind, Partial<Record<TrinoSensor, [TrinoClass, number]>>> = 
   broken_tower: { radio: ["tamper", 55], camera: ["tamper", 81], thermal: ["tamper", 60], camera360: ["tamper", 62] },
 };
 interface Thing { id: number; kind: Kind; at: P; track: P[]; speed: number; since: number; until: number }
-interface Tower extends SentinelSpec { xy: P; online: boolean; internet: boolean; buffer: Uplink[]; heardAt: Map<number, { at: number; state: State }>; beaconAt: number; farAt: number; /** Orders said again on the flock layer: how many times. */ said: Map<number, number>; echoAt: number; echoed: Map<number, number> }
-interface Relay { said: Set<number>; beaconAt: number; echoAt: number; echoed: Map<number, number> }
+interface Tower extends SentinelSpec, Echo { xy: P; online: boolean; internet: boolean; buffer: Uplink[]; heardAt: Map<number, { at: number; state: State }>; beaconAt: number; farAt: number; /** Orders said again on the flock layer: how many times. */ said: Map<number, number> }
+interface Relay extends Echo { said: Set<number>; beaconAt: number }
 interface Boat { v: Vessel; at: P; track: P[]; i: number; speed: number }
 
 export interface CieloOptions { seed: number; now: number }
@@ -64,7 +82,7 @@ export class Cielo implements Field {
     this.world = world; this.radioEngine = radio; this.now = o.now; this.rng = new Rng(o.seed);
     this.alertId = this.edgeOrder = Math.floor(o.now / 1000) >>> 0;
     this.drones = world.drones.map((d) => new SimDrone(world, book, d, new Rng(o.seed * 1000 + d.shortId), o.now));
-    this.towers = world.sentinels.map((s) => ({ ...s, online: true, internet: true, buffer: [], heardAt: new Map(), beaconAt: o.now + this.rng.range(0, BEACON_MS), farAt: o.now + this.rng.range(0, BEACON_FAR_MS), said: new Map(), echoAt: 0, echoed: new Map() }));
+    this.towers = world.sentinels.map((s) => ({ ...s, online: true, internet: true, buffer: [], heardAt: new Map(), beaconAt: o.now + this.rng.range(0, BEACON_MS), farAt: o.now + this.rng.range(0, BEACON_FAR_MS), said: new Map(), echoAt: 0, echoed: new Map(), waiting: new Map() }));
     this.boats = world.file.vessels.map(({ track, speedMs, ...v }) => ({ v: { ...v }, at: world.frame.toXY(v.pos), track: (track ?? []).map(world.frame.toXY), i: 0, speed: speedMs ?? 0 }));
     radio.events = { delivered: (d) => this.delivered(d), done: (r) => { if (r.tag.startsWith("s:")) this.toServer(r.from, () => this.events.txDone(r.tag.slice(2), r.ok)); else { if (r.ok) this.heard(r.from); if (!r.ok) this.detours.get(r.tag)?.(); this.detours.delete(r.tag); } }, hops: (h) => this.events.hops(h) };
   }
@@ -157,12 +175,12 @@ export class Cielo implements Field {
       /* The link is a Centinela, or its beacon said again by a drone that relays. */
       if (tower || r.type === TYPE.beacon) d.lastHeard = this.now;
       /* aris-air delivers only what it could decrypt and authenticate. */
-      if (tower || r.type === TYPE.order) d.receive(r.type, r.bytes, true, this.now, Math.hypot(this.wind.x, this.wind.y), tower ? undefined : r.from);
+      if (tower || r.type === TYPE.order || r.type === TYPE.home) d.receive(r.type, r.bytes, true, this.now, Math.hypot(this.wind.x, this.wind.y), tower ? undefined : r.from);
       return;
     }
     const t = this.towers.find((x) => x.id === r.to);
     const mate = this.towers.find((x) => x.id === r.from);
-    if (t?.online && r.type === TYPE.order) { this.passOn(t, r); return; }
+    if (t?.online && (r.type === TYPE.order || r.type === TYPE.home)) { this.passOn(t, r); return; }
     if (mate && r.type === TYPE.beacon) return;
     if (t?.online && mate) { this.up(t, { sentinel: t.id, type: r.type, bytes: r.bytes, hops: r.hops + 1, snr: snrAt(dist(t.xy, mate.xy), r.layer), layer: r.layer, at: r.at, latencyMs: r.ms }); return; }
     const d = this.drones.find((x) => x.nodeId === r.from);
@@ -175,6 +193,8 @@ export class Cielo implements Field {
   /** A Centinela without the site network says again nearby the orders that it hears on the backbone, up to 3 times each. With it, the server has already asked it. */
   private passOn(t: Tower, r: Delivered): void {
     if (t.internet || r.layer !== "troncal" || r.bytes.length < 15) return;
+    /* The way home goes before the order that comes behind it. */
+    if (r.type === TYPE.home) { this.after(10, () => { if (t.online) this.radioEngine.send({ from: t.id, to: "*", type: r.type, bytes: r.bytes, tag: "r", layer: "bandada", reliable: false }); }); return; }
     const id = this.orderId(r.bytes), n = t.said.get(id) ?? 0;
     if (n >= 3) return;
     t.said.set(id, n + 1);
@@ -183,35 +203,32 @@ export class Cielo implements Field {
   }
   /**
    * What a Plus or a Pro in the air does for the others, all by itself:
-   *  - down: each order and beacon heard on the backbone, once on the flock layer;
+   *  - down: each order and beacon heard on the backbone, once on the flock layer, and the ways home that go before the orders;
    *  - up, only while it holds a place: alerts and answers heard on the flock layer, once on the backbone, and the states of the others now and then.
    */
   private relay(d: SimDrone, r: Delivered): void {
     let m = this.relays.get(d.nodeId);
-    if (!m) this.relays.set(d.nodeId, (m = { said: new Set(), beaconAt: 0, echoAt: 0, echoed: new Map() }));
+    if (!m) this.relays.set(d.nodeId, (m = { said: new Set(), beaconAt: 0, echoAt: 0, echoed: new Map(), waiting: new Map() }));
     const say = (to: string, layer: "bandada" | "troncal", wait: number) => this.after(wait, () => this.radioEngine.send({ from: d.nodeId, to, type: r.type, bytes: r.bytes, tag: "r", layer, reliable: to !== "*" }));
     if (r.layer === "troncal") {
       if (r.type === TYPE.beacon && this.now >= m.beaconAt) { m.beaconAt = this.now + BEACON_MS; say("*", "bandada", this.rng.range(0, 500)); }
+      if (r.type === TYPE.home && new DataView(r.bytes.buffer, r.bytes.byteOffset).getUint16(1) !== d.spec.shortId) say("*", "bandada", this.rng.range(0, 100));
       if (r.type !== TYPE.order || r.bytes.length < 15 || m.said.has(this.orderId(r.bytes))) return;
       m.said.add(this.orderId(r.bytes));
       if (m.said.size > 32) m.said.delete(m.said.values().next().value!);
       say("*", "bandada", 100 + this.rng.range(0, 400));
     } else if (d.mode !== "hold" || !r.from.startsWith("D")) return;
     else if (r.type === TYPE.alert || r.type === TYPE.reply) say(TOWER, "troncal", this.rng.range(0, 1000));
-    else if (r.type === TYPE.state && this.now >= m.echoAt) {
-      const who = Number(r.from.slice(1));
-      if (this.now - (m.echoed.get(who) ?? 0) < ECHO_EACH_MS) return;
-      m.echoed.set(who, this.now); m.echoAt = this.now + ECHO_MS;
-      say(TOWER, "troncal", 0);
-    }
+    else if (r.type === TYPE.state) { const bytes = nextEcho(m, r.bytes, this.now); if (bytes) this.radioEngine.send({ from: d.nodeId, to: TOWER, type: r.type, bytes, tag: "r", layer: "troncal", reliable: true }); }
   }
   private up(t: Tower, u: Uplink): void {
     if (t.internet) { this.after(SITE_NET_MS, () => this.events.uplink(u)); return; }
     if (u.type === TYPE.state) {
       /* The position of each drone that only it hears: once in 15 s, so that the backbone holds. */
-      const who = decodeState(u.bytes).shortId;
-      if (this.now < t.echoAt || this.now - (t.echoed.get(who) ?? 0) < ECHO_EACH_MS || u.hops > 1) return;
-      t.echoed.set(who, this.now); t.echoAt = this.now + ECHO_MS;
+      if (u.hops > 1) return;
+      const bytes = nextEcho(t, u.bytes, this.now);
+      if (!bytes) return;
+      u = { ...u, bytes };
     } else if (u.type !== TYPE.alert && u.type !== TYPE.reply) return;
     /* Cut off from the site network: round by the backbone radio, tower to tower. If nobody answers, it waits in the buffer. */
     const mate = this.towers.filter((x) => x.online && x.internet).sort((a, b) => dist(a.xy, t.xy) - dist(b.xy, t.xy))[0];
@@ -242,7 +259,8 @@ export class Cielo implements Field {
       const pick = up[0] ?? heard.filter(({ c, h }) => !taken.has(c.shortId) && h.state.mode === "nest" && h.state.noFly === s.noFly && h.state.battery > 85).sort((x, y) => y.h.state.battery - x.h.state.battery)[0];
       if (!pick) continue;
       s.on = [pick.c.shortId]; taken.add(pick.c.shortId);
-      const { c, h } = pick, bytes = order(h, c.shortId, { op: "ROUTE", routeId: c.radioRouteId, turns: 1 });
+      const { c, h } = pick, bytes = order(h, c.shortId, { op: "ROUTE", routeId: c.radioRouteId, turns: 1, wayId: c.wayId });
+      for (const p of c.home) send(h.tower.id, c.shortId, TYPE.home, p);
       for (const p of c.parts) send(h.tower.id, c.shortId, TYPE.route, p);
       this.after(1500, () => send(h.tower.id, c.shortId, TYPE.order, bytes));
     }

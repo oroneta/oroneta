@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, before, test } from "node:test";
 import type { Live, Role, Snapshot } from "@oroneta/contract";
-import { TYPE, decodeOrder, decodeRoutePart, encodeReply, encodeState, fromHex, toHex } from "@oroneta/trino";
+import { TYPE, decodeHomePart, decodeOrder, decodeRoutePart, encodeReply, encodeState, fromHex, toHex } from "@oroneta/trino";
 import { WebSocket } from "ws";
 import { isLocal } from "../src/http.ts";
 import { serve, type Running, type Settings } from "../src/serve.ts";
@@ -185,14 +185,23 @@ test("gateway: a real Centinela signs in with its token, and orders and states g
     c.got.length = 0;
     const o = await call("POST", "/api/orders", { on: g, token: t, body: { op: "GO", to: { drones: ["micro-5"] }, pos: g.app.world.frame.toLatLon({ x: -620, y: -560 }) } });
     assert.equal(o.status, 200, JSON.stringify(o.json));
-    /* The way out has corners, so first goes the route with them, and when its radio has it, the order. */
+    /* First its reserved way home, then the route, because the way out has corners. The order waits until its radio has everything: a drone never takes off without a way home. */
+    const sentOf = (type: number) => c.got.filter((m) => m.t === "tx" && m.type === type), homes = async (from: number) => { for (let n = from; ; n++) { assert.ok(await wait(() => sentOf(TYPE.home).length > n)); const m = sentOf(TYPE.home)[n], h = decodeHomePart(fromHex(m.hex)); assert.equal(h.shortId, d.shortId); assert.equal(sentOf(TYPE.order).length + sentOf(TYPE.route).length, 0); c.ws.send(JSON.stringify({ t: "done", tag: m.tag, ok: true })); if (h.part + 1 === h.parts) return h.wayId; } };
+    const wayId = await homes(0);
     assert.ok(await wait(() => c.got.some((m) => m.t === "tx" && m.type === TYPE.route)));
     const part = c.got.find((m) => m.t === "tx" && m.type === TYPE.route), sent = decodeRoutePart(fromHex(part.hex));
     assert.ok(sent.points.length > 1); assert.ok(!c.got.some((m) => m.t === "tx" && m.type === TYPE.order));
     c.ws.send(JSON.stringify({ t: "done", tag: part.tag, ok: true }));
     assert.ok(await wait(() => c.got.some((m) => m.t === "tx" && m.type === TYPE.order)));
-    const order = decodeOrder(fromHex(c.got.find((m) => m.t === "tx" && m.type === TYPE.order).hex)); assert.ok(order.op === "ROUTE" && order.routeId === sent.routeId); assert.equal(order.target, d.shortId);
-    rx(TYPE.reply, encodeReply({ shortId: d.shortId, orderId: order.id, result: 0, data: 0 }));
+    const order = decodeOrder(fromHex(c.got.find((m) => m.t === "tx" && m.type === TYPE.order).hex)); assert.ok(order.op === "ROUTE" && order.routeId === sent.routeId && order.wayId === wayId); assert.equal(order.target, d.shortId);
+    /* It says that its way home is not complete: everything goes again, and the order with another number. */
+    c.got.length = 0;
+    rx(TYPE.reply, encodeReply({ shortId: d.shortId, orderId: order.id, result: 9, data: 0 }));
+    assert.equal(await homes(0), wayId);
+    assert.ok(await wait(() => sentOf(TYPE.route).length > 0)); c.ws.send(JSON.stringify({ t: "done", tag: sentOf(TYPE.route)[0].tag, ok: true }));
+    assert.ok(await wait(() => sentOf(TYPE.order).length > 0));
+    const second = decodeOrder(fromHex(sentOf(TYPE.order)[0].hex)); assert.ok(second.id > order.id);
+    rx(TYPE.reply, encodeReply({ shortId: d.shortId, orderId: second.id, result: 0, data: 0 }));
     assert.ok(await wait(() => g.app.bandada.dispatch.orders.find((x) => x.id === o.json.id)?.status === "accepted"));
     assert.equal((await call("POST", "/api/sim", { on: g, token: t, body: { event: "fire" } })).status, 409);
     c.ws.close(); assert.ok(await wait(() => !g.app.bandada.sentinelList().find((s) => s.id === "CN-06")!.online));

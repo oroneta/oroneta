@@ -8,7 +8,7 @@ Masses come from the CAD volumes and the bills of materials. Motor data marked *
 
 | | Nano QN020 | Mini QN035 | Micro QN050 | Plus QN100 | Pro QN210 |
 |---|---|---|---|---|---|
-| Take-off mass | **174 g** | **243 g** | **1053 g** | **2572 g** | **8942 g** |
+| Take-off mass | **174 g** | **244 g** | **1053 g** | **2574 g** | **8942 g** |
 | First target | 160 g | 245 g | 780 g | 2300 g | 9500 g |
 | Battery | 6 Wh | 13 Wh | 108 Wh | 216 Wh | 977 Wh |
 | Thrust to weight | 2.5 | 5.3 | 3.0 | 3.5 | 2.6 |
@@ -18,13 +18,13 @@ Masses come from the CAD volumes and the bills of materials. Motor data marked *
 | Hover power, motors | 41 W | 38 W | 228 W | 363 W | 924 W |
 | Hover efficiency | 4.2 g/W | 6.4 g/W | 4.6 g/W | 7.1 g/W | 9.7 g/W |
 | Electronics | 6 W | 5 W | 14 W | 25 W | 45 W |
-| Hover time, 20 % kept | **6 min** | **14 min** | **20 min** | **25 min** | **46 min** |
-| Cruise time, 20 % kept | 6 min at 3 m/s | 15 min at 9 m/s | 22 min at 12 m/s | 28 min at 12 m/s | 52 min at 14 m/s |
+| Hover time, 20 % kept | **6 min** | **13 min** | **20 min** | **25 min** | **45 min** |
+| Cruise time, 20 % kept | 6 min at 3 m/s | 14 min at 9 m/s | 21 min at 12 m/s | 28 min at 12 m/s | 52 min at 14 m/s |
 | First target | 6 min | 15 min | 20 min | 32 min | 45 min |
 | Distance in cruise, still air | 1.1 km | 8.0 km | 15.7 km | 20.2 km | 43.9 km |
 | Steady speed it can hold | 17 m/s | 22 m/s | 30 m/s | 30 m/s | 34 m/s |
 | Wind limit proposed | 3 m/s | 8 m/s | 12 m/s | 12 m/s | 14 m/s |
-| Propeller speed at hover | 30640 rpm | 14155 rpm | 13504 rpm | 5640 rpm | 2822 rpm |
+| Propeller speed at hover | 30640 rpm | 14167 rpm | 13504 rpm | 5642 rpm | 2822 rpm |
 | Centre of gravity from the centre | -3 mm in x | -5 mm in x | -5 mm in x | -4 mm in x | -3 mm in x |
 | Gap between propeller tips | 11 mm | 11 mm | 13 mm | 14 mm | 37 mm |
 | Parts cost, one unit | 284 EUR | 394 EUR | 901 EUR | 1924 EUR | 7291 EUR |
@@ -32,10 +32,10 @@ Masses come from the CAD volumes and the bills of materials. Motor data marked *
 **Honest reading**
 
 - **Nano**: 174 g against a first target of 160 g, 6 min of hover against 6 min. Heavier than the target: the target changes. Time is inside the target.
-- **Mini**: 243 g against a first target of 245 g, 14 min of hover against 15 min. Mass is inside the target. Shorter than the target: the target changes. It stays under 250 g with a margin of 7 g. Weigh the first one before saying so in public.
+- **Mini**: 244 g against a first target of 245 g, 13 min of hover against 15 min. Mass is inside the target. Shorter than the target: the target changes. It stays under 250 g with a margin of 6 g. Weigh the first one before saying so in public.
 - **Micro**: 1053 g against a first target of 780 g, 20 min of hover against 20 min. Heavier than the target: the target changes. Time is inside the target. The mass is the price of a 108 Wh battery, a thermal camera, a computer and an independent flight termination.
-- **Plus**: 2572 g against a first target of 2300 g, 25 min of hover against 32 min. Heavier than the target: the target changes. Shorter than the target: the target changes.
-- **Pro**: 8942 g against a first target of 9500 g, 46 min of hover against 45 min. Mass is inside the target. Time is inside the target.
+- **Plus**: 2574 g against a first target of 2300 g, 25 min of hover against 32 min. Heavier than the target: the target changes. Shorter than the target: the target changes.
+- **Pro**: 8942 g against a first target of 9500 g, 45 min of hover against 45 min. Mass is inside the target. Time is inside the target.
 
 ## Arms
 
@@ -59,7 +59,7 @@ The Nano has no free arm: the ducts, beams and deck form one closed frame.
 
 - **Pro**: 8.9 kg. The DRS-10 class is made for 5 to 10 kg, so there are 1.1 kg left. A heavier payload needs the DRS-15 (10 to 15 kg), with the same listed size and mass. The minimum height to open must come from its maker.
 - **Plus**: 2.57 kg. A canopy of about 1.36 m2 (Cd 1.0) would bring it down at 5.5 m/s, about 39 J. With its launcher it would weigh 150 to 200 g (estimate) and cost about 9 % of the flight time.
-- Without one, a Plus with its motors cut falls at up to about 23 m/s (706 J). So the first version flies over ground and water without people below, and Halt only ends the flight. A parachute is needed before any flight over people. The place for it is the back, between the GNSS and the computer; it is not modelled.
+- Without one, a Plus with its motors cut falls at up to about 23 m/s (707 J). So the first version flies over ground and water without people below, and Halt only ends the flight. A parachute is needed before any flight over people. The place for it is the back, between the GNSS and the computer; it is not modelled.
 
 ## Centinela mast in the wind
 
@@ -114,6 +114,7 @@ The 256 Wh battery keeps the tower alive about **7 h** without the lamp, or 5 h 
 - Usable energy: rated energy x 0.95 x 0.80. The last 20 % is never planned.
 - Cruise: induced power after Glauert, 30 % of the hover shaft power taken as blade drag, body drag added. Expect errors of 20 %.
 - Speed it can hold: tilt of at most 35 degrees and 75 % of the maximum thrust. Proposed wind limit: half of it, and never more than the ceiling in the script.
+- Thrust to weight: the smaller of two limits, what the motors can give and what the battery can feed (current limit x voltage under load, thrust grows with power to the 2/3). Set the same current limit in the autopilot.
 - Air at sea level and 15 C. Cold batteries, heat, height and rain make every time shorter.
 - Arm mode: cantilever with the motor at the tip. A real joint is softer, so the real value is lower.
 

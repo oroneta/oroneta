@@ -1,8 +1,8 @@
 {
- "glb_mb": 1.48,
+ "glb_mb": 1.49,
  "interferences": 1,
  "prop_gap": 11.1,
- "prop_body_gap": 4.7,
+ "prop_body_gap": 3.7,
  "printed": {
   "frame": {
    "n": 1,
@@ -15,7 +15,7 @@
    "fits": true,
    "wall_p3": 3.0,
    "overhang_cm2": 0.1,
-   "mass": 35.5,
+   "mass": 35.7,
    "mat": "pa_cf",
    "note": "PA6-CF, 100 % infill, 4 walls, dry filament; ribs up, no supports"
   },
@@ -23,14 +23,14 @@
    "n": 1,
    "size": [
     152.0,
-    46.6,
-    28.2
+    47.6,
+    28.1
    ],
    "watertight": true,
    "fits": true,
-   "wall_p3": 0.33,
-   "overhang_cm2": 47.2,
-   "mass": 12.5,
+   "wall_p3": 0.43,
+   "overhang_cm2": 49.5,
+   "mass": 12.6,
    "mat": "back",
    "note": "ASA, 1.0 mm wall (2 lines of 0.5 mm)"
   },
@@ -39,13 +39,13 @@
    "size": [
     56.0,
     37.6,
-    11.5
+    11.4
    ],
    "watertight": true,
    "fits": true,
-   "wall_p3": 0.09,
-   "overhang_cm2": 5.3,
-   "mass": 0.2,
+   "wall_p3": 0.45,
+   "overhang_cm2": 5.2,
+   "mass": 0.3,
    "mat": "logo",
    "note": "second colour, printed together with canopy"
   },
@@ -82,13 +82,13 @@
   "mask": {
    "n": 1,
    "size": [
-    24.2,
-    25.3,
+    24.3,
+    25.4,
     2.2
    ],
    "watertight": true,
    "fits": true,
-   "wall_p3": 1.13,
+   "wall_p3": 1.07,
    "overhang_cm2": 0.0,
    "mass": 1.2,
    "mat": "petg",
@@ -126,35 +126,35 @@
   }
  },
  "cg": [
-  -4.7,
+  -4.8,
   0.0,
-  6.4
+  6.6
  ],
- "mass_cad": 227.6,
+ "mass_cad": 231.0,
  "ok": false,
  "cost_eur": 394,
- "mass_total": 243.1,
+ "mass_total": 243.5,
  "parts": [
   {
    "name": "frame",
    "pn": "frame",
    "kind": "printed",
    "mat": "pa_cf",
-   "mass": 35.5
+   "mass": 35.71
   },
   {
    "name": "canopy",
    "pn": "canopy",
    "kind": "printed",
    "mat": "back",
-   "mass": 12.54
+   "mass": 12.62
   },
   {
    "name": "logo_inlay",
    "pn": "logo_inlay",
    "kind": "printed",
    "mat": "logo",
-   "mass": 0.24
+   "mass": 0.33
   },
   {
    "name": "strobe",
@@ -196,7 +196,7 @@
    "pn": "mask",
    "kind": "printed",
    "mat": "petg",
-   "mass": 1.16
+   "mass": 1.17
   },
   {
    "name": "camera_barrel",
@@ -729,6 +729,13 @@
    "kind": "fastener",
    "mat": "brass",
    "mass": 0.13
+  },
+  {
+   "name": "charge_board",
+   "pn": "charge_board",
+   "kind": "bought",
+   "mat": "pcb",
+   "mass": 3.0
   }
  ]
 }

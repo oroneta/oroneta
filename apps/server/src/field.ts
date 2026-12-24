@@ -6,7 +6,7 @@ export interface Uplink { sentinel: string; type: number; bytes: Uint8Array; hop
 /** to = short id of a drone, or 0 for everyone. */
 export interface Tx { sentinel: string; to: number; type: number; bytes: Uint8Array; layer: Layer; reliable: boolean; tag: string }
 /** Patrols a Centinela keeps alive by itself while nothing connects it with the server. */
-export interface Standing { routeId: string; /** Version of the no-fly zones that a drone must have on board to go. */ noFly: number; /** Kept free for these patrols: the server never sends anybody there. */ altM: number; /** Who is on it now. */ on: number[]; crew: { shortId: number; parts: Uint8Array[]; radioRouteId: number }[] }
+export interface Standing { routeId: string; /** Version of the no-fly zones that a drone must have on board to go. */ noFly: number; /** Kept free for these patrols: the server never sends anybody there. */ altM: number; /** Who is on it now. */ on: number[]; crew: { shortId: number; parts: Uint8Array[]; radioRouteId: number; /** Its reserved way home, spec/HOME.md. */ wayId: number; home: Uint8Array[] }[] }
 
 export interface FieldEvents {
   uplink(u: Uplink): void;

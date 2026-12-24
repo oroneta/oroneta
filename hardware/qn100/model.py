@@ -60,7 +60,7 @@ for sx, sy in quad:
     for a in (-11, 11):
         for b in (-11.5, 11.5):
             q = c + u*b + np.array([-u[1], u[0]])*a; CL.append((sx*q[0], sy*q[1]))
-BOSS = [(118, 32), (118, -32), (0, 41.5), (0, -41.5), (-104, 29), (-104, -29)]
+BOSS = [(118, 32), (118, -32), (0, 40.4), (0, -40.4), (-104, 29), (-104, -29)]
 cl_holes = [Location(p) * Circle(1.6) for p in CL]
 low = outline(-182, 140, 2.2) - cl_holes - [Location(p) * Circle(1.7) for p in BOSS]
 low = low - [Location(p) * Circle(1.6) for p in square(30.5)] - [Location((-146, 0)) * SlotOverall(38, 20)] - [Location((-172, s*7.5)) * Circle(1.6) for s in (1, -1)]
@@ -192,7 +192,7 @@ A.unit("computer", "computer", s, "pcb", free=True); A.add("computer_chips", ch,
 s, ch = pcb(29, 0, TOP+21, 62, 56, None, chips=((-8, 0, 20, 20, 2),)); A.unit("ai", "ai_board", s, "pcb", free=True); A.add("ai_chips", ch, "chip", mass=0, free=True)
 A.unit("video", "video_module", box(28, 0, TOP+27, 45, 40, 11, 1), "aluminium")
 A.unit("gnss", "gnss_module", box(-111, 0, TOP+1.5, 48, 34, 20, 2), "belly", n=1, group="gnss"); A.add("gnss_helix", cyl(GX, 0, TOP+21.5, TOP+80.5, 13.75), "petg", mass=0, group="gnss")
-A.unit("flow", "flow_lidar", box(136, 0, bot_z(136)+6, 20.8, 32, 11, 2), "chip")
+A.unit("flow", "flow_lidar", box(136, 0, bot_z(136)+7, 20.8, 32, 11, 2), "chip")
 A.unit("speaker", "speaker", cone(SPX, 0, -36, -14, 21, 13), "chip")
 
 # --- forked tail with one 868 MHz antenna on each tip

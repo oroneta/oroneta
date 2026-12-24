@@ -18,8 +18,8 @@ const ASSUMED: Record<ModelCode, { climbMs: number; sinkMs: number; footprintM: 
   QN020: { climbMs: 1, sinkMs: 0.8, footprintM: 12 }, QN035: { climbMs: 4, sinkMs: 3, footprintM: 55 }, QN050: { climbMs: 5, sinkMs: 3, footprintM: 75 },
   QN100: { climbMs: 4, sinkMs: 3, footprintM: 120 }, QN210: { climbMs: 4, sinkMs: 3, footprintM: 170 },
 };
-/** A full charge in the nest. Assumed for every model. */
-export const CHARGE_MIN = 35;
+/** Minutes from empty to full in the nest. hardware/INTERFACES.md calculates about 70 min from 20 % to 100 %, and 100 for the Pro, for the first charge board: nothing is measured. */
+export const CHARGE_MIN: Record<ModelCode, number> = { QN020: 88, QN035: 88, QN050: 88, QN100: 88, QN210: 125 };
 
 export class World {
   readonly file: SiteFile;
@@ -39,7 +39,7 @@ export class World {
   /** The site, and the models of spec/fleet.json. In Node, portWorld() of node.ts reads both from disk. */
   constructor(file: SiteFile, models: DroneModel[]) {
     this.file = file; this.rawModels = models;
-    this.models = new Map(this.rawModels.map((m) => [m.code, { ...m, ...ASSUMED[m.code], thermal: m.sensors.includes("thermal"), chargeMin: CHARGE_MIN }]));
+    this.models = new Map(this.rawModels.map((m) => [m.code, { ...m, ...ASSUMED[m.code], thermal: m.sensors.includes("thermal"), chargeMin: CHARGE_MIN[m.code] }]));
     this.frame = new Frame(this.file.centre);
     this.zones = this.file.zones.map((z) => ({ ...z, poly: z.polygon.map(this.frame.toXY) }));
     this.fence = this.zones.find((z) => z.kind === "geofence")!.poly;

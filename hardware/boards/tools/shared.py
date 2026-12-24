@@ -1,0 +1,46 @@
+#!/usr/bin/env python3
+"""shared.py   Writes shared/: the symbols and footprints that KiCad does not bring. Pin tables from the data sheets named beside each part."""
+import os
+S = os.path.dirname(os.path.dirname(os.path.abspath(__file__))) + "/shared"
+PARTS = {   # name: (data sheet, left pins from the top, right pins from the top); a pin is (number, name, type)
+    "LM74502": ("https://www.ti.com/lit/ds/symlink/lm74502.pdf", [(5, "VS", "power_in"), (4, "VCAP", "passive"), (1, "EN/UVLO", "input"), (7, "OV", "input"), (2, "GND", "power_in")], [(6, "GATE", "output"), (8, "SRC", "passive"), (3, "NC", "no_connect")]),
+    "HY2213": ("https://www.lcsc.com/datasheet/C113632.pdf", [(2, "VDD", "power_in"), (3, "VSS", "power_in")], [(6, "OUT", "output"), (1, "NC", "no_connect"), (4, "NC", "no_connect"), (5, "NC", "no_connect")]),
+    "74LVC2G02": ("https://www.ti.com/lit/ds/symlink/sn74lvc2g02.pdf", [(8, "VCC", "power_in"), (1, "1A", "input"), (2, "1B", "input"), (5, "2A", "input"), (6, "2B", "input"), (4, "GND", "power_in")], [(7, "1Y", "output"), (3, "2Y", "output")]),
+    "BSS138DW": ("https://www.diodes.com/assets/Datasheets/ds30203.pdf", [(2, "G1", "input"), (1, "S1", "passive"), (5, "G2", "input"), (4, "S2", "passive")], [(6, "D1", "passive"), (3, "D2", "passive")]),
+    "BQ77216": ("https://www.ti.com/lit/ds/symlink/bq77216.pdf", [(2, "VDD", "power_in")] + [(n, "V%d" % v, "input") for v, n in ((16, 3), (15, 4), (14, 5), (13, 6), (12, 7), (11, 8), (10, 9), (9, 10), (8, 11), (7, 12), (6, 13), (5, 14), (4, 17), (3, 18), (2, 19), (1, 20))] + [(21, "VSS", "power_in")],
+                [(22, "COUT", "output"), (23, "DOUT", "output"), (24, "TS", "passive"), (1, "NC", "no_connect"), (15, "NC", "no_connect"), (16, "NC", "no_connect")])}
+o = ['(kicad_symbol_lib (version 20231120) (generator "oroneta") (generator_version "8.0")']
+E = "(effects (font (size 1.27 1.27))%s)"
+for name, (ds, left, right) in PARTS.items():
+    n = max(len(left), len(right)); top = round(n / 2) * 2.54; w = 7.62
+    o.append('(symbol "%s" (pin_names (offset 1.016)) (exclude_from_sim no) (in_bom yes) (on_board yes)' % name)
+    for k, v, y, hide in (("Reference", "U", top + 2.54, ""), ("Value", name, top - 2.54 * n - 2.54, ""), ("Footprint", "", 0, " hide"), ("Datasheet", ds, 0, " hide"), ("Description", name, 0, " hide")):
+        o.append('(property "%s" "%s" (at 0 %g 0) %s)' % (k, v, y, E % hide))
+    o.append('(symbol "%s_0_1" (rectangle (start %g %g) (end %g %g) (stroke (width 0.254) (type default)) (fill (type background))))' % (name, -w, top + 1.27, w, top - 2.54 * n + 1.27))
+    o.append('(symbol "%s_1_1"' % name)
+    for side, pins in ((-1, left), (1, right)):
+        for i, (num, nm, typ) in enumerate(pins): o.append('(pin %s line (at %g %g %d) (length 2.54) (name "%s" %s) (number "%d" %s))' % (typ, side * (w + 2.54), top - 2.54 * i, 0 if side < 0 else 180, nm, E % "", num, E % ""))
+    o.append("))")
+open(S + "/oro.kicad_sym", "w").write("\n".join(o) + "\n)\n")
+
+
+def pads(name, w, h, n=1, pitch=0, descr="", both=False):
+    x = lambda i: (i - (n - 1) / 2) * pitch; a, b = ((n - 1) * pitch + w) / 2 + .2, h / 2 + .2
+    l = ['(footprint "%s" (version 20240108) (generator "oroneta") (generator_version "8.0") (layer "F.Cu")' % name, '(descr "%s") (attr smd exclude_from_pos_files exclude_from_bom)' % descr,
+         '(property "Reference" "REF**" (at 0 %g 0) (layer "F.Fab") (effects (font (size 1 1) (thickness 0.15))))' % -(b + 1), '(property "Value" "%s" (at 0 %g 0) (layer "F.Fab") (effects (font (size 1 1) (thickness 0.15))))' % (name, b + 1),
+         '(fp_rect (start %g %g) (end %g %g) (stroke (width 0.05) (type solid)) (fill none) (layer "F.CrtYd"))' % (-a, -b, a, b)]
+    for i in range(n):
+        for side in ("F", "B") if both else ("F",): l.append('(pad "%d" smd roundrect (at %g 0) (size %g %g) (layers "%s.Cu" "%s.Mask") (roundrect_rratio %g))' % (i + 1, x(i), w, h, side, side, .1 if i or n == 1 else 0))
+    if both: l.append('(fp_rect (start %g %g) (end %g %g) (stroke (width 0.05) (type solid)) (fill none) (layer "B.CrtYd"))' % (-a, -b, a, b))
+    os.makedirs(S + "/oro.pretty", exist_ok=True); open("%s/oro.pretty/%s.kicad_mod" % (S, name), "w").write("\n  ".join(l) + "\n)\n")
+
+
+pads("Wire_4x6mm", 4, 6, descr="Pad on both sides for a power wire of 12 or 14 AWG", both=True)
+pads("Wire_3x3.6mm", 3, 3.6, descr="Pad on both sides for a wire of 16 to 20 AWG", both=True)
+pads("Wire_3x3.6mm_1side", 3, 3.6, descr="Pad for a wire of 16 to 20 AWG")
+pads("Wire_2x3mm", 2, 3, descr="Pad for a thin wire")
+pads("Pads_1x02_P2.00mm", 1.4, 2.2, 2, 2.0, "2 pads for thin wires, 2 mm apart")
+pads("Pads_1x03_P2.00mm", 1.4, 2.2, 3, 2.0, "3 pads for thin wires, 2 mm apart")
+pads("Pads_1x05_P2.00mm", 1.4, 2.2, 5, 2.0, "5 pads for thin wires, 2 mm apart")
+pads("Pads_1x07_P2.00mm", 1.4, 2.2, 7, 2.0, "7 pads for the balance wires, 2 mm apart")
+pads("Pads_1x05_P1.70mm", 1.2, 1.6, 5, 1.7, "5 bare pads for pogo pins or wires")

@@ -118,7 +118,7 @@ def main():
     row("Take-off mass", lambda r: f"**{r['m']*1000:.0f} g**"); row("First target", lambda r: f"{tgt[r['code']][0]} g")
     row("Battery", lambda r: f"{r['d']['wh']:.0f} Wh"); row("Thrust to weight", lambda r: f"{r['twr']:.1f}")
     row("Limited by", lambda r: "battery" if r["twr_b"] < r["twr_m"] else "motors"); row("Battery current in hover", lambda r: f"{r['ihov']:.0f} A"); row("Battery current limit", lambda r: f"{r['amax']} A"); row("Hover power, motors", lambda r: f"{r['hover']:.0f} W"); row("Hover efficiency", lambda r: f"{r['gw']:.1f} g/W"); row("Electronics", lambda r: f"{r['d']['avi']:.0f} W")
-    row("Hover time, 20 % kept", lambda r: f"**{r['t_hover']:.0f} min**"); row("Cruise time, 20 % kept", lambda r: f"{r['t_cruise']:.0f} min at {r['d']['cruise']} m/s"); row("First target", lambda r: f"{tgt[r['code']][1]} min")
+    row("Hover time, 20 % kept", lambda r: f"**{int(r['t_hover'])} min**"); row("Cruise time, 20 % kept", lambda r: f"{int(r['t_cruise'])} min at {r['d']['cruise']} m/s"); row("First target", lambda r: f"{tgt[r['code']][1]} min")
     row("Distance in cruise, still air", lambda r: f"{r['range']:.1f} km"); row("Steady speed it can hold", lambda r: f"{r['vhold']:.0f} m/s"); row("Wind limit proposed", lambda r: f"{min(r['wind'], WMAX[r['code']]):.0f} m/s")
     row("Propeller speed at hover", lambda r: f"{r['rpm']:.0f} rpm"); row("Centre of gravity from the centre", lambda r: f"{r['info']['cg'][0]:+.0f} mm in x"); row("Gap between propeller tips", lambda r: f"{r['info'].get('prop_gap', 0):.0f} mm")
     row("Parts cost, one unit", lambda r: f"{r['info']['cost_eur']} EUR")
@@ -157,7 +157,7 @@ def notes(R, tgt):
     out = []
     for r in R:
         c = r["code"]; m0, t0, w0 = tgt[c]; m = r["m"]*1000; t = r["t_hover"]
-        s = f"**{r['d']['name']}**: {m:.0f} g against a first target of {m0} g, {t:.0f} min of hover against {t0} min."
+        s = f"**{r['d']['name']}**: {m:.0f} g against a first target of {m0} g, {int(t)} min of hover against {t0} min."
         s += " Heavier than the target: the target changes." if m > m0*1.01 else " Mass is inside the target."
         s += " Shorter than the target: the target changes." if int(t) < t0 else " Time is inside the target."
         if c == "QN035": s += f" It stays under 250 g with a margin of {250-m:.0f} g. Weigh the first one before saying so in public."

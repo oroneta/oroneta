@@ -77,6 +77,7 @@ Three things that are not the same:
 | **Keys** | Site key of the ARIS network, and the signing keys of Halt | never written | **Yes** |
 
 **Serial number**: year and week, a dash, and four digits that never repeat inside a model: `2601-0007`. The same number goes in the plate, the box, the autopilot parameters, the remote identification and the database.
+`tools/provision/provision.py serial QN050 --rev A` gives the next number and records it. The week is the ISO one. The count goes on from one year to the next. A Centinela is `CENTINELA`.
 
 ### Keys: at the installation, not at the factory
 
@@ -84,9 +85,9 @@ ARIS requires that no unit leaves the factory with a network key shared with oth
 
 1. **Factory.** Load the firmware and the unit's own address. Load **no site key**. For the bench test use a test key made for that day, and erase it. Test: the unit must refuse to join any network.
 2. **Record.** The database keeps serial number, address and firmware version. It never keeps keys.
-3. **Installation.** The site's server creates its own key. The installer connects each unit by cable, one by one, and the server loads the key. It is not shown on screen, not sent by mail and not printed.
+3. **Installation.** [`provision.py`](../tools/provision/provision.py) creates the keys of the site on the installer's computer, one for the flock and one for the backbone. The installer connects each unit by cable, one by one, and the program loads them. They are not shown on screen, not sent by mail and not printed. Steps: [the manual](../docs/MANUAL.md#join-a-network).
 4. **Check.** Each unit exchanges one signed message with one Centinela. Cut the power and repeat: the message counter must not go back.
-5. **If a unit is lost or sold**, the site changes its key in all the others the same day. Then the lost one is out.
+5. **If a unit is lost or sold**, the site changes its key in all the others the same day: `provision.py rekey --lost`. Then the lost one is out.
 6. **A repaired unit** goes out without a key and comes back as if it were new.
 
 ### The seal of the ARIS Alliance
@@ -141,7 +142,19 @@ One sheet per unit. Without all the values, it does not leave.
 
 Parts at the price of one unit, calculated from the `BOM.csv` files. Work is an estimate.
 
-COST_TABLE
+<!-- cost -->
+| | Parts | Printing | Work by hand |
+|---|---|---|---|
+| Nano | 284 EUR | 6 h | 3 h |
+| Mini | 394 EUR | 9 h | 3 h |
+| Micro | 901 EUR | 16 h | 6 h |
+| Plus | 1924 EUR | 55 h | 12 h |
+| Pro | 7291 EUR | 130 h | 20 h |
+| Centinela | 2567 EUR | 45 h | 14 h, and 1 day to install |
+| Nest XS, S, M, L | 174, 263, 394, 657 EUR | 5, 9, 28, 50 h | 3 to 6 h |
+
+Tests, spoiled parts, tax and transport are not included. Add 30 % for the first five.
+<!-- /cost -->
 
 ## Suppliers
 

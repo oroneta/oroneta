@@ -51,6 +51,12 @@ test(`a Centinela without the site network says again nearby what it hears on th
     await b.run(100);
     assert.equal(m.mode, "hold", "it still hears its Centinela");
     assert.ok(heard.far >= 3 && b.app.now - k.link.lastHeard < 40_000, "and we still know where it is");
+    /* The others reach it now and then. Here they never do, so everything has to go through CN-03. */
+    const tx = b.app.field.tx.bind(b.app.field);
+    b.app.field.tx = (t) => { if (t.layer !== "bandada" || t.to !== m.spec.shortId) return tx(t); b.app.field.events.txDone(t.tag, false); return true; };
+    const near = b.app.bandada.order({ op: "GO", to: { drones: ["micro-3"] }, pos: at(b, PLACE.x - 60, PLACE.y), ttlS: 120 }, "test");
+    assert.ok(await b.until(() => near.status === "done", 110), `${near.status}: a flight, with its reserved way home before the order`);
+    assert.ok(dist(m.at, { x: PLACE.x - 60, y: PLACE.y }) < 5);
     const back = b.app.bandada.order({ op: "RETURN", to: { drones: ["micro-3"] }, ttlS: 120 }, "test");
     assert.ok(await b.until(() => back.status === "accepted", 60), back.status);
     assert.ok(cn.said.size > 0, "through CN-03");

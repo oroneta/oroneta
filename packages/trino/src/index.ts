@@ -2,10 +2,16 @@
 
 /** Experimental ARIS range. A product on sale needs its own block: change it here only. */
 export const TRINO_BASE = 0xff10;
-export const TYPE = { state: 0x0001, order: TRINO_BASE, reply: TRINO_BASE + 1, alert: TRINO_BASE + 2, route: TRINO_BASE + 3, beacon: TRINO_BASE + 4 } as const;
+export const TYPE = { state: 0x0001, order: TRINO_BASE, reply: TRINO_BASE + 1, alert: TRINO_BASE + 2, route: TRINO_BASE + 3, beacon: TRINO_BASE + 4, /** The reserved way home: spec/HOME.md */ home: TRINO_BASE + 5 } as const;
 export const VERSION = 1;
 export const MAX_POINTS_PER_PART = 12;
 export const MAX_PARTS = 8;
+export const NODES_PER_PART = 22;
+export const MAX_NODES = MAX_PARTS * NODES_PER_PART;
+/** `next` of the node that is the landing place. */
+export const NEST = 255;
+/** `loop` of a flight that is done once. */
+export const NO_LOOP = 255;
 /** Position error of an alert whose distance is not known. */
 export const DIRECTION_ONLY = 0xffff;
 
@@ -23,11 +29,12 @@ export const RESULT = { accepted: 0, done: 1, expired: 2, repeated: 3, outOfBoun
 export interface State { shortId: number; mode: TrinoMode; battery: number; lat?: number; lon?: number; alt: number; speed: number; direction: number; lastOrder?: number;
   /** Version of the no-fly zones on board. Only said in the nest; missing there: it has none. */ noFly?: number }
 export interface OrderHead { id: number; issuedAt: number; ttlS: number; dest: "all" | "one" | "group"; target: number }
+/** GO, ORBIT and ROUTE: `wayId` names the HOME that goes with the order. Without it the message is that of Trino v1 before HOME. */
 export type OrderBody =
-  | { op: "GO"; lat: number; lon: number; alt: number; speed: number }
+  | { op: "GO"; lat: number; lon: number; alt: number; speed: number; wayId?: number }
   | { op: "HOLD" | "RETURN" | "LAND" }
-  | { op: "ORBIT"; lat: number; lon: number; alt: number; radius: number; turns: number }
-  | { op: "ROUTE"; routeId: number; turns: number }
+  | { op: "ORBIT"; lat: number; lon: number; alt: number; radius: number; turns: number; wayId?: number }
+  | { op: "ROUTE"; routeId: number; turns: number; wayId?: number }
   | { op: "LOOK"; lat: number; lon: number }
   | { op: "SIGNAL"; light: boolean; speaker: boolean; messageId: number };
 export type TrinoOrder = OrderHead & OrderBody;
@@ -35,6 +42,12 @@ export interface Reply { shortId: number; orderId: number; result: number; data:
 export interface Alert { shortId: number; id: number; class: TrinoClass; confidence: number; lat: number; lon: number; time: number; sensor: TrinoSensor; /** Metres, or DIRECTION_ONLY: the place is just a point on the line of sight. */ errorM: number }
 export interface RoutePoint { lat: number; lon: number; alt: number; holdS: number }
 export interface RoutePart { routeId: number; part: number; parts: number; points: RoutePoint[] }
+
+/** A place, and which node follows on the way home (or NEST). */
+export interface HomeNode { lat: number; lon: number; next: number }
+/** The ways home of a flight. The first `corners` nodes are the flight in order; the rest, the turns of the ways home. `loop`: the corner where what repeats begins, or NO_LOOP. */
+export interface HomeWay { corners: number; loop: number; nodes: HomeNode[] }
+export interface HomePart { shortId: number; wayId: number; crc: number; part: number; parts: number; corners: number; loop: number; lat: number; lon: number; nodes: HomeNode[] }
 
 /** Every Centinela says this every 10 s. A drone that hears none for 30 s has lost its link. */
 export interface Beacon { time: number; internet: boolean }
@@ -136,7 +149,8 @@ export function decodeState(b: Uint8Array): State {
 /* ---- Order ---- */
 
 export function encodeOrder(o: TrinoOrder): Uint8Array {
-  const b = new Uint8Array(HEAD + ARGS[o.op]), v = view(b);
+  const wayId = "wayId" in o ? o.wayId : undefined, b = new Uint8Array(HEAD + ARGS[o.op] + (wayId === undefined ? 0 : 2)), v = view(b);
+  if (wayId !== undefined) v.setUint16(b.length - 2, int(wayId, 1, 65535, "way id"));
   b[0] = VERSION;
   b[1] = OPS.indexOf(o.op) + 1;
   v.setUint32(2, int(o.id, 0, 0xffffffff, "order id"));
@@ -166,12 +180,13 @@ export function decodeOrder(b: Uint8Array): TrinoOrder {
   const op = OPS[b[1]! - 1];
   if (!op) throw new TrinoError("unknown operation", RESULT.unsupported, head);
   if (head.ttlS < 1 || head.ttlS > 3600) throw new TrinoError("validity outside 1-3600", RESULT.malformed, head);
-  if (b.length !== HEAD + ARGS[op]) throw new TrinoError("arguments of the wrong size", RESULT.malformed, head);
-  const a = HEAD;
+  const flies = op === "GO" || op === "ORBIT" || op === "ROUTE", withWay = flies && b.length === HEAD + ARGS[op] + 2, wayId = withWay ? v.getUint16(b.length - 2) : undefined;
+  if ((b.length !== HEAD + ARGS[op] && !withWay) || wayId === 0) throw new TrinoError("arguments of the wrong size", RESULT.malformed, head);
+  const a = HEAD, way = wayId === undefined ? {} : { wayId };
   switch (op) {
-    case "GO": return { ...head, op, ...getPos(v, a, head), alt: v.getUint16(a + 8), speed: v.getUint16(a + 10) / 10 };
-    case "ORBIT": return { ...head, op, ...getPos(v, a, head), alt: v.getUint16(a + 8), radius: v.getUint16(a + 10), turns: b[a + 12]! };
-    case "ROUTE": return { ...head, op, routeId: v.getUint16(a), turns: b[a + 2]! };
+    case "GO": return { ...head, op, ...getPos(v, a, head), alt: v.getUint16(a + 8), speed: v.getUint16(a + 10) / 10, ...way };
+    case "ORBIT": return { ...head, op, ...getPos(v, a, head), alt: v.getUint16(a + 8), radius: v.getUint16(a + 10), turns: b[a + 12]!, ...way };
+    case "ROUTE": return { ...head, op, routeId: v.getUint16(a), turns: b[a + 2]!, ...way };
     case "LOOK": return { ...head, op, ...getPos(v, a, head) };
     case "SIGNAL": return { ...head, op, light: (b[a]! & 1) > 0, speaker: (b[a]! & 2) > 0, messageId: b[a + 1]! };
     default: return { ...head, op };
@@ -263,4 +278,57 @@ export function decodeRoutePart(b: Uint8Array): RoutePart {
     routeId: v.getUint16(1), part, parts,
     points: Array.from({ length: n }, (_, i) => ({ ...getPos(v, 6 + 11 * i), alt: v.getUint16(6 + 11 * i + 8), holdS: b[6 + 11 * i + 10]! })),
   };
+}
+
+/* ---- HOME ---- */
+
+const HOME_HEAD = 20;
+/** CRC-16/CCITT-FALSE. */
+export function crc16(b: Uint8Array, crc = 0xffff): number {
+  for (const x of b) { crc ^= x << 8; for (let i = 0; i < 8; i++) crc = (crc & 0x8000 ? (crc << 1) ^ 0x1021 : crc << 1) & 0xffff; }
+  return crc;
+}
+const e7 = (deg: number): number => Math.round(deg * E7);
+const homeHead = (corners: number, loop: number, lat: number, lon: number): Uint8Array => { const b = new Uint8Array(10), v = view(b); b[0] = corners; b[1] = loop; putPos(v, 2, lat, lon); return b; };
+function homeNodes(nodes: HomeNode[], lat: number, lon: number): Uint8Array {
+  const b = new Uint8Array(7 * nodes.length);
+  nodes.forEach((n, i) => {
+    const put = (at: number, d: number) => { const x = int(d, -0x800000, 0x7fffff, "distance to the base"); b[at] = (x >> 16) & 255; b[at + 1] = (x >> 8) & 255; b[at + 2] = x & 255; };
+    put(7 * i, e7(n.lat) - e7(lat)); put(7 * i + 3, e7(n.lon) - e7(lon)); b[7 * i + 6] = int(n.next, 0, 255, "next node");
+  });
+  return b;
+}
+/** CRC of a whole way, in order to know that parts of two ways were not mixed. */
+export const homeCrc = (w: HomeWay, lat: number, lon: number): number => crc16(homeNodes(w.nodes, lat, lon), crc16(homeHead(w.corners, w.loop, lat, lon)));
+/** The parts of a way home, ready to send. Throws if it does not make sense: a way that never ends in the nest must not leave the server. */
+export function encodeHome(shortId: number, wayId: number, w: HomeWay): Uint8Array[] {
+  int(w.nodes.length, 2, MAX_NODES, "nodes"); int(w.corners, 2, w.nodes.length, "corners");
+  if (w.loop !== NO_LOOP) int(w.loop, 0, w.corners - 2, "corner where it repeats");
+  if (!endsInNest(w.nodes)) throw new TrinoError("a way home that never ends");
+  const { lat, lon } = w.nodes[0]!, crc = homeCrc(w, lat, lon), parts = Math.ceil(w.nodes.length / NODES_PER_PART);
+  return Array.from({ length: parts }, (_, part) => {
+    const nodes = w.nodes.slice(part * NODES_PER_PART, (part + 1) * NODES_PER_PART), b = new Uint8Array(HOME_HEAD + 7 * nodes.length), v = view(b);
+    b[0] = VERSION; v.setUint16(1, int(shortId, 1, 65534, "short id")); v.setUint16(3, int(wayId, 1, 65535, "way id")); v.setUint16(5, crc);
+    b[7] = part; b[8] = parts; b[9] = w.corners; b[10] = w.loop; b[11] = nodes.length;
+    putPos(v, 12, lat, lon); b.set(homeNodes(nodes, lat, lon), HOME_HEAD);
+    return b;
+  });
+}
+/** Every node leads to the landing place, without going round. */
+export function endsInNest(nodes: { next: number }[]): boolean {
+  return nodes.every((n) => { let next = n.next; for (let steps = 0; next !== NEST; steps++) { const to = nodes[next]; if (!to || steps >= nodes.length) return false; next = to.next; } return true; });
+}
+/** One part. Only with all of them can be known if every way ends in the nest. */
+export function decodeHomePart(b: Uint8Array): HomePart {
+  if (b.length < 1 || b[0] !== VERSION) throw new TrinoError("unknown version");
+  if (b.length < HOME_HEAD) throw new TrinoError("truncated way home");
+  const v = view(b), shortId = v.getUint16(1), wayId = v.getUint16(3), part = b[7]!, parts = b[8]!, corners = b[9]!, loop = b[10]!, n = b[11]!, most = parts * NODES_PER_PART;
+  if (shortId < 1 || shortId > 65534 || !wayId || !parts || parts > MAX_PARTS || part >= parts || !n || n > NODES_PER_PART || b.length !== HOME_HEAD + 7 * n || (part + 1 < parts && n !== NODES_PER_PART) || corners < 2 || corners > most || (loop !== NO_LOOP && loop + 1 >= corners)) throw new TrinoError("impossible way home");
+  const { lat, lon } = getPos(v, 12), i24 = (at: number) => ((b[at]! << 24) | (b[at + 1]! << 16) | (b[at + 2]! << 8)) >> 8;
+  const nodes = Array.from({ length: n }, (_, i): HomeNode => {
+    const at = HOME_HEAD + 7 * i, y = v.getInt32(12) + i24(at), x = v.getInt32(16) + i24(at + 3), next = b[at + 6]!;
+    if (Math.abs(y) > 9e8 || Math.abs(x) > 18e8 || (next !== NEST && next >= most)) throw new TrinoError("impossible node");
+    return { lat: y / E7, lon: x / E7, next };
+  });
+  return { shortId, wayId, crc: v.getUint16(5), part, parts, corners, loop, lat, lon, nodes };
 }

@@ -1,5 +1,5 @@
 {
- "_": "Single source of the range. Figures are design TARGETS until hardware replaces them with calculated ones.",
+ "_": "Single source of the range. Masses, times and wind limits are CALCULATED by hardware/calc/calc.py. Nothing is measured and nothing has flown. Speeds are design targets.",
  "models": [
   {
    "code": "QN020",
@@ -7,7 +7,7 @@
    "prop_in": 2.0,
    "role": "Indoors: holds, warehouses, containers",
    "radios": 1,
-   "mass_g": 160,
+   "mass_g": 174,
    "flight_min": 6,
    "cruise_ms": 3,
    "max_ms": 8,
@@ -19,7 +19,12 @@
     "optical_flow"
    ],
    "camera360": false,
-   "swarm": "Explores where the others do not fit"
+   "swarm": "Explores where the others do not fit",
+   "battery_wh": 6.3,
+   "thrust_to_weight": 2.5,
+   "cruise_min": 6,
+   "cost_parts_eur": 284,
+   "figures": "calculated"
   },
   {
    "code": "QN035",
@@ -27,18 +32,23 @@
    "prop_in": 3.5,
    "role": "Fast first look between obstacles",
    "radios": 1,
-   "mass_g": 245,
-   "flight_min": 15,
+   "mass_g": 244,
+   "flight_min": 13,
    "cruise_ms": 9,
    "max_ms": 18,
-   "wind_ms": 7,
+   "wind_ms": 8,
    "nest": "S",
    "sensors": [
     "camera",
     "gnss"
    ],
    "camera360": false,
-   "swarm": "Cheap eyes, and many of them"
+   "swarm": "Cheap eyes, and many of them",
+   "battery_wh": 12.9,
+   "thrust_to_weight": 5.3,
+   "cruise_min": 14,
+   "cost_parts_eur": 394,
+   "figures": "calculated"
   },
   {
    "code": "QN050",
@@ -46,11 +56,11 @@
    "prop_in": 5.0,
    "role": "Rounds and alarm checks",
    "radios": 1,
-   "mass_g": 780,
+   "mass_g": 1053,
    "flight_min": 20,
    "cruise_ms": 12,
    "max_ms": 25,
-   "wind_ms": 10,
+   "wind_ms": 12,
    "nest": "S",
    "sensors": [
     "camera",
@@ -59,7 +69,12 @@
     "light"
    ],
    "camera360": false,
-   "swarm": "Arrives first and confirms"
+   "swarm": "Arrives first and confirms",
+   "battery_wh": 108.0,
+   "thrust_to_weight": 3.0,
+   "cruise_min": 21,
+   "cost_parts_eur": 901,
+   "figures": "calculated"
   },
   {
    "code": "QN100",
@@ -67,8 +82,8 @@
    "prop_in": 10.0,
    "role": "360 perimeter patrol",
    "radios": 2,
-   "mass_g": 2300,
-   "flight_min": 32,
+   "mass_g": 2574,
+   "flight_min": 25,
    "cruise_ms": 12,
    "max_ms": 20,
    "wind_ms": 12,
@@ -81,7 +96,12 @@
     "speaker"
    ],
    "camera360": true,
-   "swarm": "Repeats orders to the small ones"
+   "swarm": "Repeats orders to the small ones",
+   "battery_wh": 216.0,
+   "thrust_to_weight": 3.5,
+   "cruise_min": 28,
+   "cost_parts_eur": 1924,
+   "figures": "calculated"
   },
   {
    "code": "QN210",
@@ -89,7 +109,7 @@
    "prop_in": 21.0,
    "role": "Long watch, zoom and radio link from above",
    "radios": 2,
-   "mass_g": 9500,
+   "mass_g": 8942,
    "flight_min": 45,
    "cruise_ms": 14,
    "max_ms": 20,
@@ -106,7 +126,12 @@
     "parachute"
    ],
    "camera360": true,
-   "swarm": "A flying Centinela: carries the radio further"
+   "swarm": "A flying Centinela: carries the radio further",
+   "battery_wh": 976.8,
+   "thrust_to_weight": 2.6,
+   "cruise_min": 52,
+   "cost_parts_eur": 7291,
+   "figures": "calculated"
   }
  ]
 }

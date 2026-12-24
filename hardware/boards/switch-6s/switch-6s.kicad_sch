@@ -1,0 +1,2577 @@
+(kicad_sch (version 20231120) (generator "eeschema") (generator_version "8.0")
+(uuid "396f26e4-0dac-57d9-9314-daa9c1f9f481")
+(paper "A3")
+(title_block (title "Oroneta Halt switch 6S") (date "2026-12-24") (rev "A") (company "Oroneta") (comment 1 "CERN-OHL-S-2.0") (comment 2 "Designed and checked by tools only: never built or measured"))
+(lib_symbols
+(symbol "Diode:BAT54S"
+  (pin_names
+    (offset 0))
+  (exclude_from_sim no)
+  (in_bom yes)
+  (on_board yes)
+  (property "Reference" "D"
+    (at 2.54 -5.08 0)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (justify left)))
+  (property "Value" "BAT54S"
+    (at -6.35 3.175 0)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (justify left)))
+  (property "Footprint" "Package_TO_SOT_SMD:SOT-23"
+    (at 1.905 3.175 0)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (justify left)
+      (hide yes)))
+  (property "Datasheet" "https://www.diodes.com/assets/Datasheets/ds11005.pdf"
+    (at -3.048 0 0)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (hide yes)))
+  (property "Description" "Vr 30V, If 200mA, Dual schottky barrier diode, in series, SOT-323"
+    (at 0 0 0)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (hide yes)))
+  (property "ki_keywords" "schottky diode"
+    (at 0 0 0)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (hide yes)))
+  (property "ki_fp_filters" "SOT?23*"
+    (at 0 0 0)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (hide yes)))
+  (symbol "BAT54S_0_1"
+    (polyline
+      (pts
+        (xy -3.81 0)
+        (xy -1.27 0))
+      (stroke
+        (width 0)
+        (type default))
+      (fill
+        (type none)))
+    (polyline
+      (pts
+        (xy -3.175 -1.27)
+        (xy -3.175 -1.016))
+      (stroke
+        (width 0)
+        (type default))
+      (fill
+        (type none)))
+    (polyline
+      (pts
+        (xy -2.54 -1.27)
+        (xy -3.175 -1.27))
+      (stroke
+        (width 0)
+        (type default))
+      (fill
+        (type none)))
+    (polyline
+      (pts
+        (xy -2.54 -1.27)
+        (xy -2.54 1.27))
+      (stroke
+        (width 0)
+        (type default))
+      (fill
+        (type none)))
+    (polyline
+      (pts
+        (xy -2.54 1.27)
+        (xy -1.905 1.27))
+      (stroke
+        (width 0)
+        (type default))
+      (fill
+        (type none)))
+    (polyline
+      (pts
+        (xy -1.905 0)
+        (xy 1.905 0))
+      (stroke
+        (width 0)
+        (type default))
+      (fill
+        (type none)))
+    (polyline
+      (pts
+        (xy -1.905 1.27)
+        (xy -1.905 1.016))
+      (stroke
+        (width 0)
+        (type default))
+      (fill
+        (type none)))
+    (polyline
+      (pts
+        (xy 1.27 0)
+        (xy 3.81 0))
+      (stroke
+        (width 0)
+        (type default))
+      (fill
+        (type none)))
+    (polyline
+      (pts
+        (xy 3.175 -1.27)
+        (xy 3.175 -1.016))
+      (stroke
+        (width 0)
+        (type default))
+      (fill
+        (type none)))
+    (polyline
+      (pts
+        (xy 3.81 -1.27)
+        (xy 3.175 -1.27))
+      (stroke
+        (width 0)
+        (type default))
+      (fill
+        (type none)))
+    (polyline
+      (pts
+        (xy 3.81 -1.27)
+        (xy 3.81 1.27))
+      (stroke
+        (width 0)
+        (type default))
+      (fill
+        (type none)))
+    (polyline
+      (pts
+        (xy 3.81 1.27)
+        (xy 4.445 1.27))
+      (stroke
+        (width 0)
+        (type default))
+      (fill
+        (type none)))
+    (polyline
+      (pts
+        (xy 4.445 1.27)
+        (xy 4.445 1.016))
+      (stroke
+        (width 0)
+        (type default))
+      (fill
+        (type none)))
+    (polyline
+      (pts
+        (xy -4.445 1.27)
+        (xy -4.445 -1.27)
+        (xy -2.54 0)
+        (xy -4.445 1.27))
+      (stroke
+        (width 0)
+        (type default))
+      (fill
+        (type none)))
+    (polyline
+      (pts
+        (xy 1.905 1.27)
+        (xy 1.905 -1.27)
+        (xy 3.81 0)
+        (xy 1.905 1.27))
+      (stroke
+        (width 0)
+        (type default))
+      (fill
+        (type none)))
+    (circle
+      (center 0 0)
+      (radius 0.254)
+      (stroke
+        (width 0)
+        (type default))
+      (fill
+        (type outline))))
+  (symbol "BAT54S_1_1"
+    (pin passive line
+      (at -7.62 0 0)
+      (length 3.81)
+      (name "A"
+        (effects
+          (font
+            (size 1.27 1.27))))
+      (number "1"
+        (effects
+          (font
+            (size 1.27 1.27)))))
+    (pin passive line
+      (at 7.62 0 180)
+      (length 3.81)
+      (name "K"
+        (effects
+          (font
+            (size 1.27 1.27))))
+      (number "2"
+        (effects
+          (font
+            (size 1.27 1.27)))))
+    (pin passive line
+      (at 0 -5.08 90)
+      (length 5.08)
+      (name "COM"
+        (effects
+          (font
+            (size 1.27 1.27))))
+      (number "3"
+        (effects
+          (font
+            (size 1.27 1.27)))))))
+(symbol "power:GND"
+  (power)
+  (pin_numbers hide)
+  (pin_names
+    (offset 0) hide)
+  (exclude_from_sim no)
+  (in_bom yes)
+  (on_board yes)
+  (property "Reference" "#PWR"
+    (at 0 -6.35 0)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (hide yes)))
+  (property "Value" "GND"
+    (at 0 -3.81 0)
+    (effects
+      (font
+        (size 1.27 1.27))))
+  (property "Footprint" ""
+    (at 0 0 0)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (hide yes)))
+  (property "Datasheet" ""
+    (at 0 0 0)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (hide yes)))
+  (property "Description" "Power symbol creates a global label with name \"GND\" , ground"
+    (at 0 0 0)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (hide yes)))
+  (property "ki_keywords" "global power"
+    (at 0 0 0)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (hide yes)))
+  (symbol "GND_0_1"
+    (polyline
+      (pts
+        (xy 0 0)
+        (xy 0 -1.27)
+        (xy 1.27 -1.27)
+        (xy 0 -2.54)
+        (xy -1.27 -1.27)
+        (xy 0 -1.27))
+      (stroke
+        (width 0)
+        (type default))
+      (fill
+        (type none))))
+  (symbol "GND_1_1"
+    (pin power_in line
+      (at 0 0 270)
+      (length 0)
+      (name "~"
+        (effects
+          (font
+            (size 1.27 1.27))))
+      (number "1"
+        (effects
+          (font
+            (size 1.27 1.27)))))))
+(symbol "Device:C"
+  (pin_numbers hide)
+  (pin_names
+    (offset 0.254))
+  (exclude_from_sim no)
+  (in_bom yes)
+  (on_board yes)
+  (property "Reference" "C"
+    (at 0.635 2.54 0)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (justify left)))
+  (property "Value" "C"
+    (at 0.635 -2.54 0)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (justify left)))
+  (property "Footprint" ""
+    (at 0.9652 -3.81 0)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (hide yes)))
+  (property "Datasheet" "~"
+    (at 0 0 0)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (hide yes)))
+  (property "Description" "Unpolarized capacitor"
+    (at 0 0 0)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (hide yes)))
+  (property "ki_keywords" "cap capacitor"
+    (at 0 0 0)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (hide yes)))
+  (property "ki_fp_filters" "C_*"
+    (at 0 0 0)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (hide yes)))
+  (symbol "C_0_1"
+    (polyline
+      (pts
+        (xy -2.032 -0.762)
+        (xy 2.032 -0.762))
+      (stroke
+        (width 0.508)
+        (type default))
+      (fill
+        (type none)))
+    (polyline
+      (pts
+        (xy -2.032 0.762)
+        (xy 2.032 0.762))
+      (stroke
+        (width 0.508)
+        (type default))
+      (fill
+        (type none))))
+  (symbol "C_1_1"
+    (pin passive line
+      (at 0 3.81 270)
+      (length 2.794)
+      (name "~"
+        (effects
+          (font
+            (size 1.27 1.27))))
+      (number "1"
+        (effects
+          (font
+            (size 1.27 1.27)))))
+    (pin passive line
+      (at 0 -3.81 90)
+      (length 2.794)
+      (name "~"
+        (effects
+          (font
+            (size 1.27 1.27))))
+      (number "2"
+        (effects
+          (font
+            (size 1.27 1.27)))))))
+(symbol "Device:R"
+  (pin_numbers hide)
+  (pin_names
+    (offset 0))
+  (exclude_from_sim no)
+  (in_bom yes)
+  (on_board yes)
+  (property "Reference" "R"
+    (at 2.032 0 90)
+    (effects
+      (font
+        (size 1.27 1.27))))
+  (property "Value" "R"
+    (at 0 0 90)
+    (effects
+      (font
+        (size 1.27 1.27))))
+  (property "Footprint" ""
+    (at -1.778 0 90)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (hide yes)))
+  (property "Datasheet" "~"
+    (at 0 0 0)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (hide yes)))
+  (property "Description" "Resistor"
+    (at 0 0 0)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (hide yes)))
+  (property "ki_keywords" "R res resistor"
+    (at 0 0 0)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (hide yes)))
+  (property "ki_fp_filters" "R_*"
+    (at 0 0 0)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (hide yes)))
+  (symbol "R_0_1"
+    (rectangle
+      (start -1.016 -2.54)
+      (end 1.016 2.54)
+      (stroke
+        (width 0.254)
+        (type default))
+      (fill
+        (type none))))
+  (symbol "R_1_1"
+    (pin passive line
+      (at 0 3.81 270)
+      (length 1.27)
+      (name "~"
+        (effects
+          (font
+            (size 1.27 1.27))))
+      (number "1"
+        (effects
+          (font
+            (size 1.27 1.27)))))
+    (pin passive line
+      (at 0 -3.81 90)
+      (length 1.27)
+      (name "~"
+        (effects
+          (font
+            (size 1.27 1.27))))
+      (number "2"
+        (effects
+          (font
+            (size 1.27 1.27)))))))
+(symbol "oro:74LVC2G02"
+  (pin_names
+    (offset 1.016))
+  (exclude_from_sim no)
+  (in_bom yes)
+  (on_board yes)
+  (property "Reference" "U"
+    (at 0 10.16 0)
+    (effects
+      (font
+        (size 1.27 1.27))))
+  (property "Value" "74LVC2G02"
+    (at 0 -10.16 0)
+    (effects
+      (font
+        (size 1.27 1.27))))
+  (property "Footprint" ""
+    (at 0 0 0)
+    (effects
+      (font
+        (size 1.27 1.27)) hide))
+  (property "Datasheet" "https://www.ti.com/lit/ds/symlink/sn74lvc2g02.pdf"
+    (at 0 0 0)
+    (effects
+      (font
+        (size 1.27 1.27)) hide))
+  (property "Description" "74LVC2G02"
+    (at 0 0 0)
+    (effects
+      (font
+        (size 1.27 1.27)) hide))
+  (symbol "74LVC2G02_0_1"
+    (rectangle
+      (start -7.62 8.89)
+      (end 7.62 -6.35)
+      (stroke
+        (width 0.254)
+        (type default))
+      (fill
+        (type background))))
+  (symbol "74LVC2G02_1_1"
+    (pin power_in line
+      (at -10.16 7.62 0)
+      (length 2.54)
+      (name "VCC"
+        (effects
+          (font
+            (size 1.27 1.27))))
+      (number "8"
+        (effects
+          (font
+            (size 1.27 1.27)))))
+    (pin input line
+      (at -10.16 5.08 0)
+      (length 2.54)
+      (name "1A"
+        (effects
+          (font
+            (size 1.27 1.27))))
+      (number "1"
+        (effects
+          (font
+            (size 1.27 1.27)))))
+    (pin input line
+      (at -10.16 2.54 0)
+      (length 2.54)
+      (name "1B"
+        (effects
+          (font
+            (size 1.27 1.27))))
+      (number "2"
+        (effects
+          (font
+            (size 1.27 1.27)))))
+    (pin input line
+      (at -10.16 0 0)
+      (length 2.54)
+      (name "2A"
+        (effects
+          (font
+            (size 1.27 1.27))))
+      (number "5"
+        (effects
+          (font
+            (size 1.27 1.27)))))
+    (pin input line
+      (at -10.16 -2.54 0)
+      (length 2.54)
+      (name "2B"
+        (effects
+          (font
+            (size 1.27 1.27))))
+      (number "6"
+        (effects
+          (font
+            (size 1.27 1.27)))))
+    (pin power_in line
+      (at -10.16 -5.08 0)
+      (length 2.54)
+      (name "GND"
+        (effects
+          (font
+            (size 1.27 1.27))))
+      (number "4"
+        (effects
+          (font
+            (size 1.27 1.27)))))
+    (pin output line
+      (at 10.16 7.62 180)
+      (length 2.54)
+      (name "1Y"
+        (effects
+          (font
+            (size 1.27 1.27))))
+      (number "7"
+        (effects
+          (font
+            (size 1.27 1.27)))))
+    (pin output line
+      (at 10.16 5.08 180)
+      (length 2.54)
+      (name "2Y"
+        (effects
+          (font
+            (size 1.27 1.27))))
+      (number "3"
+        (effects
+          (font
+            (size 1.27 1.27)))))))
+(symbol "Device:D_Zener"
+  (pin_numbers hide)
+  (pin_names
+    (offset 1.016) hide)
+  (exclude_from_sim no)
+  (in_bom yes)
+  (on_board yes)
+  (property "Reference" "D"
+    (at 0 2.54 0)
+    (effects
+      (font
+        (size 1.27 1.27))))
+  (property "Value" "D_Zener"
+    (at 0 -2.54 0)
+    (effects
+      (font
+        (size 1.27 1.27))))
+  (property "Footprint" ""
+    (at 0 0 0)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (hide yes)))
+  (property "Datasheet" "~"
+    (at 0 0 0)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (hide yes)))
+  (property "Description" "Zener diode"
+    (at 0 0 0)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (hide yes)))
+  (property "ki_keywords" "diode"
+    (at 0 0 0)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (hide yes)))
+  (property "ki_fp_filters" "TO-???* *_Diode_* *SingleDiode* D_*"
+    (at 0 0 0)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (hide yes)))
+  (symbol "D_Zener_0_1"
+    (polyline
+      (pts
+        (xy 1.27 0)
+        (xy -1.27 0))
+      (stroke
+        (width 0)
+        (type default))
+      (fill
+        (type none)))
+    (polyline
+      (pts
+        (xy -1.27 -1.27)
+        (xy -1.27 1.27)
+        (xy -0.762 1.27))
+      (stroke
+        (width 0.254)
+        (type default))
+      (fill
+        (type none)))
+    (polyline
+      (pts
+        (xy 1.27 -1.27)
+        (xy 1.27 1.27)
+        (xy -1.27 0)
+        (xy 1.27 -1.27))
+      (stroke
+        (width 0.254)
+        (type default))
+      (fill
+        (type none))))
+  (symbol "D_Zener_1_1"
+    (pin passive line
+      (at -3.81 0 0)
+      (length 2.54)
+      (name "K"
+        (effects
+          (font
+            (size 1.27 1.27))))
+      (number "1"
+        (effects
+          (font
+            (size 1.27 1.27)))))
+    (pin passive line
+      (at 3.81 0 180)
+      (length 2.54)
+      (name "A"
+        (effects
+          (font
+            (size 1.27 1.27))))
+      (number "2"
+        (effects
+          (font
+            (size 1.27 1.27)))))))
+(symbol "oro:LM74502"
+  (pin_names
+    (offset 1.016))
+  (exclude_from_sim no)
+  (in_bom yes)
+  (on_board yes)
+  (property "Reference" "U"
+    (at 0 7.62 0)
+    (effects
+      (font
+        (size 1.27 1.27))))
+  (property "Value" "LM74502"
+    (at 0 -10.16 0)
+    (effects
+      (font
+        (size 1.27 1.27))))
+  (property "Footprint" ""
+    (at 0 0 0)
+    (effects
+      (font
+        (size 1.27 1.27)) hide))
+  (property "Datasheet" "https://www.ti.com/lit/ds/symlink/lm74502.pdf"
+    (at 0 0 0)
+    (effects
+      (font
+        (size 1.27 1.27)) hide))
+  (property "Description" "LM74502"
+    (at 0 0 0)
+    (effects
+      (font
+        (size 1.27 1.27)) hide))
+  (symbol "LM74502_0_1"
+    (rectangle
+      (start -7.62 6.35)
+      (end 7.62 -6.35)
+      (stroke
+        (width 0.254)
+        (type default))
+      (fill
+        (type background))))
+  (symbol "LM74502_1_1"
+    (pin power_in line
+      (at -10.16 5.08 0)
+      (length 2.54)
+      (name "VS"
+        (effects
+          (font
+            (size 1.27 1.27))))
+      (number "5"
+        (effects
+          (font
+            (size 1.27 1.27)))))
+    (pin passive line
+      (at -10.16 2.54 0)
+      (length 2.54)
+      (name "VCAP"
+        (effects
+          (font
+            (size 1.27 1.27))))
+      (number "4"
+        (effects
+          (font
+            (size 1.27 1.27)))))
+    (pin input line
+      (at -10.16 0 0)
+      (length 2.54)
+      (name "EN/UVLO"
+        (effects
+          (font
+            (size 1.27 1.27))))
+      (number "1"
+        (effects
+          (font
+            (size 1.27 1.27)))))
+    (pin input line
+      (at -10.16 -2.54 0)
+      (length 2.54)
+      (name "OV"
+        (effects
+          (font
+            (size 1.27 1.27))))
+      (number "7"
+        (effects
+          (font
+            (size 1.27 1.27)))))
+    (pin power_in line
+      (at -10.16 -5.08 0)
+      (length 2.54)
+      (name "GND"
+        (effects
+          (font
+            (size 1.27 1.27))))
+      (number "2"
+        (effects
+          (font
+            (size 1.27 1.27)))))
+    (pin output line
+      (at 10.16 5.08 180)
+      (length 2.54)
+      (name "GATE"
+        (effects
+          (font
+            (size 1.27 1.27))))
+      (number "6"
+        (effects
+          (font
+            (size 1.27 1.27)))))
+    (pin passive line
+      (at 10.16 2.54 180)
+      (length 2.54)
+      (name "SRC"
+        (effects
+          (font
+            (size 1.27 1.27))))
+      (number "8"
+        (effects
+          (font
+            (size 1.27 1.27)))))
+    (pin no_connect line
+      (at 10.16 0 180)
+      (length 2.54)
+      (name "NC"
+        (effects
+          (font
+            (size 1.27 1.27))))
+      (number "3"
+        (effects
+          (font
+            (size 1.27 1.27)))))))
+(symbol "Transistor_FET:BSC026N08NS5"
+  (property "Reference" "Q"
+    (at 5.08 1.905 0)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (justify left)))
+  (property "Value" "BSC026N08NS5"
+    (at 5.08 0 0)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (justify left)))
+  (property "Footprint" "Package_TO_SOT_SMD:TDSON-8-1"
+    (at 5.08 -1.905 0)
+    (effects
+      (font
+        (size 1.27 1.27)
+        (italic yes))
+      (justify left)
+      (hide yes)))
+  (property "Datasheet" "http://www.infineon.com/dgdl/Infineon-BSC026N08NS5-DS-v02_01-EN.pdf?fileId=5546d4624ad04ef9014ae2eace7629e0"
+    (at 5.08 -3.81 0)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (justify left)
+      (hide yes)))
+  (property "Description" "100A Id, 80V Vds, OptiMOS N-Channel Power MOSFET, 2.6mOhm Ron, Qg (typ) 74.0nC, PG-TDSON-8"
+    (at 0 0 0)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (hide yes)))
+  (property "ki_keywords" "OptiMOS Power MOSFET N-MOS"
+    (at 0 0 0)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (hide yes)))
+  (property "ki_fp_filters" "TDSON*"
+    (at 0 0 0)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (hide yes)))
+  (pin_names hide)
+  (exclude_from_sim no)
+  (in_bom yes)
+  (on_board yes)
+  (symbol "BSC026N08NS5_0_1"
+    (polyline
+      (pts
+        (xy 0.254 0)
+        (xy -2.54 0))
+      (stroke
+        (width 0)
+        (type default))
+      (fill
+        (type none)))
+    (polyline
+      (pts
+        (xy 0.254 1.905)
+        (xy 0.254 -1.905))
+      (stroke
+        (width 0.254)
+        (type default))
+      (fill
+        (type none)))
+    (polyline
+      (pts
+        (xy 0.762 -1.27)
+        (xy 0.762 -2.286))
+      (stroke
+        (width 0.254)
+        (type default))
+      (fill
+        (type none)))
+    (polyline
+      (pts
+        (xy 0.762 0.508)
+        (xy 0.762 -0.508))
+      (stroke
+        (width 0.254)
+        (type default))
+      (fill
+        (type none)))
+    (polyline
+      (pts
+        (xy 0.762 2.286)
+        (xy 0.762 1.27))
+      (stroke
+        (width 0.254)
+        (type default))
+      (fill
+        (type none)))
+    (polyline
+      (pts
+        (xy 2.54 2.54)
+        (xy 2.54 1.778))
+      (stroke
+        (width 0)
+        (type default))
+      (fill
+        (type none)))
+    (polyline
+      (pts
+        (xy 2.54 -2.54)
+        (xy 2.54 0)
+        (xy 0.762 0))
+      (stroke
+        (width 0)
+        (type default))
+      (fill
+        (type none)))
+    (polyline
+      (pts
+        (xy 0.762 -1.778)
+        (xy 3.302 -1.778)
+        (xy 3.302 1.778)
+        (xy 0.762 1.778))
+      (stroke
+        (width 0)
+        (type default))
+      (fill
+        (type none)))
+    (polyline
+      (pts
+        (xy 1.016 0)
+        (xy 2.032 0.381)
+        (xy 2.032 -0.381)
+        (xy 1.016 0))
+      (stroke
+        (width 0)
+        (type default))
+      (fill
+        (type outline)))
+    (polyline
+      (pts
+        (xy 2.794 0.508)
+        (xy 2.921 0.381)
+        (xy 3.683 0.381)
+        (xy 3.81 0.254))
+      (stroke
+        (width 0)
+        (type default))
+      (fill
+        (type none)))
+    (polyline
+      (pts
+        (xy 3.302 0.381)
+        (xy 2.921 -0.254)
+        (xy 3.683 -0.254)
+        (xy 3.302 0.381))
+      (stroke
+        (width 0)
+        (type default))
+      (fill
+        (type none)))
+    (circle
+      (center 1.651 0)
+      (radius 2.794)
+      (stroke
+        (width 0.254)
+        (type default))
+      (fill
+        (type none)))
+    (circle
+      (center 2.54 -1.778)
+      (radius 0.254)
+      (stroke
+        (width 0)
+        (type default))
+      (fill
+        (type outline)))
+    (circle
+      (center 2.54 1.778)
+      (radius 0.254)
+      (stroke
+        (width 0)
+        (type default))
+      (fill
+        (type outline))))
+  (symbol "BSC026N08NS5_1_1"
+    (pin passive line
+      (at 2.54 -5.08 90)
+      (length 2.54)
+      (name "S"
+        (effects
+          (font
+            (size 1.27 1.27))))
+      (number "1"
+        (effects
+          (font
+            (size 1.27 1.27)))))
+    (pin passive line
+      (at 2.54 -5.08 90)
+      (length 2.54) hide
+      (name "S"
+        (effects
+          (font
+            (size 1.27 1.27))))
+      (number "2"
+        (effects
+          (font
+            (size 1.27 1.27)))))
+    (pin passive line
+      (at 2.54 -5.08 90)
+      (length 2.54) hide
+      (name "S"
+        (effects
+          (font
+            (size 1.27 1.27))))
+      (number "3"
+        (effects
+          (font
+            (size 1.27 1.27)))))
+    (pin passive line
+      (at -5.08 0 0)
+      (length 2.54)
+      (name "G"
+        (effects
+          (font
+            (size 1.27 1.27))))
+      (number "4"
+        (effects
+          (font
+            (size 1.27 1.27)))))
+    (pin passive line
+      (at 2.54 5.08 270)
+      (length 2.54)
+      (name "D"
+        (effects
+          (font
+            (size 1.27 1.27))))
+      (number "5"
+        (effects
+          (font
+            (size 1.27 1.27)))))))
+(symbol "Connector_Generic:Conn_01x01"
+  (pin_names
+    (offset 1.016) hide)
+  (exclude_from_sim no)
+  (in_bom yes)
+  (on_board yes)
+  (property "Reference" "J"
+    (at 0 2.54 0)
+    (effects
+      (font
+        (size 1.27 1.27))))
+  (property "Value" "Conn_01x01"
+    (at 0 -2.54 0)
+    (effects
+      (font
+        (size 1.27 1.27))))
+  (property "Footprint" ""
+    (at 0 0 0)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (hide yes)))
+  (property "Datasheet" "~"
+    (at 0 0 0)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (hide yes)))
+  (property "Description" "Generic connector, single row, 01x01, script generated (kicad-library-utils/schlib/autogen/connector/)"
+    (at 0 0 0)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (hide yes)))
+  (property "ki_keywords" "connector"
+    (at 0 0 0)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (hide yes)))
+  (property "ki_fp_filters" "Connector*:*_1x??_*"
+    (at 0 0 0)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (hide yes)))
+  (symbol "Conn_01x01_1_1"
+    (rectangle
+      (start -1.27 0.127)
+      (end 0 -0.127)
+      (stroke
+        (width 0.1524)
+        (type default))
+      (fill
+        (type none)))
+    (rectangle
+      (start -1.27 1.27)
+      (end 1.27 -1.27)
+      (stroke
+        (width 0.254)
+        (type default))
+      (fill
+        (type background)))
+    (pin passive line
+      (at -5.08 0 0)
+      (length 3.81)
+      (name "Pin_1"
+        (effects
+          (font
+            (size 1.27 1.27))))
+      (number "1"
+        (effects
+          (font
+            (size 1.27 1.27)))))))
+(symbol "Connector_Generic:Conn_01x05"
+  (pin_names
+    (offset 1.016) hide)
+  (exclude_from_sim no)
+  (in_bom yes)
+  (on_board yes)
+  (property "Reference" "J"
+    (at 0 7.62 0)
+    (effects
+      (font
+        (size 1.27 1.27))))
+  (property "Value" "Conn_01x05"
+    (at 0 -7.62 0)
+    (effects
+      (font
+        (size 1.27 1.27))))
+  (property "Footprint" ""
+    (at 0 0 0)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (hide yes)))
+  (property "Datasheet" "~"
+    (at 0 0 0)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (hide yes)))
+  (property "Description" "Generic connector, single row, 01x05, script generated (kicad-library-utils/schlib/autogen/connector/)"
+    (at 0 0 0)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (hide yes)))
+  (property "ki_keywords" "connector"
+    (at 0 0 0)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (hide yes)))
+  (property "ki_fp_filters" "Connector*:*_1x??_*"
+    (at 0 0 0)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (hide yes)))
+  (symbol "Conn_01x05_1_1"
+    (rectangle
+      (start -1.27 -4.953)
+      (end 0 -5.207)
+      (stroke
+        (width 0.1524)
+        (type default))
+      (fill
+        (type none)))
+    (rectangle
+      (start -1.27 -2.413)
+      (end 0 -2.667)
+      (stroke
+        (width 0.1524)
+        (type default))
+      (fill
+        (type none)))
+    (rectangle
+      (start -1.27 0.127)
+      (end 0 -0.127)
+      (stroke
+        (width 0.1524)
+        (type default))
+      (fill
+        (type none)))
+    (rectangle
+      (start -1.27 2.667)
+      (end 0 2.413)
+      (stroke
+        (width 0.1524)
+        (type default))
+      (fill
+        (type none)))
+    (rectangle
+      (start -1.27 5.207)
+      (end 0 4.953)
+      (stroke
+        (width 0.1524)
+        (type default))
+      (fill
+        (type none)))
+    (rectangle
+      (start -1.27 6.35)
+      (end 1.27 -6.35)
+      (stroke
+        (width 0.254)
+        (type default))
+      (fill
+        (type background)))
+    (pin passive line
+      (at -5.08 5.08 0)
+      (length 3.81)
+      (name "Pin_1"
+        (effects
+          (font
+            (size 1.27 1.27))))
+      (number "1"
+        (effects
+          (font
+            (size 1.27 1.27)))))
+    (pin passive line
+      (at -5.08 2.54 0)
+      (length 3.81)
+      (name "Pin_2"
+        (effects
+          (font
+            (size 1.27 1.27))))
+      (number "2"
+        (effects
+          (font
+            (size 1.27 1.27)))))
+    (pin passive line
+      (at -5.08 0 0)
+      (length 3.81)
+      (name "Pin_3"
+        (effects
+          (font
+            (size 1.27 1.27))))
+      (number "3"
+        (effects
+          (font
+            (size 1.27 1.27)))))
+    (pin passive line
+      (at -5.08 -2.54 0)
+      (length 3.81)
+      (name "Pin_4"
+        (effects
+          (font
+            (size 1.27 1.27))))
+      (number "4"
+        (effects
+          (font
+            (size 1.27 1.27)))))
+    (pin passive line
+      (at -5.08 -5.08 0)
+      (length 3.81)
+      (name "Pin_5"
+        (effects
+          (font
+            (size 1.27 1.27))))
+      (number "5"
+        (effects
+          (font
+            (size 1.27 1.27)))))))
+(symbol "power:PWR_FLAG"
+  (power)
+  (pin_numbers hide)
+  (pin_names
+    (offset 0) hide)
+  (exclude_from_sim no)
+  (in_bom yes)
+  (on_board yes)
+  (property "Reference" "#FLG"
+    (at 0 1.905 0)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (hide yes)))
+  (property "Value" "PWR_FLAG"
+    (at 0 3.81 0)
+    (effects
+      (font
+        (size 1.27 1.27))))
+  (property "Footprint" ""
+    (at 0 0 0)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (hide yes)))
+  (property "Datasheet" "~"
+    (at 0 0 0)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (hide yes)))
+  (property "Description" "Special symbol for telling ERC where power comes from"
+    (at 0 0 0)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (hide yes)))
+  (property "ki_keywords" "flag power"
+    (at 0 0 0)
+    (effects
+      (font
+        (size 1.27 1.27))
+      (hide yes)))
+  (symbol "PWR_FLAG_0_0"
+    (pin power_out line
+      (at 0 0 90)
+      (length 0)
+      (name "~"
+        (effects
+          (font
+            (size 1.27 1.27))))
+      (number "1"
+        (effects
+          (font
+            (size 1.27 1.27))))))
+  (symbol "PWR_FLAG_0_1"
+    (polyline
+      (pts
+        (xy 0 0)
+        (xy 0 1.27)
+        (xy -1.016 1.905)
+        (xy 0 2.54)
+        (xy 1.016 1.905)
+        (xy 0 1.27))
+      (stroke
+        (width 0)
+        (type default))
+      (fill
+        (type none))))))
+(text "Channel A: latch, driver and transistors" (exclude_from_sim no) (at 20 18 0) (effects (font (size 2.5 2.5) bold) (justify left bottom)) (uuid "358c880a-091a-5b7d-bd17-1a4627a06ee7"))
+(symbol (lib_id "Diode:BAT54S") (at 39.37 39.37 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "b82c3f60-1d84-5712-883e-e6c897d74c76")
+  (property "Reference" "D1" (at 41.91 44.45 0) (effects (font (size 1.27 1.27))))
+  (property "Value" "BAT54S" (at 33.02 36.195 0) (effects (font (size 1.27 1.27))))
+  (property "Footprint" "oro:SOT-23" (at 39.37 39.37 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Datasheet" "https://www.diodes.com/assets/Datasheets/ds11005.pdf" (at 39.37 39.37 0) (effects (font (size 1.27 1.27)) hide))
+  (property "MPN" "BAT54S,215" (at 39.37 39.37 0) (effects (font (size 1.27 1.27)) hide)) (property "LCSC" "C47546" (at 39.37 39.37 0) (effects (font (size 1.27 1.27)) hide)) (property "Origin" "NL brand" (at 39.37 39.37 0) (effects (font (size 1.27 1.27)) hide))
+  (pin "1" (uuid "3ac62b34-ab4c-5088-8dcc-1c1ad80855ec")) (pin "2" (uuid "bde29d8d-0851-5493-8ef8-531bc0c3d4c0")) (pin "3" (uuid "5583b277-ad57-5b80-bcb2-a88453bcdf8b"))
+  (instances (project "switch-6s" (path "/396f26e4-0dac-57d9-9314-daa9c1f9f481" (reference "D1") (unit 1)))))
+(wire (pts (xy 31.75 39.37) (xy 29.21 39.37)) (stroke (width 0) (type default)) (uuid "5a400f1d-55dc-5e7e-a7b1-ea923d8880ad"))
+(symbol (lib_id "power:GND") (at 29.21 39.37 270) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "944a9275-bd60-5a46-939f-aad8e59e1c19")
+  (property "Reference" "#PWR003" (at 29.21 45.72 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Value" "GND" (at 29.21 43.18 0) (effects (font (size 1.27 1.27))))
+  (property "Footprint" "" (at 29.21 39.37 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Datasheet" "~" (at 29.21 39.37 0) (effects (font (size 1.27 1.27)) hide))
+  
+  (pin "1" (uuid "25929faa-cc04-5cfe-8f06-333524b08763"))
+  (instances (project "switch-6s" (path "/396f26e4-0dac-57d9-9314-daa9c1f9f481" (reference "#PWR003") (unit 1)))))
+(wire (pts (xy 46.99 39.37) (xy 49.53 39.37)) (stroke (width 0) (type default)) (uuid "722bb9d5-38c2-54d6-8471-2097c4b7d812"))
+(label "S_A" (at 49.53 39.37 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "29a91763-978b-5bb3-bdd4-adfb8abc6516"))
+(wire (pts (xy 39.37 44.45) (xy 39.37 46.99)) (stroke (width 0) (type default)) (uuid "460554c7-0b1f-5b57-b66c-12f781ed2a42"))
+(label "OFFC_A" (at 39.37 46.99 270) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "6ca35912-d503-524a-a7e4-3240a7b25378"))
+(symbol (lib_id "Diode:BAT54S") (at 39.37 63.5 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "fadb50b7-a912-595d-9882-3fd9fe07ed1b")
+  (property "Reference" "D2" (at 41.91 68.58 0) (effects (font (size 1.27 1.27))))
+  (property "Value" "BAT54S" (at 33.02 60.325 0) (effects (font (size 1.27 1.27))))
+  (property "Footprint" "oro:SOT-23" (at 39.37 63.5 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Datasheet" "https://www.diodes.com/assets/Datasheets/ds11005.pdf" (at 39.37 63.5 0) (effects (font (size 1.27 1.27)) hide))
+  (property "MPN" "BAT54S,215" (at 39.37 63.5 0) (effects (font (size 1.27 1.27)) hide)) (property "LCSC" "C47546" (at 39.37 63.5 0) (effects (font (size 1.27 1.27)) hide)) (property "Origin" "NL brand" (at 39.37 63.5 0) (effects (font (size 1.27 1.27)) hide))
+  (pin "1" (uuid "940033ff-2a98-5541-98e1-c0a4c414462e")) (pin "2" (uuid "3692ef2a-e774-5a31-9890-a25c2f50cc34")) (pin "3" (uuid "78937749-08c0-587d-b8cb-e0ac28daaa2c"))
+  (instances (project "switch-6s" (path "/396f26e4-0dac-57d9-9314-daa9c1f9f481" (reference "D2") (unit 1)))))
+(wire (pts (xy 31.75 63.5) (xy 29.21 63.5)) (stroke (width 0) (type default)) (uuid "9837e505-1872-5e0c-99c6-fc018c0c984a"))
+(symbol (lib_id "power:GND") (at 29.21 63.5 270) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "dcf5ae93-1826-5b1f-8b91-9d89d2f19531")
+  (property "Reference" "#PWR009" (at 29.21 69.85 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Value" "GND" (at 29.21 67.31 0) (effects (font (size 1.27 1.27))))
+  (property "Footprint" "" (at 29.21 63.5 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Datasheet" "~" (at 29.21 63.5 0) (effects (font (size 1.27 1.27)) hide))
+  
+  (pin "1" (uuid "5eb42e18-886d-5f17-b64b-41a77d59570a"))
+  (instances (project "switch-6s" (path "/396f26e4-0dac-57d9-9314-daa9c1f9f481" (reference "#PWR009") (unit 1)))))
+(wire (pts (xy 46.99 63.5) (xy 49.53 63.5)) (stroke (width 0) (type default)) (uuid "273f4c1a-a20a-59b8-bab3-649b871e431e"))
+(label "R_A" (at 49.53 63.5 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "8bbe6d16-06b5-552e-8b0f-b054725f0a53"))
+(wire (pts (xy 39.37 68.58) (xy 39.37 71.12)) (stroke (width 0) (type default)) (uuid "e6c8a53b-b37a-531d-a634-5c4e60ab14d5"))
+(label "ONC_A" (at 39.37 71.12 270) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "1c371dbd-161f-5d56-afc1-caf5c56f3ef6"))
+(symbol (lib_id "Device:C") (at 62.23 39.37 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "dc4a13ba-dd5b-5e57-bd3e-18cddb1aa5c2")
+  (property "Reference" "C7" (at 64.77 38.1 0) (effects (font (size 1.27 1.27)) (justify left)))
+  (property "Value" "100n 50V" (at 64.77 40.64 0) (effects (font (size 1.27 1.27)) (justify left)))
+  (property "Footprint" "oro:C_0402_1005Metric" (at 62.23 39.37 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Datasheet" "~" (at 62.23 39.37 0) (effects (font (size 1.27 1.27)) hide))
+  (property "MPN" "CL05B104KB54PNC" (at 62.23 39.37 0) (effects (font (size 1.27 1.27)) hide)) (property "LCSC" "C307331" (at 62.23 39.37 0) (effects (font (size 1.27 1.27)) hide)) (property "Origin" "KR brand" (at 62.23 39.37 0) (effects (font (size 1.27 1.27)) hide))
+  (pin "1" (uuid "ced9126a-3fe6-593d-a0a5-6e6ad1ef1c08")) (pin "2" (uuid "0950df5c-c9c9-5da2-a5ba-39e2d4f1e867"))
+  (instances (project "switch-6s" (path "/396f26e4-0dac-57d9-9314-daa9c1f9f481" (reference "C7") (unit 1)))))
+(wire (pts (xy 62.23 35.56) (xy 62.23 34.29)) (stroke (width 0) (type default)) (uuid "5933fd32-5bff-5abc-b150-e6ba0c34ca4c"))
+(label "OFF" (at 62.23 34.29 90) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "3448a5a3-ab43-53f5-982d-348d725adfc1"))
+(wire (pts (xy 62.23 43.18) (xy 62.23 44.45)) (stroke (width 0) (type default)) (uuid "2ff7f1fd-57ff-55b2-8183-4beee80021fa"))
+(label "OFFC_A" (at 62.23 44.45 270) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "5fcaf9cc-d982-54b6-a720-557c177f5230"))
+(symbol (lib_id "Device:C") (at 74.93 39.37 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "f8a6752d-aa23-5201-9555-dc5b0e02047a")
+  (property "Reference" "C8" (at 77.47 38.1 0) (effects (font (size 1.27 1.27)) (justify left)))
+  (property "Value" "470n 10V" (at 77.47 40.64 0) (effects (font (size 1.27 1.27)) (justify left)))
+  (property "Footprint" "oro:C_0402_1005Metric" (at 74.93 39.37 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Datasheet" "~" (at 74.93 39.37 0) (effects (font (size 1.27 1.27)) hide))
+  (property "MPN" "CL05A474KP5NNNC" (at 74.93 39.37 0) (effects (font (size 1.27 1.27)) hide)) (property "LCSC" "C47339" (at 74.93 39.37 0) (effects (font (size 1.27 1.27)) hide)) (property "Origin" "KR brand" (at 74.93 39.37 0) (effects (font (size 1.27 1.27)) hide))
+  (pin "1" (uuid "10ac3fe8-6a3c-5deb-b5af-c245164115f2")) (pin "2" (uuid "d208e12f-9813-5e6b-b5c2-0279871f94b9"))
+  (instances (project "switch-6s" (path "/396f26e4-0dac-57d9-9314-daa9c1f9f481" (reference "C8") (unit 1)))))
+(wire (pts (xy 74.93 35.56) (xy 74.93 34.29)) (stroke (width 0) (type default)) (uuid "5dbcf7be-47a7-5749-a7b4-4196868d9efa"))
+(label "S_A" (at 74.93 34.29 90) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "e7a52e20-4fa5-51c9-936f-35cb1bb585ed"))
+(wire (pts (xy 74.93 43.18) (xy 74.93 44.45)) (stroke (width 0) (type default)) (uuid "eda6f605-30b7-55eb-9535-1c4ae4d23e56"))
+(symbol (lib_id "power:GND") (at 74.93 44.45 0) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "18d7abfd-90c8-5b37-817c-d85de84876bb")
+  (property "Reference" "#PWR021" (at 74.93 50.8 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Value" "GND" (at 74.93 48.26 0) (effects (font (size 1.27 1.27))))
+  (property "Footprint" "" (at 74.93 44.45 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Datasheet" "~" (at 74.93 44.45 0) (effects (font (size 1.27 1.27)) hide))
+  
+  (pin "1" (uuid "cb2c425a-c530-5c12-b3de-1a1905867ff6"))
+  (instances (project "switch-6s" (path "/396f26e4-0dac-57d9-9314-daa9c1f9f481" (reference "#PWR021") (unit 1)))))
+(symbol (lib_id "Device:R") (at 90.17 39.37 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "e2e4e8e2-85a9-5008-83ee-49f03a9f5fe3")
+  (property "Reference" "R9" (at 92.71 38.1 0) (effects (font (size 1.27 1.27)) (justify left)))
+  (property "Value" "47k" (at 92.71 40.64 0) (effects (font (size 1.27 1.27)) (justify left)))
+  (property "Footprint" "oro:R_0402_1005Metric" (at 90.17 39.37 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Datasheet" "~" (at 90.17 39.37 0) (effects (font (size 1.27 1.27)) hide))
+  (property "MPN" "0402WGF4702TCE" (at 90.17 39.37 0) (effects (font (size 1.27 1.27)) hide)) (property "LCSC" "C25792" (at 90.17 39.37 0) (effects (font (size 1.27 1.27)) hide)) (property "Origin" "CN brand" (at 90.17 39.37 0) (effects (font (size 1.27 1.27)) hide))
+  (pin "1" (uuid "f675506d-c3cd-5342-94b2-36f4a1683936")) (pin "2" (uuid "44225d77-c1af-5d67-9f17-92111526fe80"))
+  (instances (project "switch-6s" (path "/396f26e4-0dac-57d9-9314-daa9c1f9f481" (reference "R9") (unit 1)))))
+(wire (pts (xy 90.17 35.56) (xy 90.17 34.29)) (stroke (width 0) (type default)) (uuid "99b7a63d-0919-541d-8c53-e38a1ed6fe4b"))
+(label "S_A" (at 90.17 34.29 90) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "2878fec8-80b1-5616-9290-7a837e26edc7"))
+(wire (pts (xy 90.17 43.18) (xy 90.17 44.45)) (stroke (width 0) (type default)) (uuid "ca11d7bc-1550-5eb6-9a3f-6bd343cd77ef"))
+(symbol (lib_id "power:GND") (at 90.17 44.45 0) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "9a23bc0d-d033-5d80-a4be-f1a74b88c469")
+  (property "Reference" "#PWR025" (at 90.17 50.8 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Value" "GND" (at 90.17 48.26 0) (effects (font (size 1.27 1.27))))
+  (property "Footprint" "" (at 90.17 44.45 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Datasheet" "~" (at 90.17 44.45 0) (effects (font (size 1.27 1.27)) hide))
+  
+  (pin "1" (uuid "dd8abaeb-f9df-5b0c-abe8-b41e8934472f"))
+  (instances (project "switch-6s" (path "/396f26e4-0dac-57d9-9314-daa9c1f9f481" (reference "#PWR025") (unit 1)))))
+(symbol (lib_id "Device:C") (at 62.23 63.5 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "8b6683c4-eaa6-552b-8997-823525edbd81")
+  (property "Reference" "C9" (at 64.77 62.23 0) (effects (font (size 1.27 1.27)) (justify left)))
+  (property "Value" "100n 50V" (at 64.77 64.77 0) (effects (font (size 1.27 1.27)) (justify left)))
+  (property "Footprint" "oro:C_0402_1005Metric" (at 62.23 63.5 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Datasheet" "~" (at 62.23 63.5 0) (effects (font (size 1.27 1.27)) hide))
+  (property "MPN" "CL05B104KB54PNC" (at 62.23 63.5 0) (effects (font (size 1.27 1.27)) hide)) (property "LCSC" "C307331" (at 62.23 63.5 0) (effects (font (size 1.27 1.27)) hide)) (property "Origin" "KR brand" (at 62.23 63.5 0) (effects (font (size 1.27 1.27)) hide))
+  (pin "1" (uuid "75cdc026-25f4-5eea-9b9e-ec5ff5e3666c")) (pin "2" (uuid "be26c5b5-ae07-5716-a16c-31132265acb7"))
+  (instances (project "switch-6s" (path "/396f26e4-0dac-57d9-9314-daa9c1f9f481" (reference "C9") (unit 1)))))
+(wire (pts (xy 62.23 59.69) (xy 62.23 58.42)) (stroke (width 0) (type default)) (uuid "17219f6a-d588-5ba0-9e2c-4f8cfeb45904"))
+(label "ON" (at 62.23 58.42 90) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "9ab7173e-d91c-5374-85d0-042e23e4e2b6"))
+(wire (pts (xy 62.23 67.31) (xy 62.23 68.58)) (stroke (width 0) (type default)) (uuid "9e93560c-52bd-5317-ae94-4f2a4202951f"))
+(label "ONC_A" (at 62.23 68.58 270) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "bc696064-ff6a-532d-99d1-dea68ae35820"))
+(symbol (lib_id "Device:C") (at 74.93 63.5 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "dd8892ad-2808-5a84-bf2b-84578c715bbe")
+  (property "Reference" "C10" (at 77.47 62.23 0) (effects (font (size 1.27 1.27)) (justify left)))
+  (property "Value" "470n 10V" (at 77.47 64.77 0) (effects (font (size 1.27 1.27)) (justify left)))
+  (property "Footprint" "oro:C_0402_1005Metric" (at 74.93 63.5 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Datasheet" "~" (at 74.93 63.5 0) (effects (font (size 1.27 1.27)) hide))
+  (property "MPN" "CL05A474KP5NNNC" (at 74.93 63.5 0) (effects (font (size 1.27 1.27)) hide)) (property "LCSC" "C47339" (at 74.93 63.5 0) (effects (font (size 1.27 1.27)) hide)) (property "Origin" "KR brand" (at 74.93 63.5 0) (effects (font (size 1.27 1.27)) hide))
+  (pin "1" (uuid "9f538e6f-9de6-54ef-a368-c71fff1eec38")) (pin "2" (uuid "49ef7a3f-5d9f-5739-81fe-e134690d8c35"))
+  (instances (project "switch-6s" (path "/396f26e4-0dac-57d9-9314-daa9c1f9f481" (reference "C10") (unit 1)))))
+(wire (pts (xy 74.93 59.69) (xy 74.93 58.42)) (stroke (width 0) (type default)) (uuid "56e78404-ab3c-5d00-9ca3-e47097bd6191"))
+(label "R_A" (at 74.93 58.42 90) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "4dc0107e-a26f-5344-acb4-81502fcf9a95"))
+(wire (pts (xy 74.93 67.31) (xy 74.93 68.58)) (stroke (width 0) (type default)) (uuid "67b24944-b658-50ed-9645-7e8814a8a8c5"))
+(symbol (lib_id "power:GND") (at 74.93 68.58 0) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "87e51141-3524-5bd9-a83e-35ad026b4676")
+  (property "Reference" "#PWR033" (at 74.93 74.93 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Value" "GND" (at 74.93 72.39 0) (effects (font (size 1.27 1.27))))
+  (property "Footprint" "" (at 74.93 68.58 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Datasheet" "~" (at 74.93 68.58 0) (effects (font (size 1.27 1.27)) hide))
+  
+  (pin "1" (uuid "2d567814-23b4-541e-a66f-463c32df940d"))
+  (instances (project "switch-6s" (path "/396f26e4-0dac-57d9-9314-daa9c1f9f481" (reference "#PWR033") (unit 1)))))
+(symbol (lib_id "Device:R") (at 90.17 63.5 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "f5f9b1d5-03b5-5d96-ab7f-ff7aa7bb4024")
+  (property "Reference" "R10" (at 92.71 62.23 0) (effects (font (size 1.27 1.27)) (justify left)))
+  (property "Value" "47k" (at 92.71 64.77 0) (effects (font (size 1.27 1.27)) (justify left)))
+  (property "Footprint" "oro:R_0402_1005Metric" (at 90.17 63.5 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Datasheet" "~" (at 90.17 63.5 0) (effects (font (size 1.27 1.27)) hide))
+  (property "MPN" "0402WGF4702TCE" (at 90.17 63.5 0) (effects (font (size 1.27 1.27)) hide)) (property "LCSC" "C25792" (at 90.17 63.5 0) (effects (font (size 1.27 1.27)) hide)) (property "Origin" "CN brand" (at 90.17 63.5 0) (effects (font (size 1.27 1.27)) hide))
+  (pin "1" (uuid "b5a7908a-bf5d-50f1-bf53-f1871186d4dd")) (pin "2" (uuid "35d16562-a318-526f-a4b4-efb023fc89fa"))
+  (instances (project "switch-6s" (path "/396f26e4-0dac-57d9-9314-daa9c1f9f481" (reference "R10") (unit 1)))))
+(wire (pts (xy 90.17 59.69) (xy 90.17 58.42)) (stroke (width 0) (type default)) (uuid "5fe20e61-bf3c-57f3-8d7f-1beab8d99ecd"))
+(label "R_A" (at 90.17 58.42 90) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "56880352-de6d-5e63-bf97-0377254fce7d"))
+(wire (pts (xy 90.17 67.31) (xy 90.17 68.58)) (stroke (width 0) (type default)) (uuid "5f9ca42a-1d08-586e-98c2-f628cb736db1"))
+(symbol (lib_id "power:GND") (at 90.17 68.58 0) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "9a1e6476-38bf-58df-9563-858d0773c916")
+  (property "Reference" "#PWR037" (at 90.17 74.93 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Value" "GND" (at 90.17 72.39 0) (effects (font (size 1.27 1.27))))
+  (property "Footprint" "" (at 90.17 68.58 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Datasheet" "~" (at 90.17 68.58 0) (effects (font (size 1.27 1.27)) hide))
+  
+  (pin "1" (uuid "0fef5fc3-3a27-5ac3-b5e2-34850ca0e017"))
+  (instances (project "switch-6s" (path "/396f26e4-0dac-57d9-9314-daa9c1f9f481" (reference "#PWR037") (unit 1)))))
+(symbol (lib_id "oro:74LVC2G02") (at 128.27 44.45 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "61f981d0-1969-51fe-8d78-78d604df1336")
+  (property "Reference" "U3" (at 126.27 48.53 0) (effects (font (size 1.27 1.27)) (justify right)))
+  (property "Value" "SN74LVC2G02" (at 126.27 50.73 0) (effects (font (size 1.27 1.27)) (justify right)))
+  (property "Footprint" "oro:VSSOP-8_2.3x2mm_P0.5mm" (at 128.27 44.45 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Datasheet" "https://www.ti.com/lit/ds/symlink/sn74lvc2g02.pdf" (at 128.27 44.45 0) (effects (font (size 1.27 1.27)) hide))
+  (property "MPN" "SN74LVC2G02DCUR" (at 128.27 44.45 0) (effects (font (size 1.27 1.27)) hide)) (property "LCSC" "C133589" (at 128.27 44.45 0) (effects (font (size 1.27 1.27)) hide)) (property "Origin" "US brand" (at 128.27 44.45 0) (effects (font (size 1.27 1.27)) hide))
+  (pin "8" (uuid "b4f22dc1-69cf-5031-a0a7-7c852ac048a3")) (pin "1" (uuid "63132e61-ba8a-5e78-ac12-c84e067da104")) (pin "2" (uuid "e3b14497-ab83-5179-94af-bf5723ced598")) (pin "5" (uuid "68fb5330-7faf-5111-a2ea-9922f106d585")) (pin "6" (uuid "f5b0987c-f51f-5a02-bc75-776a83b4a2cc")) (pin "4" (uuid "c50165b7-dd99-5413-816a-b62bc8ca8953")) (pin "7" (uuid "52f4570a-4188-50e8-8ff0-8797d9024baa")) (pin "3" (uuid "bb379ead-b0da-57ee-a48d-31dc848d5301"))
+  (instances (project "switch-6s" (path "/396f26e4-0dac-57d9-9314-daa9c1f9f481" (reference "U3") (unit 1)))))
+(wire (pts (xy 118.11 36.83) (xy 115.57 36.83)) (stroke (width 0) (type default)) (uuid "e88c94ad-103a-5762-9c98-40b0c7dcd811"))
+(label "VL_A" (at 115.57 36.83 180) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "18cbbf40-c0cf-5fa3-a284-c3dacbaefa21"))
+(wire (pts (xy 118.11 39.37) (xy 115.57 39.37)) (stroke (width 0) (type default)) (uuid "21956b7d-fab6-572f-8ec7-24322ff49913"))
+(label "S_A" (at 115.57 39.37 180) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "b6599ba5-d410-5e8d-a259-00a1aaa4af4e"))
+(wire (pts (xy 118.11 41.91) (xy 115.57 41.91)) (stroke (width 0) (type default)) (uuid "34297743-1d58-5533-8437-9e48ef5e82f5"))
+(label "Q_A" (at 115.57 41.91 180) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "285c2de3-86fa-570e-9a1c-257516fa3431"))
+(wire (pts (xy 118.11 44.45) (xy 115.57 44.45)) (stroke (width 0) (type default)) (uuid "64a466aa-4c37-5c3c-89bd-bc9fabd5e94d"))
+(label "R_A" (at 115.57 44.45 180) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "a260dbfc-5267-5655-8a12-4c622d4a5610"))
+(wire (pts (xy 118.11 46.99) (xy 115.57 46.99)) (stroke (width 0) (type default)) (uuid "724d7cd1-8517-516d-869b-c75b9846ee29"))
+(label "QN_A" (at 115.57 46.99 180) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "fbf9964a-4d2a-5978-b783-4286cfa4ca43"))
+(wire (pts (xy 118.11 49.53) (xy 115.57 49.53)) (stroke (width 0) (type default)) (uuid "4e140cca-88ac-56d5-84db-6dbca15c3c26"))
+(symbol (lib_id "power:GND") (at 115.57 49.53 270) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "8920ff2e-c99f-55ce-8e49-bbc56f21dc3c")
+  (property "Reference" "#PWR049" (at 115.57 55.88 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Value" "GND" (at 115.57 53.34 0) (effects (font (size 1.27 1.27))))
+  (property "Footprint" "" (at 115.57 49.53 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Datasheet" "~" (at 115.57 49.53 0) (effects (font (size 1.27 1.27)) hide))
+  
+  (pin "1" (uuid "7084135e-1dfc-5852-a0d5-26577e88a7eb"))
+  (instances (project "switch-6s" (path "/396f26e4-0dac-57d9-9314-daa9c1f9f481" (reference "#PWR049") (unit 1)))))
+(wire (pts (xy 138.43 36.83) (xy 140.97 36.83)) (stroke (width 0) (type default)) (uuid "759ca97f-7b3b-5390-a9ff-93a54765b2ff"))
+(label "QN_A" (at 140.97 36.83 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "39066e2b-3c81-5448-adc5-2ec28ca669e6"))
+(wire (pts (xy 138.43 39.37) (xy 140.97 39.37)) (stroke (width 0) (type default)) (uuid "aa362d33-4430-5ec5-9936-c36e78eb0412"))
+(label "Q_A" (at 140.97 39.37 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "d5a41017-256d-55c4-9c9c-08819a693c37"))
+(symbol (lib_id "Device:R") (at 157.48 39.37 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "4512cd60-4b95-52b4-af79-9dd0aafca571")
+  (property "Reference" "R8" (at 160.02 38.1 0) (effects (font (size 1.27 1.27)) (justify left)))
+  (property "Value" "47k" (at 160.02 40.64 0) (effects (font (size 1.27 1.27)) (justify left)))
+  (property "Footprint" "oro:R_0402_1005Metric" (at 157.48 39.37 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Datasheet" "~" (at 157.48 39.37 0) (effects (font (size 1.27 1.27)) hide))
+  (property "MPN" "0402WGF4702TCE" (at 157.48 39.37 0) (effects (font (size 1.27 1.27)) hide)) (property "LCSC" "C25792" (at 157.48 39.37 0) (effects (font (size 1.27 1.27)) hide)) (property "Origin" "CN brand" (at 157.48 39.37 0) (effects (font (size 1.27 1.27)) hide))
+  (pin "1" (uuid "58de910d-47a2-5d31-b2c9-11a0fa031474")) (pin "2" (uuid "4e46b4e8-9ad4-52c2-80bc-de83bd542594"))
+  (instances (project "switch-6s" (path "/396f26e4-0dac-57d9-9314-daa9c1f9f481" (reference "R8") (unit 1)))))
+(wire (pts (xy 157.48 35.56) (xy 157.48 34.29)) (stroke (width 0) (type default)) (uuid "9bce8863-f3d5-57c6-b995-1c270826ed12"))
+(label "BAT" (at 157.48 34.29 90) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "43aafb52-aac0-5ae3-8c24-f21f962b1b3a"))
+(wire (pts (xy 157.48 43.18) (xy 157.48 44.45)) (stroke (width 0) (type default)) (uuid "e39e28f6-9580-505f-b7a1-cb228355da59"))
+(label "VL_A" (at 157.48 44.45 270) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "815b0987-00e6-51ff-b3cd-d90f0ebcd44e"))
+(symbol (lib_id "Device:D_Zener") (at 171.45 39.37 270) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "f4d74dc5-1d07-511d-b58f-4e3d7c4e4719")
+  (property "Reference" "D7" (at 171.45 36.47 90) (effects (font (size 1.27 1.27))))
+  (property "Value" "BZT52C3V9" (at 171.45 42.27 90) (effects (font (size 1.27 1.27))))
+  (property "Footprint" "oro:D_SOD-323" (at 171.45 39.37 90) (effects (font (size 1.27 1.27)) hide))
+  (property "Datasheet" "~" (at 171.45 39.37 90) (effects (font (size 1.27 1.27)) hide))
+  (property "MPN" "BZT52C3V9S" (at 171.45 39.37 90) (effects (font (size 1.27 1.27)) hide)) (property "LCSC" "C22609" (at 171.45 39.37 90) (effects (font (size 1.27 1.27)) hide)) (property "Origin" "CN brand" (at 171.45 39.37 90) (effects (font (size 1.27 1.27)) hide))
+  (pin "1" (uuid "81eb38cb-59ac-535c-bc36-4f5b33515285")) (pin "2" (uuid "ba3d7677-9402-54c9-b091-6d46b7938a6c"))
+  (instances (project "switch-6s" (path "/396f26e4-0dac-57d9-9314-daa9c1f9f481" (reference "D7") (unit 1)))))
+(wire (pts (xy 171.45 35.56) (xy 171.45 33.02)) (stroke (width 0) (type default)) (uuid "fcfb211b-6e5a-5746-bdc9-3fab4f8d4e80"))
+(label "VL_A" (at 171.45 33.02 90) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "b015c326-7180-5e61-b1d9-b0aa71cbd4eb"))
+(wire (pts (xy 171.45 43.18) (xy 171.45 45.72)) (stroke (width 0) (type default)) (uuid "cd75c67d-a16c-53a1-9b24-00d1d25309a9"))
+(symbol (lib_id "power:GND") (at 171.45 45.72 0) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "73f7ed1c-80f6-586a-a069-41c3ff814d4a")
+  (property "Reference" "#PWR061" (at 171.45 52.07 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Value" "GND" (at 171.45 49.53 0) (effects (font (size 1.27 1.27))))
+  (property "Footprint" "" (at 171.45 45.72 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Datasheet" "~" (at 171.45 45.72 0) (effects (font (size 1.27 1.27)) hide))
+  
+  (pin "1" (uuid "3b64292c-8c57-5136-bb47-b9b16338aaf5"))
+  (instances (project "switch-6s" (path "/396f26e4-0dac-57d9-9314-daa9c1f9f481" (reference "#PWR061") (unit 1)))))
+(symbol (lib_id "Device:C") (at 185.42 39.37 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "4b3494a4-774e-545a-a0fd-34d479c7a950")
+  (property "Reference" "C4" (at 187.96 38.1 0) (effects (font (size 1.27 1.27)) (justify left)))
+  (property "Value" "1u 25V" (at 187.96 40.64 0) (effects (font (size 1.27 1.27)) (justify left)))
+  (property "Footprint" "oro:C_0402_1005Metric" (at 185.42 39.37 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Datasheet" "~" (at 185.42 39.37 0) (effects (font (size 1.27 1.27)) hide))
+  (property "MPN" "CL05A105KA5NQNC" (at 185.42 39.37 0) (effects (font (size 1.27 1.27)) hide)) (property "LCSC" "C52923" (at 185.42 39.37 0) (effects (font (size 1.27 1.27)) hide)) (property "Origin" "KR brand" (at 185.42 39.37 0) (effects (font (size 1.27 1.27)) hide))
+  (pin "1" (uuid "ecb988af-f60b-5a5e-b72a-7595ada7aa34")) (pin "2" (uuid "37986640-8cfe-563d-8741-cc0671c9300a"))
+  (instances (project "switch-6s" (path "/396f26e4-0dac-57d9-9314-daa9c1f9f481" (reference "C4") (unit 1)))))
+(wire (pts (xy 185.42 35.56) (xy 185.42 34.29)) (stroke (width 0) (type default)) (uuid "df420eb1-773c-5c25-b528-77b9c03c1dc0"))
+(label "VL_A" (at 185.42 34.29 90) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "66b7563e-6690-5c75-9a1c-ffd050d86cf0"))
+(wire (pts (xy 185.42 43.18) (xy 185.42 44.45)) (stroke (width 0) (type default)) (uuid "8170df6a-e51e-5c39-87af-8a3ba6922b48"))
+(symbol (lib_id "power:GND") (at 185.42 44.45 0) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "0f617a68-3fc5-5758-be48-84869ee4de11")
+  (property "Reference" "#PWR065" (at 185.42 50.8 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Value" "GND" (at 185.42 48.26 0) (effects (font (size 1.27 1.27))))
+  (property "Footprint" "" (at 185.42 44.45 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Datasheet" "~" (at 185.42 44.45 0) (effects (font (size 1.27 1.27)) hide))
+  
+  (pin "1" (uuid "789582a3-e694-53ba-acfa-36be957c7200"))
+  (instances (project "switch-6s" (path "/396f26e4-0dac-57d9-9314-daa9c1f9f481" (reference "#PWR065") (unit 1)))))
+(symbol (lib_id "Device:C") (at 198.12 39.37 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "abf922de-f036-543c-8307-3c986443dd86")
+  (property "Reference" "C5" (at 200.66 38.1 0) (effects (font (size 1.27 1.27)) (justify left)))
+  (property "Value" "10n 50V" (at 200.66 40.64 0) (effects (font (size 1.27 1.27)) (justify left)))
+  (property "Footprint" "oro:C_0402_1005Metric" (at 198.12 39.37 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Datasheet" "~" (at 198.12 39.37 0) (effects (font (size 1.27 1.27)) hide))
+  (property "MPN" "CL05B103KB5NNNC" (at 198.12 39.37 0) (effects (font (size 1.27 1.27)) hide)) (property "LCSC" "C15195" (at 198.12 39.37 0) (effects (font (size 1.27 1.27)) hide)) (property "Origin" "KR brand" (at 198.12 39.37 0) (effects (font (size 1.27 1.27)) hide))
+  (pin "1" (uuid "e36a040e-2453-597b-8220-0f09f56c2be3")) (pin "2" (uuid "cc795412-46ac-5322-9877-b1092a570a1d"))
+  (instances (project "switch-6s" (path "/396f26e4-0dac-57d9-9314-daa9c1f9f481" (reference "C5") (unit 1)))))
+(wire (pts (xy 198.12 35.56) (xy 198.12 34.29)) (stroke (width 0) (type default)) (uuid "c902149d-9681-5c95-8abc-72e2bc11d9c3"))
+(label "Q_A" (at 198.12 34.29 90) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "951218c4-6705-5184-a1ae-43beed33b45c"))
+(wire (pts (xy 198.12 43.18) (xy 198.12 44.45)) (stroke (width 0) (type default)) (uuid "a730d0e7-bdb4-53aa-931f-2b6b3cb1ad5f"))
+(symbol (lib_id "power:GND") (at 198.12 44.45 0) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "d34df7b0-bb06-597f-9470-78e90f8a1904")
+  (property "Reference" "#PWR069" (at 198.12 50.8 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Value" "GND" (at 198.12 48.26 0) (effects (font (size 1.27 1.27))))
+  (property "Footprint" "" (at 198.12 44.45 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Datasheet" "~" (at 198.12 44.45 0) (effects (font (size 1.27 1.27)) hide))
+  
+  (pin "1" (uuid "b5980c2a-27b6-5653-85d5-48bb98c11148"))
+  (instances (project "switch-6s" (path "/396f26e4-0dac-57d9-9314-daa9c1f9f481" (reference "#PWR069") (unit 1)))))
+(symbol (lib_id "Device:C") (at 210.82 39.37 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "7e078242-4442-5612-a47a-500361a408e6")
+  (property "Reference" "C6" (at 213.36 38.1 0) (effects (font (size 1.27 1.27)) (justify left)))
+  (property "Value" "10n 50V" (at 213.36 40.64 0) (effects (font (size 1.27 1.27)) (justify left)))
+  (property "Footprint" "oro:C_0402_1005Metric" (at 210.82 39.37 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Datasheet" "~" (at 210.82 39.37 0) (effects (font (size 1.27 1.27)) hide))
+  (property "MPN" "CL05B103KB5NNNC" (at 210.82 39.37 0) (effects (font (size 1.27 1.27)) hide)) (property "LCSC" "C15195" (at 210.82 39.37 0) (effects (font (size 1.27 1.27)) hide)) (property "Origin" "KR brand" (at 210.82 39.37 0) (effects (font (size 1.27 1.27)) hide))
+  (pin "1" (uuid "207db7b9-7709-5c48-8b1d-8f1467002d0d")) (pin "2" (uuid "5501410a-92c1-5ad2-8adb-8675d985b5c9"))
+  (instances (project "switch-6s" (path "/396f26e4-0dac-57d9-9314-daa9c1f9f481" (reference "C6") (unit 1)))))
+(wire (pts (xy 210.82 35.56) (xy 210.82 34.29)) (stroke (width 0) (type default)) (uuid "81df705f-5ec4-5162-a50f-384beba2d7cd"))
+(label "VL_A" (at 210.82 34.29 90) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "66a9bb09-4ef2-593e-8c4d-bd7b5e689fa5"))
+(wire (pts (xy 210.82 43.18) (xy 210.82 44.45)) (stroke (width 0) (type default)) (uuid "bf154b5c-d30c-59d3-bb1b-ca0e3cdab69b"))
+(label "QN_A" (at 210.82 44.45 270) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "f19d3786-e1af-5d45-ba66-429867f597d5"))
+(symbol (lib_id "oro:LM74502") (at 250.19 44.45 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "cd7a401b-da86-5e27-b6c2-5e896842ff45")
+  (property "Reference" "U1" (at 248.19 48.53 0) (effects (font (size 1.27 1.27)) (justify right)))
+  (property "Value" "LM74502" (at 248.19 50.73 0) (effects (font (size 1.27 1.27)) (justify right)))
+  (property "Footprint" "oro:SOT-23-8" (at 250.19 44.45 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Datasheet" "https://www.ti.com/lit/ds/symlink/lm74502.pdf" (at 250.19 44.45 0) (effects (font (size 1.27 1.27)) hide))
+  (property "MPN" "LM74502DDFR" (at 250.19 44.45 0) (effects (font (size 1.27 1.27)) hide)) (property "LCSC" "C3236215" (at 250.19 44.45 0) (effects (font (size 1.27 1.27)) hide)) (property "Origin" "US brand" (at 250.19 44.45 0) (effects (font (size 1.27 1.27)) hide))
+  (pin "5" (uuid "33d7594e-b875-5ba9-8706-960260744120")) (pin "4" (uuid "e3ce3121-d379-5fa4-bec7-3a8f01c880ca")) (pin "1" (uuid "8129d5f6-7d66-5fda-b490-ec0d5fe6646f")) (pin "7" (uuid "8b65fe19-716a-5c7e-99ae-bc999d3cf887")) (pin "2" (uuid "947f451c-7a89-55c7-aebf-7916918c561d")) (pin "6" (uuid "0415a73b-181b-59b4-bd27-34e2921ff187")) (pin "8" (uuid "1f1e99b7-9e39-504d-a8be-09bc8b662b33")) (pin "3" (uuid "dbf46af0-2382-5a67-826e-0f042d8890ed"))
+  (instances (project "switch-6s" (path "/396f26e4-0dac-57d9-9314-daa9c1f9f481" (reference "U1") (unit 1)))))
+(wire (pts (xy 240.03 39.37) (xy 237.49 39.37)) (stroke (width 0) (type default)) (uuid "c72c9803-c219-5041-8997-a8496bc9194d"))
+(label "VS_A" (at 237.49 39.37 180) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "9589aa56-4e73-5b00-b3b6-14096ea7419b"))
+(wire (pts (xy 240.03 41.91) (xy 237.49 41.91)) (stroke (width 0) (type default)) (uuid "880ce4a5-2ab2-51a4-b0d2-776c93a1a46d"))
+(label "VCAP_A" (at 237.49 41.91 180) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "0b4050b4-4dff-5c13-ae48-3ecb6a9949b0"))
+(wire (pts (xy 240.03 44.45) (xy 237.49 44.45)) (stroke (width 0) (type default)) (uuid "9d9757ec-84e1-5d4f-bbf5-39140195767d"))
+(label "EN_A" (at 237.49 44.45 180) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "669d0a1a-7446-5612-8b67-252d227da35c"))
+(wire (pts (xy 240.03 46.99) (xy 237.49 46.99)) (stroke (width 0) (type default)) (uuid "dd882fd2-d054-5343-8b77-992e9d9be277"))
+(symbol (lib_id "power:GND") (at 237.49 46.99 270) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "aa83cce8-cafd-5ebd-a2f7-b10cccc16468")
+  (property "Reference" "#PWR081" (at 237.49 53.34 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Value" "GND" (at 237.49 50.8 0) (effects (font (size 1.27 1.27))))
+  (property "Footprint" "" (at 237.49 46.99 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Datasheet" "~" (at 237.49 46.99 0) (effects (font (size 1.27 1.27)) hide))
+  
+  (pin "1" (uuid "857391d8-35f4-503e-8cb0-c30fb6f0bda4"))
+  (instances (project "switch-6s" (path "/396f26e4-0dac-57d9-9314-daa9c1f9f481" (reference "#PWR081") (unit 1)))))
+(wire (pts (xy 240.03 49.53) (xy 237.49 49.53)) (stroke (width 0) (type default)) (uuid "ae7d86ad-e945-56c7-803b-5a8d46be078c"))
+(symbol (lib_id "power:GND") (at 237.49 49.53 270) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "51e9fb70-09a0-57b6-bd65-746957a10c6e")
+  (property "Reference" "#PWR083" (at 237.49 55.88 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Value" "GND" (at 237.49 53.34 0) (effects (font (size 1.27 1.27))))
+  (property "Footprint" "" (at 237.49 49.53 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Datasheet" "~" (at 237.49 49.53 0) (effects (font (size 1.27 1.27)) hide))
+  
+  (pin "1" (uuid "da4ef3af-46b9-5f68-90fd-db5439bb4b67"))
+  (instances (project "switch-6s" (path "/396f26e4-0dac-57d9-9314-daa9c1f9f481" (reference "#PWR083") (unit 1)))))
+(wire (pts (xy 260.35 39.37) (xy 262.89 39.37)) (stroke (width 0) (type default)) (uuid "4076cfac-4935-55e3-b478-53a1a3ef3d03"))
+(label "GATE_A" (at 262.89 39.37 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "4d74e273-376d-52ae-905e-0d19c0b3175b"))
+(wire (pts (xy 260.35 41.91) (xy 262.89 41.91)) (stroke (width 0) (type default)) (uuid "79df7fda-5777-5853-9014-f2bb296c91e1"))
+(label "SRC_A" (at 262.89 41.91 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "0622bd79-7229-54f2-bfb1-1fd6a33865ea"))
+(symbol (lib_id "Device:R") (at 157.48 63.5 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "6e20846b-4cfc-5997-a3c7-aaeff8f3ae5f")
+  (property "Reference" "R1" (at 160.02 62.23 0) (effects (font (size 1.27 1.27)) (justify left)))
+  (property "Value" "10" (at 160.02 64.77 0) (effects (font (size 1.27 1.27)) (justify left)))
+  (property "Footprint" "oro:R_0402_1005Metric" (at 157.48 63.5 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Datasheet" "~" (at 157.48 63.5 0) (effects (font (size 1.27 1.27)) hide))
+  (property "MPN" "0402WGF100JTCE" (at 157.48 63.5 0) (effects (font (size 1.27 1.27)) hide)) (property "LCSC" "C25077" (at 157.48 63.5 0) (effects (font (size 1.27 1.27)) hide)) (property "Origin" "CN brand" (at 157.48 63.5 0) (effects (font (size 1.27 1.27)) hide))
+  (pin "1" (uuid "6fbc39f5-af1a-5d67-b1d2-6525ad9e172d")) (pin "2" (uuid "3741e483-aa3d-5c3c-9971-978926b00b9d"))
+  (instances (project "switch-6s" (path "/396f26e4-0dac-57d9-9314-daa9c1f9f481" (reference "R1") (unit 1)))))
+(wire (pts (xy 157.48 59.69) (xy 157.48 58.42)) (stroke (width 0) (type default)) (uuid "f2f2185f-98ba-54c2-8efc-dec852b63ea3"))
+(label "BAT" (at 157.48 58.42 90) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "3695174a-e040-558d-a84c-076a2e1798d9"))
+(wire (pts (xy 157.48 67.31) (xy 157.48 68.58)) (stroke (width 0) (type default)) (uuid "7dcd7b2d-5ce2-5f99-aae4-5a1089669432"))
+(label "VS_A" (at 157.48 68.58 270) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "291fe361-df6f-53fe-bc6c-697da8149649"))
+(symbol (lib_id "Device:C") (at 171.45 63.5 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "949601b3-9f7b-5be4-b276-d378b597f377")
+  (property "Reference" "C1" (at 173.99 62.23 0) (effects (font (size 1.27 1.27)) (justify left)))
+  (property "Value" "100n 50V" (at 173.99 64.77 0) (effects (font (size 1.27 1.27)) (justify left)))
+  (property "Footprint" "oro:C_0402_1005Metric" (at 171.45 63.5 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Datasheet" "~" (at 171.45 63.5 0) (effects (font (size 1.27 1.27)) hide))
+  (property "MPN" "CL05B104KB54PNC" (at 171.45 63.5 0) (effects (font (size 1.27 1.27)) hide)) (property "LCSC" "C307331" (at 171.45 63.5 0) (effects (font (size 1.27 1.27)) hide)) (property "Origin" "KR brand" (at 171.45 63.5 0) (effects (font (size 1.27 1.27)) hide))
+  (pin "1" (uuid "e1c425e8-07ea-574a-b68a-824f083a0d22")) (pin "2" (uuid "504f5fa3-ea20-5883-acca-de10dd8b5a67"))
+  (instances (project "switch-6s" (path "/396f26e4-0dac-57d9-9314-daa9c1f9f481" (reference "C1") (unit 1)))))
+(wire (pts (xy 171.45 59.69) (xy 171.45 58.42)) (stroke (width 0) (type default)) (uuid "5c16b59f-a54f-5043-a0d4-1eba319a6fad"))
+(label "VS_A" (at 171.45 58.42 90) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "7c69f93e-583e-5285-ae46-069ca278e208"))
+(wire (pts (xy 171.45 67.31) (xy 171.45 68.58)) (stroke (width 0) (type default)) (uuid "d4deed97-88c3-55bc-b3fd-26ea876129ef"))
+(symbol (lib_id "power:GND") (at 171.45 68.58 0) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "e6226eb7-7052-547b-a963-42768dfa31b3")
+  (property "Reference" "#PWR095" (at 171.45 74.93 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Value" "GND" (at 171.45 72.39 0) (effects (font (size 1.27 1.27))))
+  (property "Footprint" "" (at 171.45 68.58 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Datasheet" "~" (at 171.45 68.58 0) (effects (font (size 1.27 1.27)) hide))
+  
+  (pin "1" (uuid "91475d8b-306d-5e0a-a372-7e7b8f11d2ba"))
+  (instances (project "switch-6s" (path "/396f26e4-0dac-57d9-9314-daa9c1f9f481" (reference "#PWR095") (unit 1)))))
+(symbol (lib_id "Device:C") (at 184.15 63.5 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "4123f0fe-3e44-5a97-8746-b9029ba74acf")
+  (property "Reference" "C2" (at 186.69 62.23 0) (effects (font (size 1.27 1.27)) (justify left)))
+  (property "Value" "100n 50V" (at 186.69 64.77 0) (effects (font (size 1.27 1.27)) (justify left)))
+  (property "Footprint" "oro:C_0402_1005Metric" (at 184.15 63.5 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Datasheet" "~" (at 184.15 63.5 0) (effects (font (size 1.27 1.27)) hide))
+  (property "MPN" "CL05B104KB54PNC" (at 184.15 63.5 0) (effects (font (size 1.27 1.27)) hide)) (property "LCSC" "C307331" (at 184.15 63.5 0) (effects (font (size 1.27 1.27)) hide)) (property "Origin" "KR brand" (at 184.15 63.5 0) (effects (font (size 1.27 1.27)) hide))
+  (pin "1" (uuid "ad43100b-06a7-5bc7-8d4d-20cc43e5167c")) (pin "2" (uuid "2bd91a36-af08-53cb-9daf-24aaee9c19bd"))
+  (instances (project "switch-6s" (path "/396f26e4-0dac-57d9-9314-daa9c1f9f481" (reference "C2") (unit 1)))))
+(wire (pts (xy 184.15 59.69) (xy 184.15 58.42)) (stroke (width 0) (type default)) (uuid "e22adbca-6447-5b1b-bc52-48938f6971da"))
+(label "VCAP_A" (at 184.15 58.42 90) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "87e8c966-e03f-5755-abca-5a9aec7e59b0"))
+(wire (pts (xy 184.15 67.31) (xy 184.15 68.58)) (stroke (width 0) (type default)) (uuid "9251c926-2e6e-52d1-a69f-db5e014a6cbc"))
+(label "VS_A" (at 184.15 68.58 270) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "1bbf8149-af11-526b-9fa6-00e3eb430487"))
+(symbol (lib_id "Device:R") (at 199.39 63.5 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "4597b2fd-32ca-536e-ab21-8c794b7b703f")
+  (property "Reference" "R6" (at 201.93 62.23 0) (effects (font (size 1.27 1.27)) (justify left)))
+  (property "Value" "10k" (at 201.93 64.77 0) (effects (font (size 1.27 1.27)) (justify left)))
+  (property "Footprint" "oro:R_0402_1005Metric" (at 199.39 63.5 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Datasheet" "~" (at 199.39 63.5 0) (effects (font (size 1.27 1.27)) hide))
+  (property "MPN" "0402WGF1002TCE" (at 199.39 63.5 0) (effects (font (size 1.27 1.27)) hide)) (property "LCSC" "C25744" (at 199.39 63.5 0) (effects (font (size 1.27 1.27)) hide)) (property "Origin" "CN brand" (at 199.39 63.5 0) (effects (font (size 1.27 1.27)) hide))
+  (pin "1" (uuid "d263306a-2e3e-5cb9-a6a4-6bdf780fd2bf")) (pin "2" (uuid "1e87c910-9c4d-50b9-84d7-1e7076c3048c"))
+  (instances (project "switch-6s" (path "/396f26e4-0dac-57d9-9314-daa9c1f9f481" (reference "R6") (unit 1)))))
+(wire (pts (xy 199.39 59.69) (xy 199.39 58.42)) (stroke (width 0) (type default)) (uuid "e13dbffb-8233-52ab-95b1-0b220f155689"))
+(label "QN_A" (at 199.39 58.42 90) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "f57cf3db-5004-5d45-a430-46506dce8a5d"))
+(wire (pts (xy 199.39 67.31) (xy 199.39 68.58)) (stroke (width 0) (type default)) (uuid "c3de90cc-27a9-5ac9-b193-a91e71a2baf9"))
+(label "EN_A" (at 199.39 68.58 270) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "cd9d7fe5-f2c1-52f7-b527-acc76e4c3ffe"))
+(symbol (lib_id "Device:R") (at 279.4 39.37 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "7860ae8f-669d-5e2f-b41a-e16941854fae")
+  (property "Reference" "R2" (at 281.94 38.1 0) (effects (font (size 1.27 1.27)) (justify left)))
+  (property "Value" "47" (at 281.94 40.64 0) (effects (font (size 1.27 1.27)) (justify left)))
+  (property "Footprint" "oro:R_0402_1005Metric" (at 279.4 39.37 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Datasheet" "~" (at 279.4 39.37 0) (effects (font (size 1.27 1.27)) hide))
+  (property "MPN" "0402WGF470JTCE" (at 279.4 39.37 0) (effects (font (size 1.27 1.27)) hide)) (property "LCSC" "C25118" (at 279.4 39.37 0) (effects (font (size 1.27 1.27)) hide)) (property "Origin" "CN brand" (at 279.4 39.37 0) (effects (font (size 1.27 1.27)) hide))
+  (pin "1" (uuid "792fefae-c806-51e4-8e36-63c36960a903")) (pin "2" (uuid "d2864772-7f28-57d8-a6cd-8704cd9f2b34"))
+  (instances (project "switch-6s" (path "/396f26e4-0dac-57d9-9314-daa9c1f9f481" (reference "R2") (unit 1)))))
+(wire (pts (xy 279.4 35.56) (xy 279.4 34.29)) (stroke (width 0) (type default)) (uuid "d7eed3a3-e7f9-5291-ad51-4408604a61bf"))
+(label "SRC_A" (at 279.4 34.29 90) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "65b1527c-0fbe-5217-85df-387fe6673d80"))
+(wire (pts (xy 279.4 43.18) (xy 279.4 44.45)) (stroke (width 0) (type default)) (uuid "47473c53-b347-5d64-b2f0-1b79e133023e"))
+(label "MID" (at 279.4 44.45 270) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "77d0f6be-dc4c-5c6b-badf-37b21d0a5098"))
+(symbol (lib_id "Device:R") (at 293.37 39.37 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "bae71f60-dcd1-55e0-bcbd-c1e359391289")
+  (property "Reference" "R5" (at 295.91 38.1 0) (effects (font (size 1.27 1.27)) (justify left)))
+  (property "Value" "100" (at 295.91 40.64 0) (effects (font (size 1.27 1.27)) (justify left)))
+  (property "Footprint" "oro:R_0402_1005Metric" (at 293.37 39.37 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Datasheet" "~" (at 293.37 39.37 0) (effects (font (size 1.27 1.27)) hide))
+  (property "MPN" "0402WGF1000TCE" (at 293.37 39.37 0) (effects (font (size 1.27 1.27)) hide)) (property "LCSC" "C25076" (at 293.37 39.37 0) (effects (font (size 1.27 1.27)) hide)) (property "Origin" "CN brand" (at 293.37 39.37 0) (effects (font (size 1.27 1.27)) hide))
+  (pin "1" (uuid "8d7e2f4c-69a3-5d32-9a85-9f56b0f984de")) (pin "2" (uuid "6f18da62-d485-548a-9ba1-4dc8369c0e80"))
+  (instances (project "switch-6s" (path "/396f26e4-0dac-57d9-9314-daa9c1f9f481" (reference "R5") (unit 1)))))
+(wire (pts (xy 293.37 35.56) (xy 293.37 34.29)) (stroke (width 0) (type default)) (uuid "29d6913d-3c60-58d5-ab7c-3697e76636a3"))
+(label "GATE_A" (at 293.37 34.29 90) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "7915e2db-8b35-5b76-baf6-a0002178c80c"))
+(wire (pts (xy 293.37 43.18) (xy 293.37 44.45)) (stroke (width 0) (type default)) (uuid "394f55d8-b7a4-50bf-b730-3a7cb1206e6e"))
+(label "DV_A" (at 293.37 44.45 270) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "349927c4-9a29-5fdc-8f92-75766fc34fdf"))
+(symbol (lib_id "Device:C") (at 306.07 39.37 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "d3465ba8-ada7-5b04-81ae-87750e0f0633")
+  (property "Reference" "C3" (at 308.61 38.1 0) (effects (font (size 1.27 1.27)) (justify left)))
+  (property "Value" "10n 50V" (at 308.61 40.64 0) (effects (font (size 1.27 1.27)) (justify left)))
+  (property "Footprint" "oro:C_0402_1005Metric" (at 306.07 39.37 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Datasheet" "~" (at 306.07 39.37 0) (effects (font (size 1.27 1.27)) hide))
+  (property "MPN" "CL05B103KB5NNNC" (at 306.07 39.37 0) (effects (font (size 1.27 1.27)) hide)) (property "LCSC" "C15195" (at 306.07 39.37 0) (effects (font (size 1.27 1.27)) hide)) (property "Origin" "KR brand" (at 306.07 39.37 0) (effects (font (size 1.27 1.27)) hide))
+  (pin "1" (uuid "96a18ed6-8011-5f99-aeec-f2deb1c3f413")) (pin "2" (uuid "f6ee893c-155a-5cb0-a640-bcd40366f58d"))
+  (instances (project "switch-6s" (path "/396f26e4-0dac-57d9-9314-daa9c1f9f481" (reference "C3") (unit 1)))))
+(wire (pts (xy 306.07 35.56) (xy 306.07 34.29)) (stroke (width 0) (type default)) (uuid "1cf942b3-a4de-5699-9d01-3f66b4444245"))
+(label "DV_A" (at 306.07 34.29 90) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "4b17d0ac-7058-59b5-a851-015aa87657ee"))
+(wire (pts (xy 306.07 43.18) (xy 306.07 44.45)) (stroke (width 0) (type default)) (uuid "cd2c6deb-673e-57fc-a0dc-f32bca7b65b3"))
+(symbol (lib_id "power:GND") (at 306.07 44.45 0) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "f5e0df62-ae44-588d-8bcc-718b3509dddb")
+  (property "Reference" "#PWR115" (at 306.07 50.8 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Value" "GND" (at 306.07 48.26 0) (effects (font (size 1.27 1.27))))
+  (property "Footprint" "" (at 306.07 44.45 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Datasheet" "~" (at 306.07 44.45 0) (effects (font (size 1.27 1.27)) hide))
+  
+  (pin "1" (uuid "227045b3-aa88-53ce-8f1e-ba1af0682905"))
+  (instances (project "switch-6s" (path "/396f26e4-0dac-57d9-9314-daa9c1f9f481" (reference "#PWR115") (unit 1)))))
+(symbol (lib_id "Device:R") (at 279.4 63.5 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "bc7a205d-d33e-562d-97ae-5af3b962f28c")
+  (property "Reference" "R7" (at 281.94 62.23 0) (effects (font (size 1.27 1.27)) (justify left)))
+  (property "Value" "1M" (at 281.94 64.77 0) (effects (font (size 1.27 1.27)) (justify left)))
+  (property "Footprint" "oro:R_0402_1005Metric" (at 279.4 63.5 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Datasheet" "~" (at 279.4 63.5 0) (effects (font (size 1.27 1.27)) hide))
+  (property "MPN" "0402WGF1004TCE" (at 279.4 63.5 0) (effects (font (size 1.27 1.27)) hide)) (property "LCSC" "C26083" (at 279.4 63.5 0) (effects (font (size 1.27 1.27)) hide)) (property "Origin" "CN brand" (at 279.4 63.5 0) (effects (font (size 1.27 1.27)) hide))
+  (pin "1" (uuid "03d48c4f-933f-56d5-9381-eb3c267ee6d7")) (pin "2" (uuid "05be694b-5869-553e-b7f9-7e6f54309868"))
+  (instances (project "switch-6s" (path "/396f26e4-0dac-57d9-9314-daa9c1f9f481" (reference "R7") (unit 1)))))
+(wire (pts (xy 279.4 59.69) (xy 279.4 58.42)) (stroke (width 0) (type default)) (uuid "956c3a36-4444-5f4b-b716-e441676c9d43"))
+(label "GATE_A" (at 279.4 58.42 90) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "f7a1a071-7311-54d6-8567-73a72d234333"))
+(wire (pts (xy 279.4 67.31) (xy 279.4 68.58)) (stroke (width 0) (type default)) (uuid "800b069f-3f4d-598f-ba92-29504bd917c6"))
+(label "SRC_A" (at 279.4 68.58 270) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "f8ca0cce-4bd5-5715-a99a-78055cd7353a"))
+(symbol (lib_id "Device:R") (at 293.37 63.5 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "df24ddb0-c26d-5ace-9f16-5aa87e5faece")
+  (property "Reference" "R3" (at 295.91 62.23 0) (effects (font (size 1.27 1.27)) (justify left)))
+  (property "Value" "10" (at 295.91 64.77 0) (effects (font (size 1.27 1.27)) (justify left)))
+  (property "Footprint" "oro:R_0402_1005Metric" (at 293.37 63.5 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Datasheet" "~" (at 293.37 63.5 0) (effects (font (size 1.27 1.27)) hide))
+  (property "MPN" "0402WGF100JTCE" (at 293.37 63.5 0) (effects (font (size 1.27 1.27)) hide)) (property "LCSC" "C25077" (at 293.37 63.5 0) (effects (font (size 1.27 1.27)) hide)) (property "Origin" "CN brand" (at 293.37 63.5 0) (effects (font (size 1.27 1.27)) hide))
+  (pin "1" (uuid "53c5c301-0b3c-5f8d-b9a7-45bd5e118b73")) (pin "2" (uuid "a2cacab1-4077-5e45-a8aa-15830036d367"))
+  (instances (project "switch-6s" (path "/396f26e4-0dac-57d9-9314-daa9c1f9f481" (reference "R3") (unit 1)))))
+(wire (pts (xy 293.37 59.69) (xy 293.37 58.42)) (stroke (width 0) (type default)) (uuid "ce67b292-c861-53ed-bd94-f6be61e9913a"))
+(label "GATE_A" (at 293.37 58.42 90) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "76eb4edd-08ba-5dd2-8e08-4c437690f851"))
+(wire (pts (xy 293.37 67.31) (xy 293.37 68.58)) (stroke (width 0) (type default)) (uuid "40b1705a-f807-5459-8534-bd24f2bc53eb"))
+(label "G1" (at 293.37 68.58 270) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "54fe5416-67f1-5318-9bbd-ffedc573ee2c"))
+(symbol (lib_id "Transistor_FET:BSC026N08NS5") (at 340.36 48.26 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "abfe0a13-e45e-5a54-af5d-740969863954")
+  (property "Reference" "Q1" (at 344.56 47.26 0) (effects (font (size 1.27 1.27)) (justify left)))
+  (property "Value" "BSC007N04LS6" (at 344.56 49.46 0) (effects (font (size 1.27 1.27)) (justify left)))
+  (property "Footprint" "oro:TDSON-8-1" (at 340.36 48.26 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Datasheet" "~" (at 340.36 48.26 0) (effects (font (size 1.27 1.27)) hide))
+  (property "MPN" "BSC007N04LS6" (at 340.36 48.26 0) (effects (font (size 1.27 1.27)) hide)) (property "LCSC" "C534274" (at 340.36 48.26 0) (effects (font (size 1.27 1.27)) hide)) (property "Origin" "DE brand" (at 340.36 48.26 0) (effects (font (size 1.27 1.27)) hide))
+  (pin "1" (uuid "602cd25f-5d73-5945-a209-cf4882ac76ca")) (pin "2" (uuid "7b03f6f5-2ec4-59e7-891d-c406e3e96718")) (pin "3" (uuid "0a2d60a3-4e27-585e-a434-e728485e017b")) (pin "4" (uuid "1fdc02a8-2a83-5cb8-bf70-bb1906d8baa6")) (pin "5" (uuid "42c35f89-df18-5673-902c-a460f9dca316"))
+  (instances (project "switch-6s" (path "/396f26e4-0dac-57d9-9314-daa9c1f9f481" (reference "Q1") (unit 1)))))
+(wire (pts (xy 342.9 53.34) (xy 342.9 55.88)) (stroke (width 0) (type default)) (uuid "7187b5e8-5afd-56a2-a137-741b0a944ecf"))
+(label "MID" (at 342.9 55.88 270) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "48ab73ff-932c-5d15-a2b5-0a226db90544"))
+(wire (pts (xy 335.28 48.26) (xy 332.74 48.26)) (stroke (width 0) (type default)) (uuid "0a17b75c-087f-5dd4-b2e9-d3bb21b1e3d3"))
+(label "G1" (at 332.74 48.26 180) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "974e1a14-47b6-5775-8f26-e759f3cccdb2"))
+(wire (pts (xy 342.9 43.18) (xy 342.9 40.64)) (stroke (width 0) (type default)) (uuid "ef5596b7-315a-5c9b-b67d-1b1ade429b77"))
+(label "BAT" (at 342.9 40.64 90) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "218c1a35-9c93-57a8-b600-16c69202ec22"))
+(symbol (lib_id "Device:R") (at 306.07 63.5 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "6c9353f7-0034-53c8-babf-a1e4f4533276")
+  (property "Reference" "R4" (at 308.61 62.23 0) (effects (font (size 1.27 1.27)) (justify left)))
+  (property "Value" "10" (at 308.61 64.77 0) (effects (font (size 1.27 1.27)) (justify left)))
+  (property "Footprint" "oro:R_0402_1005Metric" (at 306.07 63.5 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Datasheet" "~" (at 306.07 63.5 0) (effects (font (size 1.27 1.27)) hide))
+  (property "MPN" "0402WGF100JTCE" (at 306.07 63.5 0) (effects (font (size 1.27 1.27)) hide)) (property "LCSC" "C25077" (at 306.07 63.5 0) (effects (font (size 1.27 1.27)) hide)) (property "Origin" "CN brand" (at 306.07 63.5 0) (effects (font (size 1.27 1.27)) hide))
+  (pin "1" (uuid "32c91aa3-d5c8-51f9-b8e3-1eb7b2e7cbbf")) (pin "2" (uuid "3990dd76-8cbf-5725-be27-540db275f172"))
+  (instances (project "switch-6s" (path "/396f26e4-0dac-57d9-9314-daa9c1f9f481" (reference "R4") (unit 1)))))
+(wire (pts (xy 306.07 59.69) (xy 306.07 58.42)) (stroke (width 0) (type default)) (uuid "7c128189-f335-5eb0-b254-7d4e28beffc6"))
+(label "GATE_A" (at 306.07 58.42 90) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "ba58d58c-ca4a-5d28-9059-3c4a1d8a0706"))
+(wire (pts (xy 306.07 67.31) (xy 306.07 68.58)) (stroke (width 0) (type default)) (uuid "6f353197-b4a3-5103-a83f-77047b57e3bf"))
+(label "G3" (at 306.07 68.58 270) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "a5f6e8df-c1b1-5f73-962f-e5bbbd1057c7"))
+(symbol (lib_id "Transistor_FET:BSC026N08NS5") (at 379.73 48.26 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "b639872d-4887-5850-ade0-51276e930397")
+  (property "Reference" "Q3" (at 383.93 47.26 0) (effects (font (size 1.27 1.27)) (justify left)))
+  (property "Value" "BSC007N04LS6" (at 383.93 49.46 0) (effects (font (size 1.27 1.27)) (justify left)))
+  (property "Footprint" "oro:TDSON-8-1" (at 379.73 48.26 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Datasheet" "~" (at 379.73 48.26 0) (effects (font (size 1.27 1.27)) hide))
+  (property "MPN" "BSC007N04LS6" (at 379.73 48.26 0) (effects (font (size 1.27 1.27)) hide)) (property "LCSC" "C534274" (at 379.73 48.26 0) (effects (font (size 1.27 1.27)) hide)) (property "Origin" "DE brand" (at 379.73 48.26 0) (effects (font (size 1.27 1.27)) hide))
+  (pin "1" (uuid "ce92575a-23a3-581f-91bd-5ea8fe9cd135")) (pin "2" (uuid "095c3026-bf4a-580a-b569-a9d1c2afb3de")) (pin "3" (uuid "981231f1-055d-55c4-8126-63509a65362f")) (pin "4" (uuid "ff2a2702-7380-5d7b-bc61-e0f2256c0d82")) (pin "5" (uuid "7851326b-1b5f-5770-b758-04a14a11afd8"))
+  (instances (project "switch-6s" (path "/396f26e4-0dac-57d9-9314-daa9c1f9f481" (reference "Q3") (unit 1)))))
+(wire (pts (xy 382.27 53.34) (xy 382.27 55.88)) (stroke (width 0) (type default)) (uuid "ff5cb23f-b4b4-55f5-a67f-78a61a6dafb6"))
+(label "MID" (at 382.27 55.88 270) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "b352250a-7897-597f-b5ba-bc8637681ecf"))
+(wire (pts (xy 374.65 48.26) (xy 372.11 48.26)) (stroke (width 0) (type default)) (uuid "053ef2da-b39f-5461-93ab-383b9b3f72c1"))
+(label "G3" (at 372.11 48.26 180) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "5a79a01b-9cfd-5e0a-859f-4fe01261bbcb"))
+(wire (pts (xy 382.27 43.18) (xy 382.27 40.64)) (stroke (width 0) (type default)) (uuid "10d03dd3-e83d-59c2-bbfc-ec4d06d3f895"))
+(label "BAT" (at 382.27 40.64 90) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "00cad497-ce5f-5984-bffd-1cbcf0b2ff3e"))
+(text "Channel B: latch, driver and transistors" (exclude_from_sim no) (at 20 83 0) (effects (font (size 2.5 2.5) bold) (justify left bottom)) (uuid "2cb84f1b-6daf-58fd-aee4-f1b316d5cf39"))
+(symbol (lib_id "Diode:BAT54S") (at 39.37 105.41 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "ea379bc4-c7aa-5653-b397-f0a220a47c13")
+  (property "Reference" "D3" (at 41.91 110.49 0) (effects (font (size 1.27 1.27))))
+  (property "Value" "BAT54S" (at 33.02 102.235 0) (effects (font (size 1.27 1.27))))
+  (property "Footprint" "oro:SOT-23" (at 39.37 105.41 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Datasheet" "https://www.diodes.com/assets/Datasheets/ds11005.pdf" (at 39.37 105.41 0) (effects (font (size 1.27 1.27)) hide))
+  (property "MPN" "BAT54S,215" (at 39.37 105.41 0) (effects (font (size 1.27 1.27)) hide)) (property "LCSC" "C47546" (at 39.37 105.41 0) (effects (font (size 1.27 1.27)) hide)) (property "Origin" "NL brand" (at 39.37 105.41 0) (effects (font (size 1.27 1.27)) hide))
+  (pin "1" (uuid "97824171-1192-5438-9142-83a95600025f")) (pin "2" (uuid "7664f9bc-67e1-510f-ae46-78023af42649")) (pin "3" (uuid "b551ccdb-d9cd-5771-93c3-8ed9fc69eff2"))
+  (instances (project "switch-6s" (path "/396f26e4-0dac-57d9-9314-daa9c1f9f481" (reference "D3") (unit 1)))))
+(wire (pts (xy 31.75 105.41) (xy 29.21 105.41)) (stroke (width 0) (type default)) (uuid "3102050f-606f-5365-b28a-75b9d796f040"))
+(symbol (lib_id "power:GND") (at 29.21 105.41 270) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "50a409b7-7129-5d26-9393-e82e794528ef")
+  (property "Reference" "#PWR142" (at 29.21 111.76 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Value" "GND" (at 29.21 109.22 0) (effects (font (size 1.27 1.27))))
+  (property "Footprint" "" (at 29.21 105.41 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Datasheet" "~" (at 29.21 105.41 0) (effects (font (size 1.27 1.27)) hide))
+  
+  (pin "1" (uuid "56f69470-8bd3-5104-9b33-db9f4795709c"))
+  (instances (project "switch-6s" (path "/396f26e4-0dac-57d9-9314-daa9c1f9f481" (reference "#PWR142") (unit 1)))))
+(wire (pts (xy 46.99 105.41) (xy 49.53 105.41)) (stroke (width 0) (type default)) (uuid "125ae1e2-6b91-5a6b-b055-f9719b6ba5b9"))
+(label "S_B" (at 49.53 105.41 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "37d3b78b-260a-5620-a68e-55f348646188"))
+(wire (pts (xy 39.37 110.49) (xy 39.37 113.03)) (stroke (width 0) (type default)) (uuid "ca5c7e3d-ebc0-5dac-9ce4-0fc50b13ac51"))
+(label "OFFC_B" (at 39.37 113.03 270) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "07fa9d71-6353-5ff1-93d7-8120d35e5bd0"))
+(symbol (lib_id "Diode:BAT54S") (at 39.37 129.54 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "d0829b3c-9574-5dfa-97b4-e250247c2f8c")
+  (property "Reference" "D4" (at 41.91 134.62 0) (effects (font (size 1.27 1.27))))
+  (property "Value" "BAT54S" (at 33.02 126.365 0) (effects (font (size 1.27 1.27))))
+  (property "Footprint" "oro:SOT-23" (at 39.37 129.54 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Datasheet" "https://www.diodes.com/assets/Datasheets/ds11005.pdf" (at 39.37 129.54 0) (effects (font (size 1.27 1.27)) hide))
+  (property "MPN" "BAT54S,215" (at 39.37 129.54 0) (effects (font (size 1.27 1.27)) hide)) (property "LCSC" "C47546" (at 39.37 129.54 0) (effects (font (size 1.27 1.27)) hide)) (property "Origin" "NL brand" (at 39.37 129.54 0) (effects (font (size 1.27 1.27)) hide))
+  (pin "1" (uuid "11548b03-1cfd-5cbf-aeb5-60622466f528")) (pin "2" (uuid "57be08a5-43d8-509f-8552-749818b8d3be")) (pin "3" (uuid "4b4b5f27-8320-58f4-b17b-e042a001561c"))
+  (instances (project "switch-6s" (path "/396f26e4-0dac-57d9-9314-daa9c1f9f481" (reference "D4") (unit 1)))))
+(wire (pts (xy 31.75 129.54) (xy 29.21 129.54)) (stroke (width 0) (type default)) (uuid "8f5eb134-b757-558a-9e66-4dfd35b687dd"))
+(symbol (lib_id "power:GND") (at 29.21 129.54 270) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "c6fe7356-888a-5dc8-9344-c1c4fe59193d")
+  (property "Reference" "#PWR148" (at 29.21 135.89 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Value" "GND" (at 29.21 133.35 0) (effects (font (size 1.27 1.27))))
+  (property "Footprint" "" (at 29.21 129.54 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Datasheet" "~" (at 29.21 129.54 0) (effects (font (size 1.27 1.27)) hide))
+  
+  (pin "1" (uuid "aa3ebafd-7a06-5e12-9183-a34452c34308"))
+  (instances (project "switch-6s" (path "/396f26e4-0dac-57d9-9314-daa9c1f9f481" (reference "#PWR148") (unit 1)))))
+(wire (pts (xy 46.99 129.54) (xy 49.53 129.54)) (stroke (width 0) (type default)) (uuid "a9d1aa42-f270-5fda-83b1-d7ceeef3be63"))
+(label "R_B" (at 49.53 129.54 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "ee2e38b8-4a27-5f14-aae2-d086fea502cd"))
+(wire (pts (xy 39.37 134.62) (xy 39.37 137.16)) (stroke (width 0) (type default)) (uuid "b507b096-87a8-5e85-bc6d-60283bfc7473"))
+(label "ONC_B" (at 39.37 137.16 270) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "9f8e9857-6649-5011-92e9-5065f7abc4fc"))
+(symbol (lib_id "Device:C") (at 62.23 105.41 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "a5cf7053-6d4b-5403-988a-3bc7d6eadb04")
+  (property "Reference" "C27" (at 64.77 104.14 0) (effects (font (size 1.27 1.27)) (justify left)))
+  (property "Value" "100n 50V" (at 64.77 106.68 0) (effects (font (size 1.27 1.27)) (justify left)))
+  (property "Footprint" "oro:C_0402_1005Metric" (at 62.23 105.41 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Datasheet" "~" (at 62.23 105.41 0) (effects (font (size 1.27 1.27)) hide))
+  (property "MPN" "CL05B104KB54PNC" (at 62.23 105.41 0) (effects (font (size 1.27 1.27)) hide)) (property "LCSC" "C307331" (at 62.23 105.41 0) (effects (font (size 1.27 1.27)) hide)) (property "Origin" "KR brand" (at 62.23 105.41 0) (effects (font (size 1.27 1.27)) hide))
+  (pin "1" (uuid "10c039c2-9ec3-573e-9f60-0e9b92c9dc94")) (pin "2" (uuid "8b1896dd-e54a-5991-b709-00d1e12b3b99"))
+  (instances (project "switch-6s" (path "/396f26e4-0dac-57d9-9314-daa9c1f9f481" (reference "C27") (unit 1)))))
+(wire (pts (xy 62.23 101.6) (xy 62.23 100.33)) (stroke (width 0) (type default)) (uuid "3ab9c5bc-c114-578b-9507-998faed62345"))
+(label "OFF" (at 62.23 100.33 90) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "57a00f39-1314-559d-aef2-5be33a13c91b"))
+(wire (pts (xy 62.23 109.22) (xy 62.23 110.49)) (stroke (width 0) (type default)) (uuid "82ea5265-100a-5d87-931e-39d07c30af10"))
+(label "OFFC_B" (at 62.23 110.49 270) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "cdbd04fa-f9e1-561f-b7a2-ac9394c4e184"))
+(symbol (lib_id "Device:C") (at 74.93 105.41 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "22cb1580-681f-58f7-b46a-6a428679de52")
+  (property "Reference" "C28" (at 77.47 104.14 0) (effects (font (size 1.27 1.27)) (justify left)))
+  (property "Value" "470n 10V" (at 77.47 106.68 0) (effects (font (size 1.27 1.27)) (justify left)))
+  (property "Footprint" "oro:C_0402_1005Metric" (at 74.93 105.41 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Datasheet" "~" (at 74.93 105.41 0) (effects (font (size 1.27 1.27)) hide))
+  (property "MPN" "CL05A474KP5NNNC" (at 74.93 105.41 0) (effects (font (size 1.27 1.27)) hide)) (property "LCSC" "C47339" (at 74.93 105.41 0) (effects (font (size 1.27 1.27)) hide)) (property "Origin" "KR brand" (at 74.93 105.41 0) (effects (font (size 1.27 1.27)) hide))
+  (pin "1" (uuid "42ea879c-dfdd-528d-ace4-74eefe9311a4")) (pin "2" (uuid "76d681dc-3c02-5e12-9f4b-e1fe97de5678"))
+  (instances (project "switch-6s" (path "/396f26e4-0dac-57d9-9314-daa9c1f9f481" (reference "C28") (unit 1)))))
+(wire (pts (xy 74.93 101.6) (xy 74.93 100.33)) (stroke (width 0) (type default)) (uuid "09a47fb2-c0f2-5e73-9fce-3f1a0468a187"))
+(label "S_B" (at 74.93 100.33 90) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "02768701-92c3-5351-8677-e30e556d827b"))
+(wire (pts (xy 74.93 109.22) (xy 74.93 110.49)) (stroke (width 0) (type default)) (uuid "436beeca-cfe8-5007-8726-fb76bb8abd51"))
+(symbol (lib_id "power:GND") (at 74.93 110.49 0) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "42e07fa4-d5c0-51e9-9451-89bf0ffbb1d4")
+  (property "Reference" "#PWR160" (at 74.93 116.84 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Value" "GND" (at 74.93 114.3 0) (effects (font (size 1.27 1.27))))
+  (property "Footprint" "" (at 74.93 110.49 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Datasheet" "~" (at 74.93 110.49 0) (effects (font (size 1.27 1.27)) hide))
+  
+  (pin "1" (uuid "ddea21c0-2f11-5a6f-9750-453182093e4d"))
+  (instances (project "switch-6s" (path "/396f26e4-0dac-57d9-9314-daa9c1f9f481" (reference "#PWR160") (unit 1)))))
+(symbol (lib_id "Device:R") (at 90.17 105.41 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "92c0f8a2-daa5-57ab-83c0-046eaf672a4e")
+  (property "Reference" "R29" (at 92.71 104.14 0) (effects (font (size 1.27 1.27)) (justify left)))
+  (property "Value" "47k" (at 92.71 106.68 0) (effects (font (size 1.27 1.27)) (justify left)))
+  (property "Footprint" "oro:R_0402_1005Metric" (at 90.17 105.41 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Datasheet" "~" (at 90.17 105.41 0) (effects (font (size 1.27 1.27)) hide))
+  (property "MPN" "0402WGF4702TCE" (at 90.17 105.41 0) (effects (font (size 1.27 1.27)) hide)) (property "LCSC" "C25792" (at 90.17 105.41 0) (effects (font (size 1.27 1.27)) hide)) (property "Origin" "CN brand" (at 90.17 105.41 0) (effects (font (size 1.27 1.27)) hide))
+  (pin "1" (uuid "37bf15b8-4181-5051-82c8-e22841bbbb93")) (pin "2" (uuid "546396bf-f86a-50bf-bb27-b35276afa2a8"))
+  (instances (project "switch-6s" (path "/396f26e4-0dac-57d9-9314-daa9c1f9f481" (reference "R29") (unit 1)))))
+(wire (pts (xy 90.17 101.6) (xy 90.17 100.33)) (stroke (width 0) (type default)) (uuid "94f65d6d-7901-5bd7-ba1d-a37db4a5b8c8"))
+(label "S_B" (at 90.17 100.33 90) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "fe7a3d07-4e3d-5d64-9955-37e0d4d6a29b"))
+(wire (pts (xy 90.17 109.22) (xy 90.17 110.49)) (stroke (width 0) (type default)) (uuid "d48b9abb-92ff-5d9a-af3b-61692610e46d"))
+(symbol (lib_id "power:GND") (at 90.17 110.49 0) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "3a41bb2b-00f8-58d7-a86a-583d07fcbd7e")
+  (property "Reference" "#PWR164" (at 90.17 116.84 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Value" "GND" (at 90.17 114.3 0) (effects (font (size 1.27 1.27))))
+  (property "Footprint" "" (at 90.17 110.49 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Datasheet" "~" (at 90.17 110.49 0) (effects (font (size 1.27 1.27)) hide))
+  
+  (pin "1" (uuid "8f8f88c5-f428-57a9-88a8-d67a7cea5f4a"))
+  (instances (project "switch-6s" (path "/396f26e4-0dac-57d9-9314-daa9c1f9f481" (reference "#PWR164") (unit 1)))))
+(symbol (lib_id "Device:C") (at 62.23 129.54 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "067eedb2-7d8f-5c75-beeb-41061681b129")
+  (property "Reference" "C29" (at 64.77 128.27 0) (effects (font (size 1.27 1.27)) (justify left)))
+  (property "Value" "100n 50V" (at 64.77 130.81 0) (effects (font (size 1.27 1.27)) (justify left)))
+  (property "Footprint" "oro:C_0402_1005Metric" (at 62.23 129.54 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Datasheet" "~" (at 62.23 129.54 0) (effects (font (size 1.27 1.27)) hide))
+  (property "MPN" "CL05B104KB54PNC" (at 62.23 129.54 0) (effects (font (size 1.27 1.27)) hide)) (property "LCSC" "C307331" (at 62.23 129.54 0) (effects (font (size 1.27 1.27)) hide)) (property "Origin" "KR brand" (at 62.23 129.54 0) (effects (font (size 1.27 1.27)) hide))
+  (pin "1" (uuid "f6623a42-db7b-598a-bd44-99371ca38b16")) (pin "2" (uuid "dfbd3c41-e33c-5769-bf3c-84aec083fe9b"))
+  (instances (project "switch-6s" (path "/396f26e4-0dac-57d9-9314-daa9c1f9f481" (reference "C29") (unit 1)))))
+(wire (pts (xy 62.23 125.73) (xy 62.23 124.46)) (stroke (width 0) (type default)) (uuid "d7a6a2b3-5243-5ddc-b7b1-78bb624497e5"))
+(label "ON" (at 62.23 124.46 90) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "ab556974-9975-59d9-a5c1-0ecfb40677ed"))
+(wire (pts (xy 62.23 133.35) (xy 62.23 134.62)) (stroke (width 0) (type default)) (uuid "76263894-d8a2-5c9a-8922-8d44df3b55df"))
+(label "ONC_B" (at 62.23 134.62 270) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "98bd3be7-1183-528b-8775-29c764d8ade2"))
+(symbol (lib_id "Device:C") (at 74.93 129.54 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "393091e6-1709-52cb-a172-195dfe0b3063")
+  (property "Reference" "C30" (at 77.47 128.27 0) (effects (font (size 1.27 1.27)) (justify left)))
+  (property "Value" "470n 10V" (at 77.47 130.81 0) (effects (font (size 1.27 1.27)) (justify left)))
+  (property "Footprint" "oro:C_0402_1005Metric" (at 74.93 129.54 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Datasheet" "~" (at 74.93 129.54 0) (effects (font (size 1.27 1.27)) hide))
+  (property "MPN" "CL05A474KP5NNNC" (at 74.93 129.54 0) (effects (font (size 1.27 1.27)) hide)) (property "LCSC" "C47339" (at 74.93 129.54 0) (effects (font (size 1.27 1.27)) hide)) (property "Origin" "KR brand" (at 74.93 129.54 0) (effects (font (size 1.27 1.27)) hide))
+  (pin "1" (uuid "5088561d-8499-5619-a869-b8aa7fcd7ed0")) (pin "2" (uuid "a8b769e3-7467-5153-86a3-3a57c4efd3dd"))
+  (instances (project "switch-6s" (path "/396f26e4-0dac-57d9-9314-daa9c1f9f481" (reference "C30") (unit 1)))))
+(wire (pts (xy 74.93 125.73) (xy 74.93 124.46)) (stroke (width 0) (type default)) (uuid "e126ec8a-5878-5d0f-beb2-97ea8d7a1810"))
+(label "R_B" (at 74.93 124.46 90) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "b588489d-c784-5d37-ad92-d7b49a1c2134"))
+(wire (pts (xy 74.93 133.35) (xy 74.93 134.62)) (stroke (width 0) (type default)) (uuid "46d60453-44ef-594e-a60c-75bc70b7e3f6"))
+(symbol (lib_id "power:GND") (at 74.93 134.62 0) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "13a21f4f-80bf-55a1-a162-9346edfc9e69")
+  (property "Reference" "#PWR172" (at 74.93 140.97 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Value" "GND" (at 74.93 138.43 0) (effects (font (size 1.27 1.27))))
+  (property "Footprint" "" (at 74.93 134.62 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Datasheet" "~" (at 74.93 134.62 0) (effects (font (size 1.27 1.27)) hide))
+  
+  (pin "1" (uuid "0f221e5b-ebbb-58aa-b0a4-5cae0ff90e6a"))
+  (instances (project "switch-6s" (path "/396f26e4-0dac-57d9-9314-daa9c1f9f481" (reference "#PWR172") (unit 1)))))
+(symbol (lib_id "Device:R") (at 90.17 129.54 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "bc70f8cd-aa7c-557c-afc7-08b9810e58b1")
+  (property "Reference" "R30" (at 92.71 128.27 0) (effects (font (size 1.27 1.27)) (justify left)))
+  (property "Value" "47k" (at 92.71 130.81 0) (effects (font (size 1.27 1.27)) (justify left)))
+  (property "Footprint" "oro:R_0402_1005Metric" (at 90.17 129.54 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Datasheet" "~" (at 90.17 129.54 0) (effects (font (size 1.27 1.27)) hide))
+  (property "MPN" "0402WGF4702TCE" (at 90.17 129.54 0) (effects (font (size 1.27 1.27)) hide)) (property "LCSC" "C25792" (at 90.17 129.54 0) (effects (font (size 1.27 1.27)) hide)) (property "Origin" "CN brand" (at 90.17 129.54 0) (effects (font (size 1.27 1.27)) hide))
+  (pin "1" (uuid "fd11992e-b610-5596-85ed-8b3c031b2f60")) (pin "2" (uuid "2665b230-c44b-5979-9481-a32112f4eef3"))
+  (instances (project "switch-6s" (path "/396f26e4-0dac-57d9-9314-daa9c1f9f481" (reference "R30") (unit 1)))))
+(wire (pts (xy 90.17 125.73) (xy 90.17 124.46)) (stroke (width 0) (type default)) (uuid "82b2baf5-3dfc-5bb9-b8fc-fae123584dc1"))
+(label "R_B" (at 90.17 124.46 90) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "0d1c00fc-ab1f-59e0-b77e-68a8b8192e3b"))
+(wire (pts (xy 90.17 133.35) (xy 90.17 134.62)) (stroke (width 0) (type default)) (uuid "6cc50d08-2575-5e16-a3e1-3406b82f8d70"))
+(symbol (lib_id "power:GND") (at 90.17 134.62 0) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "9ef584e1-7a9a-588a-8491-82a648fd1855")
+  (property "Reference" "#PWR176" (at 90.17 140.97 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Value" "GND" (at 90.17 138.43 0) (effects (font (size 1.27 1.27))))
+  (property "Footprint" "" (at 90.17 134.62 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Datasheet" "~" (at 90.17 134.62 0) (effects (font (size 1.27 1.27)) hide))
+  
+  (pin "1" (uuid "0476c96e-3ddb-502f-8881-fa896cf96741"))
+  (instances (project "switch-6s" (path "/396f26e4-0dac-57d9-9314-daa9c1f9f481" (reference "#PWR176") (unit 1)))))
+(symbol (lib_id "oro:74LVC2G02") (at 128.27 110.49 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "7f962da0-f7fa-5535-803d-e54529597b2e")
+  (property "Reference" "U4" (at 126.27 114.57 0) (effects (font (size 1.27 1.27)) (justify right)))
+  (property "Value" "SN74LVC2G02" (at 126.27 116.77 0) (effects (font (size 1.27 1.27)) (justify right)))
+  (property "Footprint" "oro:VSSOP-8_2.3x2mm_P0.5mm" (at 128.27 110.49 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Datasheet" "https://www.ti.com/lit/ds/symlink/sn74lvc2g02.pdf" (at 128.27 110.49 0) (effects (font (size 1.27 1.27)) hide))
+  (property "MPN" "SN74LVC2G02DCUR" (at 128.27 110.49 0) (effects (font (size 1.27 1.27)) hide)) (property "LCSC" "C133589" (at 128.27 110.49 0) (effects (font (size 1.27 1.27)) hide)) (property "Origin" "US brand" (at 128.27 110.49 0) (effects (font (size 1.27 1.27)) hide))
+  (pin "8" (uuid "917e0120-bb12-5758-baa3-d3ce593d60a6")) (pin "1" (uuid "287ee784-956d-5cae-bbc6-c654ba14c153")) (pin "2" (uuid "5caa6d0c-db4b-566c-b1a6-379bbaec4a7d")) (pin "5" (uuid "7581df32-67a7-5a26-944d-7921d3602a16")) (pin "6" (uuid "bb197896-e21f-55d8-83a6-18b44fdec47d")) (pin "4" (uuid "90b0a8a5-b6d6-5520-a8d2-9c252101b021")) (pin "7" (uuid "334e18d8-ca17-544b-9608-087d9a87695f")) (pin "3" (uuid "b17a6bb8-512c-5a0c-96df-0882f1e93538"))
+  (instances (project "switch-6s" (path "/396f26e4-0dac-57d9-9314-daa9c1f9f481" (reference "U4") (unit 1)))))
+(wire (pts (xy 118.11 102.87) (xy 115.57 102.87)) (stroke (width 0) (type default)) (uuid "4814ec05-efbc-53c1-b773-45be7f5a55d1"))
+(label "VL_B" (at 115.57 102.87 180) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "18beb069-9957-5023-8c38-b4dc335bbe30"))
+(wire (pts (xy 118.11 105.41) (xy 115.57 105.41)) (stroke (width 0) (type default)) (uuid "ec2c7425-331e-5188-8387-eea312686fd8"))
+(label "S_B" (at 115.57 105.41 180) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "fb677af2-fbeb-584d-a097-d509c1c659cf"))
+(wire (pts (xy 118.11 107.95) (xy 115.57 107.95)) (stroke (width 0) (type default)) (uuid "f80535ec-5f21-59fe-93a7-3186d67701c9"))
+(label "Q_B" (at 115.57 107.95 180) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "b25624fc-5ac4-5bb0-9dab-396c144adddb"))
+(wire (pts (xy 118.11 110.49) (xy 115.57 110.49)) (stroke (width 0) (type default)) (uuid "315b808e-082c-57a6-8e2d-4cdb197e7935"))
+(label "R_B" (at 115.57 110.49 180) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "8fffed9a-aabd-5878-a3e7-fe05ea688d30"))
+(wire (pts (xy 118.11 113.03) (xy 115.57 113.03)) (stroke (width 0) (type default)) (uuid "94956686-b826-5347-ac81-c8d9757bef42"))
+(label "QN_B" (at 115.57 113.03 180) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "8a10ffaa-e7f2-5e20-83ab-09bc4499b76b"))
+(wire (pts (xy 118.11 115.57) (xy 115.57 115.57)) (stroke (width 0) (type default)) (uuid "b87f8ddf-2829-5f0e-96e2-23d2e3aa2ef4"))
+(symbol (lib_id "power:GND") (at 115.57 115.57 270) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "e4c728a2-16d8-5974-9c76-dd2142d7aea4")
+  (property "Reference" "#PWR188" (at 115.57 121.92 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Value" "GND" (at 115.57 119.38 0) (effects (font (size 1.27 1.27))))
+  (property "Footprint" "" (at 115.57 115.57 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Datasheet" "~" (at 115.57 115.57 0) (effects (font (size 1.27 1.27)) hide))
+  
+  (pin "1" (uuid "1ba8fbb2-e560-55be-ba18-6ce4e8f69e0a"))
+  (instances (project "switch-6s" (path "/396f26e4-0dac-57d9-9314-daa9c1f9f481" (reference "#PWR188") (unit 1)))))
+(wire (pts (xy 138.43 102.87) (xy 140.97 102.87)) (stroke (width 0) (type default)) (uuid "f27d8dc2-d741-55d5-9d7c-4e13e6fe5b94"))
+(label "QN_B" (at 140.97 102.87 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "64edfada-7e0e-5d5f-9af1-f0abc08fc77b"))
+(wire (pts (xy 138.43 105.41) (xy 140.97 105.41)) (stroke (width 0) (type default)) (uuid "a46b24ab-5197-5dc7-a7de-103ada3af289"))
+(label "Q_B" (at 140.97 105.41 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "d8fecf96-bc98-5fbd-a474-5a7f135c3982"))
+(symbol (lib_id "Device:R") (at 157.48 105.41 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "9042bbab-cf46-59df-b106-35818ad7082e")
+  (property "Reference" "R28" (at 160.02 104.14 0) (effects (font (size 1.27 1.27)) (justify left)))
+  (property "Value" "47k" (at 160.02 106.68 0) (effects (font (size 1.27 1.27)) (justify left)))
+  (property "Footprint" "oro:R_0402_1005Metric" (at 157.48 105.41 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Datasheet" "~" (at 157.48 105.41 0) (effects (font (size 1.27 1.27)) hide))
+  (property "MPN" "0402WGF4702TCE" (at 157.48 105.41 0) (effects (font (size 1.27 1.27)) hide)) (property "LCSC" "C25792" (at 157.48 105.41 0) (effects (font (size 1.27 1.27)) hide)) (property "Origin" "CN brand" (at 157.48 105.41 0) (effects (font (size 1.27 1.27)) hide))
+  (pin "1" (uuid "73163581-ca56-51b8-bd01-cdb6eca52c08")) (pin "2" (uuid "2ef22929-fa7b-5cfe-8775-c3a364b6d42b"))
+  (instances (project "switch-6s" (path "/396f26e4-0dac-57d9-9314-daa9c1f9f481" (reference "R28") (unit 1)))))
+(wire (pts (xy 157.48 101.6) (xy 157.48 100.33)) (stroke (width 0) (type default)) (uuid "4fd317f8-ddff-5ab7-a3cf-2aea44c8c430"))
+(label "BAT" (at 157.48 100.33 90) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "8819ba2a-1ec0-5e68-bc3f-dfcbee88a118"))
+(wire (pts (xy 157.48 109.22) (xy 157.48 110.49)) (stroke (width 0) (type default)) (uuid "8f59b658-73d6-5d49-bcdf-2dfda0686a01"))
+(label "VL_B" (at 157.48 110.49 270) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "fbf61baa-99a8-5aae-8527-5975e9f4f435"))
+(symbol (lib_id "Device:D_Zener") (at 171.45 105.41 270) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "69d6fa16-7f21-5c4d-9ac0-a6863a4ee952")
+  (property "Reference" "D8" (at 171.45 102.51 90) (effects (font (size 1.27 1.27))))
+  (property "Value" "BZT52C3V9" (at 171.45 108.31 90) (effects (font (size 1.27 1.27))))
+  (property "Footprint" "oro:D_SOD-323" (at 171.45 105.41 90) (effects (font (size 1.27 1.27)) hide))
+  (property "Datasheet" "~" (at 171.45 105.41 90) (effects (font (size 1.27 1.27)) hide))
+  (property "MPN" "BZT52C3V9S" (at 171.45 105.41 90) (effects (font (size 1.27 1.27)) hide)) (property "LCSC" "C22609" (at 171.45 105.41 90) (effects (font (size 1.27 1.27)) hide)) (property "Origin" "CN brand" (at 171.45 105.41 90) (effects (font (size 1.27 1.27)) hide))
+  (pin "1" (uuid "6e94434c-781d-5bd4-87cf-a0163f7ba99c")) (pin "2" (uuid "1ba63aaf-998a-58d1-b103-21efb66e53fd"))
+  (instances (project "switch-6s" (path "/396f26e4-0dac-57d9-9314-daa9c1f9f481" (reference "D8") (unit 1)))))
+(wire (pts (xy 171.45 101.6) (xy 171.45 99.06)) (stroke (width 0) (type default)) (uuid "6a5222a7-88f7-52d4-9828-1e890d988076"))
+(label "VL_B" (at 171.45 99.06 90) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "91cf751c-ec21-5357-9a55-ee6c32f9dbc8"))
+(wire (pts (xy 171.45 109.22) (xy 171.45 111.76)) (stroke (width 0) (type default)) (uuid "e7a8a68d-cf74-5134-9260-ea8c36f82305"))
+(symbol (lib_id "power:GND") (at 171.45 111.76 0) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "1eee19a7-2ffa-57c8-a738-f364d1156e0e")
+  (property "Reference" "#PWR200" (at 171.45 118.11 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Value" "GND" (at 171.45 115.57 0) (effects (font (size 1.27 1.27))))
+  (property "Footprint" "" (at 171.45 111.76 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Datasheet" "~" (at 171.45 111.76 0) (effects (font (size 1.27 1.27)) hide))
+  
+  (pin "1" (uuid "a6a3ee21-b99c-59fd-adb9-95b5467554cd"))
+  (instances (project "switch-6s" (path "/396f26e4-0dac-57d9-9314-daa9c1f9f481" (reference "#PWR200") (unit 1)))))
+(symbol (lib_id "Device:C") (at 185.42 105.41 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "8fc57886-c92c-5532-a1b8-a4ac17e91f72")
+  (property "Reference" "C24" (at 187.96 104.14 0) (effects (font (size 1.27 1.27)) (justify left)))
+  (property "Value" "1u 25V" (at 187.96 106.68 0) (effects (font (size 1.27 1.27)) (justify left)))
+  (property "Footprint" "oro:C_0402_1005Metric" (at 185.42 105.41 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Datasheet" "~" (at 185.42 105.41 0) (effects (font (size 1.27 1.27)) hide))
+  (property "MPN" "CL05A105KA5NQNC" (at 185.42 105.41 0) (effects (font (size 1.27 1.27)) hide)) (property "LCSC" "C52923" (at 185.42 105.41 0) (effects (font (size 1.27 1.27)) hide)) (property "Origin" "KR brand" (at 185.42 105.41 0) (effects (font (size 1.27 1.27)) hide))
+  (pin "1" (uuid "54ac2040-2382-5f2d-9ae5-b8b320b5af8f")) (pin "2" (uuid "d953faeb-4740-5b05-ae75-2c36ba42e2da"))
+  (instances (project "switch-6s" (path "/396f26e4-0dac-57d9-9314-daa9c1f9f481" (reference "C24") (unit 1)))))
+(wire (pts (xy 185.42 101.6) (xy 185.42 100.33)) (stroke (width 0) (type default)) (uuid "3d00ace7-a827-5459-b045-0110528dd934"))
+(label "VL_B" (at 185.42 100.33 90) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "1094d0d0-4b03-520e-81cc-4f8784fff604"))
+(wire (pts (xy 185.42 109.22) (xy 185.42 110.49)) (stroke (width 0) (type default)) (uuid "98629640-c372-581c-a834-c4e806162f3a"))
+(symbol (lib_id "power:GND") (at 185.42 110.49 0) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "f6b54e32-b94b-515d-83e7-0a0b17ee559b")
+  (property "Reference" "#PWR204" (at 185.42 116.84 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Value" "GND" (at 185.42 114.3 0) (effects (font (size 1.27 1.27))))
+  (property "Footprint" "" (at 185.42 110.49 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Datasheet" "~" (at 185.42 110.49 0) (effects (font (size 1.27 1.27)) hide))
+  
+  (pin "1" (uuid "79615380-3281-50cf-8912-36db6c602358"))
+  (instances (project "switch-6s" (path "/396f26e4-0dac-57d9-9314-daa9c1f9f481" (reference "#PWR204") (unit 1)))))
+(symbol (lib_id "Device:C") (at 198.12 105.41 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "fec8a9a7-509c-5a0c-88e1-2d2a332ab327")
+  (property "Reference" "C25" (at 200.66 104.14 0) (effects (font (size 1.27 1.27)) (justify left)))
+  (property "Value" "10n 50V" (at 200.66 106.68 0) (effects (font (size 1.27 1.27)) (justify left)))
+  (property "Footprint" "oro:C_0402_1005Metric" (at 198.12 105.41 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Datasheet" "~" (at 198.12 105.41 0) (effects (font (size 1.27 1.27)) hide))
+  (property "MPN" "CL05B103KB5NNNC" (at 198.12 105.41 0) (effects (font (size 1.27 1.27)) hide)) (property "LCSC" "C15195" (at 198.12 105.41 0) (effects (font (size 1.27 1.27)) hide)) (property "Origin" "KR brand" (at 198.12 105.41 0) (effects (font (size 1.27 1.27)) hide))
+  (pin "1" (uuid "578f7870-61dd-55ad-9c47-d09827d6dde4")) (pin "2" (uuid "a248cfb7-f53c-5794-8277-2d854463f827"))
+  (instances (project "switch-6s" (path "/396f26e4-0dac-57d9-9314-daa9c1f9f481" (reference "C25") (unit 1)))))
+(wire (pts (xy 198.12 101.6) (xy 198.12 100.33)) (stroke (width 0) (type default)) (uuid "0afbcaeb-4b6a-500b-b3a8-a2ffb0f6faae"))
+(label "Q_B" (at 198.12 100.33 90) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "44e6bbd0-c13c-591c-afd7-a9baf825801d"))
+(wire (pts (xy 198.12 109.22) (xy 198.12 110.49)) (stroke (width 0) (type default)) (uuid "5eff4eda-6620-5843-a042-6e326566aee5"))
+(symbol (lib_id "power:GND") (at 198.12 110.49 0) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "a3680782-fa56-5213-b770-4467dfc624cd")
+  (property "Reference" "#PWR208" (at 198.12 116.84 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Value" "GND" (at 198.12 114.3 0) (effects (font (size 1.27 1.27))))
+  (property "Footprint" "" (at 198.12 110.49 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Datasheet" "~" (at 198.12 110.49 0) (effects (font (size 1.27 1.27)) hide))
+  
+  (pin "1" (uuid "2d6c1fcd-e0e9-5e4a-9edf-70ece4b0bb72"))
+  (instances (project "switch-6s" (path "/396f26e4-0dac-57d9-9314-daa9c1f9f481" (reference "#PWR208") (unit 1)))))
+(symbol (lib_id "Device:C") (at 210.82 105.41 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "b0bfd77d-460e-5a75-8994-2548e7fbb82f")
+  (property "Reference" "C26" (at 213.36 104.14 0) (effects (font (size 1.27 1.27)) (justify left)))
+  (property "Value" "10n 50V" (at 213.36 106.68 0) (effects (font (size 1.27 1.27)) (justify left)))
+  (property "Footprint" "oro:C_0402_1005Metric" (at 210.82 105.41 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Datasheet" "~" (at 210.82 105.41 0) (effects (font (size 1.27 1.27)) hide))
+  (property "MPN" "CL05B103KB5NNNC" (at 210.82 105.41 0) (effects (font (size 1.27 1.27)) hide)) (property "LCSC" "C15195" (at 210.82 105.41 0) (effects (font (size 1.27 1.27)) hide)) (property "Origin" "KR brand" (at 210.82 105.41 0) (effects (font (size 1.27 1.27)) hide))
+  (pin "1" (uuid "51eadd2f-b26a-5bcc-a221-a1ec5f4d38dc")) (pin "2" (uuid "ab94c0f2-f316-5521-b07a-c1b768912486"))
+  (instances (project "switch-6s" (path "/396f26e4-0dac-57d9-9314-daa9c1f9f481" (reference "C26") (unit 1)))))
+(wire (pts (xy 210.82 101.6) (xy 210.82 100.33)) (stroke (width 0) (type default)) (uuid "89023c4e-2ab0-5579-a602-4bf3820ce42e"))
+(label "VL_B" (at 210.82 100.33 90) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "dc05f396-947a-5481-a633-395720ac7219"))
+(wire (pts (xy 210.82 109.22) (xy 210.82 110.49)) (stroke (width 0) (type default)) (uuid "6d7dd50b-f530-5aa0-96d3-62bb3e244993"))
+(label "QN_B" (at 210.82 110.49 270) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "122470f4-6f6b-5a15-b045-8e7d082880f1"))
+(symbol (lib_id "oro:LM74502") (at 250.19 109.22 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "b03ffea6-8528-58d9-84b4-856865ffed00")
+  (property "Reference" "U2" (at 248.19 113.3 0) (effects (font (size 1.27 1.27)) (justify right)))
+  (property "Value" "LM74502" (at 248.19 115.5 0) (effects (font (size 1.27 1.27)) (justify right)))
+  (property "Footprint" "oro:SOT-23-8" (at 250.19 109.22 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Datasheet" "https://www.ti.com/lit/ds/symlink/lm74502.pdf" (at 250.19 109.22 0) (effects (font (size 1.27 1.27)) hide))
+  (property "MPN" "LM74502DDFR" (at 250.19 109.22 0) (effects (font (size 1.27 1.27)) hide)) (property "LCSC" "C3236215" (at 250.19 109.22 0) (effects (font (size 1.27 1.27)) hide)) (property "Origin" "US brand" (at 250.19 109.22 0) (effects (font (size 1.27 1.27)) hide))
+  (pin "5" (uuid "accabd4b-ca8b-51bd-ab3c-36d0f673e2a9")) (pin "4" (uuid "c9506163-fce8-5a08-a33f-47d557a5bfad")) (pin "1" (uuid "c7d46dd5-f09e-5f64-81b9-afc7f1bb6641")) (pin "7" (uuid "b51aa077-a119-54f7-9d3b-0acf7dd3dfc1")) (pin "2" (uuid "ada8fc90-63d5-5a7a-b6a5-db98768b3de1")) (pin "6" (uuid "77c80320-2023-58aa-949b-40b29c839404")) (pin "8" (uuid "b68b9a03-eed2-5f6f-8718-6850a9c19be8")) (pin "3" (uuid "f8d12c96-5c28-5d0c-a93a-17b289ca5c18"))
+  (instances (project "switch-6s" (path "/396f26e4-0dac-57d9-9314-daa9c1f9f481" (reference "U2") (unit 1)))))
+(wire (pts (xy 240.03 104.14) (xy 237.49 104.14)) (stroke (width 0) (type default)) (uuid "34da1e6d-cf5b-5a0d-b93e-2cb95efcc872"))
+(label "VS_B" (at 237.49 104.14 180) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "1a04944f-d9db-5f76-be99-b2504c64f5f2"))
+(wire (pts (xy 240.03 106.68) (xy 237.49 106.68)) (stroke (width 0) (type default)) (uuid "334d6fee-2cc1-5206-95b7-bb7f27bc9a4b"))
+(label "VCAP_B" (at 237.49 106.68 180) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "7c89a57f-f7bb-5715-a880-03ce1db695e2"))
+(wire (pts (xy 240.03 109.22) (xy 237.49 109.22)) (stroke (width 0) (type default)) (uuid "caccf9f3-72c4-599c-a603-ebaf71e6921b"))
+(label "EN_B" (at 237.49 109.22 180) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "de6460b7-a5ca-5f80-bfca-3710e6f292fe"))
+(wire (pts (xy 240.03 111.76) (xy 237.49 111.76)) (stroke (width 0) (type default)) (uuid "e0d5e4cf-027e-574e-a8af-96fb9e905939"))
+(symbol (lib_id "power:GND") (at 237.49 111.76 270) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "09edfbf8-e27f-5111-94d7-2ac2431f69eb")
+  (property "Reference" "#PWR220" (at 237.49 118.11 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Value" "GND" (at 237.49 115.57 0) (effects (font (size 1.27 1.27))))
+  (property "Footprint" "" (at 237.49 111.76 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Datasheet" "~" (at 237.49 111.76 0) (effects (font (size 1.27 1.27)) hide))
+  
+  (pin "1" (uuid "dd21d50b-9ca0-5513-98a5-06179081acde"))
+  (instances (project "switch-6s" (path "/396f26e4-0dac-57d9-9314-daa9c1f9f481" (reference "#PWR220") (unit 1)))))
+(wire (pts (xy 240.03 114.3) (xy 237.49 114.3)) (stroke (width 0) (type default)) (uuid "3b8508c8-7c84-54d1-85ea-93e2ceef21ba"))
+(symbol (lib_id "power:GND") (at 237.49 114.3 270) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "f0cf069d-d50d-52aa-9286-f9a0cede3943")
+  (property "Reference" "#PWR222" (at 237.49 120.65 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Value" "GND" (at 237.49 118.11 0) (effects (font (size 1.27 1.27))))
+  (property "Footprint" "" (at 237.49 114.3 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Datasheet" "~" (at 237.49 114.3 0) (effects (font (size 1.27 1.27)) hide))
+  
+  (pin "1" (uuid "aa588a50-e44b-5113-aef6-12fd5ba4d55b"))
+  (instances (project "switch-6s" (path "/396f26e4-0dac-57d9-9314-daa9c1f9f481" (reference "#PWR222") (unit 1)))))
+(wire (pts (xy 260.35 104.14) (xy 262.89 104.14)) (stroke (width 0) (type default)) (uuid "570b7b19-1e6e-5dc0-beea-f3492e3108da"))
+(label "GATE_B" (at 262.89 104.14 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "a8bb0b44-c166-5a17-9554-1bbb24f46ee6"))
+(wire (pts (xy 260.35 106.68) (xy 262.89 106.68)) (stroke (width 0) (type default)) (uuid "012ee822-0a66-5e5e-a3c5-fc287f0e32c8"))
+(label "SRC_B" (at 262.89 106.68 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "81983709-1491-5ee3-8452-021a328dc327"))
+(symbol (lib_id "Device:R") (at 157.48 129.54 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "55fda37d-cb24-5738-bf67-2fcdb786a9f3")
+  (property "Reference" "R21" (at 160.02 128.27 0) (effects (font (size 1.27 1.27)) (justify left)))
+  (property "Value" "10" (at 160.02 130.81 0) (effects (font (size 1.27 1.27)) (justify left)))
+  (property "Footprint" "oro:R_0402_1005Metric" (at 157.48 129.54 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Datasheet" "~" (at 157.48 129.54 0) (effects (font (size 1.27 1.27)) hide))
+  (property "MPN" "0402WGF100JTCE" (at 157.48 129.54 0) (effects (font (size 1.27 1.27)) hide)) (property "LCSC" "C25077" (at 157.48 129.54 0) (effects (font (size 1.27 1.27)) hide)) (property "Origin" "CN brand" (at 157.48 129.54 0) (effects (font (size 1.27 1.27)) hide))
+  (pin "1" (uuid "b18108cc-5e64-5d32-86cb-5826bc9c0117")) (pin "2" (uuid "f37d95e1-5063-5c9d-af1d-af0da026f45f"))
+  (instances (project "switch-6s" (path "/396f26e4-0dac-57d9-9314-daa9c1f9f481" (reference "R21") (unit 1)))))
+(wire (pts (xy 157.48 125.73) (xy 157.48 124.46)) (stroke (width 0) (type default)) (uuid "b8b28f55-ead1-51a1-ab0f-1bf9df946e79"))
+(label "BAT" (at 157.48 124.46 90) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "4903a730-591e-5d47-ab92-f58f27badf6b"))
+(wire (pts (xy 157.48 133.35) (xy 157.48 134.62)) (stroke (width 0) (type default)) (uuid "d4c32686-eadf-58d0-a9ed-208fc8cb3e12"))
+(label "VS_B" (at 157.48 134.62 270) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "9c62b57e-7df2-5e23-8bef-551b8e0a3554"))
+(symbol (lib_id "Device:C") (at 171.45 129.54 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "215c39fb-8b57-5dcc-a061-f5955d7c01f1")
+  (property "Reference" "C21" (at 173.99 128.27 0) (effects (font (size 1.27 1.27)) (justify left)))
+  (property "Value" "100n 50V" (at 173.99 130.81 0) (effects (font (size 1.27 1.27)) (justify left)))
+  (property "Footprint" "oro:C_0402_1005Metric" (at 171.45 129.54 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Datasheet" "~" (at 171.45 129.54 0) (effects (font (size 1.27 1.27)) hide))
+  (property "MPN" "CL05B104KB54PNC" (at 171.45 129.54 0) (effects (font (size 1.27 1.27)) hide)) (property "LCSC" "C307331" (at 171.45 129.54 0) (effects (font (size 1.27 1.27)) hide)) (property "Origin" "KR brand" (at 171.45 129.54 0) (effects (font (size 1.27 1.27)) hide))
+  (pin "1" (uuid "3517990e-def3-59ff-8b26-6da22204f975")) (pin "2" (uuid "10e15829-1dc6-5a34-9340-ab38a04f1d95"))
+  (instances (project "switch-6s" (path "/396f26e4-0dac-57d9-9314-daa9c1f9f481" (reference "C21") (unit 1)))))
+(wire (pts (xy 171.45 125.73) (xy 171.45 124.46)) (stroke (width 0) (type default)) (uuid "297e52cb-9cd1-5218-9266-a63651a57ab3"))
+(label "VS_B" (at 171.45 124.46 90) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "10b69ea6-61b6-50a1-a85d-28f2b52cce50"))
+(wire (pts (xy 171.45 133.35) (xy 171.45 134.62)) (stroke (width 0) (type default)) (uuid "20537a2a-be0a-5bc7-af9e-6c691812b748"))
+(symbol (lib_id "power:GND") (at 171.45 134.62 0) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "747ec4c9-c539-5733-9dd5-a71b630022e8")
+  (property "Reference" "#PWR234" (at 171.45 140.97 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Value" "GND" (at 171.45 138.43 0) (effects (font (size 1.27 1.27))))
+  (property "Footprint" "" (at 171.45 134.62 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Datasheet" "~" (at 171.45 134.62 0) (effects (font (size 1.27 1.27)) hide))
+  
+  (pin "1" (uuid "a9ac6616-4e8f-58e6-829e-0564959b3763"))
+  (instances (project "switch-6s" (path "/396f26e4-0dac-57d9-9314-daa9c1f9f481" (reference "#PWR234") (unit 1)))))
+(symbol (lib_id "Device:C") (at 184.15 129.54 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "a6450d0f-b1b1-51b3-947e-8596d34c6877")
+  (property "Reference" "C22" (at 186.69 128.27 0) (effects (font (size 1.27 1.27)) (justify left)))
+  (property "Value" "100n 50V" (at 186.69 130.81 0) (effects (font (size 1.27 1.27)) (justify left)))
+  (property "Footprint" "oro:C_0402_1005Metric" (at 184.15 129.54 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Datasheet" "~" (at 184.15 129.54 0) (effects (font (size 1.27 1.27)) hide))
+  (property "MPN" "CL05B104KB54PNC" (at 184.15 129.54 0) (effects (font (size 1.27 1.27)) hide)) (property "LCSC" "C307331" (at 184.15 129.54 0) (effects (font (size 1.27 1.27)) hide)) (property "Origin" "KR brand" (at 184.15 129.54 0) (effects (font (size 1.27 1.27)) hide))
+  (pin "1" (uuid "8a79f467-6aa5-5833-8b37-a4c03dd8cd47")) (pin "2" (uuid "22aea715-7d6b-5ccd-85eb-c632ab42bb3a"))
+  (instances (project "switch-6s" (path "/396f26e4-0dac-57d9-9314-daa9c1f9f481" (reference "C22") (unit 1)))))
+(wire (pts (xy 184.15 125.73) (xy 184.15 124.46)) (stroke (width 0) (type default)) (uuid "cfac4c30-b3fb-5bdb-b7c6-a6a65be39456"))
+(label "VCAP_B" (at 184.15 124.46 90) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "c0c96a23-af71-56d2-be62-74f28bc6a330"))
+(wire (pts (xy 184.15 133.35) (xy 184.15 134.62)) (stroke (width 0) (type default)) (uuid "2f1b2e3d-cc35-5ac3-a15b-629d8125dee1"))
+(label "VS_B" (at 184.15 134.62 270) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "bb9e9862-5f91-54e3-8817-da40b29ed46c"))
+(symbol (lib_id "Device:R") (at 199.39 129.54 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "26c9a245-4c1b-5132-add6-7e9a9977b8e3")
+  (property "Reference" "R26" (at 201.93 128.27 0) (effects (font (size 1.27 1.27)) (justify left)))
+  (property "Value" "10k" (at 201.93 130.81 0) (effects (font (size 1.27 1.27)) (justify left)))
+  (property "Footprint" "oro:R_0402_1005Metric" (at 199.39 129.54 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Datasheet" "~" (at 199.39 129.54 0) (effects (font (size 1.27 1.27)) hide))
+  (property "MPN" "0402WGF1002TCE" (at 199.39 129.54 0) (effects (font (size 1.27 1.27)) hide)) (property "LCSC" "C25744" (at 199.39 129.54 0) (effects (font (size 1.27 1.27)) hide)) (property "Origin" "CN brand" (at 199.39 129.54 0) (effects (font (size 1.27 1.27)) hide))
+  (pin "1" (uuid "a06a07af-65d9-5ae1-b711-774b446e82ce")) (pin "2" (uuid "0ecbe79e-4d5b-5b30-b13c-dda3a51c9aff"))
+  (instances (project "switch-6s" (path "/396f26e4-0dac-57d9-9314-daa9c1f9f481" (reference "R26") (unit 1)))))
+(wire (pts (xy 199.39 125.73) (xy 199.39 124.46)) (stroke (width 0) (type default)) (uuid "2472a8cb-4bd5-5864-89e7-5b1015651677"))
+(label "QN_B" (at 199.39 124.46 90) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "39649e7d-c49d-5d98-b7b4-8380a2c983a8"))
+(wire (pts (xy 199.39 133.35) (xy 199.39 134.62)) (stroke (width 0) (type default)) (uuid "0528c72e-c860-5ca9-8879-98c79628915f"))
+(label "EN_B" (at 199.39 134.62 270) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "0f6e88cb-dfd8-5e28-b93d-585fa5180e9b"))
+(symbol (lib_id "Device:R") (at 279.4 105.41 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "a75462ee-46c2-50e1-a03a-51a8503f8597")
+  (property "Reference" "R22" (at 281.94 104.14 0) (effects (font (size 1.27 1.27)) (justify left)))
+  (property "Value" "47" (at 281.94 106.68 0) (effects (font (size 1.27 1.27)) (justify left)))
+  (property "Footprint" "oro:R_0402_1005Metric" (at 279.4 105.41 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Datasheet" "~" (at 279.4 105.41 0) (effects (font (size 1.27 1.27)) hide))
+  (property "MPN" "0402WGF470JTCE" (at 279.4 105.41 0) (effects (font (size 1.27 1.27)) hide)) (property "LCSC" "C25118" (at 279.4 105.41 0) (effects (font (size 1.27 1.27)) hide)) (property "Origin" "CN brand" (at 279.4 105.41 0) (effects (font (size 1.27 1.27)) hide))
+  (pin "1" (uuid "8d5fd1ef-bc09-50f2-a81d-0fe36d1b521b")) (pin "2" (uuid "875e7e43-ecfd-5f67-9c8c-a19599a3e4ed"))
+  (instances (project "switch-6s" (path "/396f26e4-0dac-57d9-9314-daa9c1f9f481" (reference "R22") (unit 1)))))
+(wire (pts (xy 279.4 101.6) (xy 279.4 100.33)) (stroke (width 0) (type default)) (uuid "769a4ed7-01a2-56d9-91ae-0b065b966869"))
+(label "SRC_B" (at 279.4 100.33 90) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "87063dd5-e1ee-59f7-9fff-1cef46a99dcc"))
+(wire (pts (xy 279.4 109.22) (xy 279.4 110.49)) (stroke (width 0) (type default)) (uuid "965c3071-cb49-578f-a6b0-8d50f3ade3c3"))
+(label "OUT" (at 279.4 110.49 270) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "53599581-875b-5c41-8cd5-fc0ab9ec0cf5"))
+(symbol (lib_id "Device:R") (at 293.37 105.41 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "bfeccdfa-6fc6-58eb-a146-bc71e3f0de5c")
+  (property "Reference" "R25" (at 295.91 104.14 0) (effects (font (size 1.27 1.27)) (justify left)))
+  (property "Value" "100" (at 295.91 106.68 0) (effects (font (size 1.27 1.27)) (justify left)))
+  (property "Footprint" "oro:R_0402_1005Metric" (at 293.37 105.41 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Datasheet" "~" (at 293.37 105.41 0) (effects (font (size 1.27 1.27)) hide))
+  (property "MPN" "0402WGF1000TCE" (at 293.37 105.41 0) (effects (font (size 1.27 1.27)) hide)) (property "LCSC" "C25076" (at 293.37 105.41 0) (effects (font (size 1.27 1.27)) hide)) (property "Origin" "CN brand" (at 293.37 105.41 0) (effects (font (size 1.27 1.27)) hide))
+  (pin "1" (uuid "dc8ba6bf-f4dd-5630-8e94-684ac7a156c1")) (pin "2" (uuid "ef4fbf1f-cd86-5102-9c9b-39a4fc9866ac"))
+  (instances (project "switch-6s" (path "/396f26e4-0dac-57d9-9314-daa9c1f9f481" (reference "R25") (unit 1)))))
+(wire (pts (xy 293.37 101.6) (xy 293.37 100.33)) (stroke (width 0) (type default)) (uuid "9351ba99-61d0-548e-832d-34cea978f68e"))
+(label "GATE_B" (at 293.37 100.33 90) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "802a55f3-3e29-5e0b-8280-dfa5704268b6"))
+(wire (pts (xy 293.37 109.22) (xy 293.37 110.49)) (stroke (width 0) (type default)) (uuid "b585f6cf-fda1-557d-9e14-f263a61f2d0b"))
+(label "DV_B" (at 293.37 110.49 270) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "9ea77095-a999-59f2-9199-914220432b5a"))
+(symbol (lib_id "Device:C") (at 306.07 105.41 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "a196b217-8843-557e-be33-d28f450949cb")
+  (property "Reference" "C23" (at 308.61 104.14 0) (effects (font (size 1.27 1.27)) (justify left)))
+  (property "Value" "10n 50V" (at 308.61 106.68 0) (effects (font (size 1.27 1.27)) (justify left)))
+  (property "Footprint" "oro:C_0402_1005Metric" (at 306.07 105.41 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Datasheet" "~" (at 306.07 105.41 0) (effects (font (size 1.27 1.27)) hide))
+  (property "MPN" "CL05B103KB5NNNC" (at 306.07 105.41 0) (effects (font (size 1.27 1.27)) hide)) (property "LCSC" "C15195" (at 306.07 105.41 0) (effects (font (size 1.27 1.27)) hide)) (property "Origin" "KR brand" (at 306.07 105.41 0) (effects (font (size 1.27 1.27)) hide))
+  (pin "1" (uuid "6270f839-3916-5c90-a690-3b362f88475f")) (pin "2" (uuid "d48f282e-6b38-5a7c-9152-5c387f68aadb"))
+  (instances (project "switch-6s" (path "/396f26e4-0dac-57d9-9314-daa9c1f9f481" (reference "C23") (unit 1)))))
+(wire (pts (xy 306.07 101.6) (xy 306.07 100.33)) (stroke (width 0) (type default)) (uuid "6373aec0-59e3-5485-a2c2-0a6937044134"))
+(label "DV_B" (at 306.07 100.33 90) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "47bd91d9-89df-5a7e-add5-6d15b6040aad"))
+(wire (pts (xy 306.07 109.22) (xy 306.07 110.49)) (stroke (width 0) (type default)) (uuid "47f5987b-5966-55c8-b443-c818eb11932c"))
+(symbol (lib_id "power:GND") (at 306.07 110.49 0) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "a181a5d8-226f-5067-bd2c-4224d9487652")
+  (property "Reference" "#PWR254" (at 306.07 116.84 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Value" "GND" (at 306.07 114.3 0) (effects (font (size 1.27 1.27))))
+  (property "Footprint" "" (at 306.07 110.49 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Datasheet" "~" (at 306.07 110.49 0) (effects (font (size 1.27 1.27)) hide))
+  
+  (pin "1" (uuid "9e87ba78-fed6-5f63-bbcb-d9d4a39e14a3"))
+  (instances (project "switch-6s" (path "/396f26e4-0dac-57d9-9314-daa9c1f9f481" (reference "#PWR254") (unit 1)))))
+(symbol (lib_id "Device:R") (at 279.4 129.54 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "be71e090-d33b-5e54-a95f-18da95f6d09e")
+  (property "Reference" "R27" (at 281.94 128.27 0) (effects (font (size 1.27 1.27)) (justify left)))
+  (property "Value" "1M" (at 281.94 130.81 0) (effects (font (size 1.27 1.27)) (justify left)))
+  (property "Footprint" "oro:R_0402_1005Metric" (at 279.4 129.54 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Datasheet" "~" (at 279.4 129.54 0) (effects (font (size 1.27 1.27)) hide))
+  (property "MPN" "0402WGF1004TCE" (at 279.4 129.54 0) (effects (font (size 1.27 1.27)) hide)) (property "LCSC" "C26083" (at 279.4 129.54 0) (effects (font (size 1.27 1.27)) hide)) (property "Origin" "CN brand" (at 279.4 129.54 0) (effects (font (size 1.27 1.27)) hide))
+  (pin "1" (uuid "c4192e62-7ddc-52d2-a74d-f21c3f3d0d24")) (pin "2" (uuid "7aedb804-6f47-5355-aec8-001e2a8a5a8c"))
+  (instances (project "switch-6s" (path "/396f26e4-0dac-57d9-9314-daa9c1f9f481" (reference "R27") (unit 1)))))
+(wire (pts (xy 279.4 125.73) (xy 279.4 124.46)) (stroke (width 0) (type default)) (uuid "646a372d-2164-5053-a01d-a2f45bb8c3ac"))
+(label "GATE_B" (at 279.4 124.46 90) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "3b0c3f81-a969-59c8-adae-48126dc5df01"))
+(wire (pts (xy 279.4 133.35) (xy 279.4 134.62)) (stroke (width 0) (type default)) (uuid "ed3db7db-c963-5a48-89a4-35627ee71c98"))
+(label "SRC_B" (at 279.4 134.62 270) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "519acd5f-c3d5-5d61-9b3a-732e42852746"))
+(symbol (lib_id "Device:R") (at 293.37 129.54 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "1e58af3b-fd95-55e3-af96-3ba044dae151")
+  (property "Reference" "R23" (at 295.91 128.27 0) (effects (font (size 1.27 1.27)) (justify left)))
+  (property "Value" "10" (at 295.91 130.81 0) (effects (font (size 1.27 1.27)) (justify left)))
+  (property "Footprint" "oro:R_0402_1005Metric" (at 293.37 129.54 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Datasheet" "~" (at 293.37 129.54 0) (effects (font (size 1.27 1.27)) hide))
+  (property "MPN" "0402WGF100JTCE" (at 293.37 129.54 0) (effects (font (size 1.27 1.27)) hide)) (property "LCSC" "C25077" (at 293.37 129.54 0) (effects (font (size 1.27 1.27)) hide)) (property "Origin" "CN brand" (at 293.37 129.54 0) (effects (font (size 1.27 1.27)) hide))
+  (pin "1" (uuid "84f837be-c20d-500c-bd70-2fad41da51a3")) (pin "2" (uuid "a33c36c3-92e1-519a-8dba-8c4254e813a9"))
+  (instances (project "switch-6s" (path "/396f26e4-0dac-57d9-9314-daa9c1f9f481" (reference "R23") (unit 1)))))
+(wire (pts (xy 293.37 125.73) (xy 293.37 124.46)) (stroke (width 0) (type default)) (uuid "2526a742-3b1f-5976-adc3-20fedfbad6e7"))
+(label "GATE_B" (at 293.37 124.46 90) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "bbf0af8a-2c17-52dc-a677-81267a5db215"))
+(wire (pts (xy 293.37 133.35) (xy 293.37 134.62)) (stroke (width 0) (type default)) (uuid "9be52e04-bc4c-5267-998d-9d82452bcd8d"))
+(label "G2" (at 293.37 134.62 270) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "f277afe8-ecc1-5bbc-8dca-e4d212a11f53"))
+(symbol (lib_id "Transistor_FET:BSC026N08NS5") (at 340.36 113.03 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "4196ecd1-7d9c-52a4-a795-ab99b9c8ae84")
+  (property "Reference" "Q2" (at 344.56 112.03 0) (effects (font (size 1.27 1.27)) (justify left)))
+  (property "Value" "BSC007N04LS6" (at 344.56 114.23 0) (effects (font (size 1.27 1.27)) (justify left)))
+  (property "Footprint" "oro:TDSON-8-1" (at 340.36 113.03 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Datasheet" "~" (at 340.36 113.03 0) (effects (font (size 1.27 1.27)) hide))
+  (property "MPN" "BSC007N04LS6" (at 340.36 113.03 0) (effects (font (size 1.27 1.27)) hide)) (property "LCSC" "C534274" (at 340.36 113.03 0) (effects (font (size 1.27 1.27)) hide)) (property "Origin" "DE brand" (at 340.36 113.03 0) (effects (font (size 1.27 1.27)) hide))
+  (pin "1" (uuid "c91d4228-991a-5b36-a16b-d95ef2a55add")) (pin "2" (uuid "5e2571fb-7875-5e97-91ae-8161e1eb3ffb")) (pin "3" (uuid "84f33740-2702-5486-8d91-28c60173c32b")) (pin "4" (uuid "7b072dad-dc15-5fd3-bc57-e047ce8f1ef1")) (pin "5" (uuid "9853a3b5-a6eb-5e81-94d1-b25722cd0572"))
+  (instances (project "switch-6s" (path "/396f26e4-0dac-57d9-9314-daa9c1f9f481" (reference "Q2") (unit 1)))))
+(wire (pts (xy 342.9 118.11) (xy 342.9 120.65)) (stroke (width 0) (type default)) (uuid "96d4aeee-898b-58d9-a60b-a29c236c6815"))
+(label "OUT" (at 342.9 120.65 270) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "0a9aa297-6e0b-544b-a80c-5fcaf85417b5"))
+(wire (pts (xy 335.28 113.03) (xy 332.74 113.03)) (stroke (width 0) (type default)) (uuid "998a3219-5efd-550b-9b52-74df213b5b64"))
+(label "G2" (at 332.74 113.03 180) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "fd510c81-5aa5-5f52-9ff2-43ddbb2ea8a4"))
+(wire (pts (xy 342.9 107.95) (xy 342.9 105.41)) (stroke (width 0) (type default)) (uuid "cce8f0e9-b808-529f-85dc-fc105388c0f9"))
+(label "MID" (at 342.9 105.41 90) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "0b69ec99-c463-5863-a380-68baabee3cff"))
+(symbol (lib_id "Device:R") (at 306.07 129.54 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "85faeb29-6e63-5fbd-b9b9-98095c373ac6")
+  (property "Reference" "R24" (at 308.61 128.27 0) (effects (font (size 1.27 1.27)) (justify left)))
+  (property "Value" "10" (at 308.61 130.81 0) (effects (font (size 1.27 1.27)) (justify left)))
+  (property "Footprint" "oro:R_0402_1005Metric" (at 306.07 129.54 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Datasheet" "~" (at 306.07 129.54 0) (effects (font (size 1.27 1.27)) hide))
+  (property "MPN" "0402WGF100JTCE" (at 306.07 129.54 0) (effects (font (size 1.27 1.27)) hide)) (property "LCSC" "C25077" (at 306.07 129.54 0) (effects (font (size 1.27 1.27)) hide)) (property "Origin" "CN brand" (at 306.07 129.54 0) (effects (font (size 1.27 1.27)) hide))
+  (pin "1" (uuid "b2c26b7e-9238-5186-bd9c-d93ea403e6a1")) (pin "2" (uuid "532092fb-e9b0-5279-b568-6f984f7e3306"))
+  (instances (project "switch-6s" (path "/396f26e4-0dac-57d9-9314-daa9c1f9f481" (reference "R24") (unit 1)))))
+(wire (pts (xy 306.07 125.73) (xy 306.07 124.46)) (stroke (width 0) (type default)) (uuid "09656209-03ea-5155-b452-a203202dd869"))
+(label "GATE_B" (at 306.07 124.46 90) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "ef4c7806-675f-59b1-909f-b0901afe2abd"))
+(wire (pts (xy 306.07 133.35) (xy 306.07 134.62)) (stroke (width 0) (type default)) (uuid "f76f686b-a754-5544-a030-2a6ac578d72c"))
+(label "G4" (at 306.07 134.62 270) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "5c506261-3759-5a4a-94c7-8b851152c1a6"))
+(symbol (lib_id "Transistor_FET:BSC026N08NS5") (at 379.73 113.03 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "6bc541ce-5a21-56f2-a5a6-33cbfe5a711b")
+  (property "Reference" "Q4" (at 383.93 112.03 0) (effects (font (size 1.27 1.27)) (justify left)))
+  (property "Value" "BSC007N04LS6" (at 383.93 114.23 0) (effects (font (size 1.27 1.27)) (justify left)))
+  (property "Footprint" "oro:TDSON-8-1" (at 379.73 113.03 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Datasheet" "~" (at 379.73 113.03 0) (effects (font (size 1.27 1.27)) hide))
+  (property "MPN" "BSC007N04LS6" (at 379.73 113.03 0) (effects (font (size 1.27 1.27)) hide)) (property "LCSC" "C534274" (at 379.73 113.03 0) (effects (font (size 1.27 1.27)) hide)) (property "Origin" "DE brand" (at 379.73 113.03 0) (effects (font (size 1.27 1.27)) hide))
+  (pin "1" (uuid "09552120-59f3-5cc1-81c9-8053af6aab3f")) (pin "2" (uuid "f2320784-8bd5-5955-bc59-f1aa657c0743")) (pin "3" (uuid "323f1914-a045-5ab2-aed3-c5462bf17285")) (pin "4" (uuid "7ce66e19-4f1e-5221-8295-0587a07594bc")) (pin "5" (uuid "77f801e0-af0e-5ebf-a9ea-81cb549b4f79"))
+  (instances (project "switch-6s" (path "/396f26e4-0dac-57d9-9314-daa9c1f9f481" (reference "Q4") (unit 1)))))
+(wire (pts (xy 382.27 118.11) (xy 382.27 120.65)) (stroke (width 0) (type default)) (uuid "57aadc71-e174-5d94-972c-25e196e959c1"))
+(label "OUT" (at 382.27 120.65 270) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "561f1983-18b2-5728-9a45-bf97fabff745"))
+(wire (pts (xy 374.65 113.03) (xy 372.11 113.03)) (stroke (width 0) (type default)) (uuid "1353ac9c-cd88-5287-87c9-08689b0dd9e6"))
+(label "G4" (at 372.11 113.03 180) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "d7d6573b-61c9-5d37-b504-e05f1a3dff4b"))
+(wire (pts (xy 382.27 107.95) (xy 382.27 105.41)) (stroke (width 0) (type default)) (uuid "debc43d1-0fb4-5ef8-9568-a443982eab4f"))
+(label "MID" (at 382.27 105.41 90) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "71d8d2fb-b84d-5dc4-8b07-c2a165d367d9"))
+(text "Power wires, surge diodes, state and cell charge" (exclude_from_sim no) (at 20 158 0) (effects (font (size 2.5 2.5) bold) (justify left bottom)) (uuid "e85edeee-d7ba-57f7-a573-f970bcfea169"))
+(symbol (lib_id "Connector_Generic:Conn_01x01") (at 39.37 175.26 0) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "c9d9a048-58ff-5860-bfa5-f475a565c2ae")
+  (property "Reference" "P1" (at 39.37 172.72 0) (effects (font (size 1.27 1.27))))
+  (property "Value" "BATTERY +" (at 39.37 177.8 0) (effects (font (size 1.27 1.27))))
+  (property "Footprint" "oro:Wire_4x6mm" (at 39.37 175.26 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Datasheet" "~" (at 39.37 175.26 0) (effects (font (size 1.27 1.27)) hide))
+  
+  (pin "1" (uuid "6d8d9dfa-74a4-527c-994a-6f90c612015b"))
+  (instances (project "switch-6s" (path "/396f26e4-0dac-57d9-9314-daa9c1f9f481" (reference "P1") (unit 1)))))
+(wire (pts (xy 34.29 175.26) (xy 31.75 175.26)) (stroke (width 0) (type default)) (uuid "bbf96cbf-0c3f-549f-a0a5-7d410434de74"))
+(label "BAT" (at 31.75 175.26 180) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "912c0a51-a7e4-5fe4-bcab-aac4c8a547a0"))
+(symbol (lib_id "Connector_Generic:Conn_01x01") (at 69.85 175.26 0) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "9f35d566-43e8-59e6-86b4-626ed0ac7710")
+  (property "Reference" "P2" (at 69.85 172.72 0) (effects (font (size 1.27 1.27))))
+  (property "Value" "ESC +" (at 69.85 177.8 0) (effects (font (size 1.27 1.27))))
+  (property "Footprint" "oro:Wire_4x6mm" (at 69.85 175.26 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Datasheet" "~" (at 69.85 175.26 0) (effects (font (size 1.27 1.27)) hide))
+  
+  (pin "1" (uuid "9047a241-7b91-59e6-ad2b-8004cd9e0789"))
+  (instances (project "switch-6s" (path "/396f26e4-0dac-57d9-9314-daa9c1f9f481" (reference "P2") (unit 1)))))
+(wire (pts (xy 64.77 175.26) (xy 62.23 175.26)) (stroke (width 0) (type default)) (uuid "31968b46-bd59-56b1-8b3a-30af3b87ab44"))
+(label "OUT" (at 62.23 175.26 180) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "6f4e4f09-9e8a-565c-a9b4-fd97f770d665"))
+(symbol (lib_id "Connector_Generic:Conn_01x01") (at 100.33 175.26 0) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "1534ab42-6cdc-5a20-8598-c66eb3633ed1")
+  (property "Reference" "P3" (at 100.33 172.72 0) (effects (font (size 1.27 1.27))))
+  (property "Value" "BATTERY -" (at 100.33 177.8 0) (effects (font (size 1.27 1.27))))
+  (property "Footprint" "oro:Wire_2x3mm" (at 100.33 175.26 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Datasheet" "~" (at 100.33 175.26 0) (effects (font (size 1.27 1.27)) hide))
+  
+  (pin "1" (uuid "6e46f53f-6c3b-5376-99ae-a6f34c8f26e7"))
+  (instances (project "switch-6s" (path "/396f26e4-0dac-57d9-9314-daa9c1f9f481" (reference "P3") (unit 1)))))
+(wire (pts (xy 95.25 175.26) (xy 92.71 175.26)) (stroke (width 0) (type default)) (uuid "391a5191-7e47-5440-adac-f9ef824ecea5"))
+(symbol (lib_id "power:GND") (at 92.71 175.26 270) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "24432b73-c90c-58d9-9e2e-b0a215f5a529")
+  (property "Reference" "#PWR285" (at 92.71 181.61 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Value" "GND" (at 92.71 179.07 0) (effects (font (size 1.27 1.27))))
+  (property "Footprint" "" (at 92.71 175.26 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Datasheet" "~" (at 92.71 175.26 0) (effects (font (size 1.27 1.27)) hide))
+  
+  (pin "1" (uuid "8b7681d7-71f0-5faf-b9af-e7979aa9d04b"))
+  (instances (project "switch-6s" (path "/396f26e4-0dac-57d9-9314-daa9c1f9f481" (reference "#PWR285") (unit 1)))))
+(symbol (lib_id "Device:D_Zener") (at 129.54 175.26 270) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "ec83e0dd-b2b2-5a6b-805e-cb6ad382fb76")
+  (property "Reference" "D5" (at 129.54 172.36 90) (effects (font (size 1.27 1.27))))
+  (property "Value" "SMF28A" (at 129.54 178.16 90) (effects (font (size 1.27 1.27))))
+  (property "Footprint" "oro:D_SOD-123F" (at 129.54 175.26 90) (effects (font (size 1.27 1.27)) hide))
+  (property "Datasheet" "~" (at 129.54 175.26 90) (effects (font (size 1.27 1.27)) hide))
+  (property "MPN" "SMF28A" (at 129.54 175.26 90) (effects (font (size 1.27 1.27)) hide)) (property "LCSC" "C353291" (at 129.54 175.26 90) (effects (font (size 1.27 1.27)) hide)) (property "Origin" "CN brand" (at 129.54 175.26 90) (effects (font (size 1.27 1.27)) hide))
+  (pin "1" (uuid "bff6f628-74bf-505f-ace8-7c50b4c80f1d")) (pin "2" (uuid "8c7eeae3-9857-553d-b2ec-aeec53d4ee94"))
+  (instances (project "switch-6s" (path "/396f26e4-0dac-57d9-9314-daa9c1f9f481" (reference "D5") (unit 1)))))
+(wire (pts (xy 129.54 171.45) (xy 129.54 168.91)) (stroke (width 0) (type default)) (uuid "bc931b04-41e1-5738-9833-918865b68a5d"))
+(label "BAT" (at 129.54 168.91 90) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "2e62cf9f-7e1f-58d3-ab95-4ecc8d76c4a1"))
+(wire (pts (xy 129.54 179.07) (xy 129.54 181.61)) (stroke (width 0) (type default)) (uuid "68b8f48c-e9b2-50b2-8532-3af82f45b50b"))
+(symbol (lib_id "power:GND") (at 129.54 181.61 0) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "fc37ac9c-29be-54bd-a964-de62d58abf58")
+  (property "Reference" "#PWR289" (at 129.54 187.96 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Value" "GND" (at 129.54 185.42 0) (effects (font (size 1.27 1.27))))
+  (property "Footprint" "" (at 129.54 181.61 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Datasheet" "~" (at 129.54 181.61 0) (effects (font (size 1.27 1.27)) hide))
+  
+  (pin "1" (uuid "e69a5d91-1f70-52c3-95d8-e040d64fda54"))
+  (instances (project "switch-6s" (path "/396f26e4-0dac-57d9-9314-daa9c1f9f481" (reference "#PWR289") (unit 1)))))
+(symbol (lib_id "Device:D_Zener") (at 144.78 175.26 270) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "68c70084-324a-5db4-848a-06e763cf5115")
+  (property "Reference" "D6" (at 144.78 172.36 90) (effects (font (size 1.27 1.27))))
+  (property "Value" "SMF28A" (at 144.78 178.16 90) (effects (font (size 1.27 1.27))))
+  (property "Footprint" "oro:D_SOD-123F" (at 144.78 175.26 90) (effects (font (size 1.27 1.27)) hide))
+  (property "Datasheet" "~" (at 144.78 175.26 90) (effects (font (size 1.27 1.27)) hide))
+  (property "MPN" "SMF28A" (at 144.78 175.26 90) (effects (font (size 1.27 1.27)) hide)) (property "LCSC" "C353291" (at 144.78 175.26 90) (effects (font (size 1.27 1.27)) hide)) (property "Origin" "CN brand" (at 144.78 175.26 90) (effects (font (size 1.27 1.27)) hide))
+  (pin "1" (uuid "0ba51e11-c12c-5b24-8874-1523b593f6bf")) (pin "2" (uuid "37e7f83d-b0e5-550f-9f13-ed8681301802"))
+  (instances (project "switch-6s" (path "/396f26e4-0dac-57d9-9314-daa9c1f9f481" (reference "D6") (unit 1)))))
+(wire (pts (xy 144.78 171.45) (xy 144.78 168.91)) (stroke (width 0) (type default)) (uuid "d29c5d37-4217-55d0-af68-f68c8e58f9b1"))
+(label "OUT" (at 144.78 168.91 90) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "6c5a1c10-f552-5666-a715-27375414473a"))
+(wire (pts (xy 144.78 179.07) (xy 144.78 181.61)) (stroke (width 0) (type default)) (uuid "0eab7ecb-b905-5cc2-adca-b0e09fc5325b"))
+(symbol (lib_id "power:GND") (at 144.78 181.61 0) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "373b1104-2cf4-5d0e-afd3-81cb0a51b8e5")
+  (property "Reference" "#PWR293" (at 144.78 187.96 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Value" "GND" (at 144.78 185.42 0) (effects (font (size 1.27 1.27))))
+  (property "Footprint" "" (at 144.78 181.61 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Datasheet" "~" (at 144.78 181.61 0) (effects (font (size 1.27 1.27)) hide))
+  
+  (pin "1" (uuid "cad69d80-4c37-51d0-9f80-da6201800555"))
+  (instances (project "switch-6s" (path "/396f26e4-0dac-57d9-9314-daa9c1f9f481" (reference "#PWR293") (unit 1)))))
+(symbol (lib_id "Connector_Generic:Conn_01x05") (at 39.37 204.47 0) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "50c1d7ce-b6d4-5f56-bf6a-6523b2aec791")
+  (property "Reference" "J1" (at 39.37 196.85 0) (effects (font (size 1.27 1.27))))
+  (property "Value" "HALT" (at 39.37 212.09 0) (effects (font (size 1.27 1.27))))
+  (property "Footprint" "oro:Pads_1x05_P2.00mm" (at 39.37 204.47 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Datasheet" "~" (at 39.37 204.47 0) (effects (font (size 1.27 1.27)) hide))
+  
+  (pin "1" (uuid "1f31a8b5-51f9-5dc9-a2c0-4b6acefd811d")) (pin "2" (uuid "30188d64-d259-5b91-9200-ff08d4238592")) (pin "3" (uuid "aa40dc45-0886-5f2c-8c06-c92141ec233c")) (pin "4" (uuid "77d0e61e-75ab-5052-8a12-108436d13022")) (pin "5" (uuid "1c2e1c53-69e3-5a61-9c8e-34d220275cc2"))
+  (instances (project "switch-6s" (path "/396f26e4-0dac-57d9-9314-daa9c1f9f481" (reference "J1") (unit 1)))))
+(wire (pts (xy 34.29 199.39) (xy 31.75 199.39)) (stroke (width 0) (type default)) (uuid "d1db9a9b-e0d6-5243-a228-533d5fb20119"))
+(label "ON" (at 31.75 199.39 180) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "f190c7c9-dd57-5bab-ba89-d0fe9a493945"))
+(wire (pts (xy 34.29 201.93) (xy 31.75 201.93)) (stroke (width 0) (type default)) (uuid "cd0286b6-a439-57d0-b1c4-61701ecab68c"))
+(label "OFF" (at 31.75 201.93 180) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "ba8d83f1-cf71-5de0-9d05-78c5931af47f"))
+(wire (pts (xy 34.29 204.47) (xy 31.75 204.47)) (stroke (width 0) (type default)) (uuid "0123be27-cf8b-5c04-86a8-37e0e6a1bcdb"))
+(label "SENSE" (at 31.75 204.47 180) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "8cdb26c9-e0f6-5b71-b01f-2cb127273feb"))
+(wire (pts (xy 34.29 207.01) (xy 31.75 207.01)) (stroke (width 0) (type default)) (uuid "0f3455a4-5713-5cf7-a5b8-90741d9dab25"))
+(symbol (lib_id "power:GND") (at 31.75 207.01 270) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "b574f872-99e6-5b3e-9d88-2ab798f0d35f")
+  (property "Reference" "#PWR301" (at 31.75 213.36 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Value" "GND" (at 31.75 210.82 0) (effects (font (size 1.27 1.27))))
+  (property "Footprint" "" (at 31.75 207.01 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Datasheet" "~" (at 31.75 207.01 0) (effects (font (size 1.27 1.27)) hide))
+  
+  (pin "1" (uuid "6b510a35-a798-56e9-90bb-fe85efd53b63"))
+  (instances (project "switch-6s" (path "/396f26e4-0dac-57d9-9314-daa9c1f9f481" (reference "#PWR301") (unit 1)))))
+(wire (pts (xy 34.29 209.55) (xy 31.75 209.55)) (stroke (width 0) (type default)) (uuid "7c8f1b0c-bb4d-5d8e-aa75-bb1b3bf960fa"))
+(label "CHG" (at 31.75 209.55 180) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "02c51c36-d184-52f0-b808-edb06cabc52a"))
+(symbol (lib_id "Device:R") (at 74.93 204.47 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "77842ba1-5273-52b0-92c0-7ff42f1a0ec3")
+  (property "Reference" "R47" (at 77.47 203.2 0) (effects (font (size 1.27 1.27)) (justify left)))
+  (property "Value" "1k" (at 77.47 205.74 0) (effects (font (size 1.27 1.27)) (justify left)))
+  (property "Footprint" "oro:R_0402_1005Metric" (at 74.93 204.47 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Datasheet" "~" (at 74.93 204.47 0) (effects (font (size 1.27 1.27)) hide))
+  (property "MPN" "0402WGF1001TCE" (at 74.93 204.47 0) (effects (font (size 1.27 1.27)) hide)) (property "LCSC" "C11702" (at 74.93 204.47 0) (effects (font (size 1.27 1.27)) hide)) (property "Origin" "CN brand" (at 74.93 204.47 0) (effects (font (size 1.27 1.27)) hide))
+  (pin "1" (uuid "c7276abb-b692-585f-8b6a-aefeb2189f99")) (pin "2" (uuid "e2b132ce-6897-5c23-aff4-6cf9c6170ccb"))
+  (instances (project "switch-6s" (path "/396f26e4-0dac-57d9-9314-daa9c1f9f481" (reference "R47") (unit 1)))))
+(wire (pts (xy 74.93 200.66) (xy 74.93 199.39)) (stroke (width 0) (type default)) (uuid "4e4ce251-4ceb-5e52-9b95-5a0765557b85"))
+(label "ON" (at 74.93 199.39 90) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "f773fbff-67db-5f73-bdd2-ad583c586a5e"))
+(wire (pts (xy 74.93 208.28) (xy 74.93 209.55)) (stroke (width 0) (type default)) (uuid "eefc457b-b9c1-5adf-82db-bfd5738423a2"))
+(symbol (lib_id "power:GND") (at 74.93 209.55 0) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "ccd52358-c167-524a-8908-bce675d8a8ca")
+  (property "Reference" "#PWR307" (at 74.93 215.9 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Value" "GND" (at 74.93 213.36 0) (effects (font (size 1.27 1.27))))
+  (property "Footprint" "" (at 74.93 209.55 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Datasheet" "~" (at 74.93 209.55 0) (effects (font (size 1.27 1.27)) hide))
+  
+  (pin "1" (uuid "fe65dcf9-8c1e-5093-ba33-f21e2ebd48c4"))
+  (instances (project "switch-6s" (path "/396f26e4-0dac-57d9-9314-daa9c1f9f481" (reference "#PWR307") (unit 1)))))
+(symbol (lib_id "Device:R") (at 87.63 204.47 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "4aac4e41-177d-5b84-ac31-9cb6c31ce50a")
+  (property "Reference" "R48" (at 90.17 203.2 0) (effects (font (size 1.27 1.27)) (justify left)))
+  (property "Value" "1k" (at 90.17 205.74 0) (effects (font (size 1.27 1.27)) (justify left)))
+  (property "Footprint" "oro:R_0402_1005Metric" (at 87.63 204.47 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Datasheet" "~" (at 87.63 204.47 0) (effects (font (size 1.27 1.27)) hide))
+  (property "MPN" "0402WGF1001TCE" (at 87.63 204.47 0) (effects (font (size 1.27 1.27)) hide)) (property "LCSC" "C11702" (at 87.63 204.47 0) (effects (font (size 1.27 1.27)) hide)) (property "Origin" "CN brand" (at 87.63 204.47 0) (effects (font (size 1.27 1.27)) hide))
+  (pin "1" (uuid "8663b207-1add-58a5-9d46-284367b5e346")) (pin "2" (uuid "03261987-da28-507d-b6fa-2776eb8d5faf"))
+  (instances (project "switch-6s" (path "/396f26e4-0dac-57d9-9314-daa9c1f9f481" (reference "R48") (unit 1)))))
+(wire (pts (xy 87.63 200.66) (xy 87.63 199.39)) (stroke (width 0) (type default)) (uuid "563043a4-0521-5512-98d5-7e8db5064192"))
+(label "OFF" (at 87.63 199.39 90) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "9d1a3d45-4d7d-549b-b553-d106f87f95e8"))
+(wire (pts (xy 87.63 208.28) (xy 87.63 209.55)) (stroke (width 0) (type default)) (uuid "5325a0ee-e738-5076-b463-0f99e57c9cdf"))
+(symbol (lib_id "power:GND") (at 87.63 209.55 0) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "9ec5276c-9fba-58bf-867f-0629c358c11c")
+  (property "Reference" "#PWR311" (at 87.63 215.9 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Value" "GND" (at 87.63 213.36 0) (effects (font (size 1.27 1.27))))
+  (property "Footprint" "" (at 87.63 209.55 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Datasheet" "~" (at 87.63 209.55 0) (effects (font (size 1.27 1.27)) hide))
+  
+  (pin "1" (uuid "11734f57-cc9b-511f-ac8e-afebc2f9938d"))
+  (instances (project "switch-6s" (path "/396f26e4-0dac-57d9-9314-daa9c1f9f481" (reference "#PWR311") (unit 1)))))
+(symbol (lib_id "Device:R") (at 170.18 175.26 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "7be6b933-abb8-55e3-a1f0-d0df086777a6")
+  (property "Reference" "R46" (at 172.72 173.99 0) (effects (font (size 1.27 1.27)) (justify left)))
+  (property "Value" "100k" (at 172.72 176.53 0) (effects (font (size 1.27 1.27)) (justify left)))
+  (property "Footprint" "oro:R_0402_1005Metric" (at 170.18 175.26 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Datasheet" "~" (at 170.18 175.26 0) (effects (font (size 1.27 1.27)) hide))
+  (property "MPN" "0402WGF1003TCE" (at 170.18 175.26 0) (effects (font (size 1.27 1.27)) hide)) (property "LCSC" "C25741" (at 170.18 175.26 0) (effects (font (size 1.27 1.27)) hide)) (property "Origin" "CN brand" (at 170.18 175.26 0) (effects (font (size 1.27 1.27)) hide))
+  (pin "1" (uuid "0b58cfea-0aae-5779-878e-b79dffd38ae4")) (pin "2" (uuid "68246a54-c4ba-5022-a0b0-9fb30a84aafb"))
+  (instances (project "switch-6s" (path "/396f26e4-0dac-57d9-9314-daa9c1f9f481" (reference "R46") (unit 1)))))
+(wire (pts (xy 170.18 171.45) (xy 170.18 170.18)) (stroke (width 0) (type default)) (uuid "40b2e97c-c097-5e88-8846-1c0f126c2dfa"))
+(label "BAT" (at 170.18 170.18 90) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "c1423987-a247-56f5-9d54-53f6746950db"))
+(wire (pts (xy 170.18 179.07) (xy 170.18 180.34)) (stroke (width 0) (type default)) (uuid "97b53821-381a-5fbd-b8bf-af0d180fa9ab"))
+(label "MID" (at 170.18 180.34 270) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "19d41b08-2c96-51db-a0ec-49d9166ea323"))
+(symbol (lib_id "Device:R") (at 182.88 175.26 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "08e31c6d-a2dc-57c8-b426-36421c755235")
+  (property "Reference" "R43" (at 185.42 173.99 0) (effects (font (size 1.27 1.27)) (justify left)))
+  (property "Value" "150k" (at 185.42 176.53 0) (effects (font (size 1.27 1.27)) (justify left)))
+  (property "Footprint" "oro:R_0402_1005Metric" (at 182.88 175.26 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Datasheet" "~" (at 182.88 175.26 0) (effects (font (size 1.27 1.27)) hide))
+  (property "MPN" "0402WGF1503TCE" (at 182.88 175.26 0) (effects (font (size 1.27 1.27)) hide)) (property "LCSC" "C25755" (at 182.88 175.26 0) (effects (font (size 1.27 1.27)) hide)) (property "Origin" "CN brand" (at 182.88 175.26 0) (effects (font (size 1.27 1.27)) hide))
+  (pin "1" (uuid "be14b1b3-2a2e-59e3-aad4-cbd2037147f0")) (pin "2" (uuid "72fa2335-77db-5a6f-83cd-36900b447ef8"))
+  (instances (project "switch-6s" (path "/396f26e4-0dac-57d9-9314-daa9c1f9f481" (reference "R43") (unit 1)))))
+(wire (pts (xy 182.88 171.45) (xy 182.88 170.18)) (stroke (width 0) (type default)) (uuid "cdc09588-74d7-5340-acb4-d1d73e9a256e"))
+(label "MID" (at 182.88 170.18 90) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "3b614b7b-62b2-5d36-a1b2-93b86bf65e94"))
+(wire (pts (xy 182.88 179.07) (xy 182.88 180.34)) (stroke (width 0) (type default)) (uuid "3e62a124-6fe7-5051-9a89-6b26d573f53b"))
+(label "SENSE" (at 182.88 180.34 270) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "f0ea2f4d-8820-5363-83e2-7f5f9237f204"))
+(symbol (lib_id "Device:R") (at 195.58 175.26 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "4bd82cb7-ffce-5e1d-9b96-b0c18d3ceef6")
+  (property "Reference" "R44" (at 198.12 173.99 0) (effects (font (size 1.27 1.27)) (justify left)))
+  (property "Value" "330k" (at 198.12 176.53 0) (effects (font (size 1.27 1.27)) (justify left)))
+  (property "Footprint" "oro:R_0402_1005Metric" (at 195.58 175.26 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Datasheet" "~" (at 195.58 175.26 0) (effects (font (size 1.27 1.27)) hide))
+  (property "MPN" "0402WGF3303TCE" (at 195.58 175.26 0) (effects (font (size 1.27 1.27)) hide)) (property "LCSC" "C25778" (at 195.58 175.26 0) (effects (font (size 1.27 1.27)) hide)) (property "Origin" "CN brand" (at 195.58 175.26 0) (effects (font (size 1.27 1.27)) hide))
+  (pin "1" (uuid "262f4ad4-2c9f-5b30-952a-2b077ee2f60a")) (pin "2" (uuid "8242ef47-912f-5c57-83d5-647f318b9b82"))
+  (instances (project "switch-6s" (path "/396f26e4-0dac-57d9-9314-daa9c1f9f481" (reference "R44") (unit 1)))))
+(wire (pts (xy 195.58 171.45) (xy 195.58 170.18)) (stroke (width 0) (type default)) (uuid "a96ded25-4dce-5060-8987-6a999849af2c"))
+(label "OUT" (at 195.58 170.18 90) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "ec040c85-2a83-5d73-90f8-ceb3060dfa64"))
+(wire (pts (xy 195.58 179.07) (xy 195.58 180.34)) (stroke (width 0) (type default)) (uuid "acf6317a-1782-57d3-bfdd-4afb6a7e1ca9"))
+(label "SENSE" (at 195.58 180.34 270) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "b27a008b-fa6e-5393-8413-2f80c1a91d49"))
+(symbol (lib_id "Device:R") (at 208.28 175.26 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "674e4158-889b-5025-8df0-c9a267c1180c")
+  (property "Reference" "R45" (at 210.82 173.99 0) (effects (font (size 1.27 1.27)) (justify left)))
+  (property "Value" "12k" (at 210.82 176.53 0) (effects (font (size 1.27 1.27)) (justify left)))
+  (property "Footprint" "oro:R_0402_1005Metric" (at 208.28 175.26 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Datasheet" "~" (at 208.28 175.26 0) (effects (font (size 1.27 1.27)) hide))
+  (property "MPN" "0402WGF1202TCE" (at 208.28 175.26 0) (effects (font (size 1.27 1.27)) hide)) (property "LCSC" "C25752" (at 208.28 175.26 0) (effects (font (size 1.27 1.27)) hide)) (property "Origin" "CN brand" (at 208.28 175.26 0) (effects (font (size 1.27 1.27)) hide))
+  (pin "1" (uuid "59b3e806-9da7-52df-bc77-579e339a6581")) (pin "2" (uuid "c481e8f1-e1a5-5a04-958e-5ba2c35f305a"))
+  (instances (project "switch-6s" (path "/396f26e4-0dac-57d9-9314-daa9c1f9f481" (reference "R45") (unit 1)))))
+(wire (pts (xy 208.28 171.45) (xy 208.28 170.18)) (stroke (width 0) (type default)) (uuid "8d0a14f8-bd0d-5284-97cd-712c3931ae65"))
+(label "SENSE" (at 208.28 170.18 90) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "38e63255-c70a-54dd-8c21-cfa4456630c0"))
+(wire (pts (xy 208.28 179.07) (xy 208.28 180.34)) (stroke (width 0) (type default)) (uuid "1a34741b-0462-5a77-b485-368b44d667cd"))
+(symbol (lib_id "power:GND") (at 208.28 180.34 0) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "71bf1b50-2304-5883-ac57-6cd53ef68db7")
+  (property "Reference" "#PWR327" (at 208.28 186.69 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Value" "GND" (at 208.28 184.15 0) (effects (font (size 1.27 1.27))))
+  (property "Footprint" "" (at 208.28 180.34 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Datasheet" "~" (at 208.28 180.34 0) (effects (font (size 1.27 1.27)) hide))
+  
+  (pin "1" (uuid "e1f14a2e-ee36-5775-8539-07de915da21f"))
+  (instances (project "switch-6s" (path "/396f26e4-0dac-57d9-9314-daa9c1f9f481" (reference "#PWR327") (unit 1)))))
+(symbol (lib_id "Device:C") (at 222.25 175.26 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "9126772f-21a5-59c6-845f-7a38c45d0437")
+  (property "Reference" "C41" (at 224.79 173.99 0) (effects (font (size 1.27 1.27)) (justify left)))
+  (property "Value" "10n 50V" (at 224.79 176.53 0) (effects (font (size 1.27 1.27)) (justify left)))
+  (property "Footprint" "oro:C_0402_1005Metric" (at 222.25 175.26 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Datasheet" "~" (at 222.25 175.26 0) (effects (font (size 1.27 1.27)) hide))
+  (property "MPN" "CL05B103KB5NNNC" (at 222.25 175.26 0) (effects (font (size 1.27 1.27)) hide)) (property "LCSC" "C15195" (at 222.25 175.26 0) (effects (font (size 1.27 1.27)) hide)) (property "Origin" "KR brand" (at 222.25 175.26 0) (effects (font (size 1.27 1.27)) hide))
+  (pin "1" (uuid "dbf3433b-0fe7-5942-bd91-f1357328fcdd")) (pin "2" (uuid "875db1cf-7af3-559e-86d1-a7a69492e93f"))
+  (instances (project "switch-6s" (path "/396f26e4-0dac-57d9-9314-daa9c1f9f481" (reference "C41") (unit 1)))))
+(wire (pts (xy 222.25 171.45) (xy 222.25 170.18)) (stroke (width 0) (type default)) (uuid "6874c955-effe-5ac5-bf9f-b3411ccbc3d4"))
+(label "SENSE" (at 222.25 170.18 90) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "b4653e2b-db9e-5200-9a46-00669e3a1db7"))
+(wire (pts (xy 222.25 179.07) (xy 222.25 180.34)) (stroke (width 0) (type default)) (uuid "6d3e3f4f-94c9-5565-a8ca-a848178dd0bb"))
+(symbol (lib_id "power:GND") (at 222.25 180.34 0) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "18e04a72-8d1f-53d7-8835-20e8d61fadcc")
+  (property "Reference" "#PWR331" (at 222.25 186.69 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Value" "GND" (at 222.25 184.15 0) (effects (font (size 1.27 1.27))))
+  (property "Footprint" "" (at 222.25 180.34 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Datasheet" "~" (at 222.25 180.34 0) (effects (font (size 1.27 1.27)) hide))
+  
+  (pin "1" (uuid "cc862e1e-7e9f-5cea-ac6c-aa01a0f7fe09"))
+  (instances (project "switch-6s" (path "/396f26e4-0dac-57d9-9314-daa9c1f9f481" (reference "#PWR331") (unit 1)))))
+(symbol (lib_id "Device:R") (at 170.18 204.47 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "da7bff63-cbe1-529f-a6fc-29b8a47d53bb")
+  (property "Reference" "R41" (at 172.72 203.2 0) (effects (font (size 1.27 1.27)) (justify left)))
+  (property "Value" "1.5k 1206" (at 172.72 205.74 0) (effects (font (size 1.27 1.27)) (justify left)))
+  (property "Footprint" "oro:R_1206_3216Metric" (at 170.18 204.47 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Datasheet" "~" (at 170.18 204.47 0) (effects (font (size 1.27 1.27)) hide))
+  (property "MPN" "1206W4F1501T5E" (at 170.18 204.47 0) (effects (font (size 1.27 1.27)) hide)) (property "LCSC" "C26030" (at 170.18 204.47 0) (effects (font (size 1.27 1.27)) hide)) (property "Origin" "CN brand" (at 170.18 204.47 0) (effects (font (size 1.27 1.27)) hide))
+  (pin "1" (uuid "25012294-d541-5e5b-a984-4c88dbe0b465")) (pin "2" (uuid "9ea257f9-702f-5d87-8ca7-90adc63d6883"))
+  (instances (project "switch-6s" (path "/396f26e4-0dac-57d9-9314-daa9c1f9f481" (reference "R41") (unit 1)))))
+(wire (pts (xy 170.18 200.66) (xy 170.18 199.39)) (stroke (width 0) (type default)) (uuid "4970970b-76d2-5ed8-a3d3-9f12325ca092"))
+(label "OUT" (at 170.18 199.39 90) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "c5a26efa-0e35-5240-b759-e7ddb2a3cea1"))
+(wire (pts (xy 170.18 208.28) (xy 170.18 209.55)) (stroke (width 0) (type default)) (uuid "889ee807-d90a-551e-a0bc-ba03ae5dad4b"))
+(label "CHG1" (at 170.18 209.55 270) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "7bfb367c-ca32-577a-8250-2955a679b7a5"))
+(symbol (lib_id "Device:R") (at 190.5 204.47 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "29793c86-61d2-59ac-bdd7-b0b85828815f")
+  (property "Reference" "R42" (at 193.04 203.2 0) (effects (font (size 1.27 1.27)) (justify left)))
+  (property "Value" "1.5k 1206" (at 193.04 205.74 0) (effects (font (size 1.27 1.27)) (justify left)))
+  (property "Footprint" "oro:R_1206_3216Metric" (at 190.5 204.47 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Datasheet" "~" (at 190.5 204.47 0) (effects (font (size 1.27 1.27)) hide))
+  (property "MPN" "1206W4F1501T5E" (at 190.5 204.47 0) (effects (font (size 1.27 1.27)) hide)) (property "LCSC" "C26030" (at 190.5 204.47 0) (effects (font (size 1.27 1.27)) hide)) (property "Origin" "CN brand" (at 190.5 204.47 0) (effects (font (size 1.27 1.27)) hide))
+  (pin "1" (uuid "7485c0d0-c4f6-5105-9234-8af601636d1c")) (pin "2" (uuid "5e79af53-cc9f-5689-bcd8-7edd8cccb963"))
+  (instances (project "switch-6s" (path "/396f26e4-0dac-57d9-9314-daa9c1f9f481" (reference "R42") (unit 1)))))
+(wire (pts (xy 190.5 200.66) (xy 190.5 199.39)) (stroke (width 0) (type default)) (uuid "73bca4b8-a883-57ef-9e6a-4a2f8c5af87c"))
+(label "CHG1" (at 190.5 199.39 90) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "aac96dc4-7121-513b-a17d-bc5a0d150258"))
+(wire (pts (xy 190.5 208.28) (xy 190.5 209.55)) (stroke (width 0) (type default)) (uuid "6c722676-29b7-59cb-b79d-76e870da6bfc"))
+(label "CHG" (at 190.5 209.55 270) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "6db37d3b-f0f9-551e-9b0d-e67950cac562"))
+(symbol (lib_id "power:PWR_FLAG") (at 119.38 204.47 0) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "127dbfbb-0c42-55bf-b7f4-826bba2bbc78")
+  (property "Reference" "#FLG01" (at 119.38 202.565 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Value" "PWR_FLAG" (at 119.38 200.66 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Footprint" "" (at 119.38 204.47 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Datasheet" "~" (at 119.38 204.47 0) (effects (font (size 1.27 1.27)) hide))
+  
+  (pin "1" (uuid "115ed355-cb74-5e77-933f-c8b8777dfcaf"))
+  (instances (project "switch-6s" (path "/396f26e4-0dac-57d9-9314-daa9c1f9f481" (reference "#FLG01") (unit 1)))))
+(wire (pts (xy 119.38 204.47) (xy 119.38 207.01)) (stroke (width 0) (type default)) (uuid "46684517-19b5-585b-a704-c774db08d41e"))
+(symbol (lib_id "power:GND") (at 119.38 207.01 0) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "0fbf7a74-3cfb-5c16-bc83-f4203247a969")
+  (property "Reference" "#PWR341" (at 119.38 213.36 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Value" "GND" (at 119.38 210.82 0) (effects (font (size 1.27 1.27))))
+  (property "Footprint" "" (at 119.38 207.01 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Datasheet" "~" (at 119.38 207.01 0) (effects (font (size 1.27 1.27)) hide))
+  
+  (pin "1" (uuid "47d73dc9-7a16-51f9-91a9-3b07db5664a3"))
+  (instances (project "switch-6s" (path "/396f26e4-0dac-57d9-9314-daa9c1f9f481" (reference "#PWR341") (unit 1)))))
+(symbol (lib_id "power:PWR_FLAG") (at 132.08 204.47 0) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "180a0d74-5df5-5ea7-940f-234279c476ed")
+  (property "Reference" "#FLG02" (at 132.08 202.565 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Value" "PWR_FLAG" (at 132.08 200.66 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Footprint" "" (at 132.08 204.47 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Datasheet" "~" (at 132.08 204.47 0) (effects (font (size 1.27 1.27)) hide))
+  
+  (pin "1" (uuid "263f1f7b-c224-5b4d-8da1-6d917c53ed30"))
+  (instances (project "switch-6s" (path "/396f26e4-0dac-57d9-9314-daa9c1f9f481" (reference "#FLG02") (unit 1)))))
+(wire (pts (xy 132.08 204.47) (xy 132.08 207.01)) (stroke (width 0) (type default)) (uuid "4880f1fe-d60c-5994-81cc-753c10d6cd9f"))
+(label "BAT" (at 132.08 207.01 270) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "90586145-4b30-5d5b-8a53-13c591bb4631"))
+(symbol (lib_id "power:PWR_FLAG") (at 144.78 204.47 0) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "26554e16-b8bd-5dae-9ff6-d993b7b79d0e")
+  (property "Reference" "#FLG03" (at 144.78 202.565 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Value" "PWR_FLAG" (at 144.78 200.66 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Footprint" "" (at 144.78 204.47 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Datasheet" "~" (at 144.78 204.47 0) (effects (font (size 1.27 1.27)) hide))
+  
+  (pin "1" (uuid "c4bc667d-b5ab-5489-9a1f-46b291427b47"))
+  (instances (project "switch-6s" (path "/396f26e4-0dac-57d9-9314-daa9c1f9f481" (reference "#FLG03") (unit 1)))))
+(wire (pts (xy 144.78 204.47) (xy 144.78 207.01)) (stroke (width 0) (type default)) (uuid "9495f0ce-bedb-5783-9f01-f4e124be5a9c"))
+(label "VS_A" (at 144.78 207.01 270) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "bc7bce1c-bea0-5a73-b7ba-4fba4abd49df"))
+(symbol (lib_id "power:PWR_FLAG") (at 157.48 204.47 0) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "93e1bb3f-8080-5155-8cff-3bde98ad86dc")
+  (property "Reference" "#FLG04" (at 157.48 202.565 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Value" "PWR_FLAG" (at 157.48 200.66 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Footprint" "" (at 157.48 204.47 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Datasheet" "~" (at 157.48 204.47 0) (effects (font (size 1.27 1.27)) hide))
+  
+  (pin "1" (uuid "82753a79-f19c-5e5b-b47f-45fe18204311"))
+  (instances (project "switch-6s" (path "/396f26e4-0dac-57d9-9314-daa9c1f9f481" (reference "#FLG04") (unit 1)))))
+(wire (pts (xy 157.48 204.47) (xy 157.48 207.01)) (stroke (width 0) (type default)) (uuid "234118b8-4128-5d1a-af62-512f7140cee4"))
+(label "VS_B" (at 157.48 207.01 270) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "61e4bb75-e258-598e-bd90-b1090df1cb9b"))
+(symbol (lib_id "power:PWR_FLAG") (at 170.18 204.47 0) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "39746fba-8e05-5d2c-9fc3-7711e162b7fd")
+  (property "Reference" "#FLG05" (at 170.18 202.565 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Value" "PWR_FLAG" (at 170.18 200.66 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Footprint" "" (at 170.18 204.47 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Datasheet" "~" (at 170.18 204.47 0) (effects (font (size 1.27 1.27)) hide))
+  
+  (pin "1" (uuid "c4165167-580e-5332-a550-48e2ae55cdde"))
+  (instances (project "switch-6s" (path "/396f26e4-0dac-57d9-9314-daa9c1f9f481" (reference "#FLG05") (unit 1)))))
+(wire (pts (xy 170.18 204.47) (xy 170.18 207.01)) (stroke (width 0) (type default)) (uuid "5bc6d2cc-d86d-54e0-8f6c-2de03d5da8fc"))
+(label "VL_A" (at 170.18 207.01 270) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "c388a8dc-eaec-50d4-913c-b16f00e59ba9"))
+(symbol (lib_id "power:PWR_FLAG") (at 182.88 204.47 0) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "ed5e9de4-1b80-592a-90b8-5f290eb17b30")
+  (property "Reference" "#FLG06" (at 182.88 202.565 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Value" "PWR_FLAG" (at 182.88 200.66 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Footprint" "" (at 182.88 204.47 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Datasheet" "~" (at 182.88 204.47 0) (effects (font (size 1.27 1.27)) hide))
+  
+  (pin "1" (uuid "57e57d32-0881-5028-b400-3dd4bffd7a9d"))
+  (instances (project "switch-6s" (path "/396f26e4-0dac-57d9-9314-daa9c1f9f481" (reference "#FLG06") (unit 1)))))
+(wire (pts (xy 182.88 204.47) (xy 182.88 207.01)) (stroke (width 0) (type default)) (uuid "471019d5-ca48-5b5d-a418-53c32ef29161"))
+(label "VL_B" (at 182.88 207.01 270) (effects (font (size 1.27 1.27)) (justify right bottom)) (uuid "70deaf9e-a88d-51da-a2fa-bab99f873fbf"))
+(sheet_instances (path "/" (page "1"))))

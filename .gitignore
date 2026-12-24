@@ -7,3 +7,5 @@ build
 __pycache__
 .DS_Store
 .env
+# Keys and records of real sites: never in the repository
+tools/provision/private

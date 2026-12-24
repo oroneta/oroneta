@@ -18,7 +18,7 @@ import { IncidentCard, IncidentLine } from "./Incidents";
 export function usePad() {
   const [w, setW] = useState(innerWidth);
   useEffect(() => { const f = () => setW(innerWidth); addEventListener("resize", f); return () => removeEventListener("resize", f); }, []);
-  return useMemo(() => (w < 760 ? { top: 24, right: 24, bottom: 30, left: 24 } : { top: 28, right: w < 1100 ? 336 : 384, bottom: 28, left: 64 }), [w]);
+  return useMemo(() => (w < 760 ? { top: 24, right: 24, bottom: 30, left: 56 } : { top: 28, right: w < 1100 ? 336 : 384, bottom: 28, left: 64 }), [w]);
 }
 
 type Trial = { key: string; result?: Rehearsal; error?: string } | null;

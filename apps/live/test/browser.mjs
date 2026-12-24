@@ -85,6 +85,18 @@ try {
       for (const name of await run(`[...document.querySelectorAll("#${id} .show .tabs button")].map((b) => b.textContent.trim())`)) { await press(name, `#${id}`); await until(name, `!!document.querySelector("#${id} .viewer-zoom")`, 60); await wait(400); await shot(`3d-${name.replace(/\W+/g, "-")}`); }
     }
   });
+  await test("keyboard and reduced motion", async () => {
+    await send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] }, page);
+    const key = async (k, code, text) => { for (const type of ["keyDown", "keyUp"]) await send("Input.dispatchKeyEvent", { type, key: k, code: k, windowsVirtualKeyCode: code, ...(text && type === "keyDown" ? { text } : {}) }, page); };
+    await run(`document.querySelector('.sidenav a[href="#how"]').focus()`);
+    await key("Tab", 9); await key("Enter", 13, "\r");
+    // Without smooth movement it is there at once.
+    const off = await run(`document.getElementById("order").getBoundingClientRect().top - document.getElementById("content").getBoundingClientRect().top`);
+    if (Math.abs(off) > 3) throw new Error(`Enter on a section left it ${off} px away`);
+    await key("?", 191, "?"); await until("the shortcuts", `!!document.querySelector("dialog[open], [role=dialog]")`, 5);
+    await key("Escape", 27); await until("closed", `!document.querySelector("dialog[open], [role=dialog]")`, 5);
+    await send("Emulation.setEmulatedMedia", { features: [] }, page);
+  });
   await test("no section is wider than the window", async () => {
     for (const [w, h] of [[1280, 720], [1920, 1080], [390, 844]]) {
       await size(w, h, w < 700); await wait(700);
@@ -98,5 +110,6 @@ try {
   await send("Browser.close").catch(() => {});
 } catch (e) { failed++; console.error(e); }
 app.kill(); await closed; web.close();
-rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+// The helpers of Chrome write a little longer than Chrome itself.
+for (let i = 0; i < 20; i++) try { rmSync(profile, { recursive: true, force: true }); break; } catch { await new Promise((ok) => setTimeout(ok, 300)); }
 process.exit(failed ? 1 : 0);

@@ -3,10 +3,10 @@
  * It knows of the drones only what they said by radio. It proposes; a person decides what an incident is.
  */
 import type { AlertClass, Drone, Incident, LatLon, Live, Nest, Order, OrderRequest, Rehearsal, Route, Sensor, Sentinel, SimEvent, Site, Snapshot } from "@oroneta/contract";
-import { DIRECTION_ONLY, RESULT, TYPE, TrinoError, decodeAlert, decodeReply, decodeState, encodeRoute, type Alert, type OrderBody, type RoutePoint, type State } from "@oroneta/trino";
+import { DIRECTION_ONLY, RESULT, TYPE, TrinoError, decodeAlert, decodeReply, decodeState, encodeHome, encodeRoute, type Alert, type OrderBody, type RoutePoint, type State } from "@oroneta/trino";
 import { type Airspace, AirspaceBook } from "./airspace.ts";
 import { CoverageMap } from "./coverage.ts";
-import { Corridors, Lease, loadLease, saveLease, track, type SavedLease } from "./corridors.ts";
+import { Corridors, Lease, homeWay, loadLease, saveLease, track, type SavedLease, type Track } from "./corridors.ts";
 import { Dispatch, type SavedOrder, type Target } from "./dispatch.ts";
 import { onBoard, orbitRing } from "./ave.ts";
 import { SEP_H, layers } from "./separation.ts";
@@ -36,12 +36,14 @@ const SEARCHES = 5;
 interface Job { duty: string; phase: "called" | "on"; since: number; entry: P }
 /** What an order makes a drone fly: the points of the work, and the order itself once the height is known. */
 interface Shape { work: (air: Airspace, from: P) => P[] | null; repeats: boolean; body: (alt: number) => OrderBody; /** Seconds to wait at each point of the work. */ holds?: number[] }
+/** What travels for a flight: the order, its route if it has one, and its reserved way home. */
+type Flown = Pick<Target, "body" | "route"> & { home: Uint8Array[] };
 /** What a drone does when it gets to where the last order took it. */
 interface Then { lease: Lease; at: P; go: () => void }
 interface Known {
   /** Number of the last order that it accepted. */ obeyed: number;
   /** The height that it has now, or likes best. */ layer: number; directAt: number; next: Shape | null; then: Then | null; /** It holds here and looks at the incident: there is no free circle around it. */ watch: P | null; /** Holding since. */ waitFrom: number; retryAt: number; off: boolean;
-  spec: DroneSpec; model: Model; air: Airspace; state: State | null; xy: P; at: number;
+  spec: DroneSpec; model: Model; air: Airspace; state: State | null; xy: P; at: number; /** When it said that: `at` is when we heard it. */ said: number;
   link: Drone["link"]; job: Job | null; restUntil: number; target?: P; manual: string | null; idleSince: number; recalledAt: number;
 }
 interface Duty { id: string; kind: "patrol" | "verify" | "relay"; label: string; crew: string[]; since: number; routeId?: string; incident?: string; at?: P; dueAt: number; releaseAt: number; gapAt: number; observedSince: number; seq: number; reliefAt: number; everOn: boolean }
@@ -67,6 +69,8 @@ export class Bandada {
   private pausedUntil = 0;
   private plans: Standing[] = [];
   private radioRoute = 0;
+  /** Number of the last HOME. It starts at the time, so that a restart does not repeat the ones just used. */
+  private radioWay: number;
   private incidentN: number;
   private readonly startedAt: number;
   private nestKey = "";
@@ -86,15 +90,17 @@ export class Bandada {
   constructor(world: World, book: AirspaceBook, field: Field, hooks: BandadaHooks, o: { now: number; seed: number; incidents?: Incident[]; routes?: Route[]; removedRoutes?: string[]; orders?: SavedOrder[]; leases?: SavedLease[] }) {
     this.book = book; this.heights = layers(world.maxAltM); this.noGo = onBoard(world);
     this.corridors = new Corridors((drone, list) => hooks.saveLeases(drone, list.map(saveLease)));
-    this.world = world; this.field = field; this.hooks = hooks; this.now = this.startedAt = o.now; this.rng = new Rng(o.seed ^ 0xb4d);
+    this.world = world; this.field = field; this.hooks = hooks; this.now = this.startedAt = o.now; this.rng = new Rng(o.seed ^ 0xb4d); this.radioWay = Math.floor(o.now / 1000) % 65535;
     this.sentinels = world.contractSentinels();
+    /* A real one is there when it has connected. */
+    if (field.kind === "gateway") for (const s of this.sentinels) s.online = s.internet = false;
     this.routes = [...world.file.routes.filter((r) => !o.removedRoutes?.includes(r.id)).map((r) => ({ ...r })), ...(o.routes ?? [])];
     for (const l of o.leases ?? []) if (world.byId.has(l.drone)) this.corridors.take(loadLease(l));
     this.incidents.push(...(o.incidents ?? []));
     this.incidentN = this.incidents.reduce((m, i) => Math.max(m, Number(i.id.slice(2)) || 0), 0);
     for (const spec of world.drones) {
       const air = book.get(spec);
-      this.known.set(spec.id, { obeyed: 0, layer: spec.layerM, directAt: 0, next: null, then: null, watch: null, waitFrom: 0, retryAt: 0, off: false, spec, model: world.model(spec), air, state: null, xy: air.pad, at: 0, link: { via: null, hops: 0, snr: 0, lastHeard: 0, layer: null }, job: null, restUntil: 0, manual: null, idleSince: 0, recalledAt: 0 });
+      this.known.set(spec.id, { obeyed: 0, layer: spec.layerM, directAt: 0, next: null, then: null, watch: null, waitFrom: 0, retryAt: 0, off: false, spec, model: world.model(spec), air, state: null, xy: air.pad, at: 0, said: 0, link: { via: null, hops: 0, snr: 0, lastHeard: 0, layer: null }, job: null, restUntil: 0, manual: null, idleSince: 0, recalledAt: 0 });
     }
     this.coverage = new CoverageMap(world);
     this.coverage.rebuild(this.outdoor());
@@ -137,10 +143,13 @@ export class Bandada {
     /* Several towers hear the same message: keep the strongest. */
     if (u.at <= k.at && u.snr <= k.link.snr) return;
     if (u.at < k.at) return;
+    /* ARIS can deliver an old one after a newer one. Whoever says it again may have kept it for 10 s. */
+    const said = u.at - u.latencyMs - (u.layer === "troncal" ? 10_000 : 0);
+    if (u.layer !== "troncal" && said < k.said - 1000) return;
     /* Said again by somebody: older than what we heard straight from it. */
     if (u.layer === "troncal") { if (this.now - k.directAt < 9000 || u.at - u.latencyMs - 1000 < k.at || u.latencyMs > 10_000) return; } else k.directAt = u.at;
     const was = k.state?.mode;
-    k.state = s; k.at = u.at;
+    k.state = s; k.at = u.at; k.said = said;
     if (s.lat !== undefined && s.lon !== undefined) k.xy = this.world.frame.toXY([s.lat, s.lon]);
     k.link = { via: u.sentinel, hops: u.hops, snr: u.snr, lastHeard: u.at, layer: u.layer };
     const flying = s.mode !== "nest";
@@ -164,7 +173,8 @@ export class Bandada {
       if (t) { const own = new Lease(k.spec.id, k.layer, k.air.indoor, t, this.now); own.confirmedAt = this.now; this.corridors.take(own); this.hooks.log(ENGINE, "Drone in the air without reserved lines", { drone: k.spec.name, note: "Its way home is reserved now" }); }
       return;
     }
-    const off = l.off(k.xy);
+    /* An answer can get lost: until the drone says which order it follows, the lines of each are reserved for it. */
+    const off = Math.min(...this.corridors.of(k.spec.id).map((x) => x.off(k.xy)));
     if (off < SEP_H / 2 || k.air.indoor) { k.off = false; return; }
     if (!k.off) { k.off = true; this.hooks.log(ENGINE, "Drone away from its lines", { drone: k.spec.name, metres: Math.round(off) }); }
   }
@@ -382,7 +392,9 @@ export class Bandada {
 
   /* ---- lines in the air: see corridors.ts ---- */
 
-  private circle(c: P, radius: number, turns: number): Shape {
+  /** Under 8 m the drone and the server could take a circle for a point, or the other way round. */
+  private circle(c: P, wanted: number, turns: number): Shape {
+    const radius = Math.max(8, wanted);
     const [lat, lon] = this.toLL(c);
     return { work: (air, from) => { const ring = orbitRing(c, radius, from); return ring.every((p, i) => !air.blocked(p) && air.clear(p, ring[(i + 1) % ring.length]!)) ? ring : null; }, repeats: true, body: (alt) => ({ op: "ORBIT", lat, lon, alt, radius, turns }) };
   }
@@ -394,6 +406,7 @@ export class Bandada {
   private still(k: Known): boolean {
     const m = k.state?.mode, l = this.corridors.of(k.spec.id).at(-1);
     if ((k.state?.lastOrder ?? 0) < k.obeyed) return false;
+    if (!this.dispatch.settled(k.spec.id, k.said, k.state?.lastOrder)) return false;
     if (l?.confirmedAt && l.ids.length && (k.state?.lastOrder ?? 0) < Math.min(...l.ids)) return false;
     return m === "nest" || (m === "hold" && k.state!.speed <= 0.5);
   }
@@ -415,6 +428,7 @@ export class Bandada {
       if (!t) continue;
       if (t.way.length > 96) { why = "The way there has too many corners for one route"; continue; }
       const lease = new Lease(k.spec.id, alt, air.indoor, t, this.now + ttlMs + 10_000), other = this.corridors.conflict(k.spec.id, alt, air.indoor, lease.lines);
+      if (!other && !homeWay(t, this.ll)) { why = "Its ways home have too many corners for one message"; continue; }
       if (!other) return lease;
       why = `${this.name(other)} has the lines it needs${alts.length > 1 ? ", and the other heights are taken too" : ""}`;
     }
@@ -425,32 +439,51 @@ export class Bandada {
   private assign(k: Known, shape: Shape, req: OrderRequest, by: string): boolean {
     const l = this.fit(k, shape, (req.ttlS ?? 60) * 1000);
     if (typeof l === "string") return false;
+    /* The drone does the same sum and would refuse. */
+    if (!this.affords(k, shape, l)) return false;
     this.issue(req, by, [this.booked(k, shape, l)]);
     return true;
   }
+  /** Battery for the whole order, one lap if it has no end, and what is needed then to come home. The same sum as on board. */
+  private cost(k: Known, shape: Shape, l: Lease): { metres: number; use: number; need: number } {
+    const { corners, homes, loop } = l.track, body = shape.body(l.alt), laps = "turns" in body && body.turns > 1 ? body.turns : 1;
+    const metres = loop > 0 ? pathLength(corners.slice(0, loop + 1)) + laps * pathLength(corners.slice(loop)) : pathLength(corners), waits = laps * (shape.holds ?? []).reduce((s, x) => s + x, 0);
+    const up = k.state?.mode === "nest" || k.state?.mode === "takeoff" ? climbS(k.model, l.alt) : 0, home = homes.at(-1)!.reduce((m, x) => m + dist(x.a, x.b), 0);
+    return { metres, use: flightPct(k.model, metres, this.wind(k)) + drain(k.model, 0) * (up + waits), need: reserve(k.model, home, l.alt, this.wind(k)) + TRIGGER_PCT };
+  }
+  private affords(k: Known, shape: Shape, l: Lease): boolean { const c = this.cost(k, shape, l); return k.state!.battery - c.use > c.need; }
   private booked(k: Known, shape: Shape, l: Lease): Target {
     const stop = this.moving(k);
     k.next = stop ? shape : null; k.then = null; k.watch = null;
     if (stop) return { ...this.target(k, shape.body(l.alt)), stop };
     this.corridors.take(l);
-    const { body, route } = this.told(k, shape, l);
-    return { ...this.target(k, body, route), lease: l };
+    return { ...this.target(k, shape.body(l.alt)), ...this.told(k, shape, l), lease: l };
   }
   /**
    * The order for a flight, with every corner of the lines reserved for it. A drone flies straight between the points that it is given and refuses a leg that touches a no-fly zone,
    * and if it chose the way itself it could take another one than the reserved.
    * What repeats (a circle, a loop) goes in two orders when there are corners before it: first the way there, and once there the rest, on the same lines.
+   * Each order names its own HOME, cut from the same lines: without it the drone does not go (spec/HOME.md).
    */
-  private told(k: Known, shape: Shape, l: Lease): { body: OrderBody; route?: Target["route"] } {
+  private told(k: Known, shape: Shape, l: Lease): Flown {
     const { way } = l.track, body = shape.body(l.alt), point = (x: { p: P; work: number }) => ({ p: x.p, holdS: x.work < 0 ? 0 : (shape.holds?.[x.work] ?? 0) });
     const flown = (pts: { p: P; holdS: number }[], turns: number) => { const id = (this.radioRoute = (this.radioRoute % 50_000) + 1); return { body: { op: "ROUTE" as const, routeId: id, turns }, route: { id, points: this.radioPoints(pts, l.alt) } }; };
-    if (!shape.repeats) return body.op === "GO" && way.length === 1 ? { body } : flown(way.map(point), 1);
-    const n = way.findIndex((x) => x.work === 0), there = way.slice(0, n + 1), loop = way.slice(n, way.length > n + 1 ? -1 : undefined);
-    const rest: () => { body: OrderBody; route?: Target["route"] } = body.op === "ROUTE" ? () => flown(loop.map(point), body.turns) : () => ({ body });
-    if (there.length === 1) return rest();
+    const { loop, corners } = l.track, end = corners.length - 1, homed = (f: Omit<Flown, "home">, from: number, to: number, again?: number): Flown => { const { wayId, home } = this.homeFor(k, l.track, from, to, again)!; return { ...f, body: { ...f.body, wayId } as OrderBody, home }; };
+    if (!shape.repeats) return homed(body.op === "GO" && way.length === 1 ? { body } : flown(way.map(point), 1), 0, end);
+    const n = way.findIndex((x) => x.work === 0), there = way.slice(0, n + 1), lap = way.slice(n, way.length > n + 1 ? -1 : undefined);
+    const rest = (): Omit<Flown, "home"> => (body.op === "ROUTE" ? flown(lap.map(point), body.turns) : { body });
+    if (there.length === 1) return homed(rest(), 0, end, loop);
     const at = way[n]!.p;
-    k.then = { lease: l, at, go: () => { const r = rest(); this.issue({ op: body.op, to: { drones: [k.spec.id] }, ttlS: 60 }, ENGINE, [{ ...this.target(k, r.body, r.route), lease: l }]); } };
-    return flown(there.map((x) => ({ p: x.p, holdS: 0 })), 1);
+    k.then = { lease: l, at, go: () => { const r = homed(rest(), loop, end, 0); this.issue({ op: body.op, to: { drones: [k.spec.id] }, ttlS: 60 }, ENGINE, [{ ...this.target(k, r.body), ...r, lease: l }]); } };
+    return homed(flown(there.map((x) => ({ p: x.p, holdS: 0 })), 1), 0, loop);
+  }
+  private readonly ll = (p: P): [number, number] => this.toLL(p);
+  /** The HOME of a track, or of a part of it, with a number of its own. Null if it does not fit in the message: fit() has looked at that before. */
+  private homeFor(k: Known, t: Track, from = 0, to = t.corners.length - 1, loop?: number): { wayId: number; home: Uint8Array[] } | null {
+    const w = homeWay(t, this.ll, from, to, loop);
+    if (!w) return null;
+    this.radioWay = (this.radioWay % 65535) + 1;
+    return { wayId: this.radioWay, home: encodeHome(k.spec.shortId, this.radioWay, w) };
   }
   /** Drones that have arrived where their last order took them go on with the second part. */
   private arrivals(): void {
@@ -469,7 +502,7 @@ export class Bandada {
       const l = this.fit(k, k.next, Math.max(0, w.order.at + (w.order.ttlS ?? 60) * 1000 - this.now));
       const next = k.next;
       k.next = null;
-      if (typeof l === "string") this.dispatch.refuse(w.drone, l, this.now); else { this.corridors.take(l); const shape = next, { body, route } = this.told(k, shape, l); this.dispatch.release(w.drone, l, this.now, body, route); }
+      if (typeof l === "string") this.dispatch.refuse(w.drone, l, this.now); else { this.corridors.take(l); this.dispatch.release(w.drone, l, this.now, this.told(k, next, l)); }
     }
   }
 
@@ -499,12 +532,13 @@ export class Bandada {
       for (const alt of this.heights.slice(-2).reverse()) {
         const flights = crew.flatMap((k) => {
           const air = this.book.get(k.spec, alt), pts = this.routePoints(air, r).slice(0, 96), t = track(air, air.pad, pts.map((x) => x.p), true);
-          return t && t.way.length <= 96 ? [{ k, pts: t.way.map((x) => ({ p: x.p, holdS: x.work < 0 ? 0 : (pts[x.work]?.holdS ?? 0) })), lease: new Lease(r.id, alt, false, t, 0) }] : [];
+          const home = t && t.way.length <= 96 ? this.homeFor(k, t) : null;
+          return t && home ? [{ k, home, pts: t.way.map((x) => ({ p: x.p, holdS: x.work < 0 ? 0 : (pts[x.work]?.holdS ?? 0) })), lease: new Lease(r.id, alt, false, t, 0) }] : [];
         });
         if (!flights.length || flights.some((f) => book.conflict(r.id, alt, false, f.lease.lines) || this.corridors.conflict("", alt, false, f.lease.lines))) continue;
         for (const f of flights) book.take(f.lease);
         this.standby.add(alt);
-        this.plans.push({ routeId: r.id, noFly: this.world.noFlyVersion, altM: alt, on: [], crew: flights.map(({ k, pts }) => ({ shortId: k.spec.shortId, radioRouteId: 60_000 + n, parts: encodeRoute(60_000 + n, this.radioPoints(pts, alt)) })) });
+        this.plans.push({ routeId: r.id, noFly: this.world.noFlyVersion, altM: alt, on: [], crew: flights.map(({ k, pts, home }) => ({ ...home, shortId: k.spec.shortId, radioRouteId: 60_000 + n, parts: encodeRoute(60_000 + n, this.radioPoints(pts, alt)) })) });
         break;
       }
     });
@@ -767,9 +801,9 @@ export class Bandada {
       if (typeof lease === "string") return no(lease);
       const air = this.book.get(k.spec, lease.alt), points = shape.work(air, lease.track.corners[0]!)!, f = this.flight(k, points);
       if (!f) return no("There is no way there that respects the limits");
-      const end = points.at(-1)!, need = reserve(k.model, air.homeDist(end), lease.alt, this.wind(k)) + TRIGGER_PCT, left = k.state!.battery - f.use;
-      const base = { path: f.path, metres: f.metres, etaS: f.etaS, use: f.use, target };
-      if (left < need) return { ...base, reasons: [`Not enough battery: it would have ${Math.max(0, Math.round(left))} % left there and needs ${Math.ceil(need)} % to come back`] };
+      const { need, use } = this.cost(k, shape, lease), left = k.state!.battery - use;
+      const base = { path: f.path, metres: f.metres, etaS: f.etaS, use, target };
+      if (left <= need) return { ...base, reasons: [`Not enough battery: it would have ${Math.max(0, Math.round(left))} % left there and needs ${Math.ceil(need)} % to come back`] };
       return { ...base, reasons: [], body: shape.body(lease.alt), shape, lease };
     };
     switch (req.op) {

@@ -115,11 +115,14 @@ static int args_len(uint8_t op)
     static const int8_t n[] = { -1, 12, 0, 0, 0, 13, 3, 8, 2 };
     return op < sizeof n ? n[op] : -1;
 }
+static bool has_way(uint8_t op) { return op == TRINO_GO || op == TRINO_ORBIT || op == TRINO_FLY_ROUTE; }
 
 size_t trino_order_encode(const trino_order_t *o, uint8_t *out, size_t cap)
 {
     int n = args_len(o->op);
-    if (n < 0 || cap < TRINO_ORDER_HEAD + (size_t)n) return 0;
+    if (n < 0) return 0;
+    if (has_way(o->op) && o->way_id) n += 2;
+    if (cap < TRINO_ORDER_HEAD + (size_t)n) return 0;
     out[0] = TRINO_VERSION;
     out[1] = o->op;
     put_u32(out + 2, o->id);
@@ -136,6 +139,7 @@ size_t trino_order_encode(const trino_order_t *o, uint8_t *out, size_t cap)
     if (o->op == TRINO_ORBIT) { put_u16(p + 8, o->alt_m); put_u16(p + 10, o->radius_m); p[12] = o->turns; }
     if (o->op == TRINO_FLY_ROUTE) { put_u16(p, o->route_id); p[2] = o->turns; }
     if (o->op == TRINO_SIGNAL) { p[0] = o->bits; p[1] = o->message_id; }
+    if (has_way(o->op) && o->way_id) put_u16(p + n - 2, o->way_id);
     trino_order_t check;
     return trino_order_decode(&check, out, TRINO_ORDER_HEAD + (size_t)n) == TRINO_OK ? TRINO_ORDER_HEAD + (size_t)n : 0;
 }
@@ -159,7 +163,10 @@ trino_err_t trino_order_args(trino_order_t *o, const uint8_t *in, size_t len)
     int n = args_len(o->op);
     if (o->validity_s < 1 || o->validity_s > TRINO_MAX_VALIDITY || o->dest > TRINO_TO_GROUP) return TRINO_ERR_MALFORMED;
     if (n < 0) return TRINO_ERR_UNSUPPORTED;
-    if (len != TRINO_ORDER_HEAD + (size_t)n) return TRINO_ERR_MALFORMED;
+    if (has_way(o->op) && len == TRINO_ORDER_HEAD + (size_t)n + 2) {
+        o->way_id = get_u16(in + len - 2);
+        if (!o->way_id) return TRINO_ERR_MALFORMED;
+    } else if (len != TRINO_ORDER_HEAD + (size_t)n) return TRINO_ERR_MALFORMED;
     const uint8_t *p = in + TRINO_ORDER_HEAD;
     if (o->op == TRINO_GO || o->op == TRINO_ORBIT || o->op == TRINO_LOOK) {
         o->lat_e7 = get_i32(p);
@@ -271,6 +278,82 @@ trino_err_t trino_route_decode(trino_route_t *r, const uint8_t *in, size_t len)
         const uint8_t *p = in + 6 + 11 * i;
         r->points[i] = (trino_point_t){ get_i32(p), get_i32(p + 4), get_u16(p + 8), p[10] };
         if (!place_ok(r->points[i].lat_e7, r->points[i].lon_e7)) return TRINO_ERR_MALFORMED;
+    }
+    return TRINO_OK;
+}
+
+/* ---- HOME ---- */
+
+static int32_t get_i24(const uint8_t *p) { return (int32_t)((uint32_t)p[0] << 16 | (uint32_t)p[1] << 8 | p[2]) - (p[0] & 0x80 ? 0x1000000 : 0); }
+static bool put_i24(uint8_t *p, int64_t v)
+{
+    p[0] = (uint8_t)((uint64_t)v >> 16);
+    p[1] = (uint8_t)((uint64_t)v >> 8);
+    p[2] = (uint8_t)v;
+    return v >= -0x800000 && v <= 0x7FFFFF;
+}
+static bool put_node(uint8_t *p, const trino_home_t *h, unsigned i)
+{
+    bool ok = put_i24(p, (int64_t)h->nodes[i].lat_e7 - h->lat_e7) && put_i24(p + 3, (int64_t)h->nodes[i].lon_e7 - h->lon_e7);
+    p[6] = h->nodes[i].next;
+    return ok;
+}
+static uint16_t crc16(uint16_t crc, const uint8_t *p, size_t n)
+{
+    while (n--) { crc ^= (uint16_t)(*p++ << 8); for (int i = 0; i < 8; i++) crc = (uint16_t)(crc & 0x8000 ? crc << 1 ^ 0x1021 : crc << 1); }
+    return crc;
+}
+uint16_t trino_home_crc(uint16_t crc, const trino_home_t *h, bool nodes)
+{
+    uint8_t b[10] = { h->corners, h->loop };
+    if (!nodes) { put_u32(b + 2, (uint32_t)h->lat_e7); put_u32(b + 6, (uint32_t)h->lon_e7); return crc16(crc, b, 10); }
+    for (unsigned i = 0; i < h->n && i < TRINO_HOME_NODES; i++) { put_node(b, h, i); crc = crc16(crc, b, 7); }
+    return crc;
+}
+
+size_t trino_home_encode(const trino_home_t *h, uint8_t *out, size_t cap)
+{
+    size_t len = TRINO_HOME_HEAD + 7u * h->n;
+    trino_home_t check;
+    if (h->n > TRINO_HOME_NODES || cap < len) return 0;
+    out[0] = TRINO_VERSION;
+    put_u16(out + 1, h->short_id);
+    put_u16(out + 3, h->id);
+    put_u16(out + 5, h->crc);
+    out[7] = h->part;
+    out[8] = h->parts;
+    out[9] = h->corners;
+    out[10] = h->loop;
+    out[11] = h->n;
+    put_u32(out + 12, (uint32_t)h->lat_e7);
+    put_u32(out + 16, (uint32_t)h->lon_e7);
+    for (unsigned i = 0; i < h->n; i++) if (!put_node(out + TRINO_HOME_HEAD + 7 * i, h, i)) return 0;
+    return trino_home_decode(&check, out, len) == TRINO_OK ? len : 0;
+}
+
+trino_err_t trino_home_decode(trino_home_t *h, const uint8_t *in, size_t len)
+{
+    memset(h, 0, sizeof *h);
+    if (len && in[0] != TRINO_VERSION) return TRINO_ERR_VERSION;
+    if (len < TRINO_HOME_HEAD) return TRINO_ERR_SHORT;
+    h->short_id = get_u16(in + 1);
+    h->id = get_u16(in + 3);
+    h->crc = get_u16(in + 5);
+    h->part = in[7];
+    h->parts = in[8];
+    h->corners = in[9];
+    h->loop = in[10];
+    h->lat_e7 = get_i32(in + 12);
+    h->lon_e7 = get_i32(in + 16);
+    const unsigned n = in[11], most = h->parts * TRINO_HOME_NODES;
+    if (h->short_id < 1 || h->short_id > 65534 || !h->id || !h->parts || h->parts > TRINO_PARTS || h->part >= h->parts || !n || n > TRINO_HOME_NODES ||
+        len != TRINO_HOME_HEAD + 7u * n || (h->part + 1 < h->parts && n != TRINO_HOME_NODES) || h->corners < 2 || h->corners > most ||
+        (h->loop != TRINO_NO_LOOP && h->loop + 1 >= h->corners) || !place_ok(h->lat_e7, h->lon_e7)) return TRINO_ERR_MALFORMED;
+    h->n = (uint8_t)n;
+    for (unsigned i = 0; i < n; i++) {
+        const uint8_t *p = in + TRINO_HOME_HEAD + 7 * i;
+        h->nodes[i] = (trino_node_t){ h->lat_e7 + get_i24(p), h->lon_e7 + get_i24(p + 3), p[6] };
+        if (!place_ok(h->nodes[i].lat_e7, h->nodes[i].lon_e7) || (p[6] != TRINO_NEST && p[6] >= most)) return TRINO_ERR_MALFORMED;
     }
     return TRINO_OK;
 }

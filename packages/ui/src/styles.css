@@ -262,8 +262,8 @@ main{flex:1;min-height:0;position:relative}
 .route-fly{display:flex;align-items:end;gap:8px;margin-top:10px}.route-fly label{flex:1}
 
 /* Switch, from the original sign-in */
-.switch{display:flex;align-items:center;gap:10px;cursor:pointer;min-height:36px;font-size:13px;color:var(--text)!important}
-.switch input{position:absolute;opacity:0}
+.switch{display:flex!important;align-items:center;gap:10px;cursor:pointer;min-height:36px;font-size:13px;color:var(--text)!important}
+.switch input{position:absolute;opacity:0}.switch small{display:block;color:var(--text-2);font-weight:400}
 .switch i{width:40px;height:20px;border-radius:var(--radius);background:#34333d;border:1px solid #6b6a78;position:relative;flex:none}
 .switch i::after{content:"";position:absolute;left:1px;top:1px;width:16px;height:16px;border-radius:3px;background:#fff}
 .switch input:checked+i{background:var(--violet);border-color:var(--violet)}.switch input:checked+i::after{left:21px}

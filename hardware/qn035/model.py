@@ -53,7 +53,7 @@ frame = extrude(flat, T, dir=(0, 0, 1)) + ribs
 A.add("frame", frame, "pa_cf", "printed", rot=(180, 0, 0), note="PA6-CF, 100 % infill, 4 walls, dry filament; ribs up, no supports")
 
 co, ci = hull(OUT, T, 1), hull(OUT, T, 1, d=W, ends=(W, 0))
-canopy = co - ci + [(cyl(x, y, T, T+7, 2.7) & co) for x, y in BOSS] - [cyl(x, y, T-1, T+6, 1.5) for x, y in BOSS]
+canopy = co - ci + [(cyl(x, y, T, T+5.8, 2.7) & co) for x, y in BOSS] - [cyl(x, y, T-1, T+4.8, 1.5) for x, y in BOSS]
 canopy = canopy + ((box(-48, 0, T+4.8, 12, 50, 1) & co) - box(-48, 0, T+4.5, 7, 10, 3))
 logo = logo_prism(56, 12, 60, cx=-4) & (co - hull(OUT, T, 1, d=0.55, ends=(.55, 0)))
 sz = T + float(smooth([c[0] for c in OUT], [c[2] for c in OUT], -58))

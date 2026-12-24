@@ -59,7 +59,11 @@ static ave_place_t home(const ave_t *a) { return a->has_home ? a->home : a->pos;
 static float way_home(ave_t *a, ave_place_t from, ave_place_t *next) { return ave_way_home(&a->ways, &a->cfg, home(a), from, next); }
 static float back(ave_t *a)                 /* metres to home from here, once every half second */
 {
-    if (SINCE(a, a->back_at) >= 500) { a->back_at = a->now; a->back_m = way_home(a, a->pos, NULL); }
+    if (SINCE(a, a->back_at) >= 500) {
+        int k = a->node >= 0 ? a->node : ave_way_corner(&a->way, a->leg, a->pos);
+        a->back_at = a->now;
+        a->back_m = k >= 0 ? ave_distance(a->pos, a->way.at[k]) + a->way.metres[k] : way_home(a, a->pos, NULL);
+    }
     return a->back_m < 0 ? ave_distance(a->pos, home(a)) : a->back_m;
 }
 static float alt_now(const ave_t *a) { return (float)a->alt_mm / 1000.f; }
@@ -199,6 +203,11 @@ static void start_home(ave_t *a)
     a->speed_dms = 0;
     a->back_best = INFINITY;
     a->back_better = a->now;
+    /* By the reserved way. If it was already on it and somebody stopped it, by the same place */
+    if (!airborne(a) || !pos_ok(a)) return;
+    if (a->node < 0) a->node = ave_way_corner(&a->way, a->leg, a->pos);
+    if (a->node >= 0 && !ave_leg_free(&a->cfg, a->pos, a->way.at[a->node])) a->node = -1;
+    if (a->node < 0 && a->way.n) say(a, "far from its reserved way: it chooses another");
 }
 
 static void go_home(ave_t *a, const char *why)
@@ -207,6 +216,8 @@ static void go_home(ave_t *a, const char *why)
     say(a, why);
     start_home(a);
 }
+
+static void no_way(ave_t *a) { a->way.n = 0; a->node = -1; }
 
 static void finished(ave_t *a)
 {
@@ -255,14 +266,23 @@ static void come_home(ave_t *a)
 {
     ave_place_t next;
     if (!a->straight && !a->last_resort && airborne(a)) {
-        float left = pos_ok(a) ? way_home(a, a->pos, &next) : -1;
+        float left = -1;
+        const bool reserved = a->node >= 0;
+        bool nest = false;
+        if (reserved && pos_ok(a)) {
+            const ave_way_t *w = &a->way;
+            while (w->next[a->node] != TRINO_NEST && ave_distance(a->pos, w->at[a->node]) < NEAR_M) a->node = w->next[a->node];
+            next = w->at[a->node];
+            left = ave_distance(a->pos, next) + w->metres[a->node];
+            nest = w->next[a->node] == TRINO_NEST;
+        } else if (pos_ok(a)) left = way_home(a, a->pos, &next);
         bool low = alt_now(a) < (float)a->cfg.min_alt_m - 1.f && left > NEAR_M && SINCE(a, a->goal_at) < CLIMB_MAX_MS;
         if (low) { next = a->up_from; a->back_better = a->now; }
         else if (left < a->back_best - 5.f) { a->back_best = left; a->back_better = a->now; }
         if (left < 0 || SINCE(a, a->back_better) > STUCK_MS) {
             say(a, left < 0 ? "no way home that it can see: the autopilot alone" : "it does not come closer: the autopilot alone");
             a->last_resort = true;
-        } else if (!low && ave_leg_free(&a->cfg, a->pos, home(a))) a->straight = true;
+        } else if (!low && (nest || !reserved) && ave_leg_free(&a->cfg, a->pos, home(a))) a->straight = true;     /* a short cut may belong to another drone */
         else { if (in_mode(a, COPTER_GUIDED)) fly_to(a, next, a->alt_m); return; }
     }
     in_mode(a, COPTER_RTL);
@@ -276,7 +296,7 @@ static void step(ave_t *a)
     if (g == AVE_IDLE || !ap_ok(a)) return;
     if (g == AVE_OTHER) { if (!a->armed) a->goal = AVE_IDLE; return; }
     if (g == AVE_RETURN || g == AVE_LAND) {
-        if (!a->armed) { finished(a); a->goal = AVE_IDLE; a->want = -1; }
+        if (!a->armed) { finished(a); a->goal = AVE_IDLE; a->want = -1; no_way(a); }
         else if (g == AVE_LAND) in_mode(a, COPTER_LAND);
         else come_home(a);
         return;
@@ -326,7 +346,7 @@ static void step(ave_t *a)
     if (g == AVE_ORBIT) {
         a->target = vertex(a, a->vertex);
         if (pos_ok(a) && ave_distance(a->pos, a->target) < NEAR_M + 0.15f * (float)a->radius_m) {
-            a->vertex = (uint8_t)((a->vertex + 1) % VERTICES);
+            a->vertex = (uint8_t)((a->vertex + (a->anticlockwise ? VERTICES - 1 : 1)) % VERTICES);
             if (a->vertices++ == VERTICES) {            /* back where it began */
                 a->vertices = 1;
                 if (a->link == AVE_LINK_FINISHING || (a->laps && ++a->laps_done >= a->laps)) { arrived(a); return; }
@@ -355,10 +375,22 @@ static int route_build(const ave_t *a, trino_point_t *out)
     return n;
 }
 
-static bool enough(ave_t *a, float metres, float height, ave_place_t last)
+static bool enough(const ave_t *a, float metres, float height) { return a->has_battery && (float)a->battery > cost(a, metres, height) + a->cfg.reserve_pct; }
+
+/* Metres home from the last place of a flight, or < 0 if there is no way. With an order that has a reserved way, only that one counts */
+static float from_there(ave_t *a, const trino_order_t *o, ave_place_t last) { return o->way_id ? a->way_in.metres[a->way_in.corners - 1] : way_home(a, last, NULL); }
+
+static uint8_t reserved_way(const ave_t *a, const trino_order_t *o)
 {
-    float need = cost(a, metres + way_home(a, last, NULL), height) + a->cfg.reserve_pct;
-    return a->has_battery && (float)a->battery > need;
+    if (!o->way_id) return TRINO_ACCEPTED;
+    if (a->way_in.id != o->way_id || !a->way_in.n) return TRINO_NO_ROUTE;       /* missing, or a part of it: what it flies now does not change */
+    return ave_way_safe(&a->way_in, &a->cfg, home(a), a->pos) ? TRINO_ACCEPTED : TRINO_OUTSIDE;
+}
+static void take_way(ave_t *a, const trino_order_t *o)
+{
+    no_way(a);
+    a->leg = 0;
+    if (o->way_id) a->way = a->way_in;
 }
 
 static uint8_t obey(ave_t *a, const trino_order_t *o, uint8_t *data)
@@ -375,11 +407,17 @@ static uint8_t obey(ave_t *a, const trino_order_t *o, uint8_t *data)
     if (!ap_ok(a) || piloted(a)) return TRINO_NOT_SUPPORTED;            /* nobody to give the order to, or a person flies */
     if ((moves || o->op == TRINO_LOOK) && !pos_ok(a)) return TRINO_OUTSIDE;     /* the limits cannot be checked */
 
+    if (moves) {
+        uint8_t r = reserved_way(a, o);
+        if (r != TRINO_ACCEPTED) return r;
+    }
+
     switch (o->op) {
     case TRINO_GO:
-        if (!alt_ok(a, o->alt_m) || o->speed_dms > a->cfg.max_dms || !leg_ok(a, a->pos, p) || way_home(a, p, NULL) < 0) return TRINO_OUTSIDE;
-        if (!enough(a, ave_distance(a->pos, p), fabsf(o->alt_m - climb) + o->alt_m, p)) return TRINO_LOW_BATTERY;
+        if (!alt_ok(a, o->alt_m) || o->speed_dms > a->cfg.max_dms || !leg_ok(a, a->pos, p) || (o->way_id && !ave_way_covers(&a->way_in, &p, 1, false)) || from_there(a, o, p) < 0) return TRINO_OUTSIDE;
+        if (!enough(a, ave_distance(a->pos, p) + from_there(a, o, p), fabsf(o->alt_m - climb) + o->alt_m)) return TRINO_LOW_BATTERY;
         set_goal(a, AVE_GO);
+        take_way(a, o);
         a->target = p;
         a->alt_m = o->alt_m;
         a->speed_dms = o->speed_dms;
@@ -389,18 +427,31 @@ static uint8_t obey(ave_t *a, const trino_order_t *o, uint8_t *data)
         ave_place_t c0 = a->centre;
         uint16_t r0 = a->radius_m;
         int k0 = 0;
+        bool anti = false;
+        ave_place_t ring[VERTICES];
+        const ave_place_t begin = o->way_id && a->way_in.loop != TRINO_NO_LOOP ? a->way_in.at[a->way_in.loop] : a->pos;        /* the reserved one says where */
         bool ok = alt_ok(a, o->alt_m) && o->radius_m >= 5 && o->radius_m <= 1000 && ave_inside(a->cfg.fence, a->cfg.n_fence, p);
         a->centre = p;
         a->radius_m = o->radius_m;
         for (int k = 0; k < VERTICES && ok; k++) {
             ok = leg_ok(a, vertex(a, k), vertex(a, (k + 1) % VERTICES));
-            if (ave_distance(a->pos, vertex(a, k)) < ave_distance(a->pos, vertex(a, k0))) k0 = k;
+            if (ave_distance(begin, vertex(a, k)) < ave_distance(begin, vertex(a, k0))) k0 = k;
         }
-        ok = ok && leg_ok(a, a->pos, vertex(a, k0)) && way_home(a, vertex(a, k0), NULL) >= 0;
+        ok = ok && leg_ok(a, a->pos, vertex(a, k0)) && from_there(a, o, vertex(a, k0)) >= 0;
+        if (ok && o->way_id) {                          /* and in which direction */
+            for (int k = 0; k < VERTICES; k++) ring[k] = vertex(a, (k0 + k) % VERTICES);
+            if (!ave_way_covers(&a->way_in, ring, VERTICES, true)) {
+                anti = true;
+                for (int k = 0; k < VERTICES; k++) ring[k] = vertex(a, (k0 + VERTICES - k) % VERTICES);
+                ok = ave_way_covers(&a->way_in, ring, VERTICES, true);
+            }
+        }
         float way = ave_distance(a->pos, vertex(a, k0)) + 6.2831853f * (float)o->radius_m * (float)(o->turns ? o->turns : 1);
-        bool power = ok && enough(a, way, fabsf(o->alt_m - climb) + o->alt_m, vertex(a, k0));
+        bool power = ok && enough(a, way + from_there(a, o, vertex(a, k0)), fabsf(o->alt_m - climb) + o->alt_m);
         if (!power) { a->centre = c0; a->radius_m = r0; return ok ? TRINO_LOW_BATTERY : TRINO_OUTSIDE; }
         set_goal(a, AVE_ORBIT);
+        take_way(a, o);
+        a->anticlockwise = anti;
         a->vertex = (uint8_t)k0;
         a->vertices = a->laps_done = 0;
         a->laps = o->turns;
@@ -412,7 +463,7 @@ static uint8_t obey(ave_t *a, const trino_order_t *o, uint8_t *data)
     case TRINO_FLY_ROUTE: {
         /* Checked where it arrived, copied only when it is good: the one being flown does not change before */
         trino_point_t *r = NULL;
-        ave_place_t at = a->pos, first = { 0, 0 };
+        ave_place_t at = a->pos, first = { 0, 0 }, all[AVE_POINTS];
         float way = 0, top = 0, lap = 0, h = climb, up = 0;
         int n = 0;
         if (!a->parts || a->route_id != o->route_id) return TRINO_NO_ROUTE;
@@ -421,6 +472,7 @@ static uint8_t obey(ave_t *a, const trino_order_t *o, uint8_t *data)
             r = &a->part[i][k];
             ave_place_t q = { r->lat_e7, r->lon_e7 };
             if (!alt_ok(a, r->alt_m) || !leg_ok(a, at, q)) return TRINO_OUTSIDE;
+            all[n] = q;
             float d = ave_distance(at, q) + (float)r->wait_s * (float)a->cfg.return_dms / 10.f;     /* waiting also spends */
             if (n) lap += d; else { way = d; first = q; }
             up += fabsf(r->alt_m - h);
@@ -432,9 +484,10 @@ static uint8_t obey(ave_t *a, const trino_order_t *o, uint8_t *data)
             if (!leg_ok(a, at, first)) return TRINO_OUTSIDE;
             lap += ave_distance(at, first);
         }
-        if (way_home(a, at, NULL) < 0) return TRINO_OUTSIDE;
-        if (!enough(a, way + lap * (float)(o->turns ? o->turns : 1), up * (float)(o->turns ? o->turns : 1) + top, at)) return TRINO_LOW_BATTERY;
+        if ((o->way_id && !ave_way_covers(&a->way_in, all, n, o->turns != 1)) || from_there(a, o, at) < 0) return TRINO_OUTSIDE;
+        if (!enough(a, way + lap * (float)(o->turns ? o->turns : 1) + from_there(a, o, at), up * (float)(o->turns ? o->turns : 1) + top)) return TRINO_LOW_BATTERY;
         set_goal(a, AVE_ROUTE);
+        take_way(a, o);
         a->n_route = (uint8_t)route_build(a, a->route);
         a->laps = o->turns;
         a->laps_done = 0;
@@ -461,7 +514,7 @@ static uint8_t obey(ave_t *a, const trino_order_t *o, uint8_t *data)
     }
     case TRINO_LOOK:
         if (!ave_inside(a->cfg.fence, a->cfg.n_fence, p) || ave_no_fly(&a->cfg, p)) return TRINO_OUTSIDE;     /* also privacy: it does not look at the neighbours */
-        if (airborne(a) && !enough(a, 0, alt_now(a), a->pos)) return TRINO_LOW_BATTERY;
+        if (airborne(a) && !enough(a, back(a), alt_now(a))) return TRINO_LOW_BATTERY;
         command(a, MAV_CMD_DO_SET_ROI_LOCATION, 0, 0, 0, (float)p.lat * 1e-7f, (float)p.lon * 1e-7f, 0);
         a->looking = true;
         return TRINO_ACCEPTED;
@@ -553,6 +606,14 @@ static void on_route(ave_t *a, const aris_msg_t *m)
     memcpy(a->part[r.part], r.points, sizeof r.points);
 }
 
+static void on_home(ave_t *a, const aris_msg_t *m)
+{
+    trino_home_t h;
+    if (!m->authenticated || !may_order(a, m->origin) || trino_home_decode(&h, m->data, m->len) != TRINO_OK) return;
+    if (h.short_id == a->cfg.short_id) ave_way_part(&a->way_in, &h);
+    else if (a->cfg.repeat && m->net == 1) queue(a, 0, ARIS_ALL, false, TRINO_HOME, m->data, m->len, rnd(a, 100));     /* before its order, which waits longer */
+}
+
 /* ---- radio ---- */
 
 static void link_alive(ave_t *a) { a->linked = true; a->link_at = a->now; }
@@ -576,6 +637,7 @@ static void on_aris(void *ctx, uint8_t type, const uint8_t *p, size_t len)
         if (m.authenticated && tower(a, m.origin) >= 0) link_alive(a);
         if (m.typed && m.type == TRINO_ORDER) ave_order(a, m.net, m.origin, m.authenticated, m.data, m.len);
         else if (m.typed && m.type == TRINO_ROUTE) on_route(a, &m);
+        else if (m.typed && m.type == TRINO_HOME) on_home(a, &m);
         else if (m.typed && m.type == TRINO_BEACON && m.authenticated && tower(a, m.origin) >= 0 && !a->cfg.gnss) {
             trino_beacon_t b;                                           /* one with GNSS has a better clock */
             if (trino_beacon_decode(&b, m.data, m.len) == TRINO_OK) ave_set_time(a, b.time, a->now);
@@ -648,7 +710,7 @@ static size_t state_frame(ave_t *a, uint8_t *out, size_t cap)
 
 static void radio(ave_t *a)
 {
-    uint8_t b[96];
+    uint8_t b[TRINO_MAX_LEN + 32];
     if (!a->has_mac && DUE(a, a->info_at)) { a->info_at = a->now + 2000; aris_out(a, ARIS_INFO); }
     if (DUE(a, a->peers_at)) { a->peers_at = a->now + 5000; aris_out(a, ARIS_PEERS); }
 
@@ -785,6 +847,7 @@ static void watch(ave_t *a)
         a->gnss_alert = ave_alert(a, 10, 100, a->pos.lat, a->pos.lon, 4, (uint16_t)(10 + a->speed_cms / 25));       /* what it knew, and 4 s of flight */
     if (piloted(a)) return;
 
+    if (pos_ok(a) && a->way.n && a->node < 0 && a->goal != AVE_OTHER) a->leg = ave_way_leg(&a->way, a->leg, a->pos);
     if (pos_ok(a)) {
         float need = cost(a, back(a), alt_now(a)) + a->cfg.reserve_pct;
         if (a->has_battery && (float)a->battery <= need) go_home(a, "battery: it returns");
@@ -850,7 +913,7 @@ bool ave_init(ave_t *a, const ave_cfg_t *c, const ave_ops_t *ops, void *ctx, uin
     a->now = now;
     a->tx = (mav_tx_t){ .sys = 1, .comp = 191, .target = 1, .target_comp = 1 };        /* 191: onboard computer */
     a->want = -1;
-    a->asking = a->best_tower = -1;
+    a->asking = a->best_tower = a->node = -1;
     a->state_mode = TRINO_FAULT;
     a->info_at = a->peers_at = a->beat_at = a->ask_at = a->step_at = now;
     a->state_at = now + 1000 + rnd(a, c->state_ms);

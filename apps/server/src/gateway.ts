@@ -7,7 +7,8 @@
  *   {t:"health", dutyPct, windMs?}                        every 10 s
  * Server -> tower:
  *   {t:"tx", to, type, hex, layer, reliable, tag}         to: short id, 0 = everyone
- *   {t:"standing", list}                                  patrols to keep going without the server. noFly: only with drones whose State says this version
+ *   {t:"standing", list}                                  patrols to keep going without the server. noFly: only with drones whose State says this version.
+ *                                                         Each of the crew has its route (parts) and its reserved way home (wayId, home), in hexadecimal
  */
 import { createHash, timingSafeEqual } from "node:crypto";
 import type { RadioStats, Vessel } from "@oroneta/contract";
@@ -63,7 +64,7 @@ export class Gateway implements Field {
     ws.send(JSON.stringify({ t: "tx", to: t.to, type: t.type, hex: toHex(t.bytes), layer: t.layer, reliable: t.reliable, tag: t.tag }));
     return true;
   }
-  private standingMessage() { return { t: "standing", list: this.list.map((s) => ({ routeId: s.routeId, noFly: s.noFly, altM: s.altM, on: s.on, crew: s.crew.map((c) => ({ shortId: c.shortId, radioRouteId: c.radioRouteId, parts: c.parts.map(toHex) })) })) }; }
+  private standingMessage() { return { t: "standing", list: this.list.map((s) => ({ routeId: s.routeId, noFly: s.noFly, altM: s.altM, on: s.on, crew: s.crew.map((c) => ({ shortId: c.shortId, radioRouteId: c.radioRouteId, parts: c.parts.map(toHex), wayId: c.wayId, home: c.home.map(toHex) })) })) }; }
   standing(list: Standing[]): void { this.list = list; for (const ws of this.open.values()) ws.send(JSON.stringify(this.standingMessage())); }
   radio(): RadioStats { return { engine: "aris", delivered: this.tally.delivered, lost: this.tally.lost, p50Ms: this.tally.percentile(0.5), p95Ms: this.tally.percentile(0.95), airtimePct: { bandada: 0, troncal: 0 } }; }
   /** AIS is not connected yet. */

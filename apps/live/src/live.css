@@ -63,7 +63,7 @@ main{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-
   .slow-key{left:8px;right:8px;bottom:auto;top:8px;max-width:none;margin-left:44px;padding:8px 10px}.slow-key span:nth-of-type(n+2){display:none}
   .chapter{padding:36px 16px 28px}.chapter>h2{font-size:22px}.steps,.halves{grid-template-columns:1fr}.steps li{gap:6px}
   .viewer{height:56vh}.way{overflow-x:auto}.way svg{min-width:640px}
-  .fields td:last-child{text-align:left}.figures{display:table}.figures thead{display:table-header-group}.figures tbody{display:table-row-group}.figures tr{display:table-row}.figures td{display:table-cell;border-top:1px solid var(--line);padding:8px 8px 8px 0;text-align:left}
-  .which select{width:100%}
+  .fields td:first-child{justify-content:flex-start}.fields td:last-child{text-align:left}.figures{display:table}.figures thead{display:table-header-group}.figures tbody{display:table-row-group}.figures tr{display:table-row}.figures td{display:table-cell;border-top:1px solid var(--line);padding:8px 8px 8px 0;text-align:left}
+  .letter>header{flex-direction:column;align-items:stretch}.which select{width:100%;max-width:none;flex:1}
   .live .recall{white-space:nowrap}
 }

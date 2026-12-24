@@ -160,7 +160,7 @@ test("strong_wind: the light ones come home, the heavy ones stay", async () => {
   const up = b.app.cielo!.drones.filter((d) => d.flying && !d.air.indoor);
   assert.ok(up.length > 0 && up.every((d) => d.model.wind_ms >= 12), up.map((d) => d.spec.id).join());
   const r = b.app.bandada.rehearse({ op: "GO", to: { drones: ["mini-1"] }, pos: at(b, -300, 440) });
-  assert.match(r.perDrone[0]!.reasons.join(), /over its limit of 7 m\/s/);
+  assert.match(r.perDrone[0]!.reasons.join(), new RegExp(`over its limit of ${sim(b, "mini-1").model.wind_ms} m/s`));
 });
 
 test("a route of the user is flown, and one with bad points is refused", async () => {

@@ -1,0 +1,47 @@
+(footprint "Wire_3x3.6mm"
+  (version 20240108)
+  (generator "oroneta")
+  (generator_version "8.0")
+  (layer "F.Cu")
+  (descr "Pad on both sides for a wire of 16 to 20 AWG")
+  (attr smd exclude_from_pos_files exclude_from_bom)
+  (property "Reference" "REF**"
+    (at 0 -3 0)
+    (layer "F.Fab")
+    (effects
+      (font
+        (size 1 1)
+        (thickness 0.15))))
+  (property "Value" "Wire_3x3.6mm"
+    (at 0 3 0)
+    (layer "F.Fab")
+    (effects
+      (font
+        (size 1 1)
+        (thickness 0.15))))
+  (fp_rect
+    (start -1.7 -2)
+    (end 1.7 2)
+    (stroke
+      (width 0.05)
+      (type solid))
+    (fill none)
+    (layer "F.CrtYd"))
+  (pad "1" smd roundrect
+    (at 0 0)
+    (size 3 3.6)
+    (layers "F.Cu" "F.Mask")
+    (roundrect_rratio 0.1))
+  (pad "1" smd roundrect
+    (at 0 0)
+    (size 3 3.6)
+    (layers "B.Cu" "B.Mask")
+    (roundrect_rratio 0.1))
+  (fp_rect
+    (start -1.7 -2)
+    (end 1.7 2)
+    (stroke
+      (width 0.05)
+      (type solid))
+    (fill none)
+    (layer "B.CrtYd")))

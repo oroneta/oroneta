@@ -22,13 +22,16 @@ extern "C" {
 #define TRINO_ALERT   (TRINO_BASE + 0x12u)
 #define TRINO_ROUTE   (TRINO_BASE + 0x13u)
 #define TRINO_BEACON  (TRINO_BASE + 0x14u)
+#define TRINO_HOME    (TRINO_BASE + 0x15u)               /* spec/HOME.md */
 #define TRINO_VERSION 1u
 
 #define TRINO_PART_POINTS 12u
 #define TRINO_PARTS       8u
 #define TRINO_MAX_VALIDITY 3600u
 #define TRINO_ORDER_HEAD  15u
-#define TRINO_MAX_LEN     (6u + TRINO_PART_POINTS * 11u)    /* the longest message */
+#define TRINO_HOME_HEAD   20u
+#define TRINO_HOME_NODES  22u               /* in a part of HOME */
+#define TRINO_MAX_LEN     (TRINO_HOME_HEAD + TRINO_HOME_NODES * 7u)     /* the longest message */
 
 typedef enum {
     TRINO_OK = 0,
@@ -61,6 +64,7 @@ typedef struct {
     /* arguments: only those of the operation */
     int32_t  lat_e7, lon_e7;
     uint16_t alt_m, speed_dms, radius_m, route_id;
+    uint16_t way_id;                        /* GO, ORBIT, ROUTE: the HOME that goes with it. 0: none, and then it is not in the message */
     uint8_t  turns, bits, message_id;
 } trino_order_t;
 
@@ -83,6 +87,17 @@ typedef struct {
 
 typedef struct { int32_t lat_e7, lon_e7; uint16_t alt_m; uint8_t wait_s; } trino_point_t;
 typedef struct { uint16_t id; uint8_t part, parts, n; trino_point_t points[TRINO_PART_POINTS]; } trino_route_t;
+/* The reserved ways home. Of all the nodes, the first `corners` are the flight, in order; the rest are the turns on the ways home */
+typedef struct { int32_t lat_e7, lon_e7; uint8_t next; } trino_node_t;  /* next: the one after it on the way home, or TRINO_NEST */
+typedef struct {
+    uint16_t short_id, id, crc;                                         /* crc: of the whole way, the same in every part. trino_home_crc() */
+    uint8_t  part, parts, corners, loop, n;                             /* loop: the corner where what repeats begins, or TRINO_NO_LOOP */
+    int32_t  lat_e7, lon_e7;                                            /* the nodes travel as differences from here, up to 0.8 degrees */
+    trino_node_t nodes[TRINO_HOME_NODES];
+} trino_home_t;
+#define TRINO_NEST    255                   /* it is the landing place */
+#define TRINO_NO_LOOP 255
+
 typedef struct { uint32_t time; uint8_t flags; } trino_beacon_t;         /* time 0: no clock. Bit 0: with internet */
 
 size_t      trino_state_encode(const trino_state_t *s, uint8_t *out, size_t cap);
@@ -103,6 +118,11 @@ size_t      trino_alert_encode(const trino_alert_t *a, uint8_t *out, size_t cap)
 trino_err_t trino_alert_decode(trino_alert_t *a, const uint8_t *in, size_t len);
 size_t      trino_route_encode(const trino_route_t *r, uint8_t *out, size_t cap);
 trino_err_t trino_route_decode(trino_route_t *r, const uint8_t *in, size_t len);
+size_t      trino_home_encode(const trino_home_t *h, uint8_t *out, size_t cap);
+/** One part. Only with all of them can be known if every way ends in the nest. */
+trino_err_t trino_home_decode(trino_home_t *h, const uint8_t *in, size_t len);
+/** CRC-16/CCITT-FALSE of corners, loop, base and every node as it travels. Begin with trino_home_crc(0xFFFF, h, false) and add the nodes in order with true. */
+uint16_t    trino_home_crc(uint16_t crc, const trino_home_t *h, bool nodes);
 size_t      trino_beacon_encode(const trino_beacon_t *b, uint8_t *out, size_t cap);
 trino_err_t trino_beacon_decode(trino_beacon_t *b, const uint8_t *in, size_t len);
 

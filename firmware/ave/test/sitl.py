@@ -13,7 +13,7 @@ import argparse, os, pathlib, pty, select, signal, socket, struct, subprocess, s
 
 root = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(root / "centinela"))
-from centinela import BEACON, ORDER, REPLY, ROUTE, Frames, frame, state
+from centinela import BEACON, HOME, ORDER, REPLY, ROUTE, Frames, crc16, frame, state
 
 ME, TOWER = bytes([2, 0, 0, 0, 0, 77]), bytes([2, 0, 0, 0, 0, 1])
 LAT, LON = 394500000, -3200000
@@ -465,6 +465,38 @@ def ave_dies(r):
     assert not wrong, "ArduPilot crossed the zone"
 
 
+def reserved(r):
+    """The radio dies, and it comes home by the way that the server reserved, not by the straight one, which was free"""
+    way = [(0, 0, 255), (10000, 0, 3), (10000, 14000, 4), (0, 0, 255), (1500, 16000, 3)]        # three corners of the flight and the turns home
+    nodes = b"".join(a.to_bytes(3, "big", signed=True) + b.to_bytes(3, "big", signed=True) + bytes([n]) for a, b, n in way)
+    head = bytes([3, 255]) + struct.pack(">ii", LAT, LON)
+    r.say(HOME, struct.pack(">BHHHBBBBBii", 1, 7, 21, crc16(head + nodes), 0, 1, 3, 255, len(way), LAT, LON) + nodes)
+    r.say(ROUTE, struct.pack(">BHBBB", 1, 12, 0, 1, 2) + b"".join(struct.pack(">iiHB", LAT + a, LON + b, 25, 0) for a, b, _ in way[1:3]))
+    r.run(1)
+    r.answer(r.order(6, struct.pack(">HBH", 12, 1, 22)), 9, 5, "ROUTE with a way that it does not have")
+    r.copter.trail.clear()
+    o = r.order(6, struct.pack(">HBH", 12, 1, 21))
+    r.answer(o, 0, 5, "ROUTE")
+    r.answer(o, 1, 150, "end of the route")
+    r.beacons = False
+    r.run(150, lambda: r.states[-1][1] == 5)
+    r.home(200)
+    r.beacons = True
+    lines = [(way[0], way[1]), (way[1], way[2]), (way[2], way[4]), (way[4], way[0])]
+    off = [(min(beside(p, *l) for l in lines), p) for p in r.copter.trail if p[2] > 3]
+    log(f"never more than {max(off)[0]:.1f} m from the reserved lines, {len(off)} positions. The straight way home is up to {beside((LAT + 1500, LON + 16000), way[2], way[0]):.0f} m from them")
+    assert max(off)[0] < 8, "it left its lines"
+
+
+def beside(p, a, b):
+    """Metres from p to the line a-b, whose ends are differences from the nest"""
+    x, y = lambda q: q[1] * 0.0111319 * 0.7722, lambda q: q[0] * 0.0111319
+    q = (p[0] - LAT, p[1] - LON)
+    bx, by, px, py = x(b) - x(a), y(b) - y(a), x(q) - x(a), y(q) - y(a)
+    t = max(0, min(1, (px * bx + py * by) / (bx * bx + by * by or 1)))
+    return ((px - t * bx) ** 2 + (py - t * by) ** 2) ** 0.5
+
+
 def climb_first(r):
     """From 6 m to 40 m and 150 m away: up first, and then it moves. Also with ORBIT, and with ROUTE"""
     r.answer(r.go(5000, 0, 6), 1, 90, "arrival")
@@ -487,7 +519,7 @@ def climb_first(r):
 
 
 GROUPS = {"flight": ("", (takeoff_go, fence, hold, look, route, back)), "link": ("", (link_loss,)), "battery": (BATTERY_CONF, (low_battery,)),
-          "zone": (ZONE_CONF, (load_fence, zone_refused, behind, around)), "zone-battery": (ZONE_CONF + "flight_min = 4\n", (load_fence, around_battery)), "alone": (ZONE_CONF, (load_fence, behind, ave_dies)), "climb": ("", (climb_first, back))}
+          "zone": (ZONE_CONF, (load_fence, zone_refused, behind, around)), "zone-battery": (ZONE_CONF + "flight_min = 4\n", (load_fence, around_battery)), "alone": (ZONE_CONF, (load_fence, behind, ave_dies)), "climb": ("", (climb_first, back)), "reserved": ("", (reserved,))}
 NEEDS_REAL = (low_battery, around_battery, ave_dies)
 
 

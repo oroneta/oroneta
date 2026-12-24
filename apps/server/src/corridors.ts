@@ -6,6 +6,7 @@
  *  - Height is an extra dimension: the same place can be used at several heights, SEP_V apart. Height changes only over the own landing place.
  *  - An order that may not have arrived keeps its lines and the old ones, both, until the drone says which it obeys.
  */
+import { MAX_NODES, NEST, NO_LOOP, type HomeWay } from "@oroneta/trino";
 import type { Airspace } from "./airspace.ts";
 import { dist, distToSegment, segmentsCross, type P } from "./geo.ts";
 import { SEP_H, SEP_INDOOR, SEP_V } from "./separation.ts";
@@ -39,6 +40,29 @@ export function track(air: Airspace, start: P, work: P[], repeats: boolean): Tra
     return out;
   });
   return { corners, homes, loop, way: told };
+}
+
+/**
+ * The ways home of a track, or of a part of it, as they are sent to the drone (spec/HOME.md): the same lines that are reserved, so that nobody works them out twice.
+ * `loop`: counted from `from`. Null if it is too long for the message.
+ */
+export function homeWay(t: Track, toLL: (p: P) => [number, number], from = 0, to = t.corners.length - 1, loop: number = NO_LOOP): HomeWay | null {
+  const at: { p: P; next: number }[] = t.corners.slice(from, to + 1).map((p) => ({ p, next: NEST })), known = new Map<string, number>();
+  /* A flight to where it already is still needs a leg. */
+  if (at.length === 1) at.push({ ...at[0]! });
+  const corners = at.length;
+  if (corners > MAX_NODES) return null;
+  for (let c = 0; c < corners; c++) {
+    let next: number = NEST;
+    for (const { b } of t.homes[Math.min(from + c, to)]!.toReversed()) {
+      const key = `${b.x},${b.y},${next}`;
+      if (!known.has(key)) { known.set(key, at.length); at.push({ p: b, next }); }
+      next = known.get(key)!;
+    }
+    at[c]!.next = next;
+  }
+  if (at.length > MAX_NODES) return null;
+  return { corners, loop: loop + 1 >= corners ? NO_LOOP : loop, nodes: at.map(({ p, next }) => { const [lat, lon] = toLL(p); return { lat, lon, next }; }) };
 }
 
 export class Lease {

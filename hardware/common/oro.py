@@ -209,7 +209,7 @@ def whip(x, y, z, L, d=3.0, tilt=0, base=8, base_d=6):
     s = cyl(0, 0, 0, base, base_d/2) + cyl(0, 0, base, L, d/2) + Location((0, 0, L)) * Sphere(d/2)
     return Location((x, y, z), (0, -tilt, 0)) * s
 
-def sew(m, vol):
+def sew(m, vol=None):
     """Close slits left between two faces: chain the open edges into loops and fill them with (almost flat) triangles."""
     import trimesh
     e = m.edges; key = np.sort(e, axis=1); _, inv, cnt = np.unique(key, axis=0, return_inverse=True, return_counts=True)
@@ -230,6 +230,7 @@ def sew(m, vol):
             else: loop.append(q)
         F += [(loop[0], loop[k], loop[k+1]) for k in range(1, len(loop)-1)]
     if not F: return False
+    vol = abs(m.volume)                                         # closing a slit must not change the volume
     m.faces = np.vstack([m.faces, np.array(F)]); m.fix_normals()
     return bool(m.is_watertight and abs(abs(m.volume)-vol) < 0.01*vol)
 
@@ -386,6 +387,12 @@ class Assembly:
                         q = g.to_mesh(); m = trimesh.Trimesh(q.vert_properties[:, :3], q.tri_verts, process=False); repaired = bool(m.is_watertight)
                 if not repaired and sew(m, s.volume): repaired = True
                 if repaired: L.append(f"Note: small cracks closed in the mesh of {p.pn}; volume {m.volume/1000:.2f} cm3 against {s.volume/1000:.2f} cm3 in CAD")
+            if m.is_watertight:                          # the mesh volume is safer than the kernel's on lofted shells
+                mv = abs(m.volume)
+                if abs(mv-p.shape.volume) > 0.02*mv: L.append(f"Note: volume of {p.pn}: kernel {p.shape.volume/1000:.1f}, closed mesh {mv/1000:.1f} cm3. The mesh is used for the mass")
+                if abs(p.mass-p.shape.volume/1000*MATERIALS[p.mat][3]*p.fill) < 1e-6:
+                    for q in self.parts:
+                        if q.pn == p.pn: q.mass = mv/1000*MATERIALS[p.mat][3]*p.fill
             sz = (bb.max.X-bb.min.X, bb.max.Y-bb.min.Y, bb.max.Z-bb.min.Z)
             fits = all(a <= b for a, b in zip(sz, BED))
             # wall thickness by inward rays, area weighted
@@ -416,10 +423,15 @@ class Assembly:
     def step(self):
         kids = []
         for p in self.parts:
+            if p.name == "marking_text": continue
             so = p.shape.solids()
             s = so[0] if len(so) == 1 else Compound(children=list(so))
             s.label = p.name; s.color = Color(*MATERIALS[p.mat][0]); kids.append(s)
         export_step(Compound(label=self.code, children=kids), os.path.join(self.dir, "step", f"{self.code}.step"))
+        import zipfile                                          # whole assemblies are big: keep them zipped
+        f = os.path.join(self.dir, "step", f"{self.code}.step")
+        with zipfile.ZipFile(f+".zip", "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z: z.write(f, f"{self.code}.step")
+        os.remove(f)
         done = set()                                            # single metal and carbon parts, for the workshop
         for p in self.parts:
             if p.kind == "cut" and p.pn not in done:
@@ -434,7 +446,8 @@ class Assembly:
         Rm = np.array([[0, 1, 0, 0], [0, 0, 1, 0], [1, 0, 0, 0], [0, 0, 0, 1]], float)
         merged = {}
         for p in self.parts:
-            v, f = self.tess(p.shape, tol, ang)
+            fine = "logo" in p.name or "canopy" in p.name           # the inlay must not sink into the canopy
+            v, f = self.tess(p.shape, tol*0.16 if fine else tol, min(ang*.3, .3) if fine else ang)
             if p.pn.startswith("propeller"):
                 i = int(p.name.split("_")[-1])-1; o = np.array(self.discs[i][:3])
                 m = trimesh.Trimesh((v-o)/1000, f, process=False); _ = m.vertex_normals
@@ -459,6 +472,7 @@ class Assembly:
         V, N, F, M = [], [], [], []; off = 0; keys = list(MATERIALS)
         for p in self.parts:
             if p.pn in hide or p.name in hide: continue
+            if p.kind == "printed": BRepTools.Clean_s(p.shape.wrapped)      # do not reuse a coarser cached mesh
             v, f = self.tess(p.shape, tol, ang)
             if not len(f): continue
             fn = np.cross(v[f[:, 1]]-v[f[:, 0]], v[f[:, 2]]-v[f[:, 0]]); n = np.zeros_like(v)

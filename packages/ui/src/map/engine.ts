@@ -167,9 +167,13 @@ export class PortMap {
     for (const c of [this.a, this.b]) { c.width = Math.round(this.size.w * this.dpr); c.height = Math.round(this.size.h * this.dpr); }
     this.groundDirty = true;
     // Keep showing the whole port when the window changes, unless the operator is looking at something else.
-    if (this.view && (before.w <= 1 || (this.glide?.to ?? this.cam) === this.whole)) { this.glide = null; this.cam = this.home(); }
+    if (before.w <= 1 || this.atHome()) this.refit();
     this.last = 0;
   }
+  private atHome() { return (this.glide?.to ?? this.cam) === this.whole; }
+  private refit() { if (this.view) { this.glide = null; this.cam = this.home(); this.groundDirty = true; } }
+  /** The panels changed places, for example when the window became narrow. */
+  setPad(p: Padding) { const home = this.atHome(); this.pad = p; if (home) this.refit(); }
 
   // --- pointer ---
   private local = (e: PointerEvent | WheelEvent): XY => { const r = this.b.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };

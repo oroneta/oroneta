@@ -10,7 +10,9 @@ from centinela import ALL, Frames, frame
 
 site = json.loads((root.parent / "spec/port-llevant.json").read_text())
 drone = next(d for d in site["drones"] if d["model"] == "QN035")
-nest = next(n for n in site["nests"] if n["id"] == drone["nest"])["pos"]
+sys.path.insert(0, str(root.parent / "tools/provision"))
+from provision import landing
+nest = landing(next(n for n in site["nests"] if n["id"] == drone["nest"]), drone["bay"])     # its own place in the nest
 T, D = bytes([2, 0, 0, 0, 0, 1]), bytes([2, 0, 0, 0, 0, 7])
 ends, stop = {}, False
 
@@ -68,7 +70,7 @@ def until(what, test, seconds):
         except OSError:
             pass
         time.sleep(0.5)
-    raise SystemExit(f"FAIL {what}: {look()}")
+    raise SystemExit(f"FAIL {what}: {look()}\n" + "\n".join(str({k: o.get(k) for k in ("id", "op", "by", "pos", "routeId", "status", "replies")}) for o in call("snapshot")["orders"][-12:]))
 
 
 port, session, secret, password = free_port(socket.SOCK_STREAM), "", secrets.token_urlsafe(24), secrets.token_urlsafe(15)
@@ -88,7 +90,7 @@ max_ms = 20
 return_ms = 5
 flight_min = 20
 reserve_pct = 25
-""")
+""" + subprocess.run(["node", "--disable-warning=ExperimentalWarning", str(root.parent / "apps/server/scripts/no-fly.ts")], check=True, capture_output=True, text=True).stdout)     # without them the server does not let it take off
     env = {**os.environ, "ORONETA_ENV": f"{d}/none.env", "ORONETA_DB": ":memory:", "ORONETA_PORT": str(port), "ORONETA_HOST": "127.0.0.1", "ORONETA_SEAL_KEY": secrets.token_urlsafe(32),
            "ORONETA_CENTINELAS": json.dumps({site["sentinels"][0]["id"]: secret}), "ORONETA_ADMIN_PASSWORD": password + "a", "ORONETA_OPERATOR_PASSWORD": password, "ORONETA_VIEWER_PASSWORD": password + "v"}
     tower, mine, mav = module(T), module(D), free_port(socket.SOCK_DGRAM)

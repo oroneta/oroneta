@@ -66,7 +66,7 @@ export function MapView({ pad, rehearsal = null, draft = null, onlyRoute = null,
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   useEffect(() => { engine.current?.setEvents(events); });
-  useEffect(() => { if (engine.current) engine.current.pad = pad; }, [pad]);
+  useEffect(() => { engine.current?.setPad(pad); }, [pad]);
   useEffect(() => { if (engine.current) engine.current.lassoMode = lasso; }, [lasso]);
   useEffect(() => {
     if (snap) engine.current?.setView({

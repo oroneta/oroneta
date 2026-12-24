@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: MIT
 # make        the programs for this computer (build/)
 # make test   every test, with the address and undefined behaviour sanitizers
+# make homes  writes spec/home-vectors.json again, with the code of the server. Needs node
 # make chain  the whole chain with the real server. Needs node
 # make sitl   against the real ArduCopter, simulated: make sitl SITL=/path/to/arducopter. It downloads nothing
 # make sitl-dry  the same script with the pretend copter: only tests the script
@@ -10,7 +11,7 @@ CFLAGS ?= -O2 -g
 WARN   := -std=c99 -Wall -Wextra -Wpedantic -Wshadow
 SAN    := -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=undefined
 TRINO  := trino/trino.c trino/aris_host.c
-CORE   := ave/core/ave.c ave/core/geo.c ave/core/mav.c ave/core/conf.c $(TRINO)
+CORE   := ave/core/ave.c ave/core/geo.c ave/core/way.c ave/core/mav.c ave/core/conf.c $(TRINO)
 HEAD   := $(wildcard trino/*.h ave/core/*.h ave/test/*.h *.h) Makefile
 ARM    ?= arm-none-eabi
 
@@ -25,17 +26,25 @@ $(B)/test_trino: trino/test/test_trino.c $(B)/vectors.h $(TRINO) $(HEAD)
 	$(CC) $(WARN) $(SAN) -I$(B) -o $@ $< $(TRINO)
 $(B)/test_ave: ave/test/test_ave.c $(CORE) $(HEAD) | $(B)
 	$(CC) $(WARN) $(SAN) -o $@ $< $(CORE) -lm
+$(B)/homes.h: ../spec/home-vectors.json ave/test/homes_to_c.py | $(B)
+	python3 ave/test/homes_to_c.py $< > $@
+$(B)/test_way: ave/test/test_way.c $(B)/homes.h $(CORE) $(HEAD)
+	$(CC) $(WARN) $(SAN) -I$(B) -o $@ $< $(CORE) -lm
 $(B)/ave_san: ave/port/host/main.c $(CORE) $(HEAD) | $(B)
 	$(CC) $(WARN) $(SAN) -o $@ $< $(CORE) -lm
 $(B):
 	mkdir -p $@
 
-test: $(B)/test_trino $(B)/test_ave $(B)/ave_san $(B)/fake_copter
+test: $(B)/test_trino $(B)/test_ave $(B)/test_way $(B)/ave_san $(B)/fake_copter
 	python3 ave/test/mav_check.py
 	$(B)/test_trino
 	$(B)/test_ave
+	$(B)/test_way
 	python3 centinela/test_centinela.py
 	python3 ave/test/test_port.py $(B)/ave_san $(B)/fake_copter
+
+homes:
+	node ave/test/homes.mts
 
 chain: $(B)/ave_san $(B)/fake_copter
 	python3 ave/test/test_chain.py $^
@@ -54,4 +63,4 @@ size: | $(B)
 
 clean:
 	rm -rf $(B)
-.PHONY: all test chain sitl sitl-dry size clean
+.PHONY: all test homes chain sitl sitl-dry size clean

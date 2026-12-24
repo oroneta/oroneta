@@ -23,6 +23,7 @@
 #define AVE_POINTS (TRINO_PARTS * TRINO_PART_POINTS)
 #define AVE_SEEN   32
 #define AVE_QUEUE  10
+#define AVE_NODES  (TRINO_PARTS * TRINO_HOME_NODES)
 
 typedef struct { int32_t lat, lon; } ave_place_t;                       /* 1e-7 degrees */
 typedef struct { ave_place_t at; uint16_t radius_m; } ave_zone_t;
@@ -61,6 +62,15 @@ typedef struct {
     ave_place_t at[AVE_CORNERS];                                        /* the first one is home */
 } ave_ways_t;
 
+/* The ways home that the server reserved for a flight, as they arrive in HOME: a tree that ends in the landing place */
+typedef struct {
+    uint16_t id, crc;                                                   /* id 0: there is none */
+    uint8_t  parts, got, corners, loop, last, n;                        /* n: 0 until every part is there and the whole makes sense */
+    ave_place_t base, at[AVE_NODES];
+    uint8_t  next[AVE_NODES];
+    float    metres[AVE_NODES];                                         /* to the landing place */
+} ave_way_t;
+
 typedef struct {
     void     (*aris_write)(void *ctx, const uint8_t *p, size_t n);
     void     (*mav_write)(void *ctx, const uint8_t *p, size_t n);
@@ -77,7 +87,7 @@ typedef struct {
     uint8_t  net, dest[6], len, tries;
     uint16_t type, handle;
     uint32_t at;
-    uint8_t  data[32];
+    uint8_t  data[TRINO_MAX_LEN];                                       /* the long ones are the HOME of others, that a Plus or a Pro repeats */
 } ave_out_t;
 
 typedef struct {
@@ -110,6 +120,7 @@ typedef struct {
     ave_place_t target, centre, paused_target, up_from;
     uint16_t paused_alt_m, alt_m, speed_dms, radius_m;
     uint8_t  laps, laps_done, vertex, vertices;
+    bool     anticlockwise;
     bool     stopping;                                                  /* it was moving: BRAKE first, and it stays where it stops */
     uint32_t stop_at;
     bool     climbing, lifted, looking, fault, speed_set;               /* lifted: this climb is a take-off */
@@ -117,7 +128,10 @@ typedef struct {
     bool     want_seen;                                                 /* the autopilot has already been in it */
 
     /* the way home */
-    ave_ways_t ways;
+    ave_way_t way, way_in;                                              /* the reserved one of this flight, and the one that arrives */
+    uint8_t  leg;                                                       /* it flies from this corner of way to the next one */
+    int      node;                                                      /* on the way home, the node that it goes to. -1: not on it */
+    ave_ways_t ways;                                                    /* without a reserved one, Ave chooses */
     bool     straight, last_resort;                                     /* nothing in the middle; or Ave cannot do it: ArduPilot alone */
     float    back_m, back_best;                                         /* metres to home, -1 no way */
     uint32_t back_at, back_better;
@@ -173,7 +187,15 @@ void ave_order(ave_t *a, uint8_t net, const uint8_t origin[6], bool authenticate
 int  ave_conf(ave_cfg_t *c, const char *text);
 bool ave_number(const char **p, int decimals, int64_t lo, int64_t hi, int64_t *out);        /* times 10^decimals */
 
+/* way.c: the reserved way home. spec/HOME.md */
+void  ave_way_part(ave_way_t *w, const trino_home_t *h);                /* one part has arrived */
+bool  ave_way_safe(const ave_way_t *w, const ave_cfg_t *c, ave_place_t home, ave_place_t from);    /* it starts here, ends at home and no line touches a limit */
+bool  ave_way_covers(const ave_way_t *w, const ave_place_t *p, int n, bool repeats);               /* the flight goes from corner to corner, without leaving any line */
+uint8_t ave_way_leg(const ave_way_t *w, uint8_t leg, ave_place_t p);    /* on which leg it is now */
+int   ave_way_corner(const ave_way_t *w, uint8_t leg, ave_place_t p);   /* the end of its leg from where home is closer. -1: too far from the leg */
+
 /* geo.c */
+float ave_off(ave_place_t a, ave_place_t b, ave_place_t p, float *along);       /* metres from the leg a-b, and how far along it */
 float ave_distance(ave_place_t a, ave_place_t b);                       /* metres */
 ave_place_t ave_offset(ave_place_t from, float north_m, float east_m);
 bool  ave_fence_ok(const ave_place_t *fence, int n);                    /* a polygon that can be checked */

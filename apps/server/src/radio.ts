@@ -42,7 +42,7 @@ export class Tally {
   hit(ms?: number): void { this.delivered++; if (ms !== undefined) this.times.push(ms); if (this.times.length > 400) this.times.shift(); }
   percentile(q: number): number { const s = [...this.times].sort((a, b) => a - b); return Math.round(s[Math.min(s.length - 1, Math.floor(s.length * q))] ?? 0); }
 }
-export const kindOf = (type: number): RadioHop["kind"] => (type === 1 ? "status" : (["order", "reply", "alert", "order", "beacon"] as const)[type & 7]!);
+export const kindOf = (type: number): RadioHop["kind"] => (type === 1 ? "status" : (["order", "reply", "alert", "order", "beacon", "order"] as const)[type & 7]!);
 
 const FRAME_BYTES = 66, HELLO_MS = 15_000;
 const airMs = (bytes: number, layer: Layer): number => (layer === "bandada" ? ((bytes + FRAME_BYTES) * 8) / 50 : 25 + (bytes + FRAME_BYTES) * 1.5);

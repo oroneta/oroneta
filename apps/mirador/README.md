@@ -21,8 +21,10 @@ To use another server: `ORONETA_SERVER=http://127.0.0.1:4310 pnpm --filter ./app
 ```sh
 pnpm --filter ./apps/mirador build      # writes dist/, which the server then serves by itself
 pnpm --filter ./apps/mirador typecheck
-pnpm --filter ./apps/mirador test
+pnpm --filter ./packages/ui test        # the map, the state and the panels live there
 ```
+
+The map, the panels, the 360 view and the styles are in `packages/ui`, because Oroneta Live (`apps/live`) uses them too.
 
 ## Screens
 

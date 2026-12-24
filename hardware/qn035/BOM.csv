@@ -1,7 +1,7 @@
 ref,part,qty,unit_mass_g,unit_price_eur,source,confidence,origin,non_chinese_alternative
-frame,"printed part, PA6-CF, 100 % infill, 4 walls, dry filament; ribs up, no supports",1,35.5,3.6,"own part, stl/",calculated mass; price is an estimate,made by us,
-canopy,"printed part, ASA, 1.0 mm wall (2 lines of 0.5 mm)",1,12.5,2.56,"own part, stl/",calculated mass; price is an estimate,made by us,
-logo_inlay,"printed part, second colour, printed together with canopy",1,0.2,2.01,"own part, stl/",calculated mass; price is an estimate,made by us,
+frame,"printed part, PA6-CF, 100 % infill, 4 walls, dry filament; ribs up, no supports",1,35.7,3.61,"own part, stl/",calculated mass; price is an estimate,made by us,
+canopy,"printed part, ASA, 1.0 mm wall (2 lines of 0.5 mm)",1,12.6,2.57,"own part, stl/",calculated mass; price is an estimate,made by us,
+logo_inlay,"printed part, second colour, printed together with canopy",1,0.3,2.01,"own part, stl/",calculated mass; price is an estimate,made by us,
 belly,"printed part, ASA, 1.0 mm wall",1,7.3,2.33,"own part, stl/",calculated mass; price is an estimate,made by us,
 throat,"printed part, ASA violet, 1.0 mm wall",1,2.6,2.12,"own part, stl/",calculated mass; price is an estimate,made by us,
 mask,"printed part, PETG black, 2.2 mm",1,1.2,2.05,"own part, stl/",calculated mass; price is an estimate,made by us,
@@ -20,6 +20,6 @@ gnss,HGLRC M100-5883 GNSS and compass,1,7.7,20,https://www.racedayquads.com/prod
 rid,Dronetag BS direct remote ID,1,2.0,85,https://newbeedrone.com/products/dronetag-bs,"1 g without antennas, from shop",Czechia (unverified),already non-Chinese
 rc,ELRS 2.4 GHz receiver for the safety pilot,1,1.0,14,https://www.expresslrs.org,estimate; works with ArduPilot over CRSF,unknown,
 led,"Green strobe, red and green side lights",1,1.5,4,generic,estimate,unknown,
-charge,"Charge board: four foot wires, ideal diode, cell balancer, foot ID resistor (for the Nest)",1,3,10,hardware/INTERFACES.md (own design),"target, board not designed; mass counted, position not modelled yet",made by us,
+charge,"Charge board: four foot wires, ideal diode, cell balancer, foot ID resistor (for the Nest)",1,3,10,hardware/INTERFACES.md (own design),"target, board not designed",made by us,
 wiring,"Wires, XT30, 220 uF 35 V capacitor, strap",1,11.0,6,generic,estimate,unknown,
 marking,"Marking plate 28x18x0.5 mm, anodised aluminium, laser marked, 3M 200MP adhesive. Free place of 13 mm for the ARIS Alliance seal",1,0.78,4,artwork: hardware/marking/,estimate; the seal is added only after verification,made by us,

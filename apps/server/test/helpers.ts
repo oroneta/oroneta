@@ -28,3 +28,14 @@ export async function bench(o: Partial<NodeOptions> = {}): Promise<Bench> {
 }
 export const open = (b: Bench): Incident[] => b.app.bandada.incidents.filter((i) => i.state === "new" || i.state === "verifying");
 export const sim = (b: Bench, id: string): SimDrone => b.app.cielo!.drones.find((d) => d.spec.id === id)!;
+
+/** How far each drone in the air believes that it is from all the lines reserved for it, at most: metres and who. The rule that keeps them apart rests on this. */
+export function stray(b: Bench): { m: number; who: string } {
+  let worst = { m: 0, who: "" };
+  for (const d of b.app.cielo!.drones) {
+    if (!d.flying || d.air.indoor) continue;
+    const leases = b.app.bandada.corridors.of(d.spec.id), m = Math.min(...leases.map((l) => l.off(d.at)));
+    if (m > worst.m) worst = { m, who: `${d.spec.id} (${d.mode}, order ${d.lastOrder}) leases ${leases.map((l) => l.ids.join("/")).join(", ") || "none"}` };
+  }
+  return worst;
+}

@@ -11,7 +11,8 @@ export const drain = (m: Model, airSpeed: number): number => (100 / (m.flight_mi
 /** Ground speed that can be kept against the wind. */
 export const groundSpeed = (m: Model, windMs: number, want = m.cruise_ms): number => Math.max(1, Math.min(want, m.max_ms - windMs));
 export const climbS = (m: Model, alt: number): number => alt / m.climbMs + 3;
-export const landS = (m: Model, alt: number): number => alt / m.sinkMs + 12;
+/** To come down, as Ave counts it on board (firmware/ave): slower than it often is, and it waits over the nest. */
+export const landS = (alt: number): number => alt / 1.5 + 20;
 
 /** Percent for a flight of so many metres, with the wind always against. */
 export function flightPct(m: Model, metres: number, windMs: number): number {
@@ -20,5 +21,5 @@ export function flightPct(m: Model, metres: number, windMs: number): number {
 }
 /** Percent that must be left so many metres from home to come back: way home, landing, 20 % for surprises and the floor. */
 export function reserve(m: Model, homeM: number, alt: number, windMs: number): number {
-  return (flightPct(m, homeM, windMs) + drain(m, windMs) * landS(m, alt)) * 1.2 + FLOOR_PCT;
+  return (flightPct(m, homeM, windMs) + drain(m, windMs) * landS(alt)) * 1.2 + FLOOR_PCT;
 }

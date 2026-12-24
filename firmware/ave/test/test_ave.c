@@ -921,6 +921,32 @@ static void test_repeater(void)
     for (int i = 0; i < nS; i++) CHECK(S[i].type != TRINO_ORDER);
 }
 
+/* The way home of another drone goes on too, before its order */
+static void test_repeater_way(void)
+{
+    world(); base.repeat = true; start();
+    trino_home_t h = { .short_id = 55, .id = 4, .parts = 1, .corners = 2, .loop = TRINO_NO_LOOP, .n = 22, .lat_e7 = NEST.lat, .lon_e7 = NEST.lon };
+    for (int i = 0; i < 22; i++) h.nodes[i] = (trino_node_t){ NEST.lat + i, NEST.lon - i, TRINO_NEST };
+    uint8_t b[TRINO_MAX_LEN], d[64];
+    size_t n = trino_home_encode(&h, b, sizeof b);
+    EQ(n, TRINO_MAX_LEN);
+    nS = 0;
+    tell(0, T1, ARIS_ALL, true, TRINO_HOME, b, n);
+    tell(1, T1, ARIS_ALL, false, TRINO_HOME, b, n);
+    tell(1, PEER, ARIS_ALL, true, TRINO_HOME, b, n);
+    run(500);
+    for (int i = 0; i < nS; i++) CHECK(S[i].type != TRINO_HOME);
+    tell(1, T1, ARIS_ALL, true, TRINO_HOME, b, n);
+    trino_order_t o = order(TRINO_HOLD); o.target = 55;
+    size_t k = raw(&o, d);
+    tell(1, T1, ARIS_ALL, true, TRINO_ORDER, d, k);
+    run(3000);
+    int way = -1, ord = -1;
+    for (int i = 0; i < nS; i++) { if (S[i].type == TRINO_HOME) { CHECK(way < 0 && S[i].net == 0 && S[i].all && S[i].len == n && !memcmp(S[i].data, b, n)); way = i; } if (S[i].type == TRINO_ORDER) ord = i; }
+    CHECK(way >= 0 && ord > way);
+    EQ(A.way_in.id, 0);
+}
+
 /* Milliseconds go round every 49 days. The same tests, across that moment */
 static void test_wrap(void)
 {
@@ -1068,6 +1094,7 @@ int main(void)
     RUN(test_queue);
     RUN(test_alerts);
     RUN(test_repeater);
+    RUN(test_repeater_way);
     RUN(test_no_fly_orders);
     RUN(test_way_home);
     RUN(test_last_resort);

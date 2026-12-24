@@ -2,15 +2,19 @@
 import type { Order, OrderStatus, Sentinel } from "@oroneta/contract";
 import { RESULT, TYPE, encodeOrder, encodeRoute, fromHex, toHex, type OrderBody, type Reply, type RoutePoint } from "@oroneta/trino";
 import type { Lease } from "./corridors.ts";
-import type { Field } from "./field.ts";
+import type { Field, Tx } from "./field.ts";
 
 const RETRY_MS = 9000, COPY_MS = 1300;
+/** Without a receipt, an order can still arrive this long after it was sent. The second: said to everybody nearby, or by whoever repeats; that has no receipt. */
+const LATE_MS = 30_000, LATE_SAID_MS = 3000;
 export const RESULT_TEXT: Record<number, string> = {
   [RESULT.accepted]: "Accepted", [RESULT.done]: "Done", [RESULT.expired]: "It arrived too late", [RESULT.repeated]: "Already received", [RESULT.outOfBounds]: "Outside its limits",
   [RESULT.lowBattery]: "Not enough battery to do it and come back", [RESULT.unsupported]: "This drone cannot do it now", [RESULT.noTime]: "Its clock is wrong. It only obeys hold and return", [RESULT.malformed]: "The message was damaged", [RESULT.noRoute]: "The route did not arrive complete",
 };
-interface Leg { drone: string; shortId: number; radios: number; trinoId: number; body: OrderBody; parts: { bytes: Uint8Array; ok: boolean; sentAt: number }[]; status: Exclude<OrderStatus, "partial">; firstAt: number; lastTry: number; tries: number; broadcast: boolean; closed: boolean; lease: Lease | undefined;
+interface Leg { drone: string; shortId: number; radios: number; trinoId: number; body: OrderBody; /** What has to be on board before the order: the way home, and the route. */ parts: { type: number; bytes: Uint8Array; ok: boolean; sentAt: number }[]; status: Exclude<OrderStatus, "partial">; firstAt: number; lastTry: number; tries: number; broadcast: boolean; closed: boolean; lease: Lease | undefined;
   /** It must stop first: the order that says so, and until it has been seen still nothing else goes out. */ stop: { id: number; sentAt: number } | null; /** Said by the backbone for others to repeat. */ far: boolean }
+/** An order that moves a drone, on the air. `until`: it can still arrive, and be obeyed after a newer one. */
+interface OnAir { id: number; tag: string; from: number; until: number }
 interface Open { order: Order; legs: Leg[]; copies: number; nextCopy: number }
 
 export interface DispatchHooks {
@@ -23,19 +27,22 @@ export interface DispatchHooks {
   result(o: Order, drone: string, result: number, lease?: Lease): void;
 }
 /** An order with what is needed to go on with it after the server restarts. */
-export interface SavedOrder { id: string; order: Order; legs: (Omit<Leg, "lease" | "parts" | "lastTry"> & { parts: { hex: string; ok: boolean }[]; leaseIds: number[] })[]; copies: number }
-export interface Target { drone: string; shortId: number; radios: number; body: OrderBody; route?: { id: number; points: RoutePoint[] }; lease?: Lease;
+export interface SavedOrder { id: string; order: Order; legs: (Omit<Leg, "lease" | "parts" | "lastTry"> & { parts: { type: number; hex: string; ok: boolean }[]; leaseIds: number[] })[]; copies: number }
+export interface Target { drone: string; shortId: number; radios: number; body: OrderBody; route?: { id: number; points: RoutePoint[] }; /** The reserved way home, in its messages. */ home?: Uint8Array[]; lease?: Lease;
   /** It is moving: it has to stop before it gets this order. */ stop?: boolean }
 
-const partsOf = (r: Target["route"]): Leg["parts"] => (r ? encodeRoute(r.id, r.points).map((bytes) => ({ bytes, ok: false, sentAt: -Infinity })) : []);
+/** The way home goes first: a drone that loses the radio in the middle still has the old one, whole. */
+const partsOf = ({ home, route }: Pick<Target, "home" | "route">): Leg["parts"] => [...(home ?? []).map((bytes) => ({ type: TYPE.home as number, bytes })), ...(route ? encodeRoute(route.id, route.points) : []).map((bytes) => ({ type: TYPE.route as number, bytes }))].map((p) => ({ ...p, ok: false, sentAt: -Infinity }));
 
 export class Dispatch {
   readonly orders: Order[] = [];
   private open: Open[] = [];
   private readonly byTrino = new Map<string, { o: Open; leg: Leg }>();
   private nextId: number;
+  private readonly born: number;
+  private readonly onAir = new Map<string, OnAir[]>();
   private readonly field: Field; private readonly hooks: DispatchHooks;
-  constructor(field: Field, hooks: DispatchHooks, now: number) { this.field = field; this.hooks = hooks; this.nextId = Math.floor(now / 1000) >>> 0; }
+  constructor(field: Field, hooks: DispatchHooks, now: number) { this.field = field; this.hooks = hooks; this.nextId = Math.floor(now / 1000) >>> 0; this.born = now; }
 
   /** Ids only grow: they start at the current time in seconds, so a restart never repeats one that a drone remembers. */
   issue(base: Omit<Order, "id" | "status" | "replies">, targets: Target[], now: number): Order {
@@ -44,7 +51,7 @@ export class Dispatch {
     const o: Open = { order, legs: [], copies: all ? 3 : 0, nextCopy: now };
     for (const t of targets) {
       for (const p of this.open) for (const l of p.legs) if (l.drone === t.drone && !l.closed && t.body.op !== "SIGNAL" && t.body.op !== "LOOK") { l.closed = true; if (l.status === "accepted") l.status = "done"; else if (l.status !== "done") { l.status = "rejected"; this.note(p.order, l, "Replaced by a newer order", now, 0); } this.refresh(p); }
-      const leg: Leg = { drone: t.drone, shortId: t.shortId, radios: t.radios, trinoId: all ? id : targets.length === 1 ? id : ++this.nextId, body: t.body, parts: partsOf(t.route), status: "queued", firstAt: 0, lastTry: -Infinity, tries: 0, broadcast: all, closed: false, lease: t.lease, stop: t.stop ? { id: ++this.nextId, sentAt: -Infinity } : null, far: false };
+      const leg: Leg = { drone: t.drone, shortId: t.shortId, radios: t.radios, trinoId: all ? id : targets.length === 1 ? id : ++this.nextId, body: t.body, parts: partsOf(t), status: "queued", firstAt: 0, lastTry: -Infinity, tries: 0, broadcast: all, closed: false, lease: t.lease, stop: t.stop ? { id: ++this.nextId, sentAt: -Infinity } : null, far: false };
       o.legs.push(leg);
       this.name(o, leg);
     }
@@ -55,13 +62,27 @@ export class Dispatch {
     return order;
   }
 
+  private sent(drone: string, body: OrderBody, id: number, tag: string, receipt: boolean, now: number): void {
+    if (body.op === "LOOK" || body.op === "SIGNAL") return;
+    const list = this.onAir.get(drone) ?? [];
+    this.onAir.set(drone, [...list.filter((x) => x.until > now - 60_000 && x.id !== id), { id, tag, from: list.find((x) => x.id === id)?.from ?? now, until: now + (receipt ? LATE_MS : LATE_SAID_MS) }]);
+  }
+  /**
+   * Has every order sent to this drone arrived or been lost by then? `last` is the one that it says it follows. ARIS does not keep the order of the messages, and it tries again for seconds:
+   * a drone that stopped can still get an older "return", or any order that was replaced before it answered. What it said before that is worth nothing.
+   */
+  settled(drone: string, at: number, last?: number): boolean {
+    const list = this.onAir.get(drone) ?? [], since = Math.max(at, list.find((x) => x.id === last)?.from ?? 0);
+    return list.every((x) => x.id === last || x.until < since);
+  }
+
   /** Notes under which id the answers come. */
   private name(o: Open, leg: Leg): void { this.byTrino.set(`${leg.trinoId}/${leg.shortId}`, { o, leg }); leg.lease?.ids.push(leg.trinoId); }
   /** Orders that wait for their drone to stop, with the id of the order to stop. */
   waiting(): { drone: string; stopId: number; order: Order; body: OrderBody }[] { return this.open.flatMap((o) => o.legs.filter((l) => l.stop && !l.closed).map((l) => ({ drone: l.drone, stopId: l.stop!.id, order: o.order, body: l.body }))); }
   /** It has stopped: the order goes out now, with its lines reserved. */
-  release(drone: string, lease: Lease, now: number, body: OrderBody, route?: Target["route"]): void {
-    for (const o of this.open) for (const l of o.legs) if (l.drone === drone && l.stop && !l.closed) { l.stop = null; l.lease = lease; l.body = body; l.parts = partsOf(route); lease.ids.push(l.trinoId); this.pump(o, now); }
+  release(drone: string, lease: Lease, now: number, t: Pick<Target, "body" | "route" | "home">): void {
+    for (const o of this.open) for (const l of o.legs) if (l.drone === drone && l.stop && !l.closed) { l.stop = null; l.lease = lease; l.body = t.body; l.parts = partsOf(t); lease.ids.push(l.trinoId); this.pump(o, now); }
   }
   refuse(drone: string, why: string, now: number): void {
     for (const o of this.open) for (const l of o.legs) if (l.drone === drone && l.stop && !l.closed) { l.closed = true; l.status = "rejected"; this.note(o.order, l, `Not sent: ${why}`, now, 0); this.refresh(o); this.hooks.result(o.order, drone, RESULT.unsupported); }
@@ -69,15 +90,17 @@ export class Dispatch {
 
   save(order: Order): SavedOrder {
     const o = this.open.find((x) => x.order === order);
-    return { id: order.id, order, copies: o?.copies ?? 0, legs: (o?.legs ?? []).map(({ lease, parts, lastTry: _, ...l }) => ({ ...l, stop: l.stop && { ...l.stop, sentAt: 0 }, parts: parts.map((p) => ({ hex: toHex(p.bytes), ok: p.ok })), leaseIds: [...(lease?.ids ?? [])] })) };
+    return { id: order.id, order, copies: o?.copies ?? 0, legs: (o?.legs ?? []).map(({ lease, parts, lastTry: _, ...l }) => ({ ...l, stop: l.stop && { ...l.stop, sentAt: 0 }, parts: parts.map((p) => ({ type: p.type, hex: toHex(p.bytes), ok: p.ok })), leaseIds: [...(lease?.ids ?? [])] })) };
   }
   /** Goes on where the last server stopped: what was on its way is sent again, and what was accepted waits for its end. */
   restore(list: SavedOrder[], leaseOf: (drone: string, ids: number[]) => Lease | undefined): void {
     for (const s of list) {
       this.orders.push(s.order);
       for (const l of s.legs) this.nextId = Math.max(this.nextId, l.trinoId, l.stop?.id ?? 0);
+      /* What the last server sent a moment ago can still arrive, and its receipts are lost. */
+      for (const l of s.legs) if (l.firstAt && (!l.closed || this.born - s.order.at < 60_000)) this.sent(l.drone, l.body, l.trinoId, "", true, this.born);
       if (s.legs.every((l) => l.closed)) continue;
-      const o: Open = { order: s.order, copies: s.copies, nextCopy: 0, legs: s.legs.map(({ parts, leaseIds, ...l }) => ({ ...l, lastTry: -Infinity, parts: parts.map((p) => ({ bytes: fromHex(p.hex), ok: p.ok, sentAt: -Infinity })), lease: leaseOf(l.drone, leaseIds) })) };
+      const o: Open = { order: s.order, copies: s.copies, nextCopy: 0, legs: s.legs.map(({ parts, leaseIds, ...l }) => ({ ...l, lastTry: -Infinity, parts: parts.map((p) => ({ type: p.type, bytes: fromHex(p.hex), ok: p.ok, sentAt: -Infinity })), lease: leaseOf(l.drone, leaseIds) })) };
       this.open.push(o);
       for (const l of o.legs) if (!l.closed) this.byTrino.set(`${l.trinoId}/${l.shortId}`, { o, leg: l });
     }
@@ -104,6 +127,7 @@ export class Dispatch {
       let sent = 0;
       const towers = new Map(o.legs.flatMap((l) => this.hooks.towersFor(l.drone)).map((s) => [s.id, s]));
       for (const s of towers.values()) if (this.field.tx({ sentinel: s.id, to: 0, type: TYPE.order, bytes, layer: "bandada", reliable: false, tag: "all" })) sent++;
+      if (sent) for (const l of o.legs) this.sent(l.drone, l.body, l.trinoId, "all", false, now);
       /* Once more by the backbone: a Centinela without the site network and the drones that repeat say it again nearby. */
       const far = [...towers.values()][0];
       if (far) this.field.tx({ sentinel: far.id, to: 0, type: TYPE.order, bytes, layer: "troncal", reliable: false, tag: "all" });
@@ -113,7 +137,12 @@ export class Dispatch {
       if (l.closed || l.status === "accepted") continue;
       if (late) { l.status = "expired"; l.closed = true; this.note(o.order, l, "No answer before it expired", now, 0); this.hooks.result(o.order, l.drone, RESULT.expired, l.lease); continue; }
       if (l.stop) {
-        if (now - l.stop.sentAt > RETRY_MS && (l.far ? (l.stop.id = ++this.nextId) : 1) && this.send(l, TYPE.order, encodeOrder({ op: "HOLD", id: l.stop.id, issuedAt, ttlS, dest: "one", target: l.shortId }), `${l.trinoId}/${l.shortId}:s`)) { l.stop.sentAt = now; this.mark(l, now); }
+        /* What is still on the air goes first: if it arrived after the order to stop, the drone would leave again. */
+        if (!this.settled(l.drone, now, l.stop.id)) continue;
+        if (now - l.stop.sentAt <= RETRY_MS) continue;
+        if (l.far) l.stop.id = ++this.nextId;
+        const tag = `${l.trinoId}/${l.shortId}:s`, how = this.send(l, TYPE.order, encodeOrder({ op: "HOLD", id: l.stop.id, issuedAt, ttlS, dest: "one", target: l.shortId }), tag);
+        if (how) { l.stop.sentAt = now; this.sent(l.drone, { op: "HOLD" }, l.stop.id, tag, how.receipt, now); this.mark(l, now); }
         continue;
       }
       if (l.broadcast) {
@@ -121,12 +150,13 @@ export class Dispatch {
         if (o.copies === 0 && now - l.firstAt > 9000 && l.firstAt) { this.byTrino.delete(`${l.trinoId}/${l.shortId}`); l.trinoId = ++this.nextId; l.broadcast = false; l.lastTry = -Infinity; this.name(o, l); } else continue;
       }
       const missing = l.parts.findIndex((p) => !p.ok);
-      if (missing >= 0) { const p = l.parts[missing]!; if (now - p.sentAt > RETRY_MS && this.send(l, TYPE.route, p.bytes, `${l.trinoId}/${l.shortId}:${missing}`)) { p.sentAt = now; this.mark(l, now); } continue; }
+      if (missing >= 0) { const p = l.parts[missing]!; if (now - p.sentAt > RETRY_MS && this.send(l, p.type, p.bytes, `${l.trinoId}/${l.shortId}:${missing}`)) { p.sentAt = now; this.mark(l, now); } if (!p.ok) continue; if (l.parts.some((x) => !x.ok)) { this.pump(o, now); return; } }
       if (now - l.lastTry <= RETRY_MS) continue;
       /* Whoever repeats says each number once, so another try needs another number. */
       if (l.far && this.byBackbone(l)) { this.byTrino.delete(`${l.trinoId}/${l.shortId}`); l.trinoId = ++this.nextId; this.name(o, l); }
       const bytes = encodeOrder({ ...l.body, id: l.trinoId, issuedAt, ttlS, dest: "one", target: l.shortId });
-      if (this.send(l, TYPE.order, bytes, `${l.trinoId}/${l.shortId}:o`)) { l.lastTry = now; this.mark(l, now); }
+      const tag = `${l.trinoId}/${l.shortId}:o`, how = this.send(l, TYPE.order, bytes, tag);
+      if (how) { l.lastTry = now; this.sent(l.drone, l.body, l.trinoId, tag, how.receipt, now); this.mark(l, now); }
     }
     this.refresh(o);
   }
@@ -136,14 +166,23 @@ export class Dispatch {
    * for the rest, to whoever is near and can say it again on the flock layer. A drone that is only heard through a relay is called that way from the start.
    */
   private byBackbone(l: Leg): boolean { return l.tries % 3 === 2 || (this.hooks.shadowed(l.drone) && l.tries % 3 === 0); }
-  private send(l: Leg, type: number, bytes: Uint8Array, tag: string): boolean {
+  /** False if nobody could send it. */
+  private send(l: Leg, type: number, bytes: Uint8Array, tag: string): false | { receipt: boolean } {
     const towers = this.hooks.towersFor(l.drone);
     if (!towers.length) return false;
-    const tower = towers[l.tries % Math.min(3, towers.length)]!, far = this.byBackbone(l);
-    if (far && l.radios < 2 && type === TYPE.order) { l.tries++; l.far = true; return this.field.tx({ sentinel: tower.id, to: 0, type, bytes, layer: "troncal", reliable: false, tag }); }
-    return this.field.tx({ sentinel: tower.id, to: l.shortId, type, bytes, layer: far && l.radios === 2 ? "troncal" : "bandada", reliable: true, tag });
+    /* If that tower cannot be reached now, any other of them. */
+    const first = l.tries % Math.min(3, towers.length), order = [...towers.slice(first), ...towers.slice(0, first)], far = this.byBackbone(l), tx = (m: Omit<Tx, "sentinel" | "type" | "bytes" | "tag">) => order.some((t) => this.field.tx({ ...m, sentinel: t.id, type, bytes, tag }));
+    /* Whoever repeats gives no receipt. If a part of the way home is missing the drone says so, and everything goes again. */
+    if (far && l.radios < 2 && type === TYPE.home) {
+      const sent = tx({ to: 0, layer: "troncal", reliable: false });
+      if (sent) for (const p of l.parts) if (p.bytes === bytes) p.ok = true;
+      return sent && { receipt: false };
+    }
+    if (far && l.radios < 2 && type === TYPE.order) { l.tries++; l.far = true; return tx({ to: 0, layer: "troncal", reliable: false }) && { receipt: false }; }
+    return tx({ to: l.shortId, layer: far && l.radios === 2 ? "troncal" : "bandada", reliable: true }) && { receipt: true };
   }
   txDone(tag: string, ok: boolean, now: number): void {
+    for (const list of this.onAir.values()) for (const x of list) if (x.tag === tag) x.until = Math.min(x.until, now);
     const [key, what] = tag.split(":"), hit = this.byTrino.get(key ?? "");
     if (!hit || hit.leg.closed) return;
     const { leg, o } = hit;
@@ -168,6 +207,7 @@ export class Dispatch {
       leg.trinoId = ++this.nextId; leg.tries++; leg.lastTry = -Infinity;
       for (const p of leg.parts) { p.ok = false; p.sentAt = -Infinity; }
       this.name(o, leg);
+      this.pump(o, now);
       return;
     }
     leg.status = result === RESULT.accepted ? "accepted" : result === RESULT.done ? "done" : result === RESULT.expired ? "expired" : "rejected";

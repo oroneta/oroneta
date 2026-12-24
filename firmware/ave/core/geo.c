@@ -20,6 +20,17 @@ ave_place_t ave_offset(ave_place_t p, float north_m, float east_m)
     return p;
 }
 
+float ave_off(ave_place_t a, ave_place_t b, ave_place_t p, float *along)
+{
+    float k = M_PER_E7 * cos_lat(a.lat);
+    float bx = (float)((int64_t)b.lon - a.lon) * k, by = (float)((int64_t)b.lat - a.lat) * M_PER_E7, px = (float)((int64_t)p.lon - a.lon) * k, py = (float)((int64_t)p.lat - a.lat) * M_PER_E7;
+    float l = sqrtf(bx * bx + by * by), t = l > 0 ? (px * bx + py * by) / l : 0;
+    if (along) *along = t;
+    t = t < 0 ? 0 : t > l ? l : t;
+    float dx = px - (l > 0 ? bx * t / l : 0), dy = py - (l > 0 ? by * t / l : 0);
+    return sqrtf(dx * dx + dy * dy);
+}
+
 /* > 0 if c is to the left of a->b. Exact */
 static int64_t side(ave_place_t a, ave_place_t b, ave_place_t c)
 {

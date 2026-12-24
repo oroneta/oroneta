@@ -1,6 +1,6 @@
 """Writes the README of every product and the family page. Texts live here; masses, sizes and prices come from model.json and BOM.csv.
 python hardware/calc/readmes.py    (run it after the models and calc.py)"""
-import csv, json, os
+import csv, json, os, re
 HW = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FL = {m["code"]: m for m in json.load(open(os.path.join(HW, "..", "spec", "fleet.json")))["models"]}
 load = lambda d: json.load(open(os.path.join(HW, d, "model.json")))
@@ -71,7 +71,7 @@ def drone(code):
      "## Parts to buy\n\nLinks, origin and how sure we are: [BOM.csv](BOM.csv).\n", bought(d), "\nScrews, inserts and spacers: metric, see the assembly.\n",
      "## Assembly, in order\n\nTorque and glue: [PRODUCTION.md](../PRODUCTION.md). Plugs and sizes: [INTERFACES.md](../INTERFACES.md).\n", *[f"{i+1}. {s}" for i, s in enumerate(q["steps"])],
      "\n## Wiring\n\n| From | To | Note |\n|---|---|---|", *[f"| {a} | {b} | {c} |" for a, b, c in q["wire"]], "\nSerial port numbers are a proposal: check them against the board's page in ArduPilot.\n", bench(q["bench"]), q["tether"],
-     "\n## Files\n", "* [ORDER.md](ORDER.md): what to send to a workshop and what to buy.", f"* `model.py`: the source. `step/{code}.step`: the whole assembly. `stl/`, `dxf/`: to make it. `web/{code}.glb`: for the panel. `render/`: pictures.", "* `verification.txt`: what the computer checked: solids, closed meshes, parts that touch, propeller distances, bed size.",
+     "\n## Files\n", "* [ORDER.md](ORDER.md): what to send to a workshop and what to buy.", f"* `model.py`: the source. `step/{code}.step.zip`: the whole assembly. `stl/`, `dxf/`: to make it. `web/{code}.glb`: for the panel. `render/`: pictures.", "* `verification.txt`: what the computer checked: solids, closed meshes, parts that touch, propeller distances, bed size.",
      f"\n![From above](render/top.png)\n\n![From below](render/below.png)"]
     open(os.path.join(HW, d, "README.md"), "w").write("\n".join(o)+"\n")
 
@@ -127,7 +127,7 @@ FAST = {   # what the models use, rounded to lengths that shops sell
 "QN210": ["16 x M4x35 with lock nut (clamps)", "4 x M4x35 with lock nut (motor mounts)", "16 x M4x12 with washer (motors; check depth)", "2 x M4x16 with nut (tail)", "6 x M3x50 (shells)", "6 x M3 heat insert, 5.7 mm long, 4.2 mm outside", "6 x M3 aluminium spacer, 25 mm long, 7 mm outside, through hole", "4 x M3x12 (gimbal), 4 x M2.5x10 (lidar)", "8 x M3 soft spacer (boards)", "Epoxy for carbon, 2 x 50 g"]}
 TUBE = {"QN100": [("16 x 14 mm woven carbon tube, arms", 4, 210.0)], "QN210": [("25 x 22 mm woven carbon tube, long part of the arm", 4, 318.8), ("25 x 22 mm woven carbon tube, short part of the arm", 4, 80.7), ("16 x 14 mm woven carbon tube, legs", 4, 288.8)]}
 FEET = {"QN020": "dome 6.2 mm, tapped M3", "QN035": "dome 5.4 mm, stud M2x5", "QN050": "dome 8.4 mm, stud M4x6", "QN100": "dome 12.4 mm, stud M4x8", "QN210": "dome 18 mm, stud M5x6"}
-SVC = dict(pa_cf="PA6-CF or PA12-CF, FDM. Nylon powder (SLS or MJF PA12) also works, but then **recalculate the mass**", petg="PETG black, FDM", petg_light="PETG white, FDM", back="ASA, night blue `#0B0B2E` or black, FDM", belly="ASA, pearl or light grey, FDM", throat="ASA, violet close to `#4318FF`, FDM. **No carbon, no metal pigment**", logo="ASA white, FDM", tpu="TPU 95A, FDM")
+SVC = dict(pa_cf="PA6-CF or PA12-CF, FDM. Nylon powder (SLS or MJF PA12) also works, but then recalculate the mass", petg="PETG black, FDM", petg_light="PETG white, FDM", back="ASA, night blue `#0B0B2E` or black, FDM", belly="ASA, pearl or light grey, FDM", throat="ASA, violet close to `#4318FF`, FDM. No carbon, no metal pigment", logo="ASA white, FDM", tpu="TPU 95A, FDM")
 def prints(d, sets=1):
     P = load(d)["printed"]; by = {}
     for k, p in P.items(): by.setdefault(p["mat"], []).append((k, p))
@@ -144,6 +144,10 @@ def tobuy(d):
         l = f"[shop or maker]({r['source']})" if r["source"].startswith("http") else "any"
         o.append(f"| {r['qty']} | {r['part']} | {float(r['unit_price_eur']):.0f} EUR | {l} | {r['origin']} |")
     return "\n".join(o), own
+def number(t):
+    n = [0]
+    def f(m): n[0] += 1; return f"## {n[0]}. "
+    return re.sub(r"(?m)^## \d+\. ", f, t)
 HEAD = "**Nothing of this has been built.** Order **one** set. Do not order ten before the first one has passed gate 4 of [PRODUCTION.md]({up}PRODUCTION.md).\n"
 PNOTE = "Tell the print service: *units are millimetres; parts are already turned; layers of 0.2 mm; supports inside the shells are allowed; do not scale; do not glue.* `logo_inlay` goes inside the canopy as a second colour. If the service prints one colour, leave it out and paint the recess.\n"
 def order(code):
@@ -156,30 +160,30 @@ def order(code):
         if code == "QN210": o.append("| `step/gimbal_plate.step` | 1 | Carbon plate 4.5 mm, or aluminium 4 mm |")
         for a, q, L in TUBE.get(code, []): o.append(f"| {a} | {q} | Cut to **{L:.1f} mm**, +-0.3 mm. Drill at home, with the printed part as a guide |")
         o.append("\nTell the workshop: *scale 1:1 in millimetres; all lines are cuts; tolerance +-0.1 mm; holes to nominal size.*\n")
-        if code == "QN210": o.append("Ask also for a price of `motor_mount` and `arm_clamp` in aluminium 6082, for the second aircraft. Take the shape from `step/QN210.step`.\n")
+        if code == "QN210": o.append("Ask also for a price of `motor_mount` and `arm_clamp` in aluminium 6082, for the second aircraft. Take the shape from `step/QN210.step.zip`.\n")
     o += ["## 4. Turned feet\n", f"4 pieces, brass, {FEET[code]}, nickel 3 um and hard gold 0.5 um. For the first tests a plain brass domed nut or screw of the same size is enough.\n",
           "## 5. Buy\n", t+"\n", "Buy one spare of each: motor, propeller set (three), GNSS and antenna.\n", "## 6. Screws and small things\n", *["* "+x for x in FAST[code]], "* Blue thread lock, neutral silicone, 3M 200MP tape, kapton, heat-shrink.\n",
           "## 7. Boards and plates of our own\n", *["* "+x for x in own], "", "Order Pluma from `../pluma` first: it is the only one that is drawn. Follow its bring-up page. Do not order the others until their design has been reviewed. The marking plate goes out from `../marking/%s-prototype.svg`, **without the seal**.\n" % code,
           "## 8. When it arrives\n", "1. Weigh each printed part and compare it with the README.\n2. Try every screw in its insert.\n3. Measure the screw circle of one motor before you print the mounts.\n4. Write the lot of motors, batteries and boards in the record."]
-    open(os.path.join(HW, d, "ORDER.md"), "w").write("\n".join(o)+"\n")
+    open(os.path.join(HW, d, "ORDER.md"), "w").write(number("\n".join(o))+"\n")
 def order_cent():
     t, own = tobuy("centinela"); m = load("centinela")
     o = ["# Order for one Centinela\n", HEAD.format(up="../"), f"Parts cost about **{m['cost_eur']} EUR**, without foundation, crane, tax or transport.\n", "## 1. Before you pay\n", "* An engineer signs the mast and the foundation for the site.\n* The owner of the site says where the cable and the earth are.\n* For a test on a table you only need sections 3, 5 and the box. No mast.\n",
          "## 2. Metal workshop\n\n| File | Pieces | Material and finish |\n|---|---|---|\n| `dxf/spine_plate_8mm.dxf` | 1 | Aluminium 5083-H111, 8 mm. Edges broken 0.5 mm. Powder coat violet, close to `#4318FF`, outdoor grade. Mask 40 mm around the four centre holes and 30 mm around the antenna holes |\n| `dxf/sun_shield_2mm.dxf` | 1 | Aluminium 5754, 2 mm. Powder coat night blue `#0B0B2E`, matt |\n| `step/mast_cap.step`, with `dxf/mast_cap_plate_8mm.dxf` | 1 | S235: plate 8 mm and tube 88.9 x 4 mm, 180 mm long. Weld all round, a = 3 mm. Six M10 nuts welded over the holes. Hot-dip galvanised |\n| `step/base_adapter.step`, with `dxf/base_plate_12mm.dxf` and `dxf/base_gusset_8mm.dxf` | 1 plate, 4 gussets | S235: tube 88.9 x 4 mm, 240 mm long. Weld all round, a = 4 mm. Six M10 nuts. Hot-dip galvanised |\n| `step/box_bracket.step` | 2 | S235, strip of 6 mm, welded. Hot-dip galvanised |\n| Tube 76.1 x 5 mm, EN 10219, S235 | 1, of 5000 mm | Hot-dip galvanised. Drill the 11 mm hole for the through bolt on site, and paint it with zinc |\n\nTell the workshop: *after galvanising, the sleeve must slide over a tube of 76.5 mm; clear the threads.*\n",
          "## 3. Print service\n", prints("centinela")+"\n", PNOTE, "## 4. Buy\n", t+"\n", "## 5. Screws\n", "* 4 x M10x35, A2, with washers and lock nuts (head)\n* 12 x M10x20 set screw, 2 x M10x120 with lock nut (sleeves)\n* 4 x M20 anchor, length by the engineer\n* 4 x M8x30 with sealing washers (box)\n* 6 x M4x30 and 6 x M4 heat insert, 8 mm long, 5.6 mm outside (shells)\n* 4 x M5x30 with 12 mm spacers (shield), 4 blind rivets of 3 mm (marking plate)\n* 4 x M5x20 (camera), 4 x M2.5x6 and standoffs (boards)\n",
          "## 6. Of our own\n", *["* "+x for x in own], "", "Artwork: `../marking/CENTINELA-prototype.svg`, **without the seal**.\n"]
-    open(os.path.join(HW, "centinela", "ORDER.md"), "w").write("\n".join(o)+"\n")
+    open(os.path.join(HW, "centinela", "ORDER.md"), "w").write(number("\n".join(o))+"\n")
 def order_nest():
     SZ = dict(xs=(31, 79.8, 26, 3.1, 84), s=(50, 62, 36, 4.2, 140), m=(105.1, 130, 70, 6.2, 166), l=(165, 190, 95, 9.0, 240))
     o = ["# Order for a Nest\n", HEAD.format(up="../"), "Choose the size of your drone: XS Nano, S Mini and Micro, M Plus, L Pro. **Order the printed parts, the deck and the frame first**: centring can be tested without electricity.\n"]
     for s, (fx, fy, c, dome, tongue) in SZ.items():
         d = "nest/"+s; m = load(d); xf, wy, tw, rs = fx+c+14, fy+c+14, tongue/2+6, dome+.8; yb = min(min(wy, tw*1.45)-14, fy-rs-16)
-        o += [f"## Size {s.upper()}, about {m['cost_eur']} EUR\n", prints(d).replace("`stl/", f"`{s}/stl/")+"\n", f"* Deck: `{s}/dxf/deck_4mm.dxf`, 1 piece, HPL compact laminate or glass-epoxy, 4 mm, outdoor, dark blue or black. **Not metal, not carbon.**", f"* Frame: aluminium profile 20 x 20 mm, 2 pieces of {2*xf+26:.0f} mm and 2 of {2*yb-20:.0f} mm, 4 corner brackets, 4 levelling feet M6 with a foot of 30 mm.", "* Screws: 12 x M3x10, 12 x M3 heat insert (5.7 mm long, 4.2 mm outside), 4 x M5x16 with slot nuts.", "* Bought parts:\n", tobuy(d)[0]+"\n"]
+        o += [f"## Size {s.upper()}, about {m['cost_eur']} EUR\n", prints(d).replace("`stl/", f"`{s}/stl/")+"\n", f"* Deck: `{s}/dxf/deck_4mm.dxf`, 1 piece, HPL compact laminate or glass-epoxy, 4 mm, outdoor, dark blue or black. **Not metal, not carbon.**", f"* Frame: aluminium profile 20 x 20 mm, 2 pieces of {2*xf+26:.0f} mm and 2 of {2*yb-20:.0f} mm, 4 corner brackets, 4 levelling feet M6 with a foot of 30 mm.", "* Screws: 12 x M3x10, 12 x M3 heat insert (5.7 mm long, 4.2 mm outside), 4 x M5x16 with slot nuts.", "* Colour of the cones: the two at the front violet, the two at the back pearl. That is one of each file in each colour.", "* Bought parts:\n", tobuy(d)[0]+"\n"]
     o += ["## For all\n", "* The visual tag: print the real `tag36h11` on matt outdoor vinyl. Take the files from the [AprilTag](https://github.com/AprilRobotics/apriltag-imgs) project.\n* PTFE tape, 0.13 mm, for the slopes.\n* The controller is our own board and is not drawn. Until then, test the contacts with a laboratory supply and a person present."]
-    open(os.path.join(HW, "nest", "ORDER.md"), "w").write("\n".join(o)+"\n")
+    open(os.path.join(HW, "nest", "ORDER.md"), "w").write(number("\n".join(o))+"\n")
 
 if __name__ == "__main__":
     for c in D: drone(c)
     cent(); nest(); family(); order_cent(); order_nest()
     for c in D: order(c)
-     print("written")
+    print("written")

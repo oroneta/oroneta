@@ -1,8 +1,9 @@
-QN100 Plus. Automatic check, 2026-12-24 15:14
+QN100 Plus. Automatic check, 2026-12-24 15:29
 GLB: 2.15 MB
-Valid solids: 157/157
-Interferences over 1 mm3: 1 (pairs tested: 353)
-   throat / flow_lidar: 107.5 mm3
+Valid solids: 157/158  BAD: ['canopy_rear']
+Interferences over 1 mm3: 2 (pairs tested: 354)
+   canopy_rear / shell_insert_3: 38.7 mm3
+   throat / flow_lidar: 1.2 mm3
 Smallest gap between propeller tips: 14.0 mm
 Smallest gap from a full propeller disc to the body: 17.8 mm (canopy_front)
 Different printed parts: 16
@@ -12,16 +13,16 @@ Different printed parts: 16
    leg_left x2: [124.8, 35.0, 32.6] mm, 12.6 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=2.68 mm, overhang>45deg=18.9 cm2
    wing_root_b x2: [71.2, 57.2, 20.4] mm, 6.4 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=0.39 mm, overhang>45deg=25.6 cm2
    wing_root_a x2: [71.2, 57.2, 20.4] mm, 6.4 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=0.41 mm, overhang>45deg=25.8 cm2
-   canopy_rear x1: [245.0, 95.7, 53.2] mm, 60.9 g, watertight=NO, fits bed=yes, thinnest wall (3rd percentile)=0.92 mm, overhang>45deg=134.1 cm2
-   canopy_front x1: [109.9, 94.2, 52.3] mm, 32.4 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=1.4 mm, overhang>45deg=53.4 cm2
+   canopy_rear x1: [245.0, 95.7, 53.2] mm, 61.5 g, watertight=NO, fits bed=yes, thinnest wall (3rd percentile)=0.92 mm, overhang>45deg=134.3 cm2
+   canopy_front x1: [109.9, 94.2, 52.3] mm, 32.7 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=1.37 mm, overhang>45deg=53.3 cm2
    logo_inlay x1: [123.2, 84.0, 33.5] mm, 1.9 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=0.55 mm, overhang>45deg=27.0 cm2
-   belly x1: [245.0, 95.7, 57.2] mm, 74.7 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=0.83 mm, overhang>45deg=138.6 cm2
-   throat x1: [109.9, 94.2, 57.2] mm, 37.6 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=0.8 mm, overhang>45deg=56.8 cm2
+   belly x1: [245.0, 95.7, 57.2] mm, 75.3 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=0.91 mm, overhang>45deg=138.7 cm2
+   throat x1: [109.9, 94.2, 57.2] mm, 37.9 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=0.68 mm, overhang>45deg=56.8 cm2
    waist_rear x1: [242.1, 94.9, 15.8] mm, 14.8 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=0.65 mm, overhang>45deg=0.4 cm2
    waist_front x1: [101.1, 92.8, 15.8] mm, 6.2 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=1.33 mm, overhang>45deg=0.4 cm2
    mask x1: [81.1, 51.9, 3.0] mm, 11.6 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=3.0 mm, overhang>45deg=0.0 cm2
    tail_left x1: [164.7, 89.9, 16.0] mm, 20.4 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=3.39 mm, overhang>45deg=0.2 cm2
    tail_right x1: [164.7, 89.9, 16.0] mm, 20.4 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=3.39 mm, overhang>45deg=0.0 cm2
-Mass of the modelled parts: 2356 g. Centre of gravity: x=-3.8 y=-0.1 z=-0.7 mm
+Mass of the modelled parts: 2370 g. Centre of gravity: x=-4.1 y=-0.1 z=-0.6 mm
 RESULT: REVIEW
-Take-off mass (modelled + BOM): 2572 g. Parts cost estimate: 1924 EUR
+Take-off mass (modelled + BOM): 2574 g. Parts cost estimate: 1924 EUR

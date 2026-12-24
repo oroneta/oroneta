@@ -1,0 +1,11 @@
+**
+!package.json
+!pnpm-workspace.yaml
+!pnpm-lock.yaml
+!packages
+!spec
+!apps/server
+**/node_modules
+**/.env
+**/data
+**/test

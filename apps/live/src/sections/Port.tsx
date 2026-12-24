@@ -1,0 +1,85 @@
+import type { SimEvent } from "@oroneta/contract";
+import { api, clearSelection, flying, Icon, Operation, selectDrones, t, theMap, Tile, toast, useStore } from "@oroneta/ui";
+import { useState } from "react";
+import { openPlace, SLOW, speedNow, useLive } from "../client";
+
+const event = (e: SimEvent) => t.sim.find((s) => s.event === e)!;
+const SCENES: { id: string; name: string; what: string; event?: SimEvent; crowd?: boolean }[] = [
+  { id: "calm", name: "Calm patrol", what: "Nothing is wrong. The drones fly their rounds, and the towers and the drones talk.", event: "reset" },
+  { id: "intruder", name: "Intruder", what: "Somebody has gone where they should not. Wait for a camera to see them, then watch who goes to look.", event: "intruder" },
+  { id: "fire", name: "Fire", what: "Something is burning. A 360 camera sees smoke, and a drone with a thermal camera checks.", event: "fire" },
+  { id: "down", name: event("sentinel_down").title, what: "One tower has gone dark. Its drones find another tower, and somebody flies over to see why.", event: "sentinel_down" },
+  { id: "cut", name: event("site_link_down").title, what: "A tower has lost its cable. It is marked “radio only”: orders reach it from tower to tower by radio. Press again to cut them all.", event: "site_link_down" },
+  { id: "internet", name: "Internet down", what: "Nobody outside can connect. The port notices nothing: orders never went through the internet.", event: "internet_down" },
+  { id: "crowd", name: "60 drones", what: "The same port with 60 drones and three pilots on duty, so that up to 24 may be in the air.", crowd: true },
+];
+export async function scene(id: string) {
+  const s = SCENES.find((x) => x.id === id)!, st = useLive.getState();
+  if (s.crowd) return void (st.place !== "crowd" && openPlace("crowd"));
+  if (id === "calm" && st.place === "crowd") return openPlace("port");
+  if (!st.ready) return;
+  try {
+    // One thing at a time, so that each can be followed. Cutting more towers adds up.
+    if (id !== "cut" || !useStore.getState().snap?.site.sentinels.some((x) => x.online && !x.internet)) await api.sim("reset");
+    if (s.event !== "reset") await api.sim(s.event!);
+    clearSelection();
+    theMap.current?.goHome();
+  } catch (e) { toast((e as Error).message, "bad"); }
+}
+
+export function Port() {
+  const ready = useStore((s) => !!s.snap), { opening, failed, place } = useLive(), events = useStore((s) => s.snap?.events);
+  const [picked, setPicked] = useState("calm");
+  const now = place === "crowd" && picked === "calm" ? "crowd" : picked, what = SCENES.find((s) => s.id === now)!.what;
+  const over = ready && !["calm", "crowd"].includes(now) && !events?.length;
+  return (
+    <>
+      <div className="scenes">
+        <div className="scene-buttons" role="group" aria-label="Scenario">{SCENES.map((s) => <button key={s.id} type="button" aria-pressed={s.id === now} disabled={!ready} onClick={() => { setPicked(s.crowd ? "crowd" : s.id); void scene(s.id); }}>{s.name}</button>)}</div>
+        <p aria-live="polite">{what}{over && " It is over now: press again to repeat it."}</p>
+      </div>
+      <div className="stage operations">
+        {failed ? <div className="loading"><Tile size={44} /><p role="alert">The simulation could not go on in this browser: {failed}</p><button type="button" onClick={() => location.reload()}>Start again</button></div>
+          : ready ? <><Operation inPage /><Slow /></> : <div className="loading"><Tile size={44} /><p role="status">{opening ? `Sending out the first patrols, ${opening} %` : "Opening the port…"}</p></div>}
+      </div>
+      <Controls />
+    </>
+  );
+}
+/** What is wrong right now, in the words of the operator. */
+function Trouble() {
+  const site = useStore((s) => s.snap?.site), events = useStore((s) => s.snap?.events);
+  if (!site) return null;
+  const all = [...site.sentinels.filter((x) => !x.online).map((x) => `${x.name} is down`), ...site.sentinels.filter((x) => x.online && !x.internet).map((x) => `${x.name}: radio only`), ...(events?.includes("internet_down") ? ["No access from outside"] : [])];
+  return all.length ? <span className="trouble" role="status">{all.length > 2 ? `${all[0]}, and ${all.length - 1} more` : all.join(" · ")}</span> : null;
+}
+/** What the rings and lines mean, only while they can be seen. */
+function Slow() {
+  const s = useLive();
+  if (speedNow(s) >= 1 || s.paused) return null;
+  return (
+    <div className="slow-key" role="note">
+      <strong>{s.following ? "Following your order, 20 times slower" : "20 times slower than real"}</strong>
+      <span><i className="ring" />A radio speaks: everybody in range hears it</span><span><i className="o" />Order</span><span><i className="r" />Answer</span><span><i className="k" />Receipt</span><span><i className="g" />Position, beacon and hello</span><span><i className="x" />Not heard</span>
+      {s.following && <button type="button" onClick={() => useLive.setState({ following: null })}>Back to real time</button>}
+    </div>
+  );
+}
+function Controls() {
+  const s = useLive(), any = useStore((x) => x.snap?.drones.some(flying)), radio = useStore((x) => x.snap?.radio);
+  const v = s.following ? SLOW : s.speed;
+  const pick = () => {
+    const snap = useStore.getState().snap!, d = snap.drones.find((x) => x.mode === "route" && x.link.via && x.model !== "QN020") ?? snap.drones.find(flying);
+    if (d) { selectDrones([d.id]); theMap.current?.show([d.pos]); }
+  };
+  return (
+    <div className="controls">
+      <button type="button" disabled={!s.ready} onClick={() => useLive.setState({ paused: !s.paused })}><Icon name={s.paused ? "arrow" : "hold"} size={16} />{s.paused ? "Go on" : "Pause"}</button>
+      <div className="tabs" role="group" aria-label="Speed">{([[SLOW, "1/20"], [1, "Real time"], [4, "4x"], [10, "10x"]] as const).map(([x, name]) => <button key={x} type="button" aria-pressed={x === v} disabled={!s.ready} onClick={() => useLive.setState({ speed: x, following: null, paused: false })}>{name}</button>)}</div>
+      <label className="switch"><input type="checkbox" checked={s.follow} onChange={(e) => useLive.setState({ follow: e.target.checked })} /><i aria-hidden="true" />Slow down to follow my orders</label>
+      <button type="button" className="link" disabled={!any || !s.ready} onClick={pick}>Choose a drone for me</button>
+      <Trouble />
+      {radio && <span className="quiet radio-count">{radio.engine === "aris" ? "ARIS radio" : "Simple radio model"} · {radio.delivered.toLocaleString("en-GB")} delivered with receipt, {radio.lost} lost</span>}
+    </div>
+  );
+}

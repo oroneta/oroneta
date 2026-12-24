@@ -1,0 +1,740 @@
+{
+ "glb_mb": 1.22,
+ "interferences": 0,
+ "printed": {
+  "canopy_rear": {
+   "n": 1,
+   "size": [
+    188.0,
+    219.6,
+    61.3
+   ],
+   "watertight": true,
+   "fits": true,
+   "wall_p3": 1.04,
+   "overhang_cm2": 249.7,
+   "mass": 107.2,
+   "mat": "back",
+   "note": "ASA, 2.4 mm wall (4 lines of 0.6 mm), vapour-smoothed or painted; joints glued on 20 mm overlap strips"
+  },
+  "canopy_middle": {
+   "n": 1,
+   "size": [
+    191.8,
+    242.0,
+    67.2
+   ],
+   "watertight": true,
+   "fits": true,
+   "wall_p3": 2.12,
+   "overhang_cm2": 389.8,
+   "mass": 150.9,
+   "mat": "back",
+   "note": "ASA, 2.4 mm wall (4 lines of 0.6 mm), vapour-smoothed or painted; joints glued on 20 mm overlap strips"
+  },
+  "canopy_front": {
+   "n": 1,
+   "size": [
+    194.8,
+    241.5,
+    66.0
+   ],
+   "watertight": true,
+   "fits": true,
+   "wall_p3": 2.0,
+   "overhang_cm2": 322.7,
+   "mass": 144.8,
+   "mat": "back",
+   "note": "ASA, 2.4 mm wall (4 lines of 0.6 mm), vapour-smoothed or painted; joints glued on 20 mm overlap strips"
+  },
+  "logo_inlay": {
+   "n": 1,
+   "size": [
+    190.0,
+    127.5,
+    16.5
+   ],
+   "watertight": true,
+   "fits": true,
+   "wall_p3": 0.78,
+   "overhang_cm2": 60.5,
+   "mass": 5.2,
+   "mat": "logo",
+   "note": "second colour, printed together with the canopy, cut at the joints"
+  },
+  "belly_rear": {
+   "n": 1,
+   "size": [
+    188.0,
+    219.6,
+    40.2
+   ],
+   "watertight": false,
+   "fits": true,
+   "wall_p3": 1.32,
+   "overhang_cm2": 205.7,
+   "mass": 73.7,
+   "mat": "belly",
+   "note": "ASA, 2.4 mm wall"
+  },
+  "belly_middle": {
+   "n": 1,
+   "size": [
+    191.8,
+    242.0,
+    57.9
+   ],
+   "watertight": true,
+   "fits": true,
+   "wall_p3": 1.91,
+   "overhang_cm2": 375.1,
+   "mass": 145.3,
+   "mat": "belly",
+   "note": "ASA, 2.4 mm wall"
+  },
+  "belly_front": {
+   "n": 1,
+   "size": [
+    194.8,
+    241.5,
+    57.9
+   ],
+   "watertight": true,
+   "fits": true,
+   "wall_p3": 1.89,
+   "overhang_cm2": 317.1,
+   "mass": 184.4,
+   "mat": "throat",
+   "note": "ASA, 2.4 mm wall"
+  },
+  "box_badge": {
+   "n": 1,
+   "size": [
+    170.0,
+    114.0,
+    1.2
+   ],
+   "watertight": true,
+   "fits": true,
+   "wall_p3": 1.2,
+   "overhang_cm2": 0.1,
+   "mass": 6.2,
+   "mat": "logo",
+   "note": "ASA white, glued; or white vinyl"
+  },
+  "board_tray": {
+   "n": 1,
+   "size": [
+    132.0,
+    66.0,
+    10.8
+   ],
+   "watertight": true,
+   "fits": true,
+   "wall_p3": 3.0,
+   "overhang_cm2": 0.0,
+   "mass": 35.1,
+   "mat": "petg",
+   "note": "PETG, 3 mm"
+  }
+ },
+ "cg": [
+  24.1,
+  -2.0,
+  2213.4
+ ],
+ "mass_cad": 77318.0,
+ "ok": false,
+ "cost_eur": 2567,
+ "mass_total": 80718.0,
+ "parts": [
+  {
+   "name": "mast",
+   "pn": "mast",
+   "kind": "bought",
+   "mat": "galv",
+   "mass": 43850.0
+  },
+  {
+   "name": "mast_cap",
+   "pn": "mast_cap",
+   "kind": "cut",
+   "mat": "galv",
+   "mass": 2756.52
+  },
+  {
+   "name": "base_adapter",
+   "pn": "base_adapter",
+   "kind": "cut",
+   "mat": "galv",
+   "mass": 11940.64
+  },
+  {
+   "name": "anchor_105_105",
+   "pn": "anchor_105_105",
+   "kind": "fastener",
+   "mat": "steel",
+   "mass": 186.61
+  },
+  {
+   "name": "anchor_-105_105",
+   "pn": "anchor_-105_105",
+   "kind": "fastener",
+   "mat": "steel",
+   "mass": 186.61
+  },
+  {
+   "name": "anchor_-105_-105",
+   "pn": "anchor_-105_-105",
+   "kind": "fastener",
+   "mat": "steel",
+   "mass": 186.61
+  },
+  {
+   "name": "anchor_105_-105",
+   "pn": "anchor_105_-105",
+   "kind": "fastener",
+   "mat": "steel",
+   "mass": 186.61
+  },
+  {
+   "name": "spine_plate",
+   "pn": "spine_plate",
+   "kind": "cut",
+   "mat": "throat",
+   "mass": 2166.75
+  },
+  {
+   "name": "cap_bolt_55_55",
+   "pn": "cap_bolt_55_55",
+   "kind": "fastener",
+   "mat": "steel",
+   "mass": 40.27
+  },
+  {
+   "name": "cap_bolt_-55_55",
+   "pn": "cap_bolt_-55_55",
+   "kind": "fastener",
+   "mat": "steel",
+   "mass": 40.27
+  },
+  {
+   "name": "cap_bolt_-55_-55",
+   "pn": "cap_bolt_-55_-55",
+   "kind": "fastener",
+   "mat": "steel",
+   "mass": 40.27
+  },
+  {
+   "name": "cap_bolt_55_-55",
+   "pn": "cap_bolt_55_-55",
+   "kind": "fastener",
+   "mat": "steel",
+   "mass": 40.27
+  },
+  {
+   "name": "canopy_rear",
+   "pn": "canopy_rear",
+   "kind": "printed",
+   "mat": "back",
+   "mass": 107.22
+  },
+  {
+   "name": "canopy_middle",
+   "pn": "canopy_middle",
+   "kind": "printed",
+   "mat": "back",
+   "mass": 150.87
+  },
+  {
+   "name": "canopy_front",
+   "pn": "canopy_front",
+   "kind": "printed",
+   "mat": "back",
+   "mass": 144.82
+  },
+  {
+   "name": "logo_inlay",
+   "pn": "logo_inlay",
+   "kind": "printed",
+   "mat": "logo",
+   "mass": 5.17
+  },
+  {
+   "name": "belly_rear",
+   "pn": "belly_rear",
+   "kind": "printed",
+   "mat": "belly",
+   "mass": 73.72
+  },
+  {
+   "name": "belly_middle",
+   "pn": "belly_middle",
+   "kind": "printed",
+   "mat": "belly",
+   "mass": 145.27
+  },
+  {
+   "name": "belly_front",
+   "pn": "belly_front",
+   "kind": "printed",
+   "mat": "throat",
+   "mass": 184.36
+  },
+  {
+   "name": "shell_screw_1",
+   "pn": "shell_screw_1",
+   "kind": "fastener",
+   "mat": "steel",
+   "mass": 3.72
+  },
+  {
+   "name": "shell_insert_1",
+   "pn": "shell_insert_1",
+   "kind": "fastener",
+   "mat": "brass",
+   "mass": 0.81
+  },
+  {
+   "name": "shell_screw_2",
+   "pn": "shell_screw_2",
+   "kind": "fastener",
+   "mat": "steel",
+   "mass": 3.72
+  },
+  {
+   "name": "shell_insert_2",
+   "pn": "shell_insert_2",
+   "kind": "fastener",
+   "mat": "brass",
+   "mass": 0.81
+  },
+  {
+   "name": "shell_screw_3",
+   "pn": "shell_screw_3",
+   "kind": "fastener",
+   "mat": "steel",
+   "mass": 3.72
+  },
+  {
+   "name": "shell_insert_3",
+   "pn": "shell_insert_3",
+   "kind": "fastener",
+   "mat": "brass",
+   "mass": 0.81
+  },
+  {
+   "name": "shell_screw_4",
+   "pn": "shell_screw_4",
+   "kind": "fastener",
+   "mat": "steel",
+   "mass": 3.72
+  },
+  {
+   "name": "shell_insert_4",
+   "pn": "shell_insert_4",
+   "kind": "fastener",
+   "mat": "brass",
+   "mass": 0.81
+  },
+  {
+   "name": "shell_screw_5",
+   "pn": "shell_screw_5",
+   "kind": "fastener",
+   "mat": "steel",
+   "mass": 3.72
+  },
+  {
+   "name": "shell_insert_5",
+   "pn": "shell_insert_5",
+   "kind": "fastener",
+   "mat": "brass",
+   "mass": 0.81
+  },
+  {
+   "name": "shell_screw_6",
+   "pn": "shell_screw_6",
+   "kind": "fastener",
+   "mat": "steel",
+   "mass": 3.72
+  },
+  {
+   "name": "shell_insert_6",
+   "pn": "shell_insert_6",
+   "kind": "fastener",
+   "mat": "brass",
+   "mass": 0.81
+  },
+  {
+   "name": "camera_body",
+   "pn": "camera_body",
+   "kind": "bought",
+   "mat": "petg_light",
+   "mass": 860.0
+  },
+  {
+   "name": "camera_dome",
+   "pn": "camera_dome",
+   "kind": "bought",
+   "mat": "lens",
+   "mass": 0
+  },
+  {
+   "name": "lamp_ring",
+   "pn": "lamp_ring",
+   "kind": "bought",
+   "mat": "light",
+   "mass": 250.0
+  },
+  {
+   "name": "antenna_868_backbone",
+   "pn": "antenna_868_backbone",
+   "kind": "bought",
+   "mat": "belly",
+   "mass": 180.0
+  },
+  {
+   "name": "antenna_nut_backbone",
+   "pn": "antenna_nut_backbone",
+   "kind": "fastener",
+   "mat": "steel",
+   "mass": 20.74
+  },
+  {
+   "name": "antenna_video_1",
+   "pn": "antenna_video_1",
+   "kind": "bought",
+   "mat": "belly",
+   "mass": 90.0
+  },
+  {
+   "name": "video_nut_1",
+   "pn": "video_nut_1",
+   "kind": "fastener",
+   "mat": "steel",
+   "mass": 20.74
+  },
+  {
+   "name": "antenna_868_flock",
+   "pn": "antenna_868_flock",
+   "kind": "bought",
+   "mat": "belly",
+   "mass": 180.0
+  },
+  {
+   "name": "antenna_nut_flock",
+   "pn": "antenna_nut_flock",
+   "kind": "fastener",
+   "mat": "steel",
+   "mass": 20.74
+  },
+  {
+   "name": "antenna_video_-1",
+   "pn": "antenna_video_-1",
+   "kind": "bought",
+   "mat": "belly",
+   "mass": 90.0
+  },
+  {
+   "name": "video_nut_-1",
+   "pn": "video_nut_-1",
+   "kind": "fastener",
+   "mat": "steel",
+   "mass": 20.74
+  },
+  {
+   "name": "video_module",
+   "pn": "video_module",
+   "kind": "bought",
+   "mat": "alu_black",
+   "mass": 300.0
+  },
+  {
+   "name": "box_body",
+   "pn": "box_body",
+   "kind": "bought",
+   "mat": "petg_light",
+   "mass": 3200.0
+  },
+  {
+   "name": "box_door",
+   "pn": "box_door",
+   "kind": "bought",
+   "mat": "petg_light",
+   "mass": 0
+  },
+  {
+   "name": "sun_shield",
+   "pn": "sun_shield",
+   "kind": "cut",
+   "mat": "back",
+   "mass": 560
+  },
+  {
+   "name": "box_badge",
+   "pn": "box_badge",
+   "kind": "printed",
+   "mat": "logo",
+   "mass": 6.17
+  },
+  {
+   "name": "shield_spacer_1_1",
+   "pn": "shield_spacer_1_1",
+   "kind": "fastener",
+   "mat": "aluminium",
+   "mass": 2.85
+  },
+  {
+   "name": "shield_screw_1_1",
+   "pn": "shield_screw_1_1",
+   "kind": "fastener",
+   "mat": "steel",
+   "mass": 5.83
+  },
+  {
+   "name": "shield_spacer_1_-1",
+   "pn": "shield_spacer_1_-1",
+   "kind": "fastener",
+   "mat": "aluminium",
+   "mass": 2.85
+  },
+  {
+   "name": "shield_screw_1_-1",
+   "pn": "shield_screw_1_-1",
+   "kind": "fastener",
+   "mat": "steel",
+   "mass": 5.83
+  },
+  {
+   "name": "shield_spacer_-1_1",
+   "pn": "shield_spacer_-1_1",
+   "kind": "fastener",
+   "mat": "aluminium",
+   "mass": 2.85
+  },
+  {
+   "name": "shield_screw_-1_1",
+   "pn": "shield_screw_-1_1",
+   "kind": "fastener",
+   "mat": "steel",
+   "mass": 5.83
+  },
+  {
+   "name": "shield_spacer_-1_-1",
+   "pn": "shield_spacer_-1_-1",
+   "kind": "fastener",
+   "mat": "aluminium",
+   "mass": 2.85
+  },
+  {
+   "name": "shield_screw_-1_-1",
+   "pn": "shield_screw_-1_-1",
+   "kind": "fastener",
+   "mat": "steel",
+   "mass": 5.83
+  },
+  {
+   "name": "marking_plate",
+   "pn": "marking_plate",
+   "kind": "bought",
+   "mat": "alu_black",
+   "mass": 4.38
+  },
+  {
+   "name": "marking_text",
+   "pn": "marking_text",
+   "kind": "bought",
+   "mat": "logo",
+   "mass": 0
+  },
+  {
+   "name": "box_bracket_1",
+   "pn": "box_bracket",
+   "kind": "cut",
+   "mat": "galv",
+   "mass": 793.72
+  },
+  {
+   "name": "band_clamp_1",
+   "pn": "band_clamp_1",
+   "kind": "bought",
+   "mat": "steel",
+   "mass": 120.0
+  },
+  {
+   "name": "box_bolt_0_-100",
+   "pn": "box_bolt_0_-100",
+   "kind": "fastener",
+   "mat": "steel",
+   "mass": 19.98
+  },
+  {
+   "name": "box_bolt_0_100",
+   "pn": "box_bolt_0_100",
+   "kind": "fastener",
+   "mat": "steel",
+   "mass": 19.98
+  },
+  {
+   "name": "box_bracket_2",
+   "pn": "box_bracket",
+   "kind": "cut",
+   "mat": "galv",
+   "mass": 793.72
+  },
+  {
+   "name": "band_clamp_2",
+   "pn": "band_clamp_2",
+   "kind": "bought",
+   "mat": "steel",
+   "mass": 120.0
+  },
+  {
+   "name": "box_bolt_1_-100",
+   "pn": "box_bolt_1_-100",
+   "kind": "fastener",
+   "mat": "steel",
+   "mass": 19.98
+  },
+  {
+   "name": "box_bolt_1_100",
+   "pn": "box_bolt_1_100",
+   "kind": "fastener",
+   "mat": "steel",
+   "mass": 19.98
+  },
+  {
+   "name": "back_plate",
+   "pn": "back_plate",
+   "kind": "bought",
+   "mat": "galv",
+   "mass": 1500.0
+  },
+  {
+   "name": "battery",
+   "pn": "battery",
+   "kind": "bought",
+   "mat": "battery",
+   "mass": 2900.0
+  },
+  {
+   "name": "battery_strap",
+   "pn": "battery_strap",
+   "kind": "fastener",
+   "mat": "steel",
+   "mass": 166.95
+  },
+  {
+   "name": "din_rail_top",
+   "pn": "din_rail_top",
+   "kind": "fastener",
+   "mat": "galv",
+   "mass": 535.76
+  },
+  {
+   "name": "din_rail_side",
+   "pn": "din_rail_side",
+   "kind": "fastener",
+   "mat": "galv",
+   "mass": 144.24
+  },
+  {
+   "name": "poe_switch",
+   "pn": "poe_switch",
+   "kind": "bought",
+   "mat": "alu_black",
+   "mass": 450.0
+  },
+  {
+   "name": "dc_ups",
+   "pn": "dc_ups",
+   "kind": "bought",
+   "mat": "alu_black",
+   "mass": 450.0
+  },
+  {
+   "name": "power_supply",
+   "pn": "power_supply",
+   "kind": "bought",
+   "mat": "petg_light",
+   "mass": 350.0
+  },
+  {
+   "name": "ethernet_surge",
+   "pn": "ethernet_surge",
+   "kind": "bought",
+   "mat": "throat",
+   "mass": 120.0
+  },
+  {
+   "name": "fuses",
+   "pn": "fuses",
+   "kind": "bought",
+   "mat": "petg_light",
+   "mass": 0
+  },
+  {
+   "name": "board_tray",
+   "pn": "board_tray",
+   "kind": "printed",
+   "mat": "petg",
+   "mass": 35.13
+  },
+  {
+   "name": "aris_classic",
+   "pn": "aris_classic",
+   "kind": "bought",
+   "mat": "pcb",
+   "mass": 45.0
+  },
+  {
+   "name": "aris_radio_modules",
+   "pn": "aris_radio_modules",
+   "kind": "bought",
+   "mat": "chip",
+   "mass": 0
+  },
+  {
+   "name": "computer",
+   "pn": "computer",
+   "kind": "bought",
+   "mat": "pcb",
+   "mass": 60.0
+  },
+  {
+   "name": "ai_board",
+   "pn": "ai_board",
+   "kind": "bought",
+   "mat": "pcb",
+   "mass": 34.0
+  },
+  {
+   "name": "computer_stand",
+   "pn": "computer_stand",
+   "kind": "fastener",
+   "mat": "aluminium",
+   "mass": 11.2
+  },
+  {
+   "name": "arrester_backbone",
+   "pn": "arrester_backbone",
+   "kind": "bought",
+   "mat": "brass",
+   "mass": 110.0
+  },
+  {
+   "name": "arrester_flock",
+   "pn": "arrester_flock",
+   "kind": "bought",
+   "mat": "brass",
+   "mass": 110.0
+  },
+  {
+   "name": "glands_and_vent",
+   "pn": "glands_and_vent",
+   "kind": "bought",
+   "mat": "petg",
+   "mass": 90.0
+  }
+ ]
+}

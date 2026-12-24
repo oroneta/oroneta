@@ -1,0 +1,57 @@
+ref,part,qty,unit_mass_g,unit_price_eur,source,confidence,origin,non_chinese_alternative
+lower_plate,"cut part, 3K carbon plate 2.5 mm",1,191.1,85.97,"own part, dxf/",calculated mass; price is an estimate,made by us,
+upper_plate,"cut part, 3K carbon plate 2.5 mm",1,184.0,82.79,"own part, dxf/",calculated mass; price is an estimate,made by us,
+arm_stub,"cut part, woven carbon tube 25x22 mm, cut to length",4,13.8,6.23,"own part, dxf/",calculated mass; price is an estimate,made by us,
+arm_clamp,"printed part, PA6-CF, 6 walls, 50 % infill",4,21.9,2.98,"own part, stl/",calculated mass; price is an estimate,made by us,
+arm_tube,"cut part, woven carbon tube 25x22 mm, cut to length",4,54.6,24.59,"own part, dxf/",calculated mass; price is an estimate,made by us,
+motor_mount,"printed part, PA6-CF, 6 walls, 40 % infill, epoxy to the tube. Slots fit a motor circle of 24 to 32 mm",4,49.9,4.25,"own part, stl/",calculated mass; price is an estimate,made by us,
+leg_socket_a,"printed part, PA6-CF, 6 walls, 40 % infill",2,18.2,2.82,"own part, stl/",calculated mass; price is an estimate,made by us,
+leg_tube,"cut part, woven carbon tube 16x14 mm, cut to length",4,21.1,9.49,"own part, dxf/",calculated mass; price is an estimate,made by us,
+leg_foot_a,"printed part, PETG, 5 walls",2,11.8,2.53,"own part, stl/",calculated mass; price is an estimate,made by us,
+leg_socket_b,"printed part, PA6-CF, 6 walls, 40 % infill",2,18.2,2.82,"own part, stl/",calculated mass; price is an estimate,made by us,
+leg_foot_b,"printed part, PETG, 5 walls",2,11.8,2.53,"own part, stl/",calculated mass; price is an estimate,made by us,
+wing_root_b,"printed part, ASA, 2 walls, 8 % infill, glue to the stub",2,2.2,2.1,"own part, stl/",calculated mass; price is an estimate,made by us,
+wing_root_a,"printed part, ASA, 2 walls, 8 % infill, glue to the stub",2,2.2,2.1,"own part, stl/",calculated mass; price is an estimate,made by us,
+canopy_rear,"printed part, ASA, 1.8 mm wall; the three pieces are joined with 1 mm rings and MEK or epoxy",1,81.9,5.68,"own part, stl/",calculated mass; price is an estimate,made by us,
+canopy_middle,"printed part, ASA, 1.8 mm wall; the three pieces are joined with 1 mm rings and MEK or epoxy",1,110.1,6.95,"own part, stl/",calculated mass; price is an estimate,made by us,
+canopy_front,"printed part, ASA, 1.8 mm wall; the three pieces are joined with 1 mm rings and MEK or epoxy",1,81.2,5.65,"own part, stl/",calculated mass; price is an estimate,made by us,
+logo_inlay,"printed part, second colour, printed together with the canopy, cut at the joint",1,1.5,2.07,"own part, stl/",calculated mass; price is an estimate,made by us,
+belly_rear,"printed part, ASA, 1.8 mm wall",1,106.3,6.78,"own part, stl/",calculated mass; price is an estimate,made by us,
+belly_middle,"printed part, ASA, 1.8 mm wall",1,110.0,6.95,"own part, stl/",calculated mass; price is an estimate,made by us,
+belly_front,"printed part, ASA, 1.8 mm wall",1,111.2,7.01,"own part, stl/",calculated mass; price is an estimate,made by us,
+waist_rear,"printed part, PETG, closes the gap between the plates",1,28.3,3.27,"own part, stl/",calculated mass; price is an estimate,made by us,
+waist_middle,"printed part, PETG, closes the gap between the plates",1,21.6,2.97,"own part, stl/",calculated mass; price is an estimate,made by us,
+waist_front,"printed part, PETG, closes the gap between the plates",1,19.7,2.89,"own part, stl/",calculated mass; price is an estimate,made by us,
+gimbal_plate,"cut part, 3K carbon plate 4.5 mm or aluminium",1,26.2,11.79,"own part, dxf/",calculated mass; price is an estimate,made by us,
+mask,"printed part, PETG black, 3.5 mm",1,23.7,3.07,"own part, stl/",calculated mass; price is an estimate,made by us,
+tail_left,"printed part, ASA, never carbon filled: it holds the antennas",1,49.6,4.23,"own part, stl/",calculated mass; price is an estimate,made by us,
+tail_right,"printed part, ASA, never carbon filled: it holds the antennas",1,49.6,4.23,"own part, stl/",calculated mass; price is an estimate,made by us,
+fasteners,"modelled screws, inserts and spacers (60 pieces), see README",1,208.5,10.2,generic metric stock,calculated mass; price is an estimate,unknown,any metric supplier
+motor,"T-Motor (LIGPOWER) Antigravity MN6007 II KV160, 12S",4,159.0,120,https://www.ligpower.com/product/mn6007-v2-motor-antigravity-type.html,"mass, size and thrust table from maker; 101.95 GBP at unmannedtechshop.co.uk; mounting circle NOT confirmed",China (unverified),
+propeller,"T-Motor P21x6.3 carbon, 2 CW + 2 CCW",4,30.0,70,https://www.ligpower.com/product/mn6007-v2-motor-antigravity-type.html,propeller of the maker's test table; mass and price are estimates,China (unverified),
+esc,T-Motor FLAME 60A 12S,4,73.5,95,https://store.tmotor.com/product/flame-60a-12s-V2-esc.html,99.99 USD from maker; 73.5 g is the listed mass of the Flame Pro version,China (unverified),
+autopilot,CubePilot Cube Orange+ standard set with ADS-B carrier board (ArduPilot),1,73.0,510,https://www.lumenier.com/products/cubepilot-the-cube-orange-standard-set,"73 g and 545.99 USD from shop, 2026-12-24",Taiwan or Australia (unverified),"ARKV6X, USA built, 400 USD (https://arkelectron.com/?p=2115)"
+power,"12S power monitor and step-downs: 5.2 V 6 A, 12 V 5 A",1,85.0,90,generic,estimate,unknown,
+battery,"Tattu G-Tech semi-solid 6S 22 Ah, 488 Wh, 193x76x59 mm, two in series",2,1807.0,433,https://gensace.de/products/tattu-semi-solid-state-300wh-kg-22000mah-10c-22-2v-6s1p-g-tech-lipo-battery-pack-with-xt90s-f.oembed,"mass, size and price from shop, 2026-12-24",China (unverified),
+radio,Pluma Duo: two ARIS-compatible radios (backbone and flock) on one 36x36 mm board,1,9.0,45,hardware/pluma (own design),"target, board not built",made by us,
+ant868,"868 MHz sleeve dipole, SMA lead",2,14.0,12,generic,estimate; measure match with a VNA,unknown,
+computer,Raspberry Pi 5 8 GB,1,46.0,95,https://www.raspberrypi.com/products/raspberry-pi-5/,"mass from common knowledge, price is an estimate",UK (unverified),already non-Chinese
+ai,Raspberry Pi AI HAT+ 26 TOPS (Hailo-8),1,34.0,110,https://www.raspberrypi.com/products/ai-hat/,110 USD from maker; 34 g from waveshare.com,"UK, accelerator from Israel (unverified)",already non-Chinese
+video,"Video radio module, replaceable, in a USB 3 bay of 60x45x12 mm. First version: 2.4 GHz Wi-Fi limited to 100 mW EIRP",1,15.0,30,hardware/INTERFACES.md,estimate; exact module to choose,unknown,
+antvideo,"2.4 GHz antenna, U.FL lead",2,4.0,4,generic,estimate,unknown,
+fisheye,Arducam 12.3 MP IMX477 with 220 deg fisheye lens (B0697),2,16.0,95,https://www.arducam.com/arducam-12-3mp-hq-220-degree-fisheye-mipi-camera-for-raspberry-pi.html,220 deg from maker; mass and price are estimates,unknown,
+gimbal,"SIYI ZR10 gimbal, 10x optical zoom (the rail also takes a ZT6 (197 g) or a ZT30 (854 g))",1,381.0,680,https://balticdrones.eu/products/fpv-hd-camera-siyi-zr10-4mp-10x-optical-zoom-gimbal,"381 g, 121x101x78 mm and price from shop, 2026-12-24; ArduPilot supports it",China (unverified),
+thermal,InfiRay Tiny1-C 256x192 thermal core with USB adapter,1,8.0,250,https://www.infiray.com/products/tiny1-c-micro-uncooled-ir-camera-sensor-module.html,"core 2.5 g from maker, adapter mass estimated; 266 USD at rcdrone.top",China (unverified),"Teledyne FLIR Lepton 3.5 160x120, USA (https://www.flir.com/products/lepton/)"
+lidar,"LightWare SF45/B scanning lidar, 50 m",1,59.0,660,https://www.mybotshop.de/Lightware-SF45-B-50m-320-LiDAR_3,"59 g, 51x48x44 mm from Mouser; 664.95 EUR with VAT from shop; ArduPilot supports it",South Africa or USA (unverified),already non-Chinese
+gnss,Holybro DroneCAN H-RTK F9P Helical with compass,1,61.2,205,https://holybro.com/products/dronecan-h-rtk-f9p-helical,"61.2 g, size and 219 USD from maker, 2026-12-24","China (unverified), receiver from Switzerland","ARK RTK GPS, USA (https://arkelectron.com)"
+parachute,"Drone Rescue Systems DRS-10 class parachute, 5-10 kg",1,390.0,1500,https://www.unmannedsystemstechnology.com/company/drone-rescue-systems/drs-15-drone-parachute-system/,"390 g from maker listing; price is a guess, ask for a quote; canister size assumed",Austria (unverified),already non-Chinese
+speaker,77 mm 8 ohm 15 W waterproof horn speaker with class D amplifier,1,150.0,35,generic,estimate,unknown,
+light,"Two 20 W white LEDs on one aluminium core, with driver",1,48.0,30,generic,estimate,unknown,
+signals,"Green strobe, red and green side lights",1,6.0,8,generic,estimate,unknown,
+rid,Dronetag BS direct remote ID,1,2.0,85,https://newbeedrone.com/products/dronetag-bs,"1 g without antennas, from shop",Czechia (unverified),already non-Chinese
+halt,"Halt: flight termination independent of the autopilot. Own controller, own receiver, own 1S 300 mAh cell. Cuts the motors and fires the parachute",1,20.0,45,hardware/INTERFACES.md (own design),"target, board not designed",made by us,"ABZ Innovation FTS, 750 USD (https://measur.ca/products/abz-innovation-flight-termination-system)"
+halt_switch,"Solid-state switch between battery and ESC, 80 V, 150 A, driven only by Halt",1,35.0,40,hardware/INTERFACES.md (own design),"target, board not designed",made by us,
+rc,ELRS 2.4 GHz receiver for the safety pilot,1,1.0,14,https://www.expresslrs.org,estimate; works with ArduPilot over CRSF,unknown,
+joint,"Folding joint for 25 mm tube, machined aluminium, with thumb lock",4,62.0,16,generic,estimate; choose one with a positive lock,unknown,
+wiring,"Wires 10-14 AWG, XT90S, series lead, capacitors, connectors, sleeves",1,330.0,70,generic,estimate,unknown,
+seal,"EPDM gaskets, coating, pressure vents",1,30.0,25,generic,estimate,unknown,

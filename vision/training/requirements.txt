@@ -1,0 +1,15 @@
+-r ../requirements.txt
+# D-FINE at commit c09540b, https://github.com/Peterande/D-FINE
+torch==2.5.1
+torchvision==0.20.1
+onnx==1.17.0
+faster-coco-eval==1.6.6
+PyYAML
+scipy
+tensorboard
+calflops
+transformers
+# Only for Pyro-SDIS
+pyarrow
+matplotlib
+loguru

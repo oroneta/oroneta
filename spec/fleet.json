@@ -1,0 +1,112 @@
+{
+ "_": "Single source of the range. Figures are design TARGETS until hardware replaces them with calculated ones.",
+ "models": [
+  {
+   "code": "QN020",
+   "name": "Nano",
+   "prop_in": 2.0,
+   "role": "Indoors: holds, warehouses, containers",
+   "radios": 1,
+   "mass_g": 160,
+   "flight_min": 6,
+   "cruise_ms": 3,
+   "max_ms": 8,
+   "wind_ms": 3,
+   "nest": "XS",
+   "sensors": [
+    "camera",
+    "tof",
+    "optical_flow"
+   ],
+   "camera360": false,
+   "swarm": "Explores where the others do not fit"
+  },
+  {
+   "code": "QN035",
+   "name": "Mini",
+   "prop_in": 3.5,
+   "role": "Fast first look between obstacles",
+   "radios": 1,
+   "mass_g": 245,
+   "flight_min": 15,
+   "cruise_ms": 9,
+   "max_ms": 18,
+   "wind_ms": 7,
+   "nest": "S",
+   "sensors": [
+    "camera",
+    "gnss"
+   ],
+   "camera360": false,
+   "swarm": "Cheap eyes, and many of them"
+  },
+  {
+   "code": "QN050",
+   "name": "Micro",
+   "prop_in": 5.0,
+   "role": "Rounds and alarm checks",
+   "radios": 1,
+   "mass_g": 780,
+   "flight_min": 20,
+   "cruise_ms": 12,
+   "max_ms": 25,
+   "wind_ms": 10,
+   "nest": "S",
+   "sensors": [
+    "camera",
+    "thermal",
+    "gnss",
+    "light"
+   ],
+   "camera360": false,
+   "swarm": "Arrives first and confirms"
+  },
+  {
+   "code": "QN100",
+   "name": "Plus",
+   "prop_in": 10.0,
+   "role": "360 perimeter patrol",
+   "radios": 2,
+   "mass_g": 2300,
+   "flight_min": 32,
+   "cruise_ms": 12,
+   "max_ms": 20,
+   "wind_ms": 12,
+   "nest": "M",
+   "sensors": [
+    "camera360",
+    "thermal",
+    "gnss_rtk",
+    "light",
+    "speaker"
+   ],
+   "camera360": true,
+   "swarm": "Repeats orders to the small ones"
+  },
+  {
+   "code": "QN210",
+   "name": "Pro",
+   "prop_in": 21.0,
+   "role": "Long watch, zoom and radio link from above",
+   "radios": 2,
+   "mass_g": 9500,
+   "flight_min": 45,
+   "cruise_ms": 14,
+   "max_ms": 20,
+   "wind_ms": 14,
+   "nest": "L",
+   "sensors": [
+    "camera360",
+    "zoom",
+    "thermal",
+    "lidar",
+    "gnss_rtk",
+    "light",
+    "speaker",
+    "parachute"
+   ],
+   "camera360": true,
+   "swarm": "A flying Centinela: carries the radio further"
+  }
+ ]
+}

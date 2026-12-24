@@ -1,0 +1,11 @@
+{
+ "_": "Fixed BEFORE training. Changing a figure needs a written reason. Same figures as TRAINING.md.",
+ "events": [
+  {"class": "fire",  "condition": "day",   "within_s": 10, "found": 0.90, "least_events": 40},
+  {"class": "fire",  "condition": "night", "within_s": 10, "found": 0.90, "least_events": 40},
+  {"class": "smoke", "condition": "day",   "within_s": 30, "found": 0.85, "least_events": 40}
+ ],
+ "false_alarms_per_day": {"most": 1.0, "least_hours": 100},
+ "quiet_pictures": {"most_share": 0.01, "least_pictures": 200},
+ "threshold_precision": 0.9
+}

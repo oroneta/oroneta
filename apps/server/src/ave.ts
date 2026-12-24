@@ -1,0 +1,340 @@
+/**
+ * One simulated drone: how it moves, and Ave, the program on board that obeys, checks limits and decides when left alone.
+ * It knows only its own sensors, its stored map and the bytes that arrive by radio. Receiver rules: spec/TRINO.md.
+ */
+import { RESULT, TYPE, TrinoError, decodeOrder, decodeRoutePart, encodeReply, encodeState, type RoutePoint, type TrinoMode, type TrinoOrder } from "@oroneta/trino";
+import type { Airspace, AirspaceBook } from "./airspace.ts";
+import { TRIGGER_PCT, climbS, drain, flightPct, groundSpeed, reserve } from "./energy.ts";
+import { bearing, circle, dist, inflate, inside, pathLength, segmentHits, type P, type Poly } from "./geo.ts";
+import { SENSOR } from "./separation.ts";
+import type { Rng } from "./rng.ts";
+import type { DroneSpec, Model, World } from "./site.ts";
+
+/** Nothing from any Centinela for this long: the link is lost. Each one sends a beacon every 10 s. */
+export const LINK_LOST_MS = 30_000;
+/** Without a link it waits this long before going home, in case the link comes back or a relay arrives. Same as the firmware. */
+const LOST_WAIT_MS = 60_000;
+const ACCEL = 2.5, CORNER_MS = 3;
+
+export interface Outgoing { type: number; bytes: Uint8Array; delayMs: number; /** To every Centinela in range, not to one. */ all?: boolean; /** The node that brought the order, when it was a drone that repeats. */ to?: string }
+interface Pause { mission: Mission | null; path: P[]; mode: TrinoMode; waitUntil: number }
+interface Mission { order: TrinoOrder; pts: { p: P; holdS: number }[]; i: number; lapsLeft: number; look?: P; doneMode: TrinoMode; speed: number }
+
+export class SimDrone {
+  readonly spec: DroneSpec; readonly model: Model; readonly nodeId: string;
+  mode: TrinoMode = "nest";
+  /** Where it believes that it flies, and how high: on its line. The truth is `pos` and `trueAlt`. */
+  at: P; alt = 0; heading = 0; speed = 0; battery: number;
+  light = false; speaker = false; look: P | undefined;
+  /** What the GNSS says minus the truth. */
+  gnssError: P = { x: 0, y: 0 };
+  gnssJammed = false;
+  /** Version of the no-fly zones on board. 0: none have been loaded. */
+  noFly: number;
+  chargePower = true;
+  lastHeard: number;
+  lastOrder: number | undefined;
+  /** Seen from tests: battery at the last landing. */
+  landedWith: number | null = null;
+  readonly out: Outgoing[] = [];
+  air: Airspace;
+  /** The height that it was told to fly at. */
+  layer: number;
+  readonly pad: P;
+  private offset: P = { x: 0, y: 0 };
+  /** What its sensors say minus the truth. Nobody on board knows it. */
+  private nav: P; private baro = 0;
+  /** The leg it is on, or was on when it stopped. The way home begins at one end of it. */
+  private leg: [P, P];
+  /** It changes height where it is, and only then goes on. */
+  private levelling = false;
+  private homeward: P[] | null = null;
+  private stopped: Pause | null = null;
+  private replyTo: string | undefined;
+  private path: P[] = [];
+  private mission: Mission | null = null;
+  private waitUntil = 0;
+  private lostSince = 0;
+  private jamSince = 0;
+  private readonly seen = new Map<number, number>();
+  private pending: { id: number; parts: RoutePoint[][]; got: number; total: number } | null = null;
+  private route: { id: number; pts: RoutePoint[] } | null = null;
+  private nextState = 0;
+  private returnOrder: number | null = null;
+  private checkAt = 0;
+  /** What it may not touch, as loaded on board: the no-fly zones with their margin. */
+  private readonly noGo: Poly[];
+  private readonly world: World; private readonly book: AirspaceBook; private readonly rng: Rng;
+
+  constructor(world: World, book: AirspaceBook, spec: DroneSpec, rng: Rng, now: number) {
+    this.world = world; this.book = book; this.spec = spec; this.layer = spec.layerM; this.rng = rng;
+    this.model = world.model(spec); this.nodeId = `D${spec.shortId}`;
+    this.air = book.get(spec); this.pad = this.air.pad; this.at = { ...this.pad };
+    this.battery = spec.battery; this.lastHeard = now; this.noFly = world.noFlyVersion;
+    this.leg = [this.pad, this.pad];
+    this.noGo = onBoard(world);
+    const s = this.air.indoor ? SENSOR.indoorM : SENSOR.gnssM;
+    this.nav = { x: rng.gauss() * s, y: rng.gauss() * s };
+    this.nextState = now + rng.range(0, 5000);
+  }
+  get flying(): boolean { return this.mode !== "nest"; }
+  /** Where it really is: gusts move it, and its sensors deceive it. */
+  get pos(): P { return this.mode === "nest" ? this.pad : { x: this.at.x + this.offset.x - this.nav.x, y: this.at.y + this.offset.y - this.nav.y }; }
+  get trueAlt(): number { return this.mode === "nest" ? 0 : Math.max(0, this.alt - this.baro); }
+  private get returning(): boolean { return this.mode === "return" || this.mode === "landing"; }
+
+  /* ---- radio ---- */
+
+  private stateBytes(): Uint8Array {
+    const [lat, lon] = this.world.frame.toLatLon({ x: this.at.x + this.offset.x + this.gnssError.x, y: this.at.y + this.offset.y + this.gnssError.y });
+    return encodeState({ shortId: this.spec.shortId, mode: this.mode, battery: Math.max(0, Math.min(100, Math.floor(this.battery))), lat, lon, alt: this.alt, speed: this.speed, direction: this.heading, ...(this.lastOrder === undefined ? {} : { lastOrder: this.lastOrder }), ...(this.mode === "nest" && this.noFly ? { noFly: this.noFly } : {}) });
+  }
+  private reply(order: number, result: number, data = 0, delayMs = 0, all = false): void {
+    this.out.push({ all, ...(this.replyTo && !all ? { to: this.replyTo } : {}), type: TYPE.reply, bytes: encodeReply({ shortId: this.spec.shortId, orderId: order, result, data }), delayMs });
+  }
+  private setMode(m: TrinoMode, now: number): void { if (m !== this.mode) { this.mode = m; this.nextState = Math.min(this.nextState, now); } }
+
+  /** A message from a Centinela. ARIS has already checked who sent it; what is not authenticated never gets here as such. */
+  receive(type: number, bytes: Uint8Array, authenticated: boolean, now: number, outsideWind: number, repeater?: string): void {
+    if (!authenticated) return;
+    this.replyTo = repeater;
+    const windMs = this.air.indoor ? 0 : outsideWind;
+    if (type === TYPE.route) { this.receiveRoute(bytes); return; }
+    if (type !== TYPE.order) return;
+    let o: TrinoOrder;
+    try { o = decodeOrder(bytes); } catch (e) {
+      if (!(e instanceof TrinoError) || !e.head) return;
+      const h = e.head, mine = h.dest === "all" || (h.dest === "one" && h.target === this.spec.shortId);
+      if (mine && !this.repeated(h.id, h.dest === "one")) this.answer(h.id, e.result, h.dest !== "one");
+      return;
+    }
+    if (o.dest === "group" || (o.dest === "one" && o.target !== this.spec.shortId)) return;
+    if (this.repeated(o.id, o.dest === "one")) return;
+    const s = now / 1000;
+    /* From the future: its own clock is slow. It still stops and comes home; for the rest it says so and forgets the number, so that another copy is good later. */
+    if (o.issuedAt > s + 5 && o.op !== "HOLD" && o.op !== "RETURN") { this.reply(o.id, RESULT.noTime, 0, o.dest === "all" ? this.rng.range(0, 3000) : 0, o.dest === "all"); return; }
+    if (s > o.issuedAt + o.ttlS) { this.answer(o.id, RESULT.expired, o.dest === "all"); return; }
+    const [result, data] = this.obey(o, now, windMs);
+    if (result === RESULT.accepted) { this.lastOrder = o.id; this.lastHeard = now; this.nextState = Math.min(this.nextState, now + 300); }
+    this.answer(o.id, result, o.dest === "all", data);
+  }
+  private repeated(id: number, tell: boolean): boolean {
+    const first = this.seen.get(id);
+    if (first === undefined) return false;
+    if (tell) this.reply(id, RESULT.repeated, first);
+    return true;
+  }
+  private answer(id: number, result: number, broadcast: boolean, data = 0): void {
+    this.seen.set(id, result);
+    if (this.seen.size > 32) this.seen.delete(this.seen.keys().next().value!);
+    this.reply(id, result, data, broadcast ? this.rng.range(0, 3000) : 0, broadcast);
+  }
+  private receiveRoute(bytes: Uint8Array): void {
+    let r;
+    try { r = decodeRoutePart(bytes); } catch { return; }
+    if (!this.pending || this.pending.id !== r.routeId || this.pending.total !== r.parts) this.pending = { id: r.routeId, parts: [], got: 0, total: r.parts };
+    if (!this.pending.parts[r.part]) this.pending.got++;
+    this.pending.parts[r.part] = r.points;
+    if (this.pending.got === r.parts) { this.route = { id: r.routeId, pts: this.pending.parts.flat() }; this.pending = null; }
+  }
+
+  private obey(o: TrinoOrder, now: number, windMs: number): [result: number, data: number] {
+    const xy = (p: { lat: number; lon: number }): P => this.world.frame.toXY([p.lat, p.lon]);
+    const map = (alt: number) => this.book.get(this.spec, alt), indoor = this.air.indoor;
+    /* It flies straight to each point. It knows the limit and the no-fly zones; buildings and landing columns are the business of the server, which sends the corners. */
+    const free = (a: P, b: P) => (indoor ? this.air.clear(a, b) : !this.noGo.some((z) => inside(a, z) || inside(b, z) || segmentHits(a, b, z)));
+    const bounds = (p: P, alt: number) => alt > 0 && alt <= this.world.maxAltM && (indoor ? !this.air.blocked(p) : inside(p, this.world.fence) && free(p, p));
+    const legs = (pts: P[], again: boolean) => [this.at, ...pts].every((p, i, l) => i === 0 || free(l[i - 1]!, p)) && (!again || free(pts.at(-1)!, pts[0]!));
+    const enough = (p: P, alt: number) => {
+      const air = map(alt), use = flightPct(this.model, dist(this.at, p), windMs) + drain(this.model, 0) * climbS(this.model, Math.max(0, alt - this.alt));
+      return this.battery - use > reserve(this.model, air.homeDist(p), alt, windMs) + TRIGGER_PCT ? RESULT.accepted : RESULT.lowBattery;
+    };
+    const start = (m: Omit<Mission, "order" | "i">, alt: number): [number, number] => {
+      const fit = enough(m.pts[0]!.p, alt);
+      if (fit !== RESULT.accepted) return [fit, 0];
+      this.layer = alt; this.air = map(alt);
+      this.mission = { ...m, order: o, i: 0 };
+      this.look = m.look; this.path = []; this.waitUntil = 0; this.returnOrder = null; this.homeward = null; this.stopped = null; this.leg = [this.at, this.at];
+      /* Over its own landing place it first climbs, and only then leaves. */
+      if (!this.flying || this.mode === "takeoff") { this.setMode("takeoff", now); return [RESULT.accepted, 0]; }
+      /* To go more than 2 m higher it climbs in place, like the firmware. Over its landing place it also comes down in place, because that is where height changes. */
+      this.levelling = alt > this.alt + 2 || (dist(this.at, this.pad) < 1.5 && Math.abs(alt - this.alt) > 1);
+      this.setMode("route", now); this.steer();
+      return [RESULT.accepted, 0];
+    };
+    switch (o.op) {
+      case "GO": {
+        const p = xy(o);
+        return bounds(p, o.alt) && legs([p], false) ? start({ pts: [{ p, holdS: 0 }], lapsLeft: 1, doneMode: "hold", speed: o.speed || this.model.cruise_ms }, o.alt) : [RESULT.outOfBounds, 0];
+      }
+      case "ORBIT": {
+        const c = xy(o);
+        if (o.alt <= 0 || o.alt > this.world.maxAltM) return [RESULT.outOfBounds, 0];
+        const ring = orbitRing(c, o.radius, this.at);
+        if (!ring.every((p) => bounds(p, o.alt)) || !legs(ring, true)) return [RESULT.outOfBounds, 0];
+        return start({ pts: ring.map((p) => ({ p, holdS: 0 })), lapsLeft: o.turns || Infinity, look: c, doneMode: "hold", speed: Math.min(this.model.cruise_ms, 6) }, o.alt);
+      }
+      case "ROUTE": {
+        if (this.route?.id !== o.routeId) return [RESULT.noRoute, 0];
+        const pts = this.route.pts.map((p) => ({ p: xy(p), alt: p.alt, holdS: p.holdS }));
+        return pts.every((p) => bounds(p.p, p.alt)) && legs(pts.map((x) => x.p), o.turns !== 1) ? start({ pts, lapsLeft: o.turns || Infinity, doneMode: "hold", speed: this.model.cruise_ms }, pts[0]!.alt) : [RESULT.outOfBounds, 0];
+      }
+      case "LOOK":
+        if (!inside(xy(o), this.world.fence) || this.noGo.some((z) => inside(xy(o), z))) return [RESULT.outOfBounds, 0];
+        this.look = xy(o); if (this.speed < 0.5) this.heading = bearing(this.at, this.look); return [RESULT.accepted, 0];
+      case "SIGNAL": {
+        const has = (s: string) => this.model.sensors.includes(s);
+        if ((o.light && !has("light")) || (o.speaker && !has("speaker"))) return [RESULT.unsupported, 0];
+        this.light = o.light; this.speaker = o.speaker;
+        return [RESULT.accepted, 0];
+      }
+      case "HOLD":
+        if (!this.flying) return [RESULT.accepted, 0];
+        this.stop(); this.stopped = null;
+        this.setMode("hold", now);
+        return [RESULT.accepted, 0];
+      case "RETURN": case "LAND":
+        this.returnOrder = o.id;
+        if (this.flying) this.goHome(now); else { this.reply(o.id, RESULT.done, 0, o.dest === "all" ? 3500 : 500); this.returnOrder = null; }
+        return [RESULT.accepted, o.op === "LAND" && this.flying && dist(this.at, this.pad) > 3 ? 1 : 0];
+    }
+  }
+
+  /* ---- flight ---- */
+
+  /** Stays where it is. It remembers the leg, because the reserved way home begins there. */
+  private stop(): void { if (this.path[0] && this.homeward) this.homeward = this.path; this.mission = null; this.path = []; this.speed = 0; this.waitUntil = 0; }
+  private wayHome(): P[] { return this.homeward ?? (this.path[0] ? this.air.homeFromLeg(this.at, this.leg[0], this.path[0]) : this.air.homeFromLeg(this.at, ...this.leg)); }
+  private goHome(now: number): void {
+    if (this.mode === "landing" || this.mode === "return") return;
+    this.homeward = this.wayHome();
+    this.mission = null; this.stopped = null; this.look = undefined;
+    const there = dist(this.at, this.pad) < 1.5;
+    if (there) this.homeward = [];
+    this.path = this.homeward;
+    this.setMode(there ? "landing" : "return", now);
+  }
+  /** The next point is only a turn: it goes through without stopping. */
+  private get passing(): boolean { const m = this.mission; return m !== null && m.pts.length > 1 && !m.pts[m.i]!.holdS && (m.i < m.pts.length - 1 || m.lapsLeft > 1); }
+  private steer(): void {
+    const m = this.mission;
+    if (!m) return;
+    this.path = [m.pts[m.i]!.p];
+    this.leg = [this.at, this.path[0]!];
+  }
+  private arrived(now: number): void {
+    const m = this.mission;
+    if (!m) return;
+    const here = m.pts[m.i]!;
+    if (!this.waitUntil && here.holdS) { this.waitUntil = now + here.holdS * 1000; return; }
+    if (now < this.waitUntil) return;
+    this.waitUntil = 0;
+    if (m.look && this.mode === "route") this.setMode("observe", now);
+    if (++m.i >= m.pts.length) {
+      m.i = 0;
+      if (--m.lapsLeft <= 0) {
+        this.reply(m.order.id, RESULT.done);
+        this.mission = null;
+        this.setMode(m.doneMode, now);
+        return;
+      }
+    }
+    if (m.pts.length > 1) this.steer();
+  }
+
+  /** The errors wander slowly around zero. The height is measured from the take-off, so it starts right. */
+  private drift(dt: number): void {
+    const wander = (v: number, sigma: number, tau: number) => v * (1 - dt / tau) + this.rng.gauss() * sigma * Math.sqrt((2 * dt) / tau);
+    const inside = this.air.indoor, s = inside ? SENSOR.indoorM : SENSOR.gnssM, tau = inside ? SENSOR.indoorTauS : SENSOR.gnssTauS;
+    this.nav = { x: wander(this.nav.x, s, tau), y: wander(this.nav.y, s, tau) };
+    this.baro = wander(this.baro, inside ? SENSOR.indoorM : SENSOR.baroM, inside ? SENSOR.indoorTauS : SENSOR.baroTauS);
+  }
+  step(dt: number, now: number, wind: P): void {
+    const windMs = this.air.indoor ? 0 : Math.hypot(wind.x, wind.y);
+    if (this.mode === "nest") {
+      if (this.chargePower) this.battery = Math.min(100, this.battery + (100 / (this.model.chargeMin * 60)) * dt);
+    } else {
+      this.drift(dt);
+      this.fly(dt, now, windMs);
+      this.watch(now, windMs);
+    }
+    if (now >= this.nextState) {
+      this.nextState = now + (this.flying ? 5000 : 30_000) + this.rng.range(-400, 400);
+      this.out.push({ type: TYPE.state, bytes: this.stateBytes(), delayMs: 0 });
+    }
+  }
+
+  private fly(dt: number, now: number, windMs: number): void {
+    const m = this.model;
+    let airSpeed = windMs;
+    if (this.mode === "takeoff") {
+      this.alt = Math.min(this.layer, this.alt + m.climbMs * dt);
+      if (this.alt >= this.layer) { this.setMode("route", now); this.steer(); }
+    } else if (this.mode === "landing") {
+      this.alt = Math.max(0, this.alt - (this.alt > 5 ? m.sinkMs : 0.7) * dt);
+      if (this.alt <= 0) {
+        this.at = this.pad; this.leg = [this.pad, this.pad]; this.homeward = null; this.speed = 0; this.landedWith = this.battery; this.light = this.speaker = false; this.gnssError = { x: 0, y: 0 }; this.baro = 0;
+        if (this.returnOrder !== null) { this.reply(this.returnOrder, RESULT.done); this.returnOrder = null; }
+        this.setMode("nest", now);
+      }
+    } else {
+      /* Another height than the one it has, given in flight. Away from its landing place the server never does it, but the order allows it. */
+      if (this.mission && this.mode !== "hold" && this.alt !== this.layer) this.alt = this.alt < this.layer ? Math.min(this.layer, this.alt + m.climbMs * dt) : Math.max(this.layer, this.alt - m.sinkMs * dt);
+      const want = groundSpeed(m, windMs, this.mission && this.mode !== "return" ? Math.min(this.mission.speed, m.max_ms) : m.cruise_ms);
+      if (!this.mission || Math.abs(this.alt - this.layer) <= 1) this.levelling = false;
+      const next = this.levelling ? undefined : this.path[0];
+      if (next) {
+        const left = dist(this.at, next);
+        this.speed = Math.min(want, this.speed + ACCEL * dt, Math.sqrt((this.path.length > 1 || this.passing ? CORNER_MS : 0.6) ** 2 + 2 * ACCEL * left));
+        let go = this.speed * dt;
+        while (go > 0 && this.path[0]) {
+          const p = this.path[0], d = dist(this.at, p);
+          if (d > 0.01) this.heading = bearing(this.at, p);
+          if (d <= go) { this.at = p; go -= d; this.path = this.path.slice(1); this.leg = [p, this.path[0] ?? p]; } else { this.at = { x: this.at.x + ((p.x - this.at.x) * go) / d, y: this.at.y + ((p.y - this.at.y) * go) / d }; go = 0; }
+        }
+        airSpeed = this.speed + windMs * 0.6;
+      } else {
+        this.speed = 0;
+        if (this.look && this.mode !== "return") this.heading = bearing(this.at, this.look);
+      }
+      if (!this.path.length) { if (this.mode === "return") { this.homeward = []; this.setMode("landing", now); } else this.arrived(now); }
+    }
+    this.battery = Math.max(0, this.battery - drain(m, airSpeed) * dt);
+    if (this.mode === "nest") { this.offset = { x: 0, y: 0 }; return; }
+    const pull = Math.min(0.25, 0.01 * windMs), keep = Math.exp(-dt / 3);
+    this.offset = { x: clamp(this.offset.x * keep + this.rng.gauss() * pull * Math.sqrt(dt), 1), y: clamp(this.offset.y * keep + this.rng.gauss() * pull * Math.sqrt(dt), 1) };
+  }
+
+  /** What Ave decides by itself, once a second. */
+  private watch(now: number, windMs: number): void {
+    if (now < this.checkAt) return;
+    this.checkAt = now + 1000;
+    if (this.battery <= 1 && this.mode !== "landing") { this.setMode("fault", now); return; }
+    if (this.returning || this.mode === "takeoff") return;
+    if (this.battery <= reserve(this.model, pathLength([this.at, ...this.wayHome()]), this.alt, windMs) + TRIGGER_PCT) { this.goHome(now); return; }
+    /* Link lost: it waits where it is. If the link comes back it goes on with what it was doing; if not, it goes home, and then nothing stops it but an order. */
+    if (now - this.lastHeard > LINK_LOST_MS) {
+      if (this.mode !== "lost") { this.stopped = { mission: this.mission, path: this.path, mode: this.mode, waitUntil: this.waitUntil }; const leg = this.leg; this.stop(); this.leg = leg; this.lostSince = now; this.setMode("lost", now); }
+      else if (now - this.lostSince > LOST_WAIT_MS) this.goHome(now);
+    } else if (this.mode === "lost") {
+      const s = this.stopped;
+      this.stopped = null;
+      this.mission = s?.mission ?? null; this.path = s?.path ?? []; this.waitUntil = s?.waitUntil ?? 0;
+      this.setMode(s?.mode ?? "hold", now);
+    }
+    /* Without a trustworthy position it stops, and if it does not improve it leaves by its other sensors. */
+    if (this.gnssJammed) {
+      if (!this.jamSince) { this.jamSince = now; this.stop(); this.setMode("hold", now); }
+      else if (now - this.jamSince > 8000) { this.jamSince = 0; this.goHome(now); }
+    } else this.jamSince = 0;
+  }
+}
+/** No-fly zones as they are loaded on board: the margin is inside them already. The server keeps 15 m, so what it sends always fits. */
+export const NO_FLY_ON_BOARD_M = 10;
+export const onBoard = (w: World): Poly[] => w.zones.filter((z) => z.kind === "no_fly").map((z) => inflate(z.poly, NO_FLY_ON_BOARD_M));
+/** The circle of an ORBIT as the drone flies it, from the nearest point on. The server uses it too, to know the lines. */
+export function orbitRing(c: P, radius: number, from: P): P[] {
+  const ring = radius < 8 ? [c] : circle(c, radius, 12), first = ring.reduce((b, p, i) => (dist(p, from) < dist(ring[b]!, from) ? i : b), 0);
+  return [...ring.slice(first), ...ring.slice(0, first)];
+}
+const clamp = (v: number, m: number) => Math.max(-m, Math.min(m, v));

@@ -1,0 +1,20 @@
+menu "Ave"
+    config AVE_ARIS_TX
+        int "Pin: TX to the ARIS module"
+        default 17
+    config AVE_ARIS_RX
+        int "Pin: RX from the ARIS module"
+        default 18
+    config AVE_MAV_TX
+        int "Pin: TX to the autopilot"
+        default 15
+    config AVE_MAV_RX
+        int "Pin: RX from the autopilot"
+        default 16
+    config AVE_MAV_BAUD
+        int "Speed of the autopilot port"
+        default 921600
+    config AVE_LIGHT_PIN
+        int "Pin: light, -1 if there is none"
+        default -1
+endmenu

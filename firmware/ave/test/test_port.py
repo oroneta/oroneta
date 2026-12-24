@@ -1,0 +1,81 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: MIT
+"""The program `ave` as it would run on a drone: a serial port with a pretend ARIS module, and a pretend ArduCopter by UDP.
+Usage: test_port.py AVE FAKE_COPTER"""
+import os, pathlib, pty, select, socket, struct, subprocess, sys, tempfile, time
+
+root = pathlib.Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(root / "centinela"))
+from centinela import ALERT, BEACON, ORDER, REPLY, STATE, Frames, frame
+
+ME, TOWER = bytes([2, 0, 0, 0, 0, 77]), bytes([2, 0, 0, 0, 0, 1])
+LAT, LON = 394500000, -3200000
+
+
+def say(typ, data):
+    os.write(master, frame(0xC6, bytes([0, 1, 1]) + b"ORNB" + TOWER + ME + struct.pack(">H", typ) + data))
+
+
+def run(seconds, until=None):
+    global handle
+    end = time.monotonic() + seconds
+    while time.monotonic() < end:
+        assert ave.poll() is None and copter.poll() is None, "a program died"
+        if select.select([master], [], [], 0.05)[0]:
+            for typ, p in rx.feed(os.read(master, 4096), time.monotonic()):
+                if typ == 0x01:
+                    os.write(master, frame(0x81, bytes([4, 0, 3, 0]) + ME + bytes(11) + struct.pack(">H", 2048)))
+                elif typ == 0x20:
+                    os.write(master, frame(0xA0, bytes([0, 7, 0, 1, 10, 0, 0, 0, 0]) + TOWER + TOWER + bytes(8)))
+                elif typ == 0x10:
+                    handle += 1
+                    os.write(master, frame(0x90, struct.pack(">H", handle)) + frame(0xC1, struct.pack(">HB", handle, 1)))
+                    heard.append((int.from_bytes(p[9:11], "big"), p[11:]))
+        if until and until():
+            return
+    assert not until, "it did not happen in time"
+
+
+def order(op, args=b"", validity=60):
+    global oid
+    oid += 1
+    say(ORDER, struct.pack(">BBIIHBH", 1, op, oid, int(time.time()), validity, 1, 7) + args)
+    return oid
+
+
+def replies(i):
+    return [d[7] for t, d in heard if t == REPLY and int.from_bytes(d[3:7], "big") == i]
+
+
+s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+s.bind(("127.0.0.1", 0))
+port = s.getsockname()[1]
+s.close()
+master, slave = pty.openpty()
+rx, heard, handle, oid = Frames(), [], 0, 500
+with tempfile.TemporaryDirectory() as d:
+    bad = pathlib.Path(d, "bad.conf")
+    bad.write_text("id = 7\nfences = 1, 2\n")
+    r = subprocess.run([sys.argv[1], "--conf", str(bad), "--aris", "x", "--mav", "y"], capture_output=True, text=True)
+    assert r.returncode == 1 and "bad.conf:2" in r.stderr, r
+ave = subprocess.Popen([sys.argv[1], "--conf", str(root / "ave/drone.example.conf"), "--aris", os.ttyname(slave), "--mav", f"udp:{port}"], stdin=subprocess.PIPE, text=True)
+copter = subprocess.Popen([sys.argv[2], str(port), str(LAT), str(LON), "5"], stdout=subprocess.DEVNULL)
+try:
+    say(BEACON, struct.pack(">BIB", 1, int(time.time()), 1))
+    run(20, lambda: any(t == STATE for t, _ in heard))
+    run(2)
+    go = order(1, struct.pack(">iiHH", LAT + 9000, LON + 9000, 8, 0))
+    run(5, lambda: 0 in replies(go))
+    run(30, lambda: 1 in replies(go))
+    out = order(1, struct.pack(">iiHH", LAT + 900000, LON, 8, 0))
+    run(5, lambda: 4 in replies(out))
+    ave.stdin.write("rubbish\nalert 3 88 39.4501 -0.3199 1 65535\n")
+    ave.stdin.flush()
+    run(5, lambda: any(t == ALERT and d[7] == 3 and d[8] == 88 for t, d in heard))
+    back = order(3)
+    run(40, lambda: 1 in replies(back))
+    print("ok   the program flies an order, refuses another, reports an alert and comes home")
+finally:
+    for p in (ave, copter):
+        p.terminate()
+        p.wait(5)

@@ -1,0 +1,47 @@
+{
+ "files": {
+  "QN020": 1407616,
+  "QN035": 1484444,
+  "QN050": 1727320,
+  "QN100": 2152400,
+  "QN210": 2264900,
+  "CENTINELA": 1221404,
+  "NEST-XS": 487240,
+  "NEST-S": 491360,
+  "NEST-M": 483424,
+  "NEST-L": 482408,
+  "PLUMA": 924124
+ },
+ "calculated": {
+  "QN020": {
+   "mass": "174 g",
+   "hover": "6 min",
+   "cruise": "6 min at 3 m/s",
+   "wind": "3 m/s"
+  },
+  "QN035": {
+   "mass": "243 g",
+   "hover": "14 min",
+   "cruise": "15 min at 9 m/s",
+   "wind": "8 m/s"
+  },
+  "QN050": {
+   "mass": "1053 g",
+   "hover": "20 min",
+   "cruise": "22 min at 12 m/s",
+   "wind": "12 m/s"
+  },
+  "QN100": {
+   "mass": "2572 g",
+   "hover": "25 min",
+   "cruise": "28 min at 12 m/s",
+   "wind": "12 m/s"
+  },
+  "QN210": {
+   "mass": "8942 g",
+   "hover": "46 min",
+   "cruise": "52 min at 14 m/s",
+   "wind": "14 m/s"
+  }
+ }
+}

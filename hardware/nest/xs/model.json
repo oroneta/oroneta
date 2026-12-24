@@ -1,0 +1,461 @@
+{
+ "capture_mm": 22.1,
+ "feet": [
+  31.0,
+  79.8
+ ],
+ "glb_mb": 0.49,
+ "interferences": 0,
+ "printed": {
+  "cone_a": {
+   "n": 2,
+   "size": [
+    56.0,
+    56.0,
+    23.5
+   ],
+   "watertight": true,
+   "fits": true,
+   "wall_p3": 4.32,
+   "overhang_cm2": 2.5,
+   "mass": 10.6,
+   "mat": "throat",
+   "note": "ASA or PETG, 4 walls, 12 % infill, no supports; polish the slope or line it with PTFE tape"
+  },
+  "contact_holder": {
+   "n": 4,
+   "size": [
+    15.0,
+    15.0,
+    14.8
+   ],
+   "watertight": true,
+   "fits": true,
+   "wall_p3": 5.49,
+   "overhang_cm2": 0.0,
+   "mass": 3.1,
+   "mat": "petg",
+   "note": "PETG, solid"
+  },
+  "cone_b": {
+   "n": 2,
+   "size": [
+    56.0,
+    56.0,
+    23.5
+   ],
+   "watertight": true,
+   "fits": true,
+   "wall_p3": 4.32,
+   "overhang_cm2": 2.5,
+   "mass": 10.6,
+   "mat": "throat",
+   "note": "ASA or PETG, 4 walls, 12 % infill, no supports; polish the slope or line it with PTFE tape"
+  },
+  "tag_plate": {
+   "n": 1,
+   "size": [
+    70.0,
+    70.0,
+    1.0
+   ],
+   "watertight": true,
+   "fits": true,
+   "wall_p3": 1.0,
+   "overhang_cm2": 0.0,
+   "mass": 5.2,
+   "mat": "logo",
+   "note": "ASA white with black pattern, matt; print the real tag36h11 pattern"
+  },
+  "logo_inlay": {
+   "n": 1,
+   "size": [
+    113.6,
+    76.2,
+    1.0
+   ],
+   "watertight": true,
+   "fits": true,
+   "wall_p3": 0.95,
+   "overhang_cm2": 0.1,
+   "mass": 2.2,
+   "mat": "logo",
+   "note": "ASA white, glued; or white paint"
+  }
+ },
+ "cg": [
+  3.4,
+  -0.0,
+  -7.7
+ ],
+ "mass_cad": 839.5,
+ "ok": true,
+ "cost_eur": 174,
+ "mass_total": 1298.5,
+ "parts": [
+  {
+   "name": "deck",
+   "pn": "deck",
+   "kind": "cut",
+   "mat": "back",
+   "mass": 256.47
+  },
+  {
+   "name": "cone_1",
+   "pn": "cone_a",
+   "kind": "printed",
+   "mat": "throat",
+   "mass": 10.6
+  },
+  {
+   "name": "contact_1",
+   "pn": "contact_1",
+   "kind": "bought",
+   "mat": "gold",
+   "mass": 3.0
+  },
+  {
+   "name": "contact_holder_1",
+   "pn": "contact_holder",
+   "kind": "printed",
+   "mat": "petg",
+   "mass": 3.09
+  },
+  {
+   "name": "cone_screw_00",
+   "pn": "cone_screw_00",
+   "kind": "fastener",
+   "mat": "steel",
+   "mass": 0.86
+  },
+  {
+   "name": "cone_screw_01",
+   "pn": "cone_screw_01",
+   "kind": "fastener",
+   "mat": "steel",
+   "mass": 0.86
+  },
+  {
+   "name": "cone_screw_02",
+   "pn": "cone_screw_02",
+   "kind": "fastener",
+   "mat": "steel",
+   "mass": 0.86
+  },
+  {
+   "name": "cone_insert_00",
+   "pn": "cone_insert_00",
+   "kind": "fastener",
+   "mat": "brass",
+   "mass": 0.32
+  },
+  {
+   "name": "cone_insert_01",
+   "pn": "cone_insert_01",
+   "kind": "fastener",
+   "mat": "brass",
+   "mass": 0.32
+  },
+  {
+   "name": "cone_insert_02",
+   "pn": "cone_insert_02",
+   "kind": "fastener",
+   "mat": "brass",
+   "mass": 0.32
+  },
+  {
+   "name": "cone_2",
+   "pn": "cone_b",
+   "kind": "printed",
+   "mat": "throat",
+   "mass": 10.6
+  },
+  {
+   "name": "contact_2",
+   "pn": "contact_2",
+   "kind": "bought",
+   "mat": "gold",
+   "mass": 3.0
+  },
+  {
+   "name": "contact_holder_2",
+   "pn": "contact_holder",
+   "kind": "printed",
+   "mat": "petg",
+   "mass": 3.09
+  },
+  {
+   "name": "cone_screw_10",
+   "pn": "cone_screw_10",
+   "kind": "fastener",
+   "mat": "steel",
+   "mass": 0.86
+  },
+  {
+   "name": "cone_screw_11",
+   "pn": "cone_screw_11",
+   "kind": "fastener",
+   "mat": "steel",
+   "mass": 0.86
+  },
+  {
+   "name": "cone_screw_12",
+   "pn": "cone_screw_12",
+   "kind": "fastener",
+   "mat": "steel",
+   "mass": 0.86
+  },
+  {
+   "name": "cone_insert_10",
+   "pn": "cone_insert_10",
+   "kind": "fastener",
+   "mat": "brass",
+   "mass": 0.32
+  },
+  {
+   "name": "cone_insert_11",
+   "pn": "cone_insert_11",
+   "kind": "fastener",
+   "mat": "brass",
+   "mass": 0.32
+  },
+  {
+   "name": "cone_insert_12",
+   "pn": "cone_insert_12",
+   "kind": "fastener",
+   "mat": "brass",
+   "mass": 0.32
+  },
+  {
+   "name": "cone_3",
+   "pn": "cone_b",
+   "kind": "printed",
+   "mat": "belly",
+   "mass": 10.6
+  },
+  {
+   "name": "contact_3",
+   "pn": "contact_3",
+   "kind": "bought",
+   "mat": "gold",
+   "mass": 3.0
+  },
+  {
+   "name": "contact_holder_3",
+   "pn": "contact_holder",
+   "kind": "printed",
+   "mat": "petg",
+   "mass": 3.09
+  },
+  {
+   "name": "cone_screw_20",
+   "pn": "cone_screw_20",
+   "kind": "fastener",
+   "mat": "steel",
+   "mass": 0.86
+  },
+  {
+   "name": "cone_screw_21",
+   "pn": "cone_screw_21",
+   "kind": "fastener",
+   "mat": "steel",
+   "mass": 0.86
+  },
+  {
+   "name": "cone_screw_22",
+   "pn": "cone_screw_22",
+   "kind": "fastener",
+   "mat": "steel",
+   "mass": 0.86
+  },
+  {
+   "name": "cone_insert_20",
+   "pn": "cone_insert_20",
+   "kind": "fastener",
+   "mat": "brass",
+   "mass": 0.32
+  },
+  {
+   "name": "cone_insert_21",
+   "pn": "cone_insert_21",
+   "kind": "fastener",
+   "mat": "brass",
+   "mass": 0.32
+  },
+  {
+   "name": "cone_insert_22",
+   "pn": "cone_insert_22",
+   "kind": "fastener",
+   "mat": "brass",
+   "mass": 0.32
+  },
+  {
+   "name": "cone_4",
+   "pn": "cone_a",
+   "kind": "printed",
+   "mat": "belly",
+   "mass": 10.6
+  },
+  {
+   "name": "contact_4",
+   "pn": "contact_4",
+   "kind": "bought",
+   "mat": "gold",
+   "mass": 3.0
+  },
+  {
+   "name": "contact_holder_4",
+   "pn": "contact_holder",
+   "kind": "printed",
+   "mat": "petg",
+   "mass": 3.09
+  },
+  {
+   "name": "cone_screw_30",
+   "pn": "cone_screw_30",
+   "kind": "fastener",
+   "mat": "steel",
+   "mass": 0.86
+  },
+  {
+   "name": "cone_screw_31",
+   "pn": "cone_screw_31",
+   "kind": "fastener",
+   "mat": "steel",
+   "mass": 0.86
+  },
+  {
+   "name": "cone_screw_32",
+   "pn": "cone_screw_32",
+   "kind": "fastener",
+   "mat": "steel",
+   "mass": 0.86
+  },
+  {
+   "name": "cone_insert_30",
+   "pn": "cone_insert_30",
+   "kind": "fastener",
+   "mat": "brass",
+   "mass": 0.32
+  },
+  {
+   "name": "cone_insert_31",
+   "pn": "cone_insert_31",
+   "kind": "fastener",
+   "mat": "brass",
+   "mass": 0.32
+  },
+  {
+   "name": "cone_insert_32",
+   "pn": "cone_insert_32",
+   "kind": "fastener",
+   "mat": "brass",
+   "mass": 0.32
+  },
+  {
+   "name": "tag_plate",
+   "pn": "tag_plate",
+   "kind": "printed",
+   "mat": "logo",
+   "mass": 5.23
+  },
+  {
+   "name": "tag_pattern",
+   "pn": "tag_pattern",
+   "kind": "bought",
+   "mat": "chip",
+   "mass": 1
+  },
+  {
+   "name": "logo_inlay",
+   "pn": "logo_inlay",
+   "kind": "printed",
+   "mat": "logo",
+   "mass": 2.18
+  },
+  {
+   "name": "status_light_1",
+   "pn": "status_light_1",
+   "kind": "bought",
+   "mat": "light_green",
+   "mass": 15.0
+  },
+  {
+   "name": "status_light_-1",
+   "pn": "status_light_-1",
+   "kind": "bought",
+   "mat": "light_green",
+   "mass": 15.0
+  },
+  {
+   "name": "frame",
+   "pn": "frame",
+   "kind": "bought",
+   "mat": "aluminium",
+   "mass": 450.0
+  },
+  {
+   "name": "levelling_foot_1",
+   "pn": "levelling_foot_1",
+   "kind": "bought",
+   "mat": "rubber",
+   "mass": 0
+  },
+  {
+   "name": "deck_screw_1",
+   "pn": "deck_screw_1",
+   "kind": "fastener",
+   "mat": "steel",
+   "mass": 3.39
+  },
+  {
+   "name": "levelling_foot_2",
+   "pn": "levelling_foot_2",
+   "kind": "bought",
+   "mat": "rubber",
+   "mass": 0
+  },
+  {
+   "name": "deck_screw_2",
+   "pn": "deck_screw_2",
+   "kind": "fastener",
+   "mat": "steel",
+   "mass": 3.39
+  },
+  {
+   "name": "levelling_foot_3",
+   "pn": "levelling_foot_3",
+   "kind": "bought",
+   "mat": "rubber",
+   "mass": 0
+  },
+  {
+   "name": "deck_screw_3",
+   "pn": "deck_screw_3",
+   "kind": "fastener",
+   "mat": "steel",
+   "mass": 3.39
+  },
+  {
+   "name": "levelling_foot_4",
+   "pn": "levelling_foot_4",
+   "kind": "bought",
+   "mat": "rubber",
+   "mass": 0
+  },
+  {
+   "name": "deck_screw_4",
+   "pn": "deck_screw_4",
+   "kind": "fastener",
+   "mat": "steel",
+   "mass": 3.39
+  },
+  {
+   "name": "controller_box",
+   "pn": "controller_box",
+   "kind": "bought",
+   "mat": "petg",
+   "mass": 0.01
+  }
+ ]
+}

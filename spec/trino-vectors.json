@@ -1,0 +1,612 @@
+{
+ "_": "Trino v1 vectors, written by firmware/trino/vectors/gen.py. Do not edit by hand.",
+ "how": {
+  "good": "decoding hex gives fields, and encoding fields gives the same hex",
+  "bad": "decoding must fail",
+  "lenient": "decoding hex gives at least fields; encoding may give another hex",
+  "hex": "the data of the typed message, without the 2 bytes of its type",
+  "result": "0 accepted ... 9 route missing, as in TRINO.md"
+ },
+ "good": [
+  {
+   "name": "normal state",
+   "type": 1,
+   "msg": "state",
+   "hex": "30e0178397a0ffcf2c0031200fa00f2004b010200a91040053c00002c10007c260000003e9",
+   "fields": {
+    "lat_e7": 394500000,
+    "lon_e7": -3200000,
+    "alt_cm": 4000,
+    "speed_cms": 1200,
+    "dir_ddeg": 2705,
+    "battery": 83,
+    "mode": 2,
+    "short_id": 7,
+    "last_order": 1001
+   }
+  },
+  {
+   "name": "state without position or order (Nano indoors)",
+   "type": 1,
+   "msg": "state",
+   "hex": "3100dd0f0000100000040064c00000c10001",
+   "fields": {
+    "alt_cm": -35,
+    "speed_cms": 0,
+    "dir_ddeg": 0,
+    "battery": 100,
+    "mode": 0,
+    "short_id": 1
+   }
+  },
+  {
+   "name": "state with extreme values",
+   "type": 1,
+   "msg": "state",
+   "hex": "30e0ca5b170094b62e003140ff63c00f40009c4010200e0f040000c00008c14000fffec260fffffffe",
+   "fields": {
+    "lat_e7": -900000000,
+    "lon_e7": -1800000000,
+    "alt_cm": -40000,
+    "speed_cms": 40000,
+    "dir_ddeg": 3599,
+    "battery": 0,
+    "mode": 8,
+    "short_id": 65534,
+    "last_order": 4294967294
+   }
+  },
+  {
+   "name": "state with the version of the no-fly zones",
+   "type": 1,
+   "msg": "state",
+   "hex": "30e0178397a0ffcf2c0031200fa00f0000100000040053c00003c10007c260000003e9c3000c",
+   "fields": {
+    "lat_e7": 394500000,
+    "lon_e7": -3200000,
+    "alt_cm": 4000,
+    "speed_cms": 0,
+    "dir_ddeg": 0,
+    "battery": 83,
+    "mode": 3,
+    "short_id": 7,
+    "last_order": 1001,
+    "no_fly": 12
+   }
+  },
+  {
+   "name": "state with the highest version of the no-fly zones",
+   "type": 1,
+   "msg": "state",
+   "hex": "3100000f0000100000040064c00000c10007c34000ffff",
+   "fields": {
+    "alt_cm": 0,
+    "speed_cms": 0,
+    "dir_ddeg": 0,
+    "battery": 100,
+    "mode": 0,
+    "short_id": 7,
+    "no_fly": 65535
+   }
+  },
+  {
+   "name": "GO to one drone",
+   "type": 65296,
+   "msg": "order",
+   "hex": "0101000003e96ab13b80003c010007178397a0ffcf2c0000280078",
+   "fields": {
+    "op": 1,
+    "order_id": 1001,
+    "dest": 1,
+    "target": 7,
+    "lat_e7": 394500000,
+    "lon_e7": -3200000,
+    "alt_m": 40,
+    "speed_dms": 120,
+    "issued_at": 1790000000,
+    "ttl_s": 60
+   }
+  },
+  {
+   "name": "HOLD for all",
+   "type": 65296,
+   "msg": "order",
+   "hex": "0102000003ea6ab13b80003c000000",
+   "fields": {
+    "op": 2,
+    "order_id": 1002,
+    "dest": 0,
+    "target": 0,
+    "issued_at": 1790000000,
+    "ttl_s": 60
+   }
+  },
+  {
+   "name": "RETURN to a group",
+   "type": 65296,
+   "msg": "order",
+   "hex": "0103000003eb6ab13b80003c020003",
+   "fields": {
+    "op": 3,
+    "order_id": 1003,
+    "dest": 2,
+    "target": 3,
+    "issued_at": 1790000000,
+    "ttl_s": 60
+   }
+  },
+  {
+   "name": "LAND to one drone",
+   "type": 65296,
+   "msg": "order",
+   "hex": "0104ffffffffffffffff0e1001fffe",
+   "fields": {
+    "op": 4,
+    "order_id": 4294967295,
+    "dest": 1,
+    "target": 65534,
+    "issued_at": 4294967295,
+    "ttl_s": 3600
+   }
+  },
+  {
+   "name": "ORBIT",
+   "type": 65296,
+   "msg": "order",
+   "hex": "0105000003ed6ab13b80003c010007e87c68606b49d1ff003c002d03",
+   "fields": {
+    "op": 5,
+    "order_id": 1005,
+    "dest": 1,
+    "target": 7,
+    "lat_e7": -394500000,
+    "lon_e7": 1799999999,
+    "alt_m": 60,
+    "radius_m": 45,
+    "turns": 3,
+    "issued_at": 1790000000,
+    "ttl_s": 60
+   }
+  },
+  {
+   "name": "ROUTE",
+   "type": 65296,
+   "msg": "order",
+   "hex": "0106000003ee6ab13b80003c010007000c00",
+   "fields": {
+    "op": 6,
+    "order_id": 1006,
+    "dest": 1,
+    "target": 7,
+    "route_id": 12,
+    "turns": 0,
+    "issued_at": 1790000000,
+    "ttl_s": 60
+   }
+  },
+  {
+   "name": "LOOK",
+   "type": 65296,
+   "msg": "order",
+   "hex": "0107000003ef6ab13b80003c010007178397a0ffcf2c00",
+   "fields": {
+    "op": 7,
+    "order_id": 1007,
+    "dest": 1,
+    "target": 7,
+    "lat_e7": 394500000,
+    "lon_e7": -3200000,
+    "issued_at": 1790000000,
+    "ttl_s": 60
+   }
+  },
+  {
+   "name": "SIGNAL light and speaker",
+   "type": 65296,
+   "msg": "order",
+   "hex": "0108000003f06ab13b80003c0100070302",
+   "fields": {
+    "op": 8,
+    "order_id": 1008,
+    "dest": 1,
+    "target": 7,
+    "bits": 3,
+    "message_id": 2,
+    "issued_at": 1790000000,
+    "ttl_s": 60
+   }
+  },
+  {
+   "name": "reply accepted",
+   "type": 65297,
+   "msg": "reply",
+   "hex": "010007000003e90000",
+   "fields": {
+    "short_id": 7,
+    "order_id": 1001,
+    "result": 0,
+    "data": 0
+   }
+  },
+  {
+   "name": "reply repeated, before it was outside limits",
+   "type": 65297,
+   "msg": "reply",
+   "hex": "01fffeffffffff0304",
+   "fields": {
+    "short_id": 65534,
+    "order_id": 4294967295,
+    "result": 3,
+    "data": 4
+   }
+  },
+  {
+   "name": "alert of a person by thermal",
+   "type": 65298,
+   "msg": "alert",
+   "hex": "010007000001f50157178397a0ffcf2c006ab13be401000b",
+   "fields": {
+    "short_id": 7,
+    "alert_id": 501,
+    "class": 1,
+    "confidence": 87,
+    "lat_e7": 394500000,
+    "lon_e7": -3200000,
+    "time": 1790000100,
+    "sensor": 1,
+    "error_m": 11
+   }
+  },
+  {
+   "name": "alert of a vessel by the 360 camera, only the direction is known",
+   "type": 65298,
+   "msg": "alert",
+   "hex": "010007000001f603401784f730ffcfc8406ab13c1602ffff",
+   "fields": {
+    "short_id": 7,
+    "alert_id": 502,
+    "class": 3,
+    "confidence": 64,
+    "lat_e7": 394590000,
+    "lon_e7": -3160000,
+    "time": 1790000150,
+    "sensor": 2,
+    "error_m": 65535
+   }
+  },
+  {
+   "name": "alert of interference from a Centinela",
+   "type": 65298,
+   "msg": "alert",
+   "hex": "01ea61ee6b28000a64ffffffffffffffff6ab13c4803fffe",
+   "fields": {
+    "short_id": 60001,
+    "alert_id": 4000000000,
+    "class": 10,
+    "confidence": 100,
+    "lat_e7": -1,
+    "lon_e7": -1,
+    "time": 1790000200,
+    "sensor": 3,
+    "error_m": 65534
+   }
+  },
+  {
+   "name": "route with one part",
+   "type": 65299,
+   "msg": "route",
+   "hex": "01000c000102178397a0ffcf2c000028001783bac8ffcf08d8002d0a",
+   "fields": {
+    "route_id": 12,
+    "part": 0,
+    "parts": 1,
+    "points": [
+     {
+      "lat_e7": 394500000,
+      "lon_e7": -3200000,
+      "alt_m": 40,
+      "wait_s": 0
+     },
+     {
+      "lat_e7": 394509000,
+      "lon_e7": -3209000,
+      "alt_m": 45,
+      "wait_s": 10
+     }
+    ]
+   }
+  },
+  {
+   "name": "route, last part of 8 with 12 points",
+   "type": 65299,
+   "msg": "route",
+   "hex": "01ffff07080c178397a0ffcf2c00001e0017839b88ffcf2ebc001f0117839f70ffcf31780020021783a358ffcf34340021031783a740ffcf36f00022041783ab28ffcf39ac0023051783af10ffcf3c680024061783b2f8ffcf3f240025071783b6e0ffcf41e00026081783bac8ffcf449c0027091783beb0ffcf475800280a1783c298ffcf4a1400290b",
+   "fields": {
+    "route_id": 65535,
+    "part": 7,
+    "parts": 8,
+    "points": [
+     {
+      "lat_e7": 394500000,
+      "lon_e7": -3200000,
+      "alt_m": 30,
+      "wait_s": 0
+     },
+     {
+      "lat_e7": 394501000,
+      "lon_e7": -3199300,
+      "alt_m": 31,
+      "wait_s": 1
+     },
+     {
+      "lat_e7": 394502000,
+      "lon_e7": -3198600,
+      "alt_m": 32,
+      "wait_s": 2
+     },
+     {
+      "lat_e7": 394503000,
+      "lon_e7": -3197900,
+      "alt_m": 33,
+      "wait_s": 3
+     },
+     {
+      "lat_e7": 394504000,
+      "lon_e7": -3197200,
+      "alt_m": 34,
+      "wait_s": 4
+     },
+     {
+      "lat_e7": 394505000,
+      "lon_e7": -3196500,
+      "alt_m": 35,
+      "wait_s": 5
+     },
+     {
+      "lat_e7": 394506000,
+      "lon_e7": -3195800,
+      "alt_m": 36,
+      "wait_s": 6
+     },
+     {
+      "lat_e7": 394507000,
+      "lon_e7": -3195100,
+      "alt_m": 37,
+      "wait_s": 7
+     },
+     {
+      "lat_e7": 394508000,
+      "lon_e7": -3194400,
+      "alt_m": 38,
+      "wait_s": 8
+     },
+     {
+      "lat_e7": 394509000,
+      "lon_e7": -3193700,
+      "alt_m": 39,
+      "wait_s": 9
+     },
+     {
+      "lat_e7": 394510000,
+      "lon_e7": -3193000,
+      "alt_m": 40,
+      "wait_s": 10
+     },
+     {
+      "lat_e7": 394511000,
+      "lon_e7": -3192300,
+      "alt_m": 41,
+      "wait_s": 11
+     }
+    ]
+   }
+  },
+  {
+   "name": "beacon with internet",
+   "type": 65300,
+   "msg": "beacon",
+   "hex": "016ab13b8001",
+   "fields": {
+    "time": 1790000000,
+    "flags": 1
+   }
+  }
+ ],
+ "bad": [
+  {
+   "name": "empty order",
+   "type": 65296,
+   "msg": "order",
+   "hex": "",
+   "why": "everything is missing"
+  },
+  {
+   "name": "order cut in the header",
+   "type": 65296,
+   "msg": "order",
+   "hex": "0101000003e96ab13b80003c0100",
+   "why": "incomplete header"
+  },
+  {
+   "name": "GO without its last byte",
+   "type": 65296,
+   "msg": "order",
+   "hex": "0101000003e96ab13b80003c010007178397a0ffcf2c00002800",
+   "why": "arguments missing"
+  },
+  {
+   "name": "GO with one byte too many",
+   "type": 65296,
+   "msg": "order",
+   "hex": "0101000003e96ab13b80003c010007178397a0ffcf2c000028007800",
+   "why": "too many bytes"
+  },
+  {
+   "name": "version 2",
+   "type": 65296,
+   "msg": "order",
+   "hex": "0201000003e96ab13b80003c010007178397a0ffcf2c0000280078",
+   "why": "unknown version"
+  },
+  {
+   "name": "operation 9",
+   "type": 65296,
+   "msg": "order",
+   "hex": "0109000003e96ab13b80003c010007",
+   "why": "unknown operation"
+  },
+  {
+   "name": "validity 0",
+   "type": 65296,
+   "msg": "order",
+   "hex": "0101000003e96ab13b800000010007178397a0ffcf2c0000280078",
+   "why": "validity outside 1-3600"
+  },
+  {
+   "name": "validity 3601",
+   "type": 65296,
+   "msg": "order",
+   "hex": "0101000003e96ab13b800e11010007178397a0ffcf2c0000280078",
+   "why": "validity outside 1-3600"
+  },
+  {
+   "name": "addressed to 3",
+   "type": 65296,
+   "msg": "order",
+   "hex": "0101000003e96ab13b80003c030007178397a0ffcf2c0000280078",
+   "why": "unknown kind of address"
+  },
+  {
+   "name": "GO with an impossible latitude",
+   "type": 65296,
+   "msg": "order",
+   "hex": "0101000003e96ab13b80003c01000735a4e901ffcf2c0000280078",
+   "why": "latitude out of range"
+  },
+  {
+   "name": "short reply",
+   "type": 65297,
+   "msg": "reply",
+   "hex": "010007000003e900",
+   "why": "bytes missing"
+  },
+  {
+   "name": "reply with result 10",
+   "type": 65297,
+   "msg": "reply",
+   "hex": "010007000003e90a00",
+   "why": "unknown result"
+  },
+  {
+   "name": "alert with confidence 101",
+   "type": 65298,
+   "msg": "alert",
+   "hex": "010007000001f50165178397a0ffcf2c006ab13be401000b",
+   "why": "confidence above 100"
+  },
+  {
+   "name": "alert without its position error (22 bytes)",
+   "type": 65298,
+   "msg": "alert",
+   "hex": "010007000001f50157178397a0ffcf2c006ab13be401",
+   "why": "bytes missing"
+  },
+  {
+   "name": "alert with one byte too many",
+   "type": 65298,
+   "msg": "alert",
+   "hex": "010007000001f50157178397a0ffcf2c006ab13be401000b00",
+   "why": "too many bytes"
+  },
+  {
+   "name": "state with version 0 of the no-fly zones",
+   "type": 1,
+   "msg": "state",
+   "hex": "c10007c30000",
+   "why": "without zones it is left out"
+  },
+  {
+   "name": "alert of class 0",
+   "type": 65298,
+   "msg": "alert",
+   "hex": "010007000001f50057178397a0ffcf2c006ab13be401000b",
+   "why": "unknown class"
+  },
+  {
+   "name": "route without points",
+   "type": 65299,
+   "msg": "route",
+   "hex": "01000c000100",
+   "why": "zero points"
+  },
+  {
+   "name": "route with 13 points",
+   "type": 65299,
+   "msg": "route",
+   "hex": "01000c00010d178397a0ffcf2c00002800178397a0ffcf2c00002800178397a0ffcf2c00002800178397a0ffcf2c00002800178397a0ffcf2c00002800178397a0ffcf2c00002800178397a0ffcf2c00002800178397a0ffcf2c00002800178397a0ffcf2c00002800178397a0ffcf2c00002800178397a0ffcf2c00002800178397a0ffcf2c00002800178397a0ffcf2c00002800",
+   "why": "more than 12 points"
+  },
+  {
+   "name": "route with part 1 of 1",
+   "type": 65299,
+   "msg": "route",
+   "hex": "01000c010102178397a0ffcf2c000028001783bac8ffcf08d8002d0a",
+   "why": "part beyond the total"
+  },
+  {
+   "name": "route of 9 parts",
+   "type": 65299,
+   "msg": "route",
+   "hex": "01000c000902178397a0ffcf2c000028001783bac8ffcf08d8002d0a",
+   "why": "more than 8 parts"
+  },
+  {
+   "name": "cut route",
+   "type": 65299,
+   "msg": "route",
+   "hex": "01000c000102178397a0ffcf2c000028001783bac8ffcf08d8002d",
+   "why": "bytes missing"
+  },
+  {
+   "name": "cut state",
+   "type": 1,
+   "msg": "state",
+   "hex": "30e0178397a0ffcf2c0031200fa00f2004b010200a91040053c00002c10007c260000003",
+   "why": "last quantity is cut"
+  },
+  {
+   "name": "state without short_id",
+   "type": 1,
+   "msg": "state",
+   "hex": "040050",
+   "why": "short_id missing"
+  },
+  {
+   "name": "state with a 4 byte position",
+   "type": 1,
+   "msg": "state",
+   "hex": "306000000001c10007",
+   "why": "position always has 8 bytes"
+  },
+  {
+   "name": "short beacon",
+   "type": 65300,
+   "msg": "beacon",
+   "hex": "0100000000",
+   "why": "bytes missing"
+  }
+ ],
+ "lenient": [
+  {
+   "name": "state of another maker: spare bytes and unknown quantities",
+   "type": 1,
+   "msg": "state",
+   "hex": "c80005c1600000000704e0000000000000005001200866c0200003",
+   "fields": {
+    "battery": 80,
+    "mode": 3,
+    "short_id": 7
+   }
+  }
+ ]
+}

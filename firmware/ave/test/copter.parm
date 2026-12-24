@@ -1,0 +1,21 @@
+# Parameters of ArduCopter 4.7 for Ave, tried in SITL. A real drone needs its own frame, motors and battery.
+FRAME_CLASS 1
+FRAME_TYPE 0
+# The simulated drone has no transmitter and no ground station. A real one: FS_THR_ENABLE 1
+FS_THR_ENABLE 0
+FS_GCS_ENABLE 0
+# Battery. Low is the last barrier: ArduPilot returns alone (2 = RTL) if Ave has not done it before
+BATT_MONITOR 4
+BATT_CAPACITY 5000
+BATT_LOW_MAH 150
+BATT_FS_LOW_ACT 2
+DISARM_DELAY 20
+# Comes home at the height that it has
+RTL_ALT_M 0
+# Its own fence: height and polygons. If it goes out, it returns
+FENCE_ENABLE 1
+FENCE_TYPE 5
+FENCE_ALT_MAX 110
+FENCE_ACTION 1
+# Looks for a way round the polygons of its fence also in RTL (2 = Dijkstra)
+OA_TYPE 2

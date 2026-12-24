@@ -1,0 +1,43 @@
+{
+ "_": "What each model file is and where it comes from. See MODELS.md.",
+ "models": [
+  {
+   "file": "dfine_n_coco.onnx",
+   "size": 15555647,
+   "sha256": "6f4f83b650f83d6a352d7be24e13984a61e9c567544f0a82b02fe13812dcf398",
+   "classes": [
+    "person",
+    "vehicle",
+    "vessel"
+   ],
+   "licence": "Apache-2.0",
+   "ship": true,
+   "made_with": "tools/export_models.py dfine",
+   "source": {
+    "url": "https://github.com/Peterande/storage/releases/download/dfinev1.0/dfine_n_coco.pth",
+    "size": 15489558,
+    "sha256": "41973938d2784d38a9836990d805b8392855ebf611aba55f0f7add90e110744c",
+    "project": "https://github.com/Peterande/D-FINE",
+    "commit": "c09540b2475cc6eff45b1e1322bbb28eea19bb26"
+   }
+  },
+  {
+   "file": "fireguard_v3.onnx",
+   "size": 44574817,
+   "sha256": "108fc9e07ddfdd328c8cd08dd37ace27b637493d291c4c7b92cf743af349d9dd",
+   "classes": [
+    "fire",
+    "smoke"
+   ],
+   "licence": "AGPL-3.0 (Ultralytics), with CC BY-NC 4.0 in its README",
+   "ship": false,
+   "made_with": "tools/export_models.py fire",
+   "source": {
+    "path": "drone-module/util/fireDetectionAI/dist/v3/FireGuardBestModel.pt",
+    "url": "https://github.com/ZhengLinLei/FireGuardML/releases/download/v1/FireGuardBestModel.pt",
+    "size": 22488153,
+    "sha256": "97395db44872bd552061ec85816c0edce20f9d7402aa44b9a481fb877560c78e"
+   }
+  }
+ ]
+}

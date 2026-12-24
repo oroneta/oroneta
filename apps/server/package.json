@@ -1,0 +1,19 @@
+{
+  "name": "@oroneta/server",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": { "./engine": "./src/engine.ts" },
+  "scripts": {
+    "dev": "node --watch-path=src --disable-warning=ExperimentalWarning src/main.ts",
+    "start": "node --disable-warning=ExperimentalWarning src/main.ts",
+    "site": "node scripts/build-site.ts",
+    "no-fly": "node --disable-warning=ExperimentalWarning scripts/no-fly.ts",
+    "test": "node --disable-warning=ExperimentalWarning --test --test-timeout=600000 test/*.test.ts",
+    "test:long": "node --disable-warning=ExperimentalWarning --test --test-timeout=1200000 test/long/*.test.ts",
+    "stress": "node --disable-warning=ExperimentalWarning scripts/stress.ts",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.engine.json"
+  },
+  "dependencies": { "@oroneta/contract": "workspace:*", "@oroneta/trino": "workspace:*", "ws": "^8.18.0", "zod": "^4.0.0" },
+  "devDependencies": { "@types/node": "^22.15.0", "@types/ws": "^8.18.0", "typescript": "^5.9.0" }
+}

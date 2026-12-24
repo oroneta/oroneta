@@ -1,0 +1,56 @@
+# Mirador
+
+The control screen for an Oroneta site: the map, the drones, the incidents and the radio network.
+It talks only to `apps/server`. It loads nothing from the internet.
+
+## Run it
+
+From the root of the repository:
+
+```sh
+pnpm install
+pnpm --filter ./apps/server start      # the server, on port 4100
+pnpm --filter ./apps/mirador dev       # Mirador, on http://127.0.0.1:5174
+```
+
+On its first start the server prints where it wrote the demo passwords.
+To use another server: `ORONETA_SERVER=http://127.0.0.1:4310 pnpm --filter ./apps/mirador dev`.
+
+## Build and check
+
+```sh
+pnpm --filter ./apps/mirador build      # writes dist/, which the server then serves by itself
+pnpm --filter ./apps/mirador typecheck
+pnpm --filter ./apps/mirador test
+```
+
+## Screens
+
+| Screen | What it is for |
+|---|---|
+| Operations | The map. Choose a drone, mark a place, read the rehearsal, send the order. |
+| Incidents | What was detected, by whom, the picture, and your decision with a note. |
+| Fleet | Every drone: battery, health, link. |
+| Routes | Draw a round. Once saved, Oroneta flies it on its own. |
+| Network | Which towers hear each other, airtime, and whether the site network and the internet are up. |
+| Black box | Everything that happened. "Check the chain" proves nobody changed it. |
+| Simulator | Causes faults in the simulated port. |
+
+Press `?` for the keyboard shortcuts.
+
+## Good to know
+
+- **Swallows on the map** are the radio hops the server reported, slowed down so they can be followed.
+- **Every picture is drawn, not filmed.** It is made from the site plan and always says "Simulated image".
+- **"No connection to the server"**: the data goes grey, orders are blocked, and it reconnects by itself.
+- Viewers can look at everything but cannot give orders or decide.
+
+## Where things are
+
+| Path | Contents |
+|---|---|
+| `src/screens` | One file per screen |
+| `src/map` | The map, drawn on canvas |
+| `src/view` | The simulated 360 view (three.js, loaded when first opened) |
+| `src/lib` | Logic without a screen, tested in `test/` |
+| `src/i18n/en.ts` | Every text. To add a language, copy it and translate |

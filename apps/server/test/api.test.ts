@@ -1,0 +1,200 @@
+import assert from "node:assert/strict";
+import { randomBytes } from "node:crypto";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { request } from "node:http";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { after, before, test } from "node:test";
+import type { Live, Role, Snapshot } from "@oroneta/contract";
+import { TYPE, decodeOrder, decodeRoutePart, encodeReply, encodeState, fromHex, toHex } from "@oroneta/trino";
+import { WebSocket } from "ws";
+import { isLocal } from "../src/http.ts";
+import { serve, type Running, type Settings } from "../src/serve.ts";
+import { Store } from "../src/store.ts";
+
+const pass: Record<Role, string> = { viewer: randomBytes(12).toString("hex"), operator: randomBytes(12).toString("hex"), admin: randomBytes(12).toString("hex") };
+const users = (Object.keys(pass) as Role[]).map((role) => ({ email: `${role}@test.example`, name: role, role, password: pass[role] }));
+const dir = mkdtempSync(join(tmpdir(), "oroneta-")), dist = join(dir, "dist");
+mkdirSync(join(dist, "assets"), { recursive: true });
+writeFileSync(join(dist, "index.html"), "<title>Mirador</title>"); writeFileSync(join(dist, "assets/a.js"), "1"); writeFileSync(join(dir, "secret.txt"), "no");
+const settings = (o: Partial<Settings> = {}): Settings => ({ host: "127.0.0.1", port: 0, db: ":memory:", sealKey: "k".repeat(32), speed: 1, seed: 3, radio: "model", sessionHours: 1, origins: ["https://panel.example"], dist, users, auto: false, ...o });
+
+let r: Running;
+const token = {} as Record<Role, string>;
+const call = async (method: string, path: string, o: { role?: Role; body?: unknown; token?: string; on?: Running } = {}) => {
+  const t = o.token ?? (o.role ? token[o.role] : undefined);
+  const res = await fetch(`http://127.0.0.1:${(o.on ?? r).port}${path}`, { method, headers: { ...(t ? { authorization: `Bearer ${t}` } : {}), ...(o.body === undefined ? {} : { "content-type": "application/json" }) }, ...(o.body === undefined ? {} : { body: JSON.stringify(o.body) }) });
+  const text = await res.text();
+  let json: any = null;
+  try { json = text ? JSON.parse(text) : null; } catch { json = text; }
+  return { status: res.status, json, headers: res.headers };
+};
+const login = async (on: Running, role: Role): Promise<string> => (await call("POST", "/api/session", { on, body: { email: `${role}@test.example`, password: pass[role] } })).json.token;
+before(async () => { r = await serve(settings()); for (const role of Object.keys(pass) as Role[]) token[role] = await login(r, role); await r.app.advance(60_000); });
+after(async () => { await r.stop(); rmSync(dir, { recursive: true, force: true }); });
+
+/** Opens a WebSocket; resolves with the socket and its messages, or with the HTTP status of the refusal. */
+const ws = (port: number, path: string, headers: Record<string, string> = {}): Promise<{ ws: WebSocket; got: any[] } | number> => new Promise((resolve) => {
+  const w = new WebSocket(`ws://127.0.0.1:${port}${path}`, { headers }), got: any[] = [];
+  w.on("message", (m) => got.push(JSON.parse(String(m))));
+  w.on("open", () => resolve({ ws: w, got }));
+  w.on("unexpected-response", (_q, res) => { resolve(res.statusCode ?? 0); w.terminate(); });
+  w.on("error", () => {});
+});
+const wait = async (what: () => boolean) => { for (let i = 0; i < 100 && !what(); i++) await new Promise((x) => setTimeout(x, 20)); return what(); };
+
+test("health is public; everything else needs a session", async () => {
+  assert.deepEqual((await call("GET", "/api/health")).json, { ok: true, radio: "model" });
+  for (const [m, p] of [["GET", "/api/snapshot"], ["POST", "/api/rehearse"], ["POST", "/api/orders"], ["POST", "/api/routes"], ["DELETE", "/api/routes/RT-01"], ["POST", "/api/incidents/I-0001/decision"], ["POST", "/api/incidents/I-0001/verify"], ["GET", "/api/log"], ["GET", "/api/log/verify"], ["POST", "/api/sim"]] as const) {
+    const a = await call(m, p); assert.equal(a.status, 401, p); assert.equal(typeof a.json.error, "string");
+    assert.equal((await call(m, p, { token: "x".repeat(43) })).status, 401, p);
+  }
+});
+
+test("a viewer looks but does not order", async () => {
+  for (const p of ["/api/snapshot", "/api/log", "/api/log/verify"]) assert.equal((await call("GET", p, { role: "viewer" })).status, 200);
+  for (const [m, p] of [["POST", "/api/orders"], ["POST", "/api/routes"], ["DELETE", "/api/routes/RT-01"], ["POST", "/api/incidents/I-0001/decision"], ["POST", "/api/incidents/I-0001/verify"], ["POST", "/api/sim"]] as const) assert.equal((await call(m, p, { role: "viewer", body: {} })).status, 403, p);
+});
+
+test("the snapshot has the whole port", async () => {
+  const s = (await call("GET", "/api/snapshot", { role: "viewer" })).json as Snapshot;
+  assert.equal(s.site.name, "Port de Llevant"); assert.equal(s.site.fictional, true); assert.equal(s.site.maxDronesPerPilot, 10); assert.match(s.site.maxDronesNote!, /assumes an authorisation/);
+  assert.equal(s.drones.length, 18); assert.equal(s.site.sentinels.length, 6); assert.equal(s.site.nests.length, 10); assert.equal(s.models.length, 5);
+  assert.ok(s.drones.some((d) => d.mode !== "nest")); assert.ok(s.coverage!.cells.length > 50); assert.ok(s.vessels.length > 5);
+});
+
+test("orders, routes and incidents through the API", async () => {
+  const pos = r.app.world.frame.toLatLon({ x: -620, y: -560 }), body = { op: "GO", to: { drones: ["micro-5"] }, pos };
+  const p = await call("POST", "/api/rehearse", { role: "viewer", body }); assert.equal(p.json.ok, true);
+  const o = await call("POST", "/api/orders", { role: "operator", body }); assert.equal(o.status, 200); assert.equal(o.json.by, "operator@test.example");
+  await r.app.advance(5000);
+  const seen = (await call("GET", "/api/snapshot", { role: "viewer" })).json as Snapshot; assert.equal(seen.orders.find((x) => x.id === o.json.id)!.status, "accepted");
+  const bad = await call("POST", "/api/orders", { role: "operator", body: { ...body, pos: r.app.world.frame.toLatLon({ x: -360, y: -465 }) } });
+  assert.equal(bad.status, 422); assert.match(bad.json.error, /No-fly zone: Fuel tanks/);
+  for (const b of [{}, { op: "FLY", to: { all: true } }, { ...body, pos: [91, 0] }, { ...body, extra: 1 }, { op: "GO", to: { drones: [] } }, { ...body, ttlS: 99999 }, { ...body, pos: ["1", 2] }]) assert.equal((await call("POST", "/api/orders", { role: "operator", body: b })).status, 400);
+  const route = await call("POST", "/api/routes", { role: "operator", body: { name: "Shipyard", loop: true, drones: [], models: ["QN050"], points: [{ pos: r.app.world.frame.toLatLon({ x: -1050, y: -560 }), alt: 50, holdS: 5 }] } });
+  assert.equal(route.status, 200); assert.equal((await call("DELETE", `/api/routes/${route.json.id}`, { role: "operator" })).status, 204); assert.equal((await call("DELETE", `/api/routes/${route.json.id}`, { role: "operator" })).status, 404);
+  assert.equal((await call("POST", "/api/sim", { role: "operator", body: { event: "intruder" } })).status, 204);
+  for (let i = 0; i < 60 && !r.app.bandada.incidents.length; i++) await r.app.advance(2000);
+  const id = r.app.bandada.incidents[0]!.id;
+  assert.equal((await call("POST", `/api/incidents/${id}/decision`, { role: "operator", body: { state: "new" } })).status, 400);
+  const d = await call("POST", `/api/incidents/${id}/decision`, { role: "operator", body: { state: "confirmed", note: "Patrol sent" } });
+  assert.equal(d.status, 200); assert.equal(d.json.decidedBy, "operator@test.example");
+  assert.equal((await call("POST", `/api/incidents/${id}/decision`, { role: "admin", body: { state: "dismissed" } })).status, 409);
+  assert.equal((await call("POST", "/api/incidents/I-9999/verify", { role: "operator" })).status, 404);
+  const log = (await call("GET", "/api/log?limit=1000", { role: "viewer" })).json as { action: string; actor: string }[];
+  for (const a of ["Order given", "Order accepted", "Incident opened", "Incident confirmed", "Signed in", "Route created"]) assert.ok(log.some((e) => e.action === a), a);
+  assert.equal((await call("GET", "/api/log/verify", { role: "viewer" })).json.ok, true);
+});
+
+test("sizes, types and unknown addresses", async () => {
+  const send = (headers: Record<string, string>, body: string) => fetch(`http://127.0.0.1:${r.port}/api/session`, { method: "POST", headers, body }).then((x) => x.status);
+  assert.equal(await send({ "content-type": "text/plain" }, "{}"), 415);
+  assert.equal(await send({ "content-type": "application/json" }, "{"), 400);
+  assert.equal(await send({ "content-type": "application/json" }, JSON.stringify({ email: "a".repeat(70_000), password: "x" })), 413);
+  assert.equal((await call("GET", "/api/nothing", { role: "admin" })).status, 404);
+  assert.equal((await call("GET", "/api/log?after=-1", { role: "admin" })).status, 400);
+});
+
+test("files of Mirador, and nothing outside its folder", async () => {
+  assert.match((await call("GET", "/map/anything")).json, /Mirador/);
+  assert.equal((await call("GET", "/assets/a.js")).headers.get("content-type"), "text/javascript; charset=utf-8");
+  const raw = (path: string) => new Promise<number>((ok) => { request({ host: "127.0.0.1", port: r.port, path }, (x) => { x.resume(); ok(x.statusCode!); }).end(); });
+  for (const p of ["/../secret.txt", "/%2e%2e/secret.txt", "/assets/..%2f..%2fsecret.txt", "/%00"]) assert.notEqual(await raw(p), 200, p);
+});
+
+test("too many wrong passwords and it waits", async () => {
+  const on = await serve(settings());
+  try {
+    const body = { email: "operator@test.example", password: "wrong-password" };
+    for (let i = 0; i < 5; i++) assert.equal((await call("POST", "/api/session", { on, body })).status, 401);
+    assert.equal((await call("POST", "/api/session", { on, body: { ...body, password: pass.operator } })).status, 429);
+    assert.equal(typeof (await login(on, "viewer")), "string", "others still can");
+    const a = await call("POST", "/api/session", { on, body: { email: "nobody@test.example", password: "wrong-password" } });
+    assert.equal(a.json.error, "The email or the password is not right.");
+  } finally { await on.stop(); }
+});
+
+test("sessions expire, and neither passwords nor tokens are stored as they are", () => {
+  const s = new Store(":memory:", "k");
+  s.addUser({ email: "A@b.example", name: "A", role: "viewer" }, "correct horse");
+  const t = s.login("a@B.example", "correct horse", 1000, 5000)!;
+  assert.ok(s.session(t.token, 5999)); assert.equal(s.session(t.token, 6000), null);
+  assert.equal(s.login("a@b.example", "correct hors", 1000), null);
+  const dump = JSON.stringify([s.db.prepare("SELECT * FROM users").all(), s.db.prepare("SELECT * FROM sessions").all()]);
+  assert.ok(!dump.includes("correct horse") && !dump.includes(t.token));
+  s.close();
+});
+
+test("live: token, origin, first a snapshot and then changes", async () => {
+  assert.equal(await ws(r.port, "/api/live?token=no"), 401);
+  assert.equal(await ws(r.port, `/api/live?token=${token.viewer}`, { origin: "https://evil.example" }), 403);
+  assert.equal(await ws(r.port, `/api/live?token=${token.viewer}`, { origin: "null" }), 403);
+  for (const origin of ["https://panel.example", `http://127.0.0.1:${r.port}`, "http://localhost:5174"]) { const c = await ws(r.port, `/api/live?token=${token.viewer}`, { origin }); assert.ok(typeof c !== "number", origin); c.ws.close(); }
+  const c = await ws(r.port, `/api/live?token=${token.viewer}`);
+  assert.ok(typeof c !== "number");
+  assert.ok(await wait(() => c.got.length > 0)); assert.equal((c.got[0] as Live).t, "snapshot");
+  c.ws.send(JSON.stringify({ op: "RETURN", to: { all: true } }));
+  await r.app.advance(60_000); r.http.tick();
+  const kinds = () => new Set((c.got as Live[]).map((m) => m.t));
+  assert.ok(await wait(() => ["tick", "hops", "coverage"].every((k) => kinds().has(k as Live["t"]))), [...kinds()].join());
+  c.ws.close();
+});
+
+test("only addresses of the site count as local", () => {
+  for (const a of ["127.0.0.1", "::1", "::ffff:192.168.1.4", "10.0.0.8", "172.16.3.3", "fd12::1"]) assert.equal(isLocal(a), true, a);
+  for (const a of ["8.8.8.8", "172.32.0.1", "::ffff:1.2.3.4", "2001:db8::1", ""]) assert.equal(isLocal(a), false, a);
+});
+
+test("black box: append-only, and any change shows", () => {
+  const path = join(dir, "box.db"), s = new Store(path, "seal");
+  for (let i = 0; i < 10; i++) s.append("operator", "Order given", { n: i, b: { z: 1, a: "ñ" } }, 1000 + i);
+  assert.deepEqual(s.verifyLog(), { ok: true, entries: 10 });
+  assert.throws(() => s.db.exec("UPDATE log SET actor='x' WHERE seq=3"), /append-only/);
+  assert.throws(() => s.db.exec("DELETE FROM log WHERE seq=3"), /append-only/);
+  s.close();
+  const again = new Store(path, "seal");
+  again.append("server", "Server started", {}, 2000); assert.deepEqual(again.verifyLog(), { ok: true, entries: 11 });
+  /* Someone with the file in their hands removes the triggers. */
+  const attack = (sql: string) => { again.db.exec("DROP TRIGGER IF EXISTS log_no_update; DROP TRIGGER IF EXISTS log_no_delete; SAVEPOINT a"); again.db.exec(sql); const v = again.verifyLog(); again.db.exec("ROLLBACK TO a; RELEASE a"); return v; };
+  assert.deepEqual(attack("UPDATE log SET actor='other' WHERE seq=4"), { ok: false, entries: 3, brokenAt: 4 });
+  assert.deepEqual(attack("UPDATE log SET detail='{}' WHERE seq=7"), { ok: false, entries: 6, brokenAt: 7 });
+  assert.equal(attack("DELETE FROM log WHERE seq=5").brokenAt, 5);
+  assert.equal(attack("DELETE FROM log WHERE seq>8").ok, false, "cutting the end");
+  assert.equal(attack("DELETE FROM log").ok, false);
+  assert.equal(again.verifyLog().ok, true);
+  again.close();
+});
+
+test("gateway: a real Centinela signs in with its token, and orders and states go through it", async () => {
+  const secret = randomBytes(24).toString("base64url"), g = await serve(settings({ centinelas: { "CN-06": secret } })), t = await login(g, "operator");
+  try {
+    assert.equal(await ws(g.port, "/api/centinela", { authorization: "Bearer nope" }), 401);
+    assert.equal(await ws(r.port, "/api/centinela", { authorization: `Bearer ${secret}` }), 404, "not with the simulator");
+    const c = await ws(g.port, "/api/centinela", { authorization: `Bearer ${secret}` });
+    assert.ok(typeof c !== "number");
+    assert.ok(await wait(() => c.got.length > 0)); assert.equal(c.got[0].t, "standing");
+    const d = g.app.world.byId.get("micro-5")!, [lat, lon] = g.app.world.frame.toLatLon(g.app.world.pad(d));
+    const rx = (type: number, b: Uint8Array, auth = true) => c.ws.send(JSON.stringify({ t: "rx", type, hex: toHex(b), hops: 1, snr: 9, layer: "bandada", ms: 20, at: Date.now(), auth }));
+    const state = encodeState({ shortId: d.shortId, mode: "nest", battery: 97, lat, lon, alt: 0, speed: 0, direction: 0, noFly: g.app.world.noFlyVersion }), old = encodeState({ shortId: d.shortId, mode: "nest", battery: 96, lat, lon, alt: 0, speed: 0, direction: 0 }), battery = () => g.app.bandada.drones().find((x) => x.id === "micro-5")!.battery;
+    c.ws.send("rubbish"); rx(TYPE.state, state, false); await new Promise((x) => setTimeout(x, 100)); assert.equal(battery(), 0, "not authenticated: ignored");
+    rx(TYPE.state, old); assert.ok(await wait(() => battery() === 96));
+    const without = await call("POST", "/api/orders", { on: g, token: t, body: { op: "GO", to: { drones: ["micro-5"] }, pos: g.app.world.frame.toLatLon({ x: -620, y: -560 }) } });
+    assert.ok(without.status >= 400); assert.match(without.json.error, /no no-fly zones on board/);
+    rx(TYPE.state, state); assert.ok(await wait(() => battery() === 97));
+    c.got.length = 0;
+    const o = await call("POST", "/api/orders", { on: g, token: t, body: { op: "GO", to: { drones: ["micro-5"] }, pos: g.app.world.frame.toLatLon({ x: -620, y: -560 }) } });
+    assert.equal(o.status, 200, JSON.stringify(o.json));
+    /* The way out has corners, so first goes the route with them, and when its radio has it, the order. */
+    assert.ok(await wait(() => c.got.some((m) => m.t === "tx" && m.type === TYPE.route)));
+    const part = c.got.find((m) => m.t === "tx" && m.type === TYPE.route), sent = decodeRoutePart(fromHex(part.hex));
+    assert.ok(sent.points.length > 1); assert.ok(!c.got.some((m) => m.t === "tx" && m.type === TYPE.order));
+    c.ws.send(JSON.stringify({ t: "done", tag: part.tag, ok: true }));
+    assert.ok(await wait(() => c.got.some((m) => m.t === "tx" && m.type === TYPE.order)));
+    const order = decodeOrder(fromHex(c.got.find((m) => m.t === "tx" && m.type === TYPE.order).hex)); assert.ok(order.op === "ROUTE" && order.routeId === sent.routeId); assert.equal(order.target, d.shortId);
+    rx(TYPE.reply, encodeReply({ shortId: d.shortId, orderId: order.id, result: 0, data: 0 }));
+    assert.ok(await wait(() => g.app.bandada.dispatch.orders.find((x) => x.id === o.json.id)?.status === "accepted"));
+    assert.equal((await call("POST", "/api/sim", { on: g, token: t, body: { event: "fire" } })).status, 409);
+    c.ws.close(); assert.ok(await wait(() => !g.app.bandada.sentinelList().find((s) => s.id === "CN-06")!.online));
+  } finally { await g.stop(); }
+});

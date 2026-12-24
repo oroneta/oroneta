@@ -1,0 +1,18 @@
+QN050 Micro. Automatic check, 2026-12-24 15:08
+GLB: 1.73 MB
+Valid solids: 122/122
+Interferences over 1 mm3: 0 (pairs tested: 176)
+Smallest gap between propeller tips: 13.0 mm
+Smallest gap from a full propeller disc to the body: 13.9 mm (canopy)
+Different printed parts: 8
+   canopy x1: [240.0, 69.3, 53.1] mm, 54.7 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=0.8 mm, overhang>45deg=96.2 cm2
+   logo_inlay x1: [92.0, 61.7, 34.6] mm, 1.0 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=0.45 mm, overhang>45deg=12.9 cm2
+   belly x1: [188.0, 69.3, 32.7] mm, 33.6 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=1.21 mm, overhang>45deg=84.9 cm2
+   throat x1: [51.9, 64.4, 31.2] mm, 10.3 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=1.48 mm, overhang>45deg=20.3 cm2
+   mask x1: [45.5, 41.8, 3.0] mm, 4.4 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=2.46 mm, overhang>45deg=0.0 cm2
+   leg_left x2: [13.9, 24.7, 46.0] mm, 3.4 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=1.17 mm, overhang>45deg=0.1 cm2
+   leg_right x2: [13.9, 24.7, 46.0] mm, 3.4 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=1.14 mm, overhang>45deg=0.1 cm2
+   tail_fork x1: [94.3, 92.0, 9.0] mm, 10.6 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=2.49 mm, overhang>45deg=0.0 cm2
+Mass of the modelled parts: 967 g. Centre of gravity: x=-5.1 y=-0.1 z=11.5 mm
+RESULT: PASS
+Take-off mass (modelled + BOM): 1053 g. Parts cost estimate: 901 EUR

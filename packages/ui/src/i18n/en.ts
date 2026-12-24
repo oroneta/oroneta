@@ -1,0 +1,119 @@
+/** Every word Mirador shows. A new language is a second file with the same shape: `const xx: Catalogue = {...}`. */
+import type { AlertClass, Incident, Mode, OrderOp, OrderStatus, Sensor, SimEvent } from "@oroneta/contract";
+
+const n = (count: number, one: string, many = `${one}s`) => `${count.toLocaleString("en-GB")} ${count === 1 ? one : many}`;
+const list = (names: string[]) => new Intl.ListFormat("en-GB", { type: "conjunction" }).format(names);
+const mode: Record<Mode, string> = { nest: "In nest", takeoff: "Taking off", route: "On route", hold: "Waiting", observe: "Looking", return: "Returning", landing: "Landing", lost: "No link", fault: "Fault" };
+const alert: Record<AlertClass, string> = { person: "Person", vehicle: "Vehicle", vessel: "Vessel", fire: "Fire", smoke: "Smoke", intrusion: "Intrusion", object_in_water: "Someone or something in the water", hotspot: "Hot spot", tamper: "Tampering", interference: "Interference" };
+const sensor: Record<Sensor, string> = { camera: "camera", thermal: "thermal camera", camera360: "360 camera", radio: "radio", other: "other sensor" };
+const incidentState: Record<Incident["state"], string> = { new: "New", verifying: "Checking", confirmed: "Confirmed", dismissed: "Dismissed" };
+const op: Record<OrderOp, string> = { GO: "Go", HOLD: "Wait", RETURN: "Return", LAND: "Land", ORBIT: "Orbit", ROUTE: "Fly route", LOOK: "Look", SIGNAL: "Signal" };
+const orderStatus: Record<OrderStatus, string> = { queued: "Queued", sent: "Travelling by radio", partial: "Partly answered", accepted: "Accepted", done: "Done", rejected: "Rejected", expired: "Expired" };
+const sim: { event: SimEvent; title: string; what: string }[] = [
+  { event: "intruder", title: "Intruder", what: "A person enters a restricted zone. An incident should appear." },
+  { event: "fire", title: "Fire", what: "A fire starts inside the port. An incident should appear." },
+  { event: "vessel_dark", title: "Unidentified vessel", what: "A vessel comes closer without saying who it is." },
+  { event: "man_overboard", title: "Person overboard", what: "Someone falls into the water. An incident should appear." },
+  { event: "sentinel_down", title: "Centinela down", what: "A tower stops working. Orders should find another way." },
+  { event: "internet_down", title: "Internet outage", what: "Nobody can connect from outside. The port keeps its panel, its orders and its video." },
+  { event: "site_link_down", title: "Site network cut", what: "A Centinela loses the site network. Its orders should reach it by radio. Try it again to cut all of them." },
+  { event: "gnss_jam", title: "GPS interference", what: "Drones in one area stop getting a position they can trust." },
+  { event: "low_battery", title: "Low battery", what: "A flying drone runs low. It should return by itself." },
+  { event: "strong_wind", title: "Strong wind", what: "The wind picks up. Small drones should stay in their nests." },
+];
+
+export const en = {
+  locale: "en-GB",
+  count: n,
+  list,
+  mode, alert, sensor, incidentState, op, orderStatus, sim,
+  unit: { now: "just now", ago: (d: string) => `${d} ago`, none: "None" },
+  compass: ["N", "NE", "E", "SE", "S", "SW", "W", "NW"],
+  layer: { bandada: "Flock", troncal: "Backbone" },
+  sensors: { camera: "camera", tof: "distance sensor", optical_flow: "optical flow", gnss: "GNSS", gnss_rtk: "RTK GNSS", thermal: "thermal camera", light: "light", camera360: "360 camera", speaker: "speaker", zoom: "zoom camera", lidar: "lidar", parachute: "parachute" } as Record<string, string>,
+  nav: {
+    operations: "Operations", fleet: "Fleet", routes: "Routes", incidents: "Incidents", network: "Network", blackbox: "Black box", simulator: "Simulator",
+    short: { operations: "Map", fleet: "Fleet", routes: "Routes", incidents: "Alerts", network: "Network", blackbox: "Log", simulator: "Tests" },
+    system: "System", main: "Main", home: "Home", skip: "Skip to content", shortcuts: "Shortcuts", open: (c: number) => `${c} open`,
+  },
+  common: { close: "Close", cancel: "Cancel", retry: "Try again", nobody: "Nobody right now", view: "View", details: "Details" },
+  errors: { unreachable: "The server is not answering. Check the connection and try again.", failed: "The server could not do that. Try again.", expired: "Your session has ended. Sign in again." },
+  signin: {
+    line1: "Sees first.", line2: "Always returns.", title: "Ready to fly", lead: "Enter your email and password to sign in.", email: "Email", password: "Password",
+    keep: "Remember me on this computer", missing: "Enter your email and your password.", busy: "Signing in…", go: "Sign in",
+  },
+  top: {
+    simulated: "Simulated", simulatedHint: "Drones, radio and port are simulated", wind: "Wind", time: "Time at the site", soundLabel: "Incident sound", soundOn: "Incident sound is on", soundOff: "Turn on incident sound", signOut: "Sign out",
+    opening: "Opening the port…", waiting: "The server is not answering. Still trying.",
+    lost: "No connection to the server.", lostWhy: (age: string) => `What you see is from ${age}. Drones carry on with their last order, and return by themselves if they lose the link. Reconnecting…`,
+  },
+  toast: { newIncident: "New incident", noOpen: "There are no open incidents.", pickFirst: "Choose a drone or a Centinela first." },
+  recall: {
+    button: "Return all", title: "Return all drones?", yes: "Yes, return all", sending: "Sending…",
+    text: (c: number) => (c ? `${c === 1 ? "1 drone will stop what it is doing and return to its nest" : `${c} drones will stop what they are doing and return to their nests`}. Open incidents will be left without a drone.` : "No drones are working outside right now. The order will still be sent to all of them."),
+  },
+  keys: {
+    title: "Keyboard shortcuts", mapHelp: "On the map: Shift and drag chooses several drones. Shift and click adds or removes one.",
+    list: [["N", "Next incident"], ["G", "Go (with drones chosen)"], ["W", "Wait"], ["L", "Look"], ["O", "Orbit"], ["R", "Return"], ["C", "Camera of the drone, Centinela or incident"], ["F", "Centre what is chosen"], ["0", "See the whole port"], ["A", "Choose every flying drone"], ["Shift + R", "Return all"], ["1 to 7", "Change screen"], ["Esc", "Close or let go"], ["?", "This help"]] as [string, string][],
+  },
+  map: {
+    label: "Map of the port. Arrows move it, plus and minus zoom, zero shows everything. The drones are also in the list.",
+    zoomIn: "Zoom in", zoomOut: "Zoom out", home: "See the whole port", lasso: "Choose several drones", lassoHint: "Choose several: drag a box, or tap drones one by one", layers: "Layers", layersLabel: "Map layers", noNetwork: "radio only",
+    layer: {
+      zones: ["Zones", "Flight limit, restricted and no-fly zones"], routes: ["Routes", "Saved rounds"], vessels: ["Vessels", "Vessels in the port"], links: ["Links", "Which towers hear each other"],
+      patrol: ["Patrol freshness", "How long ago each place was last seen"], heard: ["Radio coverage heard", "Where drones have answered by radio since you opened the map"], radio: ["Radio traffic", "Status messages too, not only orders"], labels: ["Names", "Zones, towers and drones"],
+    } as Record<string, [string, string]>,
+    patrolKey: "Violet: seen just now. It fades over 30 minutes. No colour: not seen lately.", heardKey: "Blue: a drone answered from there. Stronger colour, better signal. No colour: not known yet.",
+  },
+  ops: {
+    detail: "Details", queue: "Open incidents", openCount: (c: number) => n(c, "open incident"), calm: "All calm", calmText: "There are no open incidents.", next: "Next incident",
+    out: (c: number) => (c ? `${c} out of the nest` : "All in their nests"), of: (c: number) => `of ${c}`, inAir: (a: number, b: number) => `In the air: ${a} of ${b} allowed`, outLabel: "Drones out of the nest", howTo: "Choose a drone on the map to give it an order.",
+    order: "Order", newOrder: "New order", cancelOrder: "Cancel the order", remove: (d: string) => `Remove ${d}`, whichDrone: "Which drone goes? The nearest ones:", away: (d: string) => `${d} away`,
+    altitude: "Altitude", ownAltitude: "Its usual one", radius: "Radius", needDrone: "Choose one or more drones.", needOp: "Choose an order.", needPoint: "Click the map to mark the place.",
+    rehearsal: "Rehearsal", working: "Working out the path…", arrives: (d: string, t: string) => `${d} · arrives in ${t}`, uses: (u: string, l: string) => `Uses ${u} · leaves ${l}`, cannot: "It cannot do this.", dropCannot: "Remove those that cannot", send: "Send order", sending: "Sending…",
+    sent: "Order sent", to: (c: number) => n(c, "drone"), answered: (a: number, b: number) => `${a} of ${b} answered`, waiting: "Waiting for an answer", noAnswer: "No answer", hops: (c: number) => n(c, "hop"), swallow: "On the map, each swallow is one radio hop the server reported, slowed down so you can follow it.",
+    chosen: (c: number) => `${n(c, "drone")} chosen`, dropAll: "Let go of all", dropOne: "Remove from the choice", camera: "Camera", noVideo: "No video", centre: "Centre",
+    silent: (d: string, t: string) => `Nothing heard from ${d} for ${t}. If it loses the link it returns to its nest by itself.`,
+    altitudeNow: "Altitude", speed: "Speed", heading: "Heading", spare: "Flight time to spare", spareNone: "None. It must return", route: "Route", nest: "Nest", heardBy: "Heard by", duty: "Doing",
+    tall: (h: string) => `${h} tall`, working_: "Working", down: "Down", network: "Site network", noNetwork: "Radio only", byRadio: "It is off the site network. It gets orders by radio, from the towers next to it.", airtime: "Airtime, last hour", hears: "Hears", serves: "Serving", noTower: "No tower", camera360: "360 camera", size: (s: string) => `size ${s}`, offline: "Offline", charging: "Charging", length: "Length", nobodyHome: "Empty right now.",
+  },
+  incident: {
+    gone: "That incident is no longer here.", confidence: (c: string) => `Confidence ${c}`, openCamera: "Open the camera", from: (d: string) => `From ${d}`, noView: "No camera can show this place right now. Send a drone to look.",
+    reports: (c: number) => n(c, "report"), decidedBy: (s: string, who: string) => `${s} by ${who}`, person: "a person", attending: (names: string[]) => `${list(names)} ${names.length === 1 ? "is" : "are"} on it.`,
+    verify: "Check with a drone", verifying: "Checking", chosen: "Choose a drone", looking: "Finding the best drone to look.", decision: "Your decision", note: "Note (optional)", falseAlarm: "False alarm", confirm: "Confirm", dismissed: "Incident dismissed.", confirmed: "Incident confirmed.", closed: "Closed.",
+    proposal: { confirm: "Oroneta suggests confirming it. You decide.", dismiss: "Oroneta suggests it is a false alarm. You decide." },
+    history: "History", listLabel: "List of incidents", all: "All", open: "Open", closedTab: "Closed", emptyOpen: "There are no open incidents.", empty: "No incidents yet.", emptyText: "When a camera or a drone sees something, it will appear here.", toMap: "See on the map",
+    onlyWay: (who: string, way: string | null) => way ? `Only the direction is known: ${way} from ${who}. Nobody knows how far. Pick a place and send a drone to look.` : `Only that it is somewhere around ${who}. Pick a place and send a drone to look.`,
+    within: (d: string) => `The place can be off by up to ${d}.`,
+  },
+  fleet: {
+    byModel: "Filter by model", target: (min: string, wind: string) => `Design target: ${min} of flight, wind up to ${wind}.`, sensors: (s: string) => `Sensors: ${s}.`, drones: (c: number) => n(c, "drone"), all: "All", out: "Out of the nest", nest: "In nest", care: "Needs attention",
+    search: "Name or plate", searchLabel: "Search by name or plate", cols: { drone: "Drone", state: "State", battery: "Battery", spare: "Time to spare", health: "Health", link: "Link", altitude: "Altitude", actions: "Actions" },
+    good: "Good", unknown: "Not heard yet", fault: "Fault. Grounded until checked", lost: "No link. Returning by itself", quiet: "Not heard for a while", low: "Low battery", charging: "Charging", unheard: "Nobody hears it", inNest: "In nest", showOnMap: (d: string) => `See ${d} on the map`, cameraOf: (d: string) => `Camera of ${d}`, none: "No drone matches those filters.", clear: "Clear filters",
+  },
+  routes: {
+    label: "Routes", count: (c: number) => n(c, "route"), new: "New", newTitle: "New route", discard: "Discard", name: "Name", nameHint: "Breakwater round", points: (c: number) => n(c, "point"), undo: "Remove last", altitude: "Altitude", stop: "Stop at each point", noStop: "Do not stop", repeat: "Repeat", always: "All the time", every: (d: string) => `Every ${d}`, loop: "Close the loop", drones: "Drones",
+    needPoints: "Click the map to place at least two points. Drag them to move them.", needName: "Give it a name.", starts: "Once saved, Oroneta flies it on its own, with the drones you tick or the best one free.", save: "Save route", saving: "Saving…", saved: (r: string) => `Route “${r}” saved.`, removed: (r: string) => `Route “${r}” deleted.`,
+    edit: "Edit", editTitle: "Edit route", editText: "Saving puts this in place of the old route. A drone that is flying the old one comes back first.", changed: (r: string) => `Route “${r}” changed.`, mixed: "Different at each point", shuffle: "Change the order on every round", shuffleText: "So nobody can learn it.", models: "Models that may fly it", modelsAny: "None ticked: any model.", onlyModels: (m: string) => `Only ${m}.`, wrongModel: (d: string) => `${d} is not one of the models ticked.`,
+    closedLoop: "closed loop", unpredictable: "The order of the points changes on every round, so nobody can learn it.", flownBy: (names: string[]) => `Flown by ${list(names)}.`, unassigned: "Oroneta picks the drone.", empty: "No routes yet.", emptyOperator: "Press New and draw the first one on the map.", emptyViewer: "An operator creates them.", drone: "Drone", choose: "Choose one", fly: "Fly now", remove: (r: string) => `Delete ${r}`, removeTitle: (r: string) => `Delete “${r}”?`, removeText: "The drone flying it comes back, and the route will no longer be flown. This cannot be undone.", removeYes: "Delete route",
+  },
+  network: {
+    now: "Radio right now", online: "Site network", towers: (a: number, b: number) => `${a} of ${b} towers`, allOnline: "Every tower reaches the server directly.", restRadio: "The rest get their orders by radio.", none: "No tower connected", noneText: "New orders cannot go out. Each tower keeps its standing orders, and drones return by themselves.",
+    internet: "Internet", internetOn: "Connected", internetOff: "Not connected", internetOnText: "Used only to connect from outside.", internetOffText: "Nobody can connect from outside. Everything here keeps working.",
+    delivered: "Messages delivered", deliveredText: (a: string, b: string) => `${a} arrived, ${b} were lost`, nothing: "None yet", nothingText: "No message has gone through yet.", latency: "Time to arrive", latencyText: (t: string) => `95 out of 100 take less than ${t}`, noData: "No data", latencyNone: "Measured with every message.",
+    engine: "Radio engine", aris: "ARIS", arisText: "The real ARIS protocol over simulated air.", model: "Model", modelText: "An approximate calculation. It does not run the real ARIS protocol.",
+    who: "Who hears whom", whoLabel: "Towers and who hears whom", hears: (a: string, b: string) => `${a} hears ${b || "nobody"}`, off: (a: string) => `${a} is down`, serves: (c: number) => `serving ${c}`, down: "down", offNetwork: "radio only", keyNetwork: "Site network", keyRadio: "Radio only", keyDown: "Down",
+    airtime: "Airtime", airtimeText: "How much of the time somebody is talking on each radio channel. Video does not travel here: it has its own link.", troncal: "Backbone, tower to tower", bandada: "Flock, with the drones", busy: "of the time", limit: (p: string) => `limit ${p} per hour`, perTower: "What each tower sends", perTowerText: "Share of the last hour spent transmitting to the drones. The law sets a limit for each node in any hour.", tower: "Centinela", state: "State", sends: "Airtime",
+  },
+  log: {
+    title: "Everything that happened, in order", text: "Each entry carries the fingerprint of the one before. If someone changes one, the chain breaks and it shows.", search: "Search", searchLabel: "Search the log", verify: "Check the chain", verifying: "Checking…",
+    broken: (s: number | undefined) => `The chain breaks at entry ${s ?? "?"}. Someone has changed the log.`, gap: (s: number) => `The server says it is fine, but what it sent does not fit at entry ${s}.`, fine: (c: number) => `${n(c, "entry", "entries")} checked. Nobody has changed anything.`,
+    loading: "Reading the log…", failed: "The log could not be read.", cols: { seq: "No.", time: "Time", who: "Who", what: "What", hash: "Fingerprint" }, none: "Nothing matches the search.", empty: "The log is empty.", older: "See earlier entries", yes: "yes", no: "no",
+  },
+  simulator: { lead: "Cause a problem in the simulated port and see what the system and your team do. It affects no real drone.", run: "Try it", reset: "Back to calm", resetText: "Removes every fault and leaves the port as it was at the start.", resetButton: "Clear faults", resetDone: "The port is calm again.", started: (s: string) => `Test running: ${s}.`, active: "Running now", sending: "Sending…" },
+  camera: {
+    label: (d: string) => `Camera of ${d}`, simulated: "Simulated image", preparing: "Preparing the image…", failed: "This browser cannot draw the image. Use the map and the data.", all: "360 camera. Drag to look around", front: "Forward camera", dataOnly: "Data only", data: "Data", stopped: "No connection to the server. Image and data are stopped.",
+    help: "Simulated 360 degree image. Drag or use the arrows to look; plus and minus zoom.", hidden: "hidden from here", noCamera: "This Centinela has no camera.", towerDown: "Centinela offline. There is no image.", nested: (d: string) => `${d} is in its nest. Its camera is off.`, noVideo: (d: string) => `No video from ${d}. It is still sending its data by radio.`, gone: "That drone is no longer here.", altitude: "Altitude", network: "Site network", yes: "Yes", no: "No",
+  },
+};
+export type Catalogue = typeof en;

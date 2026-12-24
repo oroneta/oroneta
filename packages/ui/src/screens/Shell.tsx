@@ -1,0 +1,86 @@
+import { useEffect, useState } from "react";
+import { t } from "../i18n";
+import { api } from "../lib/api";
+import { queue } from "../lib/state";
+import { cameraTarget, showSelected } from "../map/actions";
+import { theMap } from "../map/MapView";
+import { go, useScreen } from "../router";
+import { canOperate, clearSelection, compose, dismissToast, flying, focusOn, openCamera, toast, useCanAct, useStore, type Screen } from "../store";
+import { Dialog } from "../ui/bits";
+import { Icon } from "../ui/Icon";
+
+export function Toasts() {
+  const all = useStore((s) => s.toasts), camera = useStore((s) => s.camera), screen = useScreen();
+  // In Operations the queue and the map already show a new incident, and a notice would cover them.
+  const toasts = screen === "operations" && !camera ? all.filter((x) => !x.incident) : all;
+  const see = (id: number, incident: string) => { dismissToast(id); openCamera(null); focusOn({ kind: "incident", id: incident }); if (screen !== "incidents") { go("operations"); requestAnimationFrame(showSelected); } };
+  return (
+    <div className={`toasts ${!camera && (screen === "operations" || screen === "routes") ? "low" : ""}`} role="status" aria-live="polite">
+      {toasts.map((x) => (
+        <div key={x.id} className={`toast ${x.incident ? "alarm" : x.tone}`}>
+          {x.incident && <Icon name="alert" size={20} />}
+          <div>{x.incident && <strong>{t.toast.newIncident}</strong>}<p>{x.text}</p></div>
+          {x.incident ? <footer><button type="button" onClick={() => dismissToast(x.id)}>{t.common.close}</button><button type="button" className="see" onClick={() => see(x.id, x.incident!)}>{t.common.view}</button></footer>
+            : <button type="button" className="icon-btn" aria-label={t.common.close} onClick={() => dismissToast(x.id)}><Icon name="close" size={16} /></button>}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export function Recall() {
+  const drones = useStore((s) => s.snap?.drones), canAct = useCanAct(), [busy, setBusy] = useState(false);
+  const up = (drones ?? []).filter((d) => flying(d) && d.mode !== "return" && d.mode !== "landing").length;
+  const close = () => useStore.setState({ recall: false });
+  const send = async () => {
+    setBusy(true);
+    try {
+      const o = await api.order({ op: "RETURN", to: { all: true } });
+      clearSelection();
+      openCamera(null);
+      useStore.setState({ recall: false, sentOrder: o.id });
+      go("operations");
+    } catch (e) { toast((e as Error).message, "bad"); setBusy(false); }
+  };
+  return (
+    <Dialog title={t.recall.title} onClose={close}>
+      <p>{t.recall.text(up)}</p>
+      <footer className="actions"><button type="button" onClick={close}>{t.common.cancel}</button><button type="button" className="danger" disabled={busy || !canAct} autoFocus onClick={send}>{busy ? t.recall.sending : t.recall.yes}</button></footer>
+    </Dialog>
+  );
+}
+export const Help = () => (
+  <Dialog title={t.keys.title} onClose={() => useStore.setState({ help: false })}>
+    <dl className="keys-list">{t.keys.list.map(([k, w]) => <div key={k}><dt><kbd>{k}</kbd></dt><dd>{w}</dd></div>)}</dl>
+    <p className="quiet">{t.keys.mapHelp}</p>
+  </Dialog>
+);
+
+const ORDER_KEY = { g: "GO", w: "HOLD", l: "LOOK", o: "ORBIT", r: "RETURN" } as const;
+export function useShortcuts(nav: { id: Screen }[]) {
+  useEffect(() => {
+    const on = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey || (e.target as HTMLElement).closest("input:not([type=checkbox]),textarea,select") || document.querySelector("dialog[open]")) return;
+      const st = useStore.getState(), k = e.key.toLowerCase(), canAct = st.conn === "live" && canOperate(st.user);
+      if (e.key === "Escape") { if (st.camera) openCamera(null); else if (st.compose) compose(null); else clearSelection(); return; }
+      if (e.shiftKey && k === "r") { if (canAct) useStore.setState({ recall: true }); return; }
+      if (e.key === "?") return useStore.setState({ help: true });
+      if (st.camera || e.shiftKey || !st.snap) return;
+      const target = nav[Number(e.key) - 1];
+      if (target) return go(target.id);
+      if (k === "n") {
+        const q = queue(st.snap.incidents);
+        if (!q.length) return toast(t.toast.noOpen);
+        focusOn({ kind: "incident", id: q[(q.findIndex((i) => i.id === st.focus?.id) + 1) % q.length]!.id });
+        go("operations");
+        requestAnimationFrame(showSelected);
+      } else if (k === "c") { const c = cameraTarget(); if (c) openCamera(c); else toast(t.toast.pickFirst); }
+      else if (k === "f") showSelected();
+      else if (k === "0") theMap.current?.goHome();
+      else if (k === "a") { const up = st.snap.drones.filter(flying).map((d) => d.id); if (up.length) { go("operations"); useStore.setState({ drones: up, focus: null, sentOrder: null }); } }
+      else if (k in ORDER_KEY && canAct && st.drones.length) { e.preventDefault(); go("operations"); compose({ op: ORDER_KEY[k as "g"] }); }
+    };
+    addEventListener("keydown", on);
+    return () => removeEventListener("keydown", on);
+  }, [nav]);
+}

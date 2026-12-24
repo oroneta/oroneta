@@ -1,0 +1,3 @@
+# AGPL-3.0 weights: they must not reach the public repository or a product. See MODELS.md.
+models/fireguard_v3.onnx
+.pytest_cache

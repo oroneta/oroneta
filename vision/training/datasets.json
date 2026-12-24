@@ -1,0 +1,27 @@
+{
+ "_": "What may enter the training. A dataset is used only when approved is true: a person has read its licence page that day.",
+ "classes": ["fire", "smoke", "steam"],
+ "datasets": [
+  {
+   "id": "pyro-sdis", "name": "Pyro-SDIS v2.0", "url": "https://huggingface.co/datasets/pyronear/pyro-sdis",
+   "licence": "Apache-2.0", "credit": "Pyronear and the SDIS fire services of France", "approved": false,
+   "format": "pyro", "labels": {"0": "smoke"}, "folder": "pyro-sdis"
+  },
+  {
+   "id": "flame", "name": "FLAME, fire frames and masks", "url": "https://ieee-dataport.org/open-access/flame-dataset-aerial-imagery-pile-burn-detection-using-drones-uavs",
+   "licence": "CC BY 4.0", "credit": "The authors of the FLAME dataset, IEEE DataPort", "approved": false,
+   "format": "masks", "labels": {"*": "fire"}, "folder": "flame", "place": "flame-pile-burn", "only": "train"
+  },
+  {
+   "id": "own", "name": "Recorded by Oroneta at the port", "url": "",
+   "licence": "Own", "credit": "Oroneta", "approved": false,
+   "format": "yolo", "labels": {"0": "fire", "1": "smoke", "2": "steam"}, "folder": "own",
+   "name_rule": "(?P<place>[a-z0-9-]+)_(?P<day>\\d{4}-\\d{2}-\\d{2})_(?P<condition>day|dusk|night|rain|glare)_.*"
+  },
+  {
+   "id": "quiet", "name": "Pictures without fire or smoke from Open Images", "url": "https://storage.googleapis.com/openimages/web/index.html",
+   "licence": "CC BY 2.0, to be checked for each picture", "credit": "authors.csv in the folder", "approved": false,
+   "format": "empty", "folder": "quiet", "only": "train"
+  }
+ ]
+}

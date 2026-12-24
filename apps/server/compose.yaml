@@ -1,0 +1,15 @@
+name: oroneta
+services:
+  server:
+    build: { context: ../.., dockerfile: apps/server/Dockerfile }
+    # Only this machine. For the site network, put a reverse proxy with TLS in front.
+    ports: ["127.0.0.1:4100:4100"]
+    volumes:
+      - data:/data
+      - ../mirador/dist:/mirador:ro
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+volumes:
+  data:

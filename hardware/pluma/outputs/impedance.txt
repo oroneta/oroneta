@@ -1,0 +1,11 @@
+nominal  w 0.38  gap 0.20  h 0.210  er 4.4:  coplanar 49.6 ohm (er_eff 3.17), microstrip 49.4 ohm
+line 10 % wider        46.5 ohm   return loss of the step 29 dB
+line 10 % narrower     53.2 ohm   return loss of the step 30 dB
+prepreg 10 % thinner   47.1 ohm   return loss of the step 31 dB
+prepreg 10 % thicker   51.9 ohm   return loss of the step 35 dB
+er 4.2                 50.7 ohm   return loss of the step 44 dB
+er 4.6                 48.7 ohm   return loss of the step 37 dB
+worst low              43.2 ohm   return loss of the step 23 dB
+worst high             56.6 ohm   return loss of the step 24 dB
+868 MHz: length 7.5 mm = 0.038 of the wavelength in the line
+915 MHz: length 7.5 mm = 0.041 of the wavelength in the line

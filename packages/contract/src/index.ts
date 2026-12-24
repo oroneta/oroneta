@@ -1,0 +1,105 @@
+/** Contract between the server and Mirador. Units: metres, m/s, degrees, percent, Unix ms unless said otherwise. */
+export type LatLon = [lat: number, lon: number];
+export type ModelCode = "QN020" | "QN035" | "QN050" | "QN100" | "QN210";
+export type Mode = "nest" | "takeoff" | "route" | "hold" | "observe" | "return" | "landing" | "lost" | "fault";
+export type AlertClass = "person" | "vehicle" | "vessel" | "fire" | "smoke" | "intrusion" | "object_in_water" | "hotspot" | "tamper" | "interference";
+export type Sensor = "camera" | "thermal" | "camera360" | "radio" | "other";
+export type Role = "viewer" | "operator" | "admin";
+
+export interface DroneModel { code: ModelCode; name: string; prop_in: number; role: string; radios: 1 | 2; mass_g: number; flight_min: number; cruise_ms: number; max_ms: number; wind_ms: number; nest: string; sensors: string[]; camera360: boolean; swarm: string }
+
+/** dic: registration plate inherited from the first Oroneta, e.g. ESP00012-050-0001 (country+serial, model, unit). */
+export interface Drone {
+  id: string; shortId: number; dic: string; name: string; model: ModelCode; mode: Mode;
+  pos: LatLon; alt: number; heading: number; speed: number; battery: number;
+  /** Minutes of flight left after keeping what it needs to return. */
+  spareMin: number;
+  homeNest: string; routeId?: string; taskId?: string; target?: LatLon;
+  link: { via: string | null; hops: number; snr: number; lastHeard: number; layer: "bandada" | "troncal" | null };
+  video: boolean;
+  /** What it is doing, ready to show: "Taking over from Plus 1". */
+  duty?: string;
+  /** It holds its place as a flying radio relay, instead of this Centinela. */
+  relay?: string;
+}
+/** internet: it reaches the server over the site network. Without it, it goes round by the backbone radio. */
+export interface Sentinel { id: string; name: string; pos: LatLon; heightM: number; online: boolean; internet: boolean; camera360: boolean; neighbours: string[]; dutyPct: number }
+export interface Nest { id: string; name: string; pos: LatLon; size: "XS" | "S" | "M" | "L"; occupant?: string; charging: boolean; online: boolean;
+  /** Landing places, when there is more than one, and who is in them. `occupant` is the first. */
+  bays?: number; occupants?: string[] }
+export interface Zone { id: string; name: string; kind: "land" | "water" | "geofence" | "no_fly" | "restricted" | "building"; polygon: LatLon[]; heightM?: number }
+export interface Vessel { id: string; name: string; pos: LatLon; heading: number; lengthM: number }
+export interface Site { id: string; name: string; fictional: true; centre: LatLon; zones: Zone[]; sentinels: Sentinel[]; nests: Nest[]; maxAltM: number;
+  /** IANA name, for showing local time; data is always UTC. */
+  timeZone?: string;
+  /** How many drones one operator on duty may have in the air. Set by the authorisation. */
+  maxDronesPerPilot?: number;
+  /** Why that number, ready to show. */
+  maxDronesNote?: string;
+  /** Pilots on duty: the limit in the air is maxDronesPerPilot times this. Indoor drones do not count. */
+  pilotsOnDuty?: number;
+  /** False while the site has no internet: only the local network reaches the server. */
+  remoteAccess?: boolean;
+  /** ARIS regions of the two radio layers. */
+  radioRegions?: { bandada: string; troncal: string } }
+export interface Route { id: string; name: string; points: { pos: LatLon; alt: number; holdS: number }[]; loop: boolean; drones: string[]; everyMin?: number;
+  /** Order of the points changes each time and goes first where nobody has looked for longest. */
+  unpredictable?: boolean;
+  /** Models that may fly it. Empty: any with enough wind margin. */
+  models?: ModelCode[] }
+
+export type OrderOp = "GO" | "HOLD" | "RETURN" | "LAND" | "ORBIT" | "ROUTE" | "LOOK" | "SIGNAL";
+export type OrderStatus = "queued" | "sent" | "partial" | "accepted" | "done" | "rejected" | "expired";
+export interface OrderRequest { op: OrderOp; to: { all: true } | { drones: string[] }; pos?: LatLon; alt?: number; speed?: number; radius?: number; turns?: number; routeId?: string; light?: boolean; speaker?: boolean; messageId?: number; ttlS?: number }
+export interface Order extends OrderRequest { id: string; by: string; at: number; status: OrderStatus; replies: { drone: string; result: string; at: number; hops: number; latencyMs: number }[] }
+
+/** An alert becomes an incident. Only a person closes it. */
+export interface Incident {
+  id: string; class: AlertClass; confidence: number; pos: LatLon; at: number; zone?: string;
+  state: "new" | "verifying" | "confirmed" | "dismissed";
+  sources: { by: string; sensor: Sensor; confidence: number; at: number }[];
+  assigned: string[]; decidedBy?: string; decidedAt?: number; note?: string; summary: string;
+  /** What Oroneta would answer after the second look. A person decides. */
+  proposal?: "confirm" | "dismiss";
+  /** How far from `pos` it can be, in metres. Missing: not known. */
+  errorM?: number;
+  /** Only the direction is known, not the distance. Then `pos` is where the reporter was, not where the thing is: draw a line from there, never a point. */
+  directionOnly?: boolean;
+  /** With directionOnly: degrees from north, from `pos` to the thing. Missing: not even that is known. */
+  bearing?: number;
+}
+/** Heat map of the patrol: when each square of cellM metres was last seen. 0 = never. */
+export interface Coverage { cellM: number; cells: { pos: LatLon; seenAt: number }[] }
+export interface LogEntry { seq: number; at: number; actor: string; action: string; detail: Record<string, unknown>; prev: string; hash: string }
+export interface RadioHop { from: string; to: string; layer: "bandada" | "troncal"; at: number; ok: boolean; kind: "order" | "reply" | "status" | "alert" | "beacon" }
+export interface RadioStats { engine: "aris" | "model"; delivered: number; lost: number; p50Ms: number; p95Ms: number; airtimePct: { bandada: number; troncal: number } }
+export interface Snapshot { now: number; simulated: true; speed: number; windMs: number; site: Site; models: DroneModel[]; drones: Drone[]; vessels: Vessel[]; routes: Route[]; incidents: Incident[]; orders: Order[]; radio: RadioStats; coverage?: Coverage; events?: SimEvent[] }
+
+/** WebSocket /api/live?token=. First "snapshot", then changes. */
+export type Live =
+  | { t: "snapshot"; data: Snapshot }
+  | { t: "tick"; now: number; drones: Drone[]; vessels: Vessel[]; radio: RadioStats; windMs: number }
+  | { t: "sentinels"; data: Sentinel[] } | { t: "nests"; data: Nest[] }
+  | { t: "incident"; data: Incident } | { t: "order"; data: Order } | { t: "route"; data: Route }
+  | { t: "hops"; data: RadioHop[] } | { t: "log"; data: LogEntry }
+  | { t: "coverage"; data: Coverage } | { t: "events"; data: SimEvent[] };
+
+/** Fault buttons of the simulator. internet_down: no access from outside, the site keeps working. site_link_down: a Centinela loses the site network; again while active, all of them. */
+export type SimEvent = "intruder" | "fire" | "vessel_dark" | "man_overboard" | "sentinel_down" | "internet_down" | "site_link_down" | "gnss_jam" | "low_battery" | "strong_wind" | "reset";
+/** Result of rehearsing an order before sending it. */
+export interface Rehearsal { ok: boolean; perDrone: { drone: string; ok: boolean; reasons: string[]; distanceM: number; etaS: number; batteryUse: number; batteryLeft: number; path: LatLon[] }[] }
+
+/* REST. JSON, Authorization: Bearer <token>. Errors: { error: string } in English, ready to show.
+ * POST /api/session {email,password}      -> { token, user: { email, name, role } }
+ * GET  /api/snapshot                      -> Snapshot
+ * POST /api/rehearse OrderRequest         -> Rehearsal
+ * POST /api/orders OrderRequest           -> Order           (operator)
+ * POST /api/routes Omit<Route,"id">       -> Route           (operator)
+ * DELETE /api/routes/:id                  -> 204             (operator)
+ * POST /api/incidents/:id/decision {state:"confirmed"|"dismissed", note?} -> Incident (operator)
+ * POST /api/incidents/:id/verify          -> Incident        (operator) sends the best drone to look
+ * GET  /api/log?after=seq&limit=          -> LogEntry[]
+ * GET  /api/log/verify                    -> { ok, entries, brokenAt? }
+ * POST /api/sim {event: SimEvent}         -> 204             (operator)
+ * GET  /api/health                        -> { ok, radio: "aris"|"model" }
+ */

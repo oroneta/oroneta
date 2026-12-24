@@ -1,0 +1,17 @@
+CENTINELA tower head, equipment box and mast adapters. Automatic check, 2026-12-24 15:16
+GLB: 1.22 MB
+Valid solids: 84/84
+Interferences over 1 mm3: 0 (pairs tested: 106)
+Different printed parts: 9
+   canopy_rear x1: [188.0, 219.6, 61.3] mm, 107.2 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=1.04 mm, overhang>45deg=249.7 cm2
+   canopy_middle x1: [191.8, 242.0, 67.2] mm, 150.9 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=2.12 mm, overhang>45deg=389.8 cm2
+   canopy_front x1: [194.8, 241.5, 66.0] mm, 144.8 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=2.0 mm, overhang>45deg=322.7 cm2
+   logo_inlay x1: [190.0, 127.5, 16.5] mm, 5.2 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=0.78 mm, overhang>45deg=60.5 cm2
+   belly_rear x1: [188.0, 219.6, 40.2] mm, 73.7 g, watertight=NO, fits bed=yes, thinnest wall (3rd percentile)=1.32 mm, overhang>45deg=205.7 cm2
+   belly_middle x1: [191.8, 242.0, 57.9] mm, 145.3 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=1.91 mm, overhang>45deg=375.1 cm2
+   belly_front x1: [194.8, 241.5, 57.9] mm, 184.4 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=1.89 mm, overhang>45deg=317.1 cm2
+   box_badge x1: [170.0, 114.0, 1.2] mm, 6.2 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=1.2 mm, overhang>45deg=0.1 cm2
+   board_tray x1: [132.0, 66.0, 10.8] mm, 35.1 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=3.0 mm, overhang>45deg=0.0 cm2
+Mass of the modelled parts: 77318 g. Centre of gravity: x=24.1 y=-2.0 z=2213.4 mm
+RESULT: REVIEW
+Take-off mass (modelled + BOM): 80718 g. Parts cost estimate: 2567 EUR

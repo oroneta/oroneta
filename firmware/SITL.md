@@ -20,6 +20,8 @@ It downloads nothing. The whole conversation is left in `build/sitl-GROUP.log`.
 
 ## What was tried and what ArduPilot did
 
+The group `reserved` ran with the final code. **The others passed before the reserved way home was finished, and have to be repeated**: the computer was too busy, and the simulator did not keep its pace. [What is left](../docs/status/firmware.md).
+
 | Group | What | Result |
 |---|---|---|
 | flight | Takes off with GO, 100 m away | Arrives, and holds |

@@ -1,0 +1,136 @@
+<!doctype html><meta charset="utf-8"><script type="module">
+/* The port seen from straight above, painted from the site file: what a customer's aerial photo is for a real port. Metres, north up, sun in the south west. */
+const site = await (await fetch("/spec/port-llevant.json")).json();
+const [la, lo] = site.centre, K = 111320 * Math.cos((la * Math.PI) / 180), xy = (p) => [(p[1] - lo) * K, (p[0] - la) * 111320];
+const zones = site.zones.map((z) => ({ ...z, p: z.polygon.map(xy) })), kind = (k) => zones.filter((z) => z.kind === k), land = kind("land")[0].p, basins = kind("water").slice(1);
+const rnd = (n) => () => { n = (n * 16807) % 2147483647; return n / 2147483647; };
+const CAR = [[214, 214, 212], [240, 240, 238], [38, 40, 46], [92, 96, 102], [150, 30, 32], [40, 66, 110], [128, 130, 134]], BOX = [[126, 52, 42], [148, 74, 42], [44, 78, 112], [52, 96, 126], [70, 92, 72], [152, 148, 140], [178, 174, 166], [88, 44, 48], [62, 64, 72], [166, 122, 56], [36, 54, 84]];
+const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t)), rgb = (c, a = 1) => `rgba(${c.join()},${a})`;
+
+/** Cloudy grey noise that repeats, several sizes on top of each other. */
+function noise(size, cells, seed, low, high) {
+  const r = rnd(seed), c = new OffscreenCanvas(size, size), g = c.getContext("2d"), im = g.createImageData(size, size), sum = new Float32Array(size * size); let amp = 1, all = 0;
+  for (const n of cells) {
+    const v = Float32Array.from({ length: n * n }, r), s = size / n;
+    for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+      const X = x / s, Y = y / s, i = X | 0, j = Y | 0, f = (t) => t * t * (3 - 2 * t), u = f(X - i), w = f(Y - j), q = (a, b) => v[((b + n) % n) * n + ((a + n) % n)];
+      sum[y * size + x] += amp * ((q(i, j) * (1 - u) + q(i + 1, j) * u) * (1 - w) + (q(i, j + 1) * (1 - u) + q(i + 1, j + 1) * u) * w);
+    }
+    all += amp; amp *= 0.62;
+  }
+  for (let i = 0; i < sum.length; i++) { const t = low + (sum[i] / all) * (high - low); im.data.set([t, t, t, 255], i * 4); }
+  g.putImageData(im, 0, 0); return c;
+}
+const cloud = noise(1024, [4, 9, 19, 41, 83, 167, 331], 11, 20, 235), grit = noise(512, [64, 128, 256, 512], 5, 0, 255), swell = noise(1024, [6, 14, 37, 90, 210], 23, 0, 255);
+
+const isQuay = (a, b) => [a, b].every(([x, y]) => x >= -625 && x <= 435 && y >= -335 && y <= 275) || a[0] < -1295 || b[0] < -1295;
+/** bare: the ground for the camera view, where cars, trees and cranes stand up as solid things. Their shadows stay on the ground, and `things` says where they are. */
+window.picture = async (x0, y0, x1, y1, scale, bare = false) => {
+  const things = { cars: [], trucks: [], trees: [] };
+  const W = Math.round((x1 - x0) * scale), H = Math.round((y1 - y0) * scale), cv = new OffscreenCanvas(W, H), g = cv.getContext("2d");
+  const note = (list, dx, dy, ...more) => { const m = g.getTransform(), q = m.transformPoint(new DOMPoint(dx, dy)), n = (v) => +v.toFixed(1); if (q.x < 0 || q.y < 0 || q.x > W || q.y > H) return; things[list].push([n(q.x / scale + x0), n(y1 - q.y / scale), ...more]); };
+  const facing = () => { const m = g.getTransform(); return +Math.atan2(-m.b, m.a).toFixed(2); };
+  const base = () => g.setTransform(scale, 0, 0, -scale, -x0 * scale, y1 * scale);
+  base(); g.lineJoin = g.lineCap = "round";
+  const path = (p, close = true) => { g.beginPath(); p.forEach((q, i) => (i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]))); if (close) g.closePath(); };
+  const box = (x, y, w, h) => g.fillRect(x, y, w, h);
+  /** Noise over what is inside the clip. m: metres that one tile covers. */
+  const grain = (tile, m, mode, a, sx = 1, sy = 1, turn = 0) => { g.save(); const pt = g.createPattern(tile, "repeat"); pt.setTransform(new DOMMatrix().rotate(turn).scale((m * sx) / tile.width, (m * sy) / tile.height)); g.globalCompositeOperation = mode; g.globalAlpha = a; g.fillStyle = pt; g.fillRect(x0, y0, x1 - x0, y1 - y0); g.restore(); };
+  const inside = (p, f) => { g.save(); path(p); g.clip(); f(); g.restore(); };
+  const at = [0.62, 0.5]; // where a shadow falls, per metre of height
+  const shadow = (p, h, a = 0.5) => { g.save(); g.fillStyle = rgb([10, 14, 24], a); g.beginPath(); for (let i = 0; i < p.length; i++) { const q = p[i], n = p[(i + 1) % p.length], e = [at[0] * h, at[1] * h]; g.moveTo(...q); g.lineTo(...n); g.lineTo(n[0] + e[0], n[1] + e[1]); g.lineTo(q[0] + e[0], q[1] + e[1]); g.closePath(); } g.fill("nonzero"); path(p.map((q) => [q[0] + at[0] * h, q[1] + at[1] * h])); g.fill(); g.restore(); };
+  const far = (p) => p.map(([x, y]) => [x < -1295 ? -9000 : x, y > 815 ? 9000 : y < -815 ? -9000 : y]);
+
+  /* Sea */
+  const sea = g.createLinearGradient(-2400, 1400, 2400, -1400); sea.addColorStop(0, "#2a5563"); sea.addColorStop(0.5, "#1f4757"); sea.addColorStop(1, "#173a4b"); g.fillStyle = sea; box(x0, y0, x1 - x0, y1 - y0);
+  grain(cloud, 1500, "soft-light", 0.75); grain(swell, 260, "soft-light", 0.55, 1, 0.42, 24); grain(swell, 70, "overlay", 0.2, 1, 0.35, 28);
+  for (let w = 96; w > 3; w -= 4) { path(far(land)); g.lineWidth = w; g.strokeStyle = `rgba(104,164,158,.02)`; g.stroke(); }
+  /* Foam: broken where the sea meets rock, a thin line where it meets a quay */
+  path(far(land)); g.lineCap = "butt"; g.lineWidth = 2.2; g.strokeStyle = "rgba(214,232,232,.3)"; g.stroke();
+  { const r = rnd(3); for (let i = 0; i < land.length; i++) { const a = land[i], b = land[(i + 1) % land.length]; if (isQuay(a, b)) continue; const L = Math.hypot(b[0] - a[0], b[1] - a[1]), o = [(b[1] - a[1]) / L, -(b[0] - a[0]) / L]; for (let k = 0; k < L * 1.6; k++) { const t = r(), d = -(r() ** 2) * 20 - 5, w = 0.6 + r() * 2.6; g.fillStyle = `rgba(236,246,246,${0.12 + r() * 0.4})`; g.beginPath(); g.ellipse(a[0] + (b[0] - a[0]) * t - o[0] * d, a[1] + (b[1] - a[1]) * t - o[1] * d, w * 2.2, w * 0.7, Math.atan2(b[1] - a[1], b[0] - a[0]) + (r() - 0.5) * 0.6, 0, 7); g.fill(); } } }
+  g.lineCap = "round";
+
+  /* Land */
+  path(far(land)); g.fillStyle = "#7f7b73"; g.fill();
+  g.save(); path(far(land)); g.clip();
+  { const r = rnd(41); for (let i = 0; i < 520; i++) { const x = -1240 + r() * 1760, y = -700 + r() * 1420, w = 24 + r() * 80, h = 18 + r() * 60; g.fillStyle = rgb(r() > 0.5 ? [150, 146, 137] : [92, 91, 90], 0.1 + r() * 0.17); box(Math.round(x / 12) * 12, Math.round(y / 12) * 12, w, h); } }
+  /* West of the fence: the town, fields to the north and south */
+  g.fillStyle = "#77715f"; box(-9000, -9000, 7770, 18000);
+  { const r = rnd(77), T = Math.PI / 22, wall = -1262; g.save();
+    for (let i = 0; i < 90; i++) { const x = -3300 + r() * 1950, y = -1900 + r() * 3800, w = 120 + r() * 200, h = 70 + r() * 130; g.fillStyle = rgb([[96, 106, 66], [122, 110, 76], [78, 92, 58], [138, 124, 92], [104, 98, 74]][(r() * 5) | 0], 0.85); g.save(); g.translate(x, y); g.rotate(T); box(0, 0, w, h); g.fillStyle = "rgba(40,44,28,.22)"; for (let k = 4; k < h; k += 7) box(0, k, w, 1.6); g.restore(); }
+    g.beginPath(); g.rect(-9000, -620, 9000 + wall, 1190); g.clip();
+    g.translate(-1500, 0); g.rotate(T); g.fillStyle = "#565659"; box(-2600, -1100, 2900, 2200);
+    for (let bx = -2400; bx < 260; bx += 84) for (let by = -1000; by < 1000; by += 62) {
+      const park = r() > 0.93; g.fillStyle = park ? "#4f6138" : "#7b776d"; box(bx, by, 72, 50);
+      if (park) { for (let k = 0; k < 26; k++) tree(bx + 4 + r() * 64, by + 4 + r() * 42, 2.6 + r() * 3, r); continue; }
+      for (let hx = 0; hx < 72; ) { const w = 9 + r() * 12; if (hx + w > 72) break; for (const side of [0, 1]) { if (r() > 0.94) continue; const d = 14 + r() * 7, h = 6 + r() * 12, c = [[148, 92, 68], [160, 108, 82], [172, 164, 150], [126, 122, 118], [188, 180, 166], [138, 84, 62]][(r() * 6) | 0], q = [[bx + hx, by + (side ? 50 - d : 0)], [bx + hx + w - 0.6, by + (side ? 50 - d : 0)], [bx + hx + w - 0.6, by + (side ? 50 : d)], [bx + hx, by + (side ? 50 : d)]]; shadow(q, h * 0.8, 0.42); path(q); g.fillStyle = rgb(c); g.fill(); g.fillStyle = "rgba(20,18,20,.16)"; box(q[0][0], q[0][1], w - 0.6, d / 2); if (r() > 0.6) { g.fillStyle = "rgba(225,225,222,.7)"; box(q[0][0] + 2 + r() * 4, q[0][1] + 3 + r() * 5, 2.4, 1.8); } } hx += w; }
+      if (r() > 0.4) for (let k = 0; k < 4; k++) tree(bx + 6 + r() * 60, by + 20 + r() * 10, 2 + r() * 2.2, r);
+      for (let k = 0; k < 7; k++) if (r() > 0.35) car(bx + 4 + r() * 62, by - 3.4, 0, r);
+    }
+    g.restore(); }
+  grain(cloud, 900, "soft-light", 0.7); grain(grit, 60, "overlay", 0.17); grain(cloud, 130, "soft-light", 0.38, 1, 1, 17);
+
+  /* Roads of the port */
+  const road = (p, w = 13) => { path(p, false); g.strokeStyle = "#8f8b83"; g.lineWidth = w + 2.4; g.stroke(); g.strokeStyle = "#4a4b4f"; g.lineWidth = w; g.stroke(); g.lineCap = "butt"; g.strokeStyle = "rgba(232,230,222,.75)"; g.lineWidth = 0.45; g.setLineDash([5, 7]); g.stroke(); g.setLineDash([]); g.lineCap = "round"; };
+  road([[-9000, 305], [-1010, 305], [-545, 296]], 15); road([[-9000, -318], [-1010, -318], [-650, -318]], 15); road([[-1010, 305], [-1010, -318], [-1010, -440]]); road([[-969, 305], [-969, 612], [-535, 604], [432, 600], [600, 575], [790, 505]], 12); road([[-535, 604], [-530, 300]], 11);
+  road([[-1010, -20], [-700, -20], [-600, 16], [-560, 16]], 11); road([[-1010, -240], [-700, -240]], 10); road([[-650, -318], [-585, -350], [-575, -590], [250, -585], [560, -580]], 12); road([[-1010, 120], [-700, 120], [-640, 60]], 10); road([[-1262, 1200], [-1262, -1200]], 9);
+  /* The yard, darker and lined */
+  for (const z of kind("restricted")) if (!/fence/i.test(z.name)) { path(z.p); g.fillStyle = "rgba(66,67,71,.62)"; g.fill(); }
+  g.strokeStyle = "rgba(224,188,84,.55)"; g.lineWidth = 0.6; for (const y of [315, 356, 401, 446, 484, 526, 571]) { path([[-512, y], [412, y]], false); g.stroke(); }
+  g.strokeStyle = "rgba(60,58,56,.55)"; g.lineWidth = 0.9; for (const y of [246, 291]) { path([[-610, y], [425, y]], false); g.stroke(); }
+  /* Bund around the tanks, slab of the quay */
+  g.strokeStyle = "#aaa69c"; g.lineWidth = 1.4; for (const x of [-520, -440, -360, -280]) for (const y of [-463, -548]) { g.strokeRect(x, y, 78, 80); }
+  g.strokeStyle = "rgba(190,186,176,.75)"; g.lineWidth = 2.2; for (const b of basins) { path(b.p); g.stroke(); }
+
+  /* Helipad */
+  { g.save(); g.translate(-900, -641); g.fillStyle = "#5c6b43"; g.beginPath(); g.ellipse(0, 0, 76, 62, 0, 0, 7); g.fill(); g.fillStyle = "#55565a"; g.beginPath(); g.arc(0, 0, 27, 0, 7); g.fill(); g.strokeStyle = "#e9e6da"; g.lineWidth = 1.6; g.beginPath(); g.arc(0, 0, 22, 0, 7); g.stroke(); g.lineWidth = 2.6; path([[-6, -9], [-6, 9]], false); g.stroke(); path([[6, -9], [6, 9]], false); g.stroke(); path([[-6, 0], [6, 0]], false); g.stroke(); g.restore(); }
+  /* Car parks */
+  const r = rnd(1234);
+  function car(x, y, turn, r) { g.save(); g.translate(x, y); g.rotate(turn); g.fillStyle = "rgba(8,10,18,.4)"; g.fillRect(0.5, 0.45, 4.4, 1.8); const paint = (r() * CAR.length) | 0; if (bare) { note("cars", 2.2, 0.9, facing(), paint); g.restore(); return; } g.fillStyle = rgb(CAR[paint]); g.fillRect(0, 0, 4.4, 1.8); g.fillStyle = "rgba(20,26,36,.75)"; g.fillRect(1, 0.2, 0.7, 1.4); g.fillRect(3.1, 0.2, 0.5, 1.4); g.restore(); }
+  function truck(x, y, turn) { g.save(); g.translate(x, y); g.rotate(turn); g.fillStyle = "rgba(8,10,18,.42)"; g.fillRect(1.6, 1.4, 15.5, 2.6); const paint = (r() * BOX.length) | 0, white = r() > 0.5; if (bare) { note("trucks", 6.1, 1.25, facing(), paint); g.restore(); return; } g.fillStyle = rgb(BOX[paint]); g.fillRect(0, 0, 12.2, 2.5); g.fillStyle = white ? "#e6e4de" : "#a8302c"; g.fillRect(12.8, 0.1, 2.6, 2.3); g.restore(); }
+  function tree(x, y, s, r) { g.fillStyle = "rgba(8,12,14,.4)"; g.beginPath(); g.arc(x + s * 0.7, y + s * 0.55, s, 0, 7); g.fill(); const c = mix([48, 66, 36], [84, 98, 54], r()); if (bare) { note("trees", x, y, +s.toFixed(1)); return; } g.fillStyle = rgb(c); g.beginPath(); g.arc(x, y, s, 0, 7); g.fill(); g.fillStyle = rgb(mix(c, [140, 150, 90], 0.45), 0.7); g.beginPath(); g.arc(x - s * 0.3, y - s * 0.25, s * 0.5, 0, 7); g.fill(); }
+  const park = (x, y, rows, n, turn = 0) => { g.save(); g.translate(x, y); g.rotate(turn); g.fillStyle = "#505155"; box(-3, -3, n * 2.7 + 6, rows * 11 + 4); g.strokeStyle = "rgba(226,226,220,.65)"; g.lineWidth = 0.2; for (let j = 0; j < rows; j++) for (let i = 0; i <= n; i++) { path([[i * 2.7, j * 11], [i * 2.7, j * 11 + 5]], false); g.stroke(); if (i < n && r() > 0.3) car(i * 2.7 + 2.25, j * 11 + 0.3, Math.PI / 2, r); } g.restore(); };
+  park(-925, -66, 6, 24); park(-1105, -130, 4, 22); park(-625, 66, 2, 20); park(-690, -90, 3, 16); park(-1130, 240, 4, 34); park(-820, 235, 3, 22); park(-1140, -285, 0, 0); park(-815, -450, 4, 20);
+  for (let i = 0; i < 150; i++) { const a = r(); tree(a < 0.4 ? -1240 + r() * 12 : -1215 + r() * 180, a < 0.4 ? -700 + r() * 1400 : a < 0.7 ? -270 + r() * 60 : 215 + r() * 60, 2.4 + r() * 2.8, r); }
+  for (let i = 0; i < 70; i++) tree(-760 + r() * 110, 640 + r() * 26 - 0, 2 + r() * 2.4, r); for (let i = 0; i < 90; i++) tree(-1200 + r() * 420, -690 + r() * 36, 2.4 + r() * 3, r); for (let i = 0; i < 60; i++) tree(-1010 + r() * 330, -8 + r() * 5 + (r() > 0.5 ? 0 : -29), 2 + r() * 1.6, r);
+  for (let i = 0; i < 46; i++) truck(-520 + r() * 920, [353, 398, 443, 480, 484, 522, 568][(r() * 7) | 0] - 1.2, r() > 0.5 ? 0 : 0.01); for (let i = 0; i < 26; i++) truck(-960 + r() * 1300, 598 + r() * 8 - (r() > 0.5 ? 6 : 0), -0.01); for (let i = 0; i < 14; i++) truck(-1200 + r() * 600, 301 + r() * 6, 0);
+  for (let i = 0; i < 44; i++) { const x = -560 + r() * 500, y = -40 + r() * 110; if (x > -600 && x < -430) continue; if (i % 3) car(x, y, r() * 3, r); else truck(x, y, r() > 0.5 ? 0 : 1.57); }
+  for (let i = 0; i < 9; i++) { g.save(); g.translate(-400 + i * 36, 62); g.strokeStyle = 'rgba(232,230,222,.6)'; g.lineWidth = 0.5; g.strokeRect(0, 0, 32, 24); g.restore(); }
+  for (let i = 0; i < 40; i++) car(-1500 + r() * 900, r() > 0.5 ? 307 : -321, 0, r);
+  g.restore();
+
+  /* Rocks on the outside of the breakwaters */
+  { const q = rnd(909); for (let i = 0; i < land.length; i++) { const a = land[i], b = land[(i + 1) % land.length], quay = isQuay(a, b); if (quay) continue; const L = Math.hypot(b[0] - a[0], b[1] - a[1]), out = [(b[1] - a[1]) / L, -(b[0] - a[0]) / L]; for (let k = 0; k < L * 5.5; k++) { const t = q(), d = (q() - 0.42) * 17, s = 1 + q() * 2.1, x = a[0] + (b[0] - a[0]) * t - out[0] * d, y = a[1] + (b[1] - a[1]) * t - out[1] * d, c = mix([84, 82, 80], [168, 162, 150], q()); g.fillStyle = "rgba(14,20,28,.35)"; path([0, 1, 2, 3, 4].map((n) => [x + 0.7 + Math.cos(n * 1.257 + q()) * s, y + 0.5 + Math.sin(n * 1.257 + q()) * s])); g.fill(); g.fillStyle = rgb(c); path([0, 1, 2, 3, 4].map((n) => [x + Math.cos(n * 1.257 + q() * 0.7) * s, y + Math.sin(n * 1.257 + q() * 0.7) * s])); g.fill(); } } }
+
+  /* Buildings */
+  const all = kind("building");
+  { // All shadows on one sheet, so that two do not add up.
+    const sheet = new OffscreenCanvas(W, H), h = sheet.getContext("2d"); h.setTransform(scale, 0, 0, -scale, -x0 * scale, y1 * scale); h.fillStyle = "#0a0e18";
+    for (const z of all) if (!/^crane/i.test(z.name)) { const m = z.heightM ?? 8; for (let k = 0; k <= m; k += 0.5) { h.beginPath(); z.p.forEach((q, i) => h[i ? "lineTo" : "moveTo"](q[0] + at[0] * k, q[1] + at[1] * k)); h.fill(); } }
+    g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 0.52; g.drawImage(sheet, 0, 0); g.restore();
+  }
+  const q = rnd(4242);
+  for (const z of all) {
+    const [a, b, , d] = z.p, U = [b[0] - a[0], b[1] - a[1]], V = [d[0] - a[0], d[1] - a[1]], w = Math.hypot(...U), h = Math.hypot(...V), local = (f) => { g.save(); g.transform(U[0] / w, U[1] / w, V[0] / h, V[1] / h, a[0], a[1]); f(); g.restore(); };
+    if (/^stack/i.test(z.name)) { local(() => { g.fillStyle = "#2c2d31"; box(0, 0, w, h); const nx = Math.floor(w / 12.4), ny = Math.floor(h / 2.62), tiers = Math.round((z.heightM ?? 8) / 2.6);
+      for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) { const lvl = q() > 0.8 ? Math.max(1, tiers - 1 - ((q() * 2) | 0)) : tiers, c = mix(mix(BOX[(q() * BOX.length) | 0], [120, 118, 116], q() * 0.35), [12, 14, 20], (tiers - lvl) * 0.16), x = i * 12.4, y = j * 2.62; g.fillStyle = rgb(c); box(x, y, 12.15, 2.44); g.fillStyle = "rgba(255,255,255,.1)"; box(x, y, 12.15, 0.4); g.fillStyle = "rgba(0,0,0,.2)"; box(x, y + 2.1, 12.15, 0.34); if (scale > 1.5) { g.fillStyle = "rgba(0,0,0,.13)"; for (let k = 0.5; k < 12; k += 0.9) box(x + k, y + 0.2, 0.35, 2); } if (lvl < tiers) { g.fillStyle = "rgba(6,8,14,.4)"; box(x, y, 2.2, 2.44); } } }); continue; }
+    if (/^crane/i.test(z.name)) continue;
+    if (/^tank/i.test(z.name)) { const cx = z.p.reduce((s, p) => s + p[0], 0) / z.p.length, cy = z.p.reduce((s, p) => s + p[1], 0) / z.p.length, R = Math.abs(a[0] - cx), l = g.createLinearGradient(cx - R, cy - R, cx + R, cy + R); l.addColorStop(0, "#e4e2da"); l.addColorStop(1, "#b9b7b0"); g.fillStyle = l; g.beginPath(); g.arc(cx, cy, R, 0, 7); g.fill(); g.strokeStyle = "rgba(90,90,92,.6)"; g.lineWidth = 0.7; g.stroke(); g.lineWidth = 0.25; for (let k = 0; k < 12; k++) { path([[cx, cy], [cx + Math.cos(k * 0.5236) * R, cy + Math.sin(k * 0.5236) * R]], false); g.stroke(); } g.fillStyle = "rgba(120,100,80,.18)"; g.beginPath(); g.arc(cx + 3, cy - 4, R * 0.55, 0, 7); g.fill(); g.fillStyle = "#8d8c88"; g.beginPath(); g.arc(cx, cy, 1.6, 0, 7); g.fill(); continue; }
+    const white = /passenger|market|control/i.test(z.name), c = white ? [206, 205, 200] : /cold|office|customs/i.test(z.name) ? [168, 170, 172] : [[132, 136, 140], [148, 138, 126], [118, 126, 134]][(q() * 3) | 0];
+    local(() => { g.fillStyle = rgb(c); box(0, 0, w, h);
+      if (w > 60) { g.fillStyle = "rgba(255,255,255,.1)"; box(0, 0, w, h / 2); g.fillStyle = "rgba(10,14,22,.12)"; box(0, h / 2, w, h / 2); g.strokeStyle = "rgba(20,24,30,.14)"; g.lineWidth = 0.35; for (let k = 2; k < w; k += scale > 1.5 ? 2 : 6) { path([[k, 0], [k, h]], false); g.stroke(); } g.fillStyle = "rgba(226,236,240,.62)"; for (let k = 8; k < w - 6; k += 15) { box(k, h * 0.22, 6, 1.5); box(k, h * 0.74, 6, 1.5); } }
+      else { g.fillStyle = "rgba(40,44,50,.3)"; box(1, 1, w - 2, h - 2); g.fillStyle = rgb(mix(c, [220, 218, 212], 0.25)); box(1.6, 1.6, w - 3.2, h - 3.2); }
+      for (let k = 0; k < Math.max(2, w / 26); k++) { const x = 3 + q() * (w - 10), y = 3 + q() * (h - 8); g.fillStyle = "rgba(8,12,20,.42)"; box(x + 0.9, y + 0.8, 3.6, 2.6); g.fillStyle = "#c6c5c0"; box(x, y, 3.6, 2.6); }
+      g.strokeStyle = "rgba(235,234,228,.5)"; g.lineWidth = 0.6; g.strokeRect(0.3, 0.3, w - 0.6, h - 0.6); });
+    inside(z.p, () => { grain(cloud, 90, "soft-light", 0.55); });
+    if (/warehouse/i.test(z.name)) for (let k = 0; k < 5; k++) if (q() > 0.35) truck(a[0] + 12 + k * 24, a[1] - 18.5, Math.PI / 2);
+  }
+  /* Gantry cranes, with their arm over the water */
+  for (const z of all) if (/^crane/i.test(z.name)) { const x = (z.p[0][0] + z.p[1][0]) / 2, y0c = z.p[0][1], y1c = z.p[2][1], bar = (dx, dy, c, a) => { g.save(); g.translate(dx, dy); g.fillStyle = c; g.globalAlpha = a; for (const s of [-13, 11]) box(x + s, y0c, 2, y1c - y0c); box(x - 13, y0c + 6, 26, 2.2); box(x - 13, y1c - 9, 26, 2.2); for (const s of [-4.2, 2.6]) box(x + s, y0c - 58, 1.6, y1c - y0c + 78); for (let k = y0c - 56; k < y1c + 18; k += 6) box(x - 4, k, 8, 0.7); box(x - 5.5, y1c - 14, 11, 13); box(x - 3, y0c - 26, 6, 5); g.restore(); }; bar(44, 36, "#080c16", 0.42); if (!bare) { bar(0, 0, "#55707f", 1); g.fillStyle = "#c4c3bd"; box(x - 5, y1c - 13, 10, 11); } }
+  /* Small things along the quays */
+  if (!bare) { const s = rnd(31); for (let i = 0; i < 34; i++) { const x = -606 + s() * 1020; g.fillStyle = "#c8b04a"; box(x, 263.5, 1.4, 1.4); } for (let i = 0; i < 24; i++) { const x = -612 + s() * 134, y = -205 + s() * 4 + [0, 24, 78][(s() * 3) | 0]; g.fillStyle = rgb(CAR[(s() * 7) | 0], 0.85); box(x, y, 2 + s() * 3, 1.4 + s() * 1.4); } }
+  /* One light over everything */
+  g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = "soft-light"; g.fillStyle = "rgba(255,226,180,.16)"; g.fillRect(0, 0, W, H); g.globalCompositeOperation = "source-over"; base(); grain(grit, 512 / scale / 1.0, "overlay", 0.1);
+  const b = await cv.convertToBlob({ type: "image/png" }); return await new Promise((ok) => { const f = new FileReader(); f.onload = () => ok(bare ? { picture: f.result, things } : f.result); f.readAsDataURL(b); });
+};
+</script>

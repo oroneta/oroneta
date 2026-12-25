@@ -155,6 +155,7 @@ main{flex:1;min-height:0;position:relative}
 .trial li span,.answers span{text-align:right}
 .trial small,.answers small{display:block}
 .trial li.no span{color:#ff8a90}
+.offers{margin-top:10px;display:grid;gap:6px}.offers p{margin:0}.offers button{justify-content:flex-start;text-align:left}
 .answers{max-height:300px;overflow:auto;margin-bottom:10px}
 .answers>li{border-top:1px solid var(--line)}
 .trail{font-size:12px;color:#d3ccff;padding-bottom:8px}

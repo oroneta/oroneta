@@ -1,6 +1,7 @@
-import type { Order } from "@oroneta/contract";
+import type { Order, OrderRequest, Rehearsal } from "@oroneta/contract";
 import { decodeOrder, encodeOrder } from "@oroneta/trino";
 import { describe, expect, it } from "vitest";
+import { offersFor } from "../../../packages/ui/src/lib/offers";
 import { dissect, orderFields } from "../src/radio/dissect";
 import { bench } from "./helpers";
 
@@ -40,6 +41,26 @@ describe("the port in the page", () => {
     const bursts = b.watched.flatMap((w) => w.bursts);
     expect(bursts.some((y) => y.what === "order" && y.heard.includes(`D${d.shortId}`))).toBe(true);
     expect(b.watched.every((w) => w.bursts.every((y) => y.end > y.start && y.end <= w.from + w.ms + 1))).toBe(true);
+  }, 60_000);
+
+  it("offers something that works whenever a point is refused", async () => {
+    const b = await bench();
+    await b.host.open("port", 3);
+    const ask = (r: OrderRequest) => b.call("POST", "/rehearse", r) as Rehearsal;
+    let refused = 0;
+    for (let k = 0; k < 20; k++) {
+      await b.run(7);
+      const s = b.snap(), d = s.drones.find((x) => x.mode === "route" && x.model !== "QN020")!;
+      for (const north of [-80, 0, 80]) {
+        const r: OrderRequest = { op: "ORBIT", to: { drones: [d.id] }, pos: [d.pos[0] + north / 111_320, d.pos[1]], radius: 40 };
+        if (ask(r).ok) continue;
+        refused++;
+        const offers = await offersFor(r, s, async (q) => ask(q));
+        expect(offers.length).toBeGreaterThan(0);
+        for (const o of offers) expect(ask({ ...r, ...(o.kind === "radius" ? { radius: o.radius } : o.kind === "point" ? { pos: o.pos } : { to: { drones: [o.drone] } }) }).ok).toBe(true);
+      }
+    }
+    expect(refused).toBeGreaterThan(0);
   }, 60_000);
 
   it.each([["intruder", 180], ["fire", 180]] as const)("%s becomes an incident that a person can close", async (event, s) => {

@@ -5,6 +5,7 @@ import { api } from "../lib/api";
 import { ago, confidence, degrees, duration, latency, metres, ORDER_TONE, pct } from "../lib/format";
 import { dist } from "../lib/geo";
 import { trail } from "../lib/hops";
+import { offersFor, RADII, type Offer } from "../lib/offers";
 import { airLimit, kept, missing, NEEDS_POINT, orderDrones, orderKey, queue } from "../lib/state";
 import { showSelected } from "../map/actions";
 import { MapView, theMap } from "../map/MapView";
@@ -168,7 +169,7 @@ function Composer({ request, trial }: { request: OrderRequest | null; trial: Tri
       {order.op === "GO" || order.op === "ORBIT" ? (
         <div className="params">
           <label>{t.ops.altitude}<select value={order.alt ?? ""} onChange={(e) => compose({ alt: e.target.value ? Number(e.target.value) : undefined })}><option value="">{t.ops.ownAltitude}</option>{[15, 30, 45, 60, 80, 100, 120].filter((a) => a <= snap.site.maxAltM).map((a) => <option key={a} value={a}>{metres(a)}</option>)}</select></label>
-          {order.op === "ORBIT" && <label>{t.ops.radius}<select value={order.radius} onChange={(e) => compose({ radius: Number(e.target.value) })}>{[20, 40, 60, 100].map((r) => <option key={r} value={r}>{metres(r)}</option>)}</select></label>}
+          {order.op === "ORBIT" && <label>{t.ops.radius}<select value={order.radius} onChange={(e) => compose({ radius: Number(e.target.value) })}>{RADII.map((r) => <option key={r} value={r}>{metres(r)}</option>)}</select></label>}
         </div>
       ) : null}
       {need ? <p className="hint">{need}</p> : (
@@ -181,6 +182,7 @@ function Composer({ request, trial }: { request: OrderRequest | null; trial: Tri
                 {r.ok ? <span>{t.ops.arrives(metres(r.distanceM), duration(r.etaS))}<small>{t.ops.uses(pct(r.batteryUse), pct(r.batteryLeft))}</small></span> : <span>{r.reasons.join(" ") || t.ops.cannot}</span>}
               </li>))}</ul>
           )}
+          {result && !result.ok && ids.length === 1 && request?.pos && <Offers request={request} />}
         </div>
       )}
       <footer className="actions">
@@ -188,6 +190,26 @@ function Composer({ request, trial }: { request: OrderRequest | null; trial: Tri
         <button type="button" className="primary" disabled={!canAct || !result?.ok || busy} onClick={send}>{busy ? t.ops.sending : t.ops.send}</button>
       </footer>
     </section>
+  );
+}
+
+/** The drone cannot do that: what can be done instead, already rehearsed, one click away. */
+function Offers({ request }: { request: OrderRequest }) {
+  const [found, setFound] = useState<Offer[] | null>(null), snap = useStore((s) => s.snap!), key = orderKey(request);
+  useEffect(() => {
+    let dead = false;
+    setFound(null);
+    offersFor(request, useStore.getState().snap!, api.rehearse, () => dead).then((o) => { if (!dead) setFound(o); }, () => { if (!dead) setFound([]); });
+    return () => { dead = true; };
+    // The key says everything about the request.
+  }, [key]);
+  if (!found) return <p className="quiet">{t.ops.looking}</p>;
+  if (!found.length) return <p>{t.ops.nothing}</p>;
+  const take = (o: Offer) => { if (o.kind === "radius") compose({ radius: o.radius }); else if (o.kind === "point") compose({ pos: o.pos }); else { useStore.setState({ drones: [o.drone] }); } };
+  return (
+    <div className="offers"><p>{t.ops.instead}</p>
+      {found.map((o) => <button key={o.kind} type="button" onClick={() => take(o)}>{o.kind === "radius" ? t.ops.offerRadius(metres(o.radius)) : o.kind === "point" ? t.ops.offerPoint(metres(o.awayM)) : t.ops.offerDrone(nodeName(snap, o.drone), metres(o.awayM))}</button>)}
+    </div>
   );
 }
 

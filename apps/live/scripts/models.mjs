@@ -12,6 +12,23 @@ const MODELS = {
 /* Pluma may not show the symbol of ARIS Radio, nor the seal of the ARIS Alliance before it is verified (brand/README.md, "ARIS marking").
    A program cannot see that. Look at both sides of a new model, and then write the start of its sha256 here. Any other file stays out. */
 const LOOKED_AT = { PLUMA: ["8986f755efe85c84"] };
+/* The model, the picture and the figures of one drone are three files that change at different moments. The page shows them side by side, so they
+   go together or the build stops. Look at the drone on the page, compare it with its figures, and then write its new mark here. */
+const TOGETHER = { QN020: ["97ea528ddf3ffae7"], QN035: ["77af60925cadbad0"], QN060: ["b933819584b7ddc9"], QN100: ["667394b8b27c907c"], QN210: ["a8689f69d299958f"] };
+
+const apart = [];
+const sha = (...parts) => { const h = createHash("sha256"); for (const x of parts) h.update(x); return h.digest("hex").slice(0, 16); };
+for (const m of JSON.parse(readFileSync(at("spec/fleet.json"), "utf8")).models) {
+  const glb = at(MODELS[m.code]), own = at(`hardware/${m.code.toLowerCase()}/model.json`), cad = JSON.parse(readFileSync(own, "utf8")).mass_total;
+  const mark = sha(readFileSync(glb), readFileSync(at(`packages/ui/src/assets/drones/${m.code}.webp`)), JSON.stringify([m.name, m.prop_in, m.mass_g, m.flight_min, m.wind_ms, m.nest, m.sensors]));
+  if (Math.abs(cad - m.mass_g) > 1) apart.push(`${m.code}: the model weighs ${cad} g and spec/fleet.json says ${m.mass_g} g`);
+  else if (!TOGETHER[m.code]?.includes(mark)) apart.push(`${m.code}: its model, picture or figures have changed. Look at them together, then write ${mark}`);
+}
+if (apart.length) {
+  console.error(`${apart.join("\n")}\nSee TOGETHER in apps/live/scripts/models.mjs`);
+  // To work on the page it is only a warning. What is for the public stops here, before anything is written.
+  if (process.argv.includes("--public")) process.exit(1);
+}
 
 rmSync(new URL("public/models/", here), { recursive: true, force: true });
 mkdirSync(new URL("public/models/", here), { recursive: true });

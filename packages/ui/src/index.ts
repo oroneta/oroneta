@@ -7,6 +7,7 @@ export * from "./lib/geo";
 export * from "./lib/health";
 export * from "./lib/hops";
 export * from "./lib/log";
+export * from "./lib/offers";
 export * from "./lib/site";
 export * from "./lib/sound";
 export * from "./lib/state";

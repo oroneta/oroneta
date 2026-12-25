@@ -1,5 +1,5 @@
 import type { SimEvent } from "@oroneta/contract";
-import { api, clearSelection, flying, Icon, Operation, selectDrones, t, theMap, Tile, toast, useStore } from "@oroneta/ui";
+import { api, clearSelection, flying, free, Icon, Operation, selectDrones, t, theMap, Tile, toast, useStore } from "@oroneta/ui";
 import { useState } from "react";
 import { openPlace, SLOW, speedNow, useLive } from "../client";
 
@@ -76,18 +76,21 @@ function Slow() {
   );
 }
 function Controls() {
-  const s = useLive(), any = useStore((x) => x.snap?.drones.some(flying)), radio = useStore((x) => x.snap?.radio);
+  const s = useLive(), radio = useStore((x) => x.snap?.radio);
   const v = s.following ? s.pace : s.speed;
+  /* One on patrol first: it is flying and can be followed. If all are at home, one that is ready to leave. */
   const pick = () => {
-    const snap = useStore.getState().snap!, d = snap.drones.find((x) => x.mode === "route" && x.link.via && x.model !== "QN020") ?? snap.drones.find(flying);
-    if (d) { selectDrones([d.id]); theMap.current?.show([d.pos]); }
+    const snap = useStore.getState().snap!, can = snap.drones.filter((x) => free(x) && x.model !== "QN020" && x.link.via);
+    const d = can.find((x) => x.mode === "route") ?? can.find(flying) ?? can.sort((x, y) => y.battery - x.battery)[0];
+    if (!d) return toast("No drone can take an order at this moment: they are coming home, charging or without a link. Try again in a minute.", "bad");
+    selectDrones([d.id]); theMap.current?.show([d.pos]);
   };
   return (
     <div className="controls">
       <button type="button" disabled={!s.ready} onClick={() => useLive.setState({ paused: !s.paused })}><Icon name={s.paused ? "arrow" : "hold"} size={16} />{s.paused ? "Go on" : "Pause"}</button>
       <div className="tabs" role="group" aria-label="Speed">{([[SLOW, "1/20"], [1, "Real time"], [4, "4x"], [10, "10x"]] as const).map(([x, name]) => <button key={x} type="button" aria-pressed={x === v} disabled={!s.ready} onClick={() => useLive.setState({ speed: x, following: null, paused: false })}>{name}</button>)}</div>
       <label className="switch"><input type="checkbox" checked={s.follow} onChange={(e) => useLive.setState({ follow: e.target.checked })} /><i aria-hidden="true" />Slow down to follow my orders</label>
-      <button type="button" className="link" disabled={!any || !s.ready} onClick={pick}>Choose a drone for me</button>
+      <button type="button" className="link" disabled={!s.ready} onClick={pick}>Choose a drone for me</button>
       <Trouble />
       {radio && <span className="quiet radio-count">{radio.engine === "aris" ? "ARIS radio" : "Simple radio model"} · {radio.delivered.toLocaleString("en-GB")} delivered with receipt, {radio.lost} lost</span>}
     </div>

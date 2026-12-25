@@ -1,5 +1,5 @@
 import type { ModelCode } from "@oroneta/contract";
-import { DroneGlyph, Row, t, Tabs } from "@oroneta/ui";
+import { DroneGlyph, Fig, Row, t, Tabs } from "@oroneta/ui";
 import { useState } from "react";
 import fleet from "../../../../spec/fleet.json";
 import { files, Viewer } from "./Viewer";
@@ -24,8 +24,7 @@ export function Drones() {
             <>
               <header><DroneGlyph model={m.code as ModelCode} size={34} /><div><h2>{m.name}</h2><small>{m.code} · {m.prop_in}-inch propellers</small></div></header>
               <p>{m.role}. {m.swarm}.</p>
-              <table className="table figures"><thead><tr><th /><th>By design</th></tr></thead><tbody>
-                <tr><td>Mass</td><td>{grams(m.mass_g)}</td></tr><tr><td>Flight time</td><td>{m.flight_min} min</td></tr><tr><td>Wind limit</td><td>{m.wind_ms} m/s</td></tr><tr><td>Charge, 20 to 90 %</td><td>{m.charge_min_20_90} min</td></tr></tbody></table>
+              <div className="figs four"><Fig label="Mass" unit={m.mass_g >= 1000 ? "kg" : "g"}>{m.mass_g >= 1000 ? (m.mass_g / 1000).toFixed(2) : m.mass_g}</Fig><Fig label="Flight" unit="min">{m.flight_min}</Fig><Fig label="Wind limit" unit="m/s">{m.wind_ms}</Fig><Fig label="Charge, 20 to 90 %" unit="min">{m.charge_min_20_90}</Fig></div>
               <dl><Row label="Sees with">{t.list(m.sensors.map((s) => t.sensors[s] ?? s))}</Row><Row label="ARIS radios">{m.radios}</Row><Row label="Sleeps in">Nest {m.nest}</Row></dl>
             </>
           ) : (
@@ -41,7 +40,7 @@ export function Drones() {
 const THINGS: { id: string; name: string; text: string; cell: number }[] = [
   { id: "CENTINELA", name: "Centinela", cell: 1, text: "A post of about 5 metres with a 360 camera and two ARIS radios: one for the drones, one for the other towers. A battery keeps it awake when the power fails." },
   { id: "NEST-XS", name: "Nest XS", cell: 0.1, text: "Indoor home of the Nano." },
-  { id: "NEST-S", name: "Nest S", cell: 0.1, text: "For the Mini and the Micro. The drone lands, charges through its feet and waits." },
+  { id: "NEST-S", name: "Nest S", cell: 0.1, text: "For the Micro and the Mini. The drone lands, charges through its feet and waits." },
   { id: "NEST-M", name: "Nest M", cell: 0.1, text: "For the Plus." },
   { id: "NEST-L", name: "Nest L", cell: 0.1, text: "For the Pro." },
   { id: "PLUMA", name: "Pluma", cell: 0.01, text: "Our small ARIS radio, 30 by 30 mm, for the drones where the boards of ARIS do not fit. It speaks the same protocol. Design, revision A." },

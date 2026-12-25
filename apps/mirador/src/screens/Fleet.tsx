@@ -1,6 +1,6 @@
 import type { ModelCode } from "@oroneta/contract";
 import { useState } from "react";
-import { ago, airLimit, Charge, DroneGlyph, duration, Empty, go, health, Icon, metres, ModePill, nodeName, openCamera, Pill, selectDrones, speed, t, Tabs, theMap, useNow, useStore } from "@oroneta/ui";
+import { ago, airLimit, Charge, duration, Empty, go, health, Icon, metres, ModePill, nodeName, openCamera, photoOf, Pill, selectDrones, speed, t, Tabs, theMap, useNow, useStore } from "@oroneta/ui";
 
 type Filter = "all" | "out" | "nest" | "care";
 export function Fleet() {
@@ -14,7 +14,7 @@ export function Fleet() {
     <div className="page">
       <div className="models" role="group" aria-label={f.byModel}>
         {snap.models.map((m) => (
-          <button key={m.code} type="button" className="card" aria-pressed={model === m.code} onClick={() => setModel(model === m.code ? null : m.code)}><DroneGlyph model={m.code} size={26 + m.prop_in} /><span><strong>{m.name}</strong><small>{m.code} · {m.prop_in.toLocaleString(t.locale)}″</small></span><b>{snap.drones.filter((d) => d.model === m.code).length}</b></button>
+          <button key={m.code} type="button" className="card" aria-pressed={model === m.code} onClick={() => setModel(model === m.code ? null : m.code)}><img src={photoOf(m.code)} alt="" /><span><strong>{m.name}</strong><small>{m.code} · {m.prop_in.toLocaleString(t.locale)} in</small></span><b>{snap.drones.filter((d) => d.model === m.code).length}</b></button>
         ))}
       </div>
       {info && <p className="model-info"><strong>{info.role}.</strong> {info.swarm}. {f.sensors(t.list(info.sensors.map((s) => t.sensors[s] ?? s)))} {f.target(duration(info.flight_min * 60), speed(info.wind_ms))}</p>}
@@ -30,7 +30,7 @@ export function Fleet() {
               const h = health(d, now);
               return (
                 <tr key={d.id}>
-                  <td><span className="cell-drone"><DroneGlyph model={d.model} size={28} /><span><strong>{d.name}</strong><small>{d.dic}</small></span></span></td>
+                  <td><span className="cell-drone"><img src={photoOf(d.model)} alt="" loading="lazy" /><span><a href={`#/fleet/${encodeURIComponent(d.id)}`} aria-label={t.card.pageOf(d.name)}><strong>{d.name}</strong></a><small>{d.dic}</small></span></span></td>
                   <td data-l={f.cols.state}><ModePill d={d} /></td>
                   <td data-l={f.cols.battery}><Charge d={d} /></td>
                   <td data-l={f.cols.spare}>{d.link.lastHeard ? `${Math.max(0, Math.floor(d.spareMin))} min` : "–"}</td>

@@ -27,5 +27,5 @@ mkdirSync(new URL("src/generated/", here), { recursive: true });
 writeFileSync(new URL("src/generated/hardware.json", here), JSON.stringify({ files }, null, 1) + "\n");
 /* GPL: whoever receives the WebAssembly must be able to get the sources that are ours. Those of ARIS are at their own address. */
 mkdirSync(new URL("public/aris-air-source/", here), { recursive: true });
-for (const f of ["radio/src/main.c", "radio/src/air.c", "radio/src/air.h", "apps/live/wasm/line.c", "apps/live/wasm/chunks.c", "apps/live/wasm/build.sh"]) copyFileSync(at(f), new URL(`public/aris-air-source/${f.split("/").pop()}`, here));
+for (const f of ["radio/src/main.c", "radio/src/air.c", "radio/src/air.h", "apps/live/wasm/line.c", "apps/live/wasm/chunks.c", "apps/live/wasm/build.sh", "apps/live/wasm/ARIS-COMMIT"]) copyFileSync(at(f), new URL(`public/aris-air-source/${f.split("/").pop()}`, here));
 console.log(`${Object.keys(files).length} models, ${(Object.values(files).reduce((a, b) => a + b, 0) / 1e6).toFixed(1)} MB, loaded only when they are looked at`);

@@ -37,6 +37,7 @@ pnpm --filter ./apps/live test:browser  # every scenario in the built page, in C
 `public/aris-air.wasm` is kept in the repository, so that nobody needs a C compiler to build the page.
 Build it again after changing `radio/src`, `wasm/` or the version of ARIS: `ZIG=/path/to/zig pnpm --filter ./apps/live wasm`.
 It is GPL-2.0-or-later. It stays in its own worker, and its licence and sources are published next to it. Keep it that way.
+`build.sh` writes the commit of ARIS in `wasm/ARIS-COMMIT`. Put the same one in `PUBLIC.md`: the licence asks for the exact sources.
 
 ## A new Pluma model
 

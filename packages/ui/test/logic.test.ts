@@ -1,16 +1,16 @@
-import type { Drone, Incident, Live, RadioHop, Snapshot } from "@oroneta/contract";
+import type { Drone, Incident, Live, Order, RadioHop, Snapshot } from "@oroneta/contract";
 import { describe, expect, it } from "vitest";
 import { ago, confidence, duration, latency, metres, pct } from "../src/lib/format";
 import { bearing, dist, fit, inPolygon, project, toLatLon, toXY, turn, unproject, zoomAt } from "../src/lib/geo";
 import { health } from "../src/lib/health";
 import { LEG_MS, LINGER_MS, schedule, trail } from "../src/lib/hops";
-import { brokenLink, detailText } from "../src/lib/log";
+import { brokenLink, detailText, happenings } from "../src/lib/log";
 import { openEdges } from "../src/lib/site";
-import { airLimit, applyLive, kept, missing, queue, remoteAccess } from "../src/lib/state";
+import { agreed, airLimit, applyLive, kept, missing, queue, remoteAccess, stepPhase } from "../src/lib/state";
 
 const centre: [number, number] = [39.748, -0.17], size = { w: 1000, h: 600 };
 const hop = (from: string, to: string, at: number, extra: Partial<RadioHop> = {}): RadioHop => ({ from, to, at, layer: "troncal", ok: true, kind: "order", ...extra });
-const drone = (d: Partial<Drone> = {}): Drone => ({ id: "micro-1", shortId: 1, dic: "", name: "Micro 1", model: "QN050", mode: "route", pos: centre, alt: 50, heading: 0, speed: 5, battery: 80, spareMin: 9, homeNest: "", link: { via: "CN-01", hops: 1, snr: 5, lastHeard: 1, layer: "bandada" }, video: true, ...d });
+const drone = (d: Partial<Drone> = {}): Drone => ({ id: "mini-1", shortId: 1, dic: "", name: "Mini 1", model: "QN050", mode: "route", pos: centre, alt: 50, heading: 0, speed: 5, battery: 80, spareMin: 9, homeNest: "", link: { via: "CN-01", hops: 1, snr: 5, lastHeard: 1, layer: "bandada" }, video: true, ...d });
 const incident = (id: string, at: number, state: Incident["state"] = "new"): Incident => ({ id, at, state, class: "person", confidence: 0.8, pos: centre, sources: [], assigned: [], summary: "" });
 const snapshot = (s: Partial<Snapshot> = {}): Snapshot => ({ now: 0, simulated: true, speed: 1, windMs: 3, models: [], drones: [], vessels: [], routes: [], incidents: [], orders: [], radio: { engine: "model", delivered: 0, lost: 0, p50Ms: 0, p95Ms: 0, airtimePct: { bandada: 0, troncal: 0 } }, site: { id: "", name: "", fictional: true, centre, zones: [], sentinels: [], nests: [], maxAltM: 120 }, ...s });
 
@@ -48,7 +48,7 @@ describe("formatting", () => {
     expect(pct(12.34, 1)).toBe("12.3%"); expect(latency(1500)).toBe("1.5 s"); expect(ago(0, 500)).toBe("just now"); expect(confidence(0.87)).toBe("87%"); expect(confidence(87)).toBe("87%");
   });
   it("describes a log entry without coordinates", () => {
-    expect(detailText({ op: "GO", drones: ["micro-1"], pos: [1, 2], ok: true }, (id) => (id === "micro-1" ? "Micro 1" : id))).toBe("Go · Micro 1 · ok yes");
+    expect(detailText({ op: "GO", drones: ["mini-1"], pos: [1, 2], ok: true }, (id) => (id === "mini-1" ? "Mini 1" : id))).toBe("Go · Mini 1 · ok yes");
   });
 });
 describe("live state", () => {
@@ -95,6 +95,19 @@ describe("patrols", () => {
     expect(s!.patrols).toEqual(patrols); expect(applyLive(s, tick)!.patrols).toEqual(patrols);
   });
 });
+describe("proposals", () => {
+  it("calls it clear only when two kinds of sensor agree", () => {
+    const i = (confidence: number, ...sensors: string[]) => ({ confidence, sources: sensors.map((sensor) => ({ by: "x", sensor, confidence, at: 0 })) }) as unknown as Incident;
+    expect([agreed(i(90, "camera360", "thermal")), agreed(i(90, "camera", "camera")), agreed(i(70, "camera", "thermal"))]).toEqual([true, false, false]);
+  });
+});
+describe("steps", () => {
+  it("knows how far a step has got", () => {
+    const o = (status: Order["status"]) => ({ status }) as Order;
+    expect([stepPhase(undefined, 0), stepPhase(o("sent"), 0), stepPhase(o("accepted"), 0), stepPhase(o("accepted"), 2), stepPhase(o("done"), 2), stepPhase(o("rejected"), 0), stepPhase(o("expired"), 0)])
+      .toEqual(["sent", "sent", "accepted", "moving", "there", "failed", "failed"]);
+  });
+});
 describe("radio hops", () => {
   it("draws a chain one hop after another", () => {
     const legs = schedule([], [hop("A", "B", 1), hop("B", "d", 2)], 1000);
@@ -115,5 +128,35 @@ describe("log chain", () => {
   it("finds the first entry that does not fit", () => {
     const e = (seq: number, prev: string, hash: string) => ({ seq, prev, hash });
     expect(brokenLink([e(1, "", "a"), e(2, "a", "b"), e(3, "b", "c")])).toBeNull(); expect(brokenLink([e(1, "", "a"), e(2, "x", "b")])).toBe(2); expect(brokenLink([e(1, "", "a"), e(5, "x", "b")])).toBeNull();
+  });
+});
+
+describe("the event list", () => {
+  const e = (seq: number, actor: string, action: string, detail: Record<string, unknown>) => ({ seq, at: seq, actor, action, detail, prev: "", hash: "" }), name = (x: string) => ({ "micro-1": "Micro 1", "micro-2": "Micro 2" })[x] ?? x;
+  it("tells an order once, with how it ended", () => {
+    const all = [e(1, "ana", "Order given", { order: "O-1", op: "RETURN", to: ["micro-1", "micro-2"] }), e(2, "Micro 1", "Order accepted", { order: "O-1" })];
+    expect(happenings(all, name)).toMatchObject([{ kind: "orders", title: "Return", text: "Micro 1, Micro 2", result: { text: "1 of 2 accepted", tone: "info" } }]);
+    all.push(e(3, "Micro 2", "Order accepted", { order: "O-1" }));
+    expect(happenings(all, name)[0]!.result!.text).toBe("Accepted");
+    all.push(e(4, "Micro 1", "Order not carried out", { order: "O-1", reason: "Low battery" }));
+    expect(happenings(all, name)).toMatchObject([{ text: "Micro 1, Micro 2 · Low battery", result: { text: "1 of 2 accepted", tone: "bad" } }]);
+  });
+  it("tells an incident once, with the last look and the decision", () => {
+    const all = [e(1, "CN-01", "Incident opened", { incident: "I-1", class: "person", confidence: 55, where: "near Yard" }), e(2, "Plus 1", "Alert added to incident", { incident: "I-1", confidence: 90 }), e(3, "Bandada", "Second look agrees", { incident: "I-1" })];
+    expect(happenings(all, name)).toMatchObject([{ kind: "alerts", title: "Person", text: "near Yard · 90%", result: { text: "Second look agrees" }, incident: "I-1" }]);
+  });
+  it("puts what stops the watch among the alerts, and good news not", () => {
+    const kinds = ["Cameras do not see", "Link lost", "Patrol not kept", "Cameras see again", "Patrol kept again"].map((a, i) => happenings([e(i, "x", a, {})], name)[0]!.kind);
+    expect(kinds).toEqual(["alerts", "alerts", "alerts", "other", "other"]);
+  });
+});
+describe("a drone that does not see", () => {
+  it("is not in good health, also with a full battery and a good link", () => {
+    expect(health(drone({ notSeeing: { since: 1, text: "Fog" } }), 2)).toEqual({ tone: "warn", text: "Its cameras do not see" });
+    expect(health(drone(), 2).tone).toBe("ok");
+  });
+  it("makes its patrol say why", () => {
+    const k = kept({ routeId: "r", kind: "continuous", pct: 95, windowMin: 60, emptySince: 0, warning: { since: 0, late: true, text: "Quays: Nobody watching for 2 min. Mini 1 is there, but its cameras do not see." } }, 120_000);
+    expect(k).toEqual({ text: expect.any(String) as string, low: true, why: "Nobody watching for 2 min. Mini 1 is there, but its cameras do not see." });
   });
 });

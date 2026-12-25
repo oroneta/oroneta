@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { t } from "../i18n";
+import { Icon } from "../ui/Icon";
 import { confidence } from "../lib/format";
 import { useStore } from "../store";
 import type { Eye, Pose, Seen } from "./eye";
@@ -64,6 +65,7 @@ export function Picture({ kind, id, incident, follow, drag, fps = 30, onView, ch
     return () => el.removeEventListener("wheel", wheel);
   }, [drag]);
 
+  const blind = useStore((s) => (kind === "drone" ? s.snap?.drones.find((d) => d.id === id)?.notSeeing?.text : undefined));
   return (
     <div ref={host} className={`picture ${drag ? "drag" : ""}`} tabIndex={drag ? 0 : undefined} role={drag ? "application" : "img"}
       aria-label={drag ? t.camera.help : t.camera.simulated}
@@ -76,14 +78,15 @@ export function Picture({ kind, id, incident, follow, drag, fps = 30, onView, ch
       } : undefined}>
       {state === "loading" && <p className="picture-note">{t.camera.preparing}</p>}
       {state === "failed" && <p className="picture-note">{t.camera.failed}</p>}
-      {seen?.boxes.map((b) => (
+      {blind && <p className="blind"><Icon name="alert" size={22} />{blind}</p>}
+      {!blind && seen?.boxes.map((b) => (
         <div key={b.id} className={`detection ${b.hidden ? "hidden" : ""}`} style={{ transform: `translate(${b.x}px,${b.y}px)`, width: b.w, height: b.h }}>
           <span className={b.y < 44 ? "below" : ""}>{t.alert[b.incident.class]} {confidence(b.incident.confidence)}{b.hidden ? ` · ${t.camera.hidden}` : ""}</span>
         </div>
       ))}
       {drag && seen?.aside.slice(0, 3).map((a, n) => (
         <button key={a.incident.id} type="button" className={`aside ${a.turn < 0 ? "left" : "right"}`} style={{ top: `calc(50% + ${n * 44}px)` }} onClick={() => e.current?.aim(a.incident)}>
-          {a.turn < 0 && "← "}{t.alert[a.incident.class]}{a.turn >= 0 && " →"}
+          {a.turn < 0 && <span className="flip"><Icon name="arrow" size={14} /></span>}{t.alert[a.incident.class]}{a.turn >= 0 && <Icon name="arrow" size={14} />}
         </button>
       ))}
       <span className="sim-label">{t.camera.simulated}</span>

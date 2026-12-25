@@ -1,3 +1,4 @@
+import { Ground, useStore } from "@oroneta/ui";
 import type { ReactNode } from "react";
 import { goTo } from "../App";
 import { useLive } from "../client";
@@ -11,15 +12,17 @@ const Box = ({ x, y, w, name, sub }: { x: number; y: number; w: number; name: st
 const STEPS: { title: string; text: ReactNode; art: ReactNode; label: string; act?: [string, string] }[] = [
   { title: "The towers see first", label: "Two towers with a 360 camera", text: "Each Centinela is a lamp post with a 360 camera and two radios. It watches all the time, so the drones do not have to.", act: ["Send an intruder", "intruder"],
     art: <><circle className="field" cx="75" cy="60" r="52" /><circle className="field" cx="185" cy="60" r="52" /><Tower x={75} y={60} name="" /><Tower x={185} y={60} name="" /></> },
-  { title: "A drone takes a second look", label: "A drone flies to what a tower has seen", text: "Oroneta sends the drone that arrives first and can see best. A Micro checks with its thermal camera. A person decides what it was.", act: ["Start a fire", "fire"],
+  { title: "A drone takes a second look", label: "A drone flies to what a tower has seen", text: "Oroneta sends the drone that arrives first and can see best. A Mini checks with its thermal camera. A person decides what it was.", act: ["Start a fire", "fire"],
     art: <><path className="flight" d="M50 90Q110 10 196 52" /><Drone x={150} y={37} /><path className="alarm" d="M210 46l12 12-12 12-12-12z" /><Box x={50} y={92} w={50} name="Nest" /></> },
   { title: "The radio goes round what breaks", label: "An order goes from tower to tower because one has no cable", text: "If a tower loses its cable, the next one says the order again on a second radio, which reaches some kilometres. No internet is needed.", act: ["Cut a cable", "cut"],
     art: <><line className="edge" x1="50" y1="60" x2="130" y2="60" /><path className="hop" d="M147 60h46" /><Tower x={50} y={60} name="" /><Tower x={130} y={60} name="" /><Tower x={212} y={60} name="" off /></> },
   { title: "It always returns", label: "A drone flies back to its nest without a radio link", text: "Each drone knows the no-fly zones, the wind and its battery. If it hears nobody for 30 seconds, it goes back to its nest without asking.", act: ["Switch off a tower", "down"],
     art: <><path className="flight back" d="M200 40Q130 20 60 82" /><Drone x={200} y={40} /><Box x={50} y={92} w={50} name="Nest" /></> },
 ];
+/* Four corners of the port, metres from its centre, behind the four drawings. */
+const SPOTS = [{ cx: -500, cy: 330 }, { cx: 0, cy: 420 }, { cx: -150, cy: -60 }, { cx: 150, cy: -480 }];
 export function How() {
-  const ready = useLive((s) => s.ready);
+  const ready = useLive((s) => s.ready), site = useStore((s) => s.snap?.site);
   return (
     <>
       <h2>From the screen to the drone, without the internet</h2>
@@ -37,8 +40,8 @@ export function How() {
         </svg>
         <figcaption>Solid lines are cables, dashed ones are optional. Violet is ARIS radio. Video has a link of its own, so it never takes time from the orders.</figcaption>
       </figure>
-      <ol className="steps">{STEPS.map((s) => (
-        <li key={s.title} className="card"><svg viewBox="0 0 260 120" role="img" aria-label={s.label}>{s.art}</svg><h3>{s.title}</h3><p>{s.text}</p>{s.act && <button type="button" disabled={!ready} onClick={() => see(s.act![1])}>{s.act[0]}</button>}</li>
+      <ol className="steps">{STEPS.map((s, i) => (
+        <li key={s.title} className="card"><svg viewBox="0 0 260 120" role="img" aria-label={s.label}>{site && <Ground site={site} cam={{ ...SPOTS[i]!, k: 0.24 }} size={{ w: 260, h: 120 }} />}{s.art}</svg><h3>{s.title}</h3><p>{s.text}</p>{s.act && <button type="button" disabled={!ready} onClick={() => see(s.act![1])}>{s.act[0]}</button>}</li>
       ))}</ol>
     </>
   );

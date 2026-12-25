@@ -10,4 +10,6 @@ $ZIG cc -target wasm32-wasi -mexec-model=reactor -std=gnu11 -Oz -flto -s -Wall -
   -DARISR_MAX_PEERS=128 -DARISR_TX_SLOTS=4 -DARISR_RX_SLOTS=6 -DARISR_AIRQ=12 \
   -I "$ARIS_HOME/include" -I ../../../radio/src line.c chunks.c "${SRC[@]}" -o ../public/aris-air.wasm
 cp ../../../radio/LICENSE ../public/aris-air.LICENSE.txt
+git -C "$ARIS_HOME" rev-parse HEAD > ARIS-COMMIT
+grep -q "$(cat ARIS-COMMIT)" ../PUBLIC.md || echo "PUBLIC.md has another commit of ARIS: write $(cat ARIS-COMMIT)"
 ls -l ../public/aris-air.wasm

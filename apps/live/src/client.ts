@@ -69,7 +69,7 @@ function watched(w: Watched) {
 }
 function fromEngine(m: FromEngine) {
   if (m.t === "live") return live(m.m);
-  if (m.t === "answer") { const w = waiting.get(m.id); waiting.delete(m.id); if (m.error !== undefined) w?.no(new ApiError(m.error, m.status!)); else w?.ok(m.data); return; }
+  if (m.t === "answer") { const w = waiting.get(m.id); waiting.delete(m.id); if (m.error !== undefined) w?.no(new ApiError(m.error, m.status!, m.fits)); else w?.ok(m.data); return; }
   if (m.t === "opening") return set({ opening: m.done });
   if (m.t === "ready") { handlers?.up(); sync(); set({ ready: true, place: m.place }); return; }
   set({ failed: m.error });
@@ -100,10 +100,11 @@ export function start() {
     call: async <T,>(method: string, path: string, body?: unknown) => {
       const id = ++calls;
       const r = await new Promise<unknown>((ok, no) => { waiting.set(id, { ok, no }); tell({ t: "call", id, method, path, body }); });
+      if (/^\/drones\/[^/]+\/step$/.test(path)) mine.add(Number((r as Order).id.slice(2)));
       if (path === "/orders") {
         const o = r as Order;
         mine.add(Number(o.id.slice(2)));
-        set((s) => ({ kept: null, following: s.follow && !s.paused && s.speed >= 1 ? o.id : null }));
+        set((s) => ({ kept: null, following: s.follow && !useStore.getState().stepping && !s.paused && s.speed >= 1 ? o.id : null }));
       }
       return r as T;
     },

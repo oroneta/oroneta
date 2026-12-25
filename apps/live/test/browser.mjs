@@ -72,8 +72,31 @@ try {
     await until("answer", `/1 of 1 answered/.test(${text(".stage")})`, 40); await until("real time again", `!document.querySelector(".slow-key")`, 20);
     await until("the bytes of that order", `/yours/.test(${text("#order")}) && document.querySelectorAll("#order .bytes b").length > 80 && /answer came back/.test(${text("#order")})`, 10);
   });
+  await test("moves a drone by steps", async () => {
+    const pad = (name) => `document.querySelector('.pad button[aria-label^="${name}"]')`;
+    const key = async (k, code, extra = {}) => { await send("Input.dispatchKeyEvent", { type: "rawKeyDown", key: k, code: k, windowsVirtualKeyCode: code, ...extra }, page); };
+    await press("Choose a drone for me"); await press("Move by steps", ".side");
+    await until("the pad", `!!${pad("Forward")} && document.activeElement.classList.contains("pad")`, 10);
+    // Any direction that fits. Where it would end is on the map before it is sent.
+    await until("a step that fits", `["Forward", "Back", "Left", "Right"].some((n) => { const b = document.querySelector('.pad button[aria-label^="' + n + '"]'); return b.getAttribute("aria-disabled") !== "true"; })`, 20);
+    const move = await run(`["Forward", "Back", "Left", "Right"].find((n) => document.querySelector('.pad button[aria-label^="' + n + '"]').getAttribute("aria-disabled") !== "true")`);
+    await run(`${pad(move)}.focus()`); await wait(400); await shot("step-preview");
+    const sent = () => run(`[...document.querySelectorAll("#order select option")].filter((o) => o.textContent.startsWith("Yours")).length`), before = await sent();
+    const [name, code] = { Forward: ["ArrowUp", 38], Back: ["ArrowDown", 40], Left: ["ArrowLeft", 37], Right: ["ArrowRight", 39] }[move];
+    await key(name, code); for (let i = 0; i < 6; i++) await key(name, code, { autoRepeat: true });
+    await send("Input.dispatchKeyEvent", { type: "keyUp", key: name, code: name, windowsVirtualKeyCode: code }, page);
+    await until("the arrows wait and Hold does not", `document.querySelector(".pad.waiting") && !document.querySelector(".pad .hold").disabled`, 5); await shot("step-moving");
+    await until("there", `document.querySelector(".step-phases .now")?.textContent === "There"`, 60);
+    if ((await sent()) !== before + 1) throw new Error(`${(await sent()) - before} orders for one long key press`);
+    await shot("step-there");
+    const cut = await run(`(() => { const s = document.querySelector(".side").getBoundingClientRect(); return [".pad .hold", ".stepper footer"].filter((q) => { const r = document.querySelector(q).getBoundingClientRect(); return r.top < s.top || r.bottom > s.bottom + 1; }).join(); })()`);
+    if (cut) throw new Error(`not in view: ${cut}`);
+    await press("Hold", ".pad"); await until("holding", `/Holding its place/.test(${text(".step-said")})`, 20);
+    await press("Give back to Oroneta", ".stepper"); await until("given back", `!document.querySelector(".stepper") && /has .* again/.test(${text(".toasts")})`, 10);
+  });
   await press("10x");
-  for (const name of ["Intruder", "Fire"]) await test(name.toLowerCase(), async () => { await press(name); await until("an open incident", `/[1-9]\\d* open incident/.test(${text(".stage")})`, 60); await shot(name.toLowerCase()); });
+  await test("the port is seen from above", async () => { await until("its credit on the map", `!!document.querySelector(".stage .map-credit")`, 10); await until("its pictures", `performance.getEntriesByType("resource").some((e) => /\\.avif$/.test(e.name) && e.responseStatus === 200)`, 10); });
+  for (const name of ["Intruder", "Fire"]) await test(name.toLowerCase(), async () => { await press(name); await until("an alert on top of the panel, with what to do", `(() => { const a = document.querySelector(".side > .alert-bar:first-child"); return !!a && !!a.querySelector("strong").textContent && !!a.querySelector(".alert-do button"); })()`, 60); await shot(name.toLowerCase()); });
   await calm();
   await test("Centinela down", async () => { await press("Centinela down"); await trouble(/is down/); });
   await test("site network cut, one and then all", async () => { await press("Site network cut"); await trouble(/radio only/); await press("Site network cut"); await trouble(/and \d more/); await shot("cut"); });

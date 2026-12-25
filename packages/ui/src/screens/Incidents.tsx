@@ -3,7 +3,7 @@ import { useMemo, useState } from "react";
 import { t } from "../i18n";
 import { api } from "../lib/api";
 import { ago, clock, compass, confidence, degrees, metres, type Tone } from "../lib/format";
-import { isOpen, queue } from "../lib/state";
+import { agreed, isOpen, queue } from "../lib/state";
 import { theMap } from "../map/MapView";
 import { go } from "../router";
 import { compose, focusOn, nodeName, openCamera, toast, useCanAct, useIsOperator, useNow, useStore } from "../store";
@@ -12,7 +12,7 @@ import { Icon } from "../ui/Icon";
 import { Picture, pictureFrom } from "../view/Picture";
 
 const TONE: Record<Incident["state"], Tone> = { new: "bad", verifying: "warn", confirmed: "ok", dismissed: "idle" };
-const placeOf = (i: Incident) => useStore.getState().snap?.site.zones.find((x) => x.id === i.zone)?.name ?? i.zone;
+export const placeOf = (i: Incident) => useStore.getState().snap?.site.zones.find((x) => x.id === i.zone)?.name ?? i.zone;
 
 export function IncidentLine({ i, onOpen, current }: { i: Incident; onOpen(): void; current?: boolean }) {
   const now = useNow(), place = placeOf(i);
@@ -70,7 +70,7 @@ export function IncidentCard({ id, onClose, wide }: { id: string; onClose?(): vo
         {i.decidedAt && <li><time>{clock(i.decidedAt)}</time><span>{t.incident.decidedBy(t.incidentState[i.state], i.decidedBy ?? t.incident.person)}{i.note && <small>{i.note}</small>}</span></li>}</ol>
       {open && operator && (
         <fieldset className="decide"><legend>{t.incident.decision}</legend>
-          {i.proposal && <p>{t.incident.proposal[i.proposal]}</p>}
+          {i.proposal && <p>{t.incident.proposal[i.proposal === "confirm" && !agreed(i) ? "unsure" : i.proposal]}</p>}
           <label>{t.incident.note}<textarea rows={2} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} /></label>
           <div className="actions"><button type="button" disabled={!canAct || busy} onClick={() => run(() => api.decide(i.id, "dismissed", note.trim()), t.incident.dismissed)}>{t.incident.falseAlarm}</button><button type="button" disabled={!canAct || busy} onClick={() => run(() => api.decide(i.id, "confirmed", note.trim()), t.incident.confirmed)}><Icon name="check" size={16} />{t.incident.confirm}</button></div>
         </fieldset>

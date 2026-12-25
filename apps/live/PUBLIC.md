@@ -8,5 +8,5 @@ Give an order and watch it jump from tower to tower. Send an intruder, start a f
 
 This repository only holds the built page.
 
-- `aris-air.wasm` is GPL-2.0-or-later and links the library of ARIS. Its source is in [`aris-air-source`](aris-air-source) and in [lib-protoarisr-c](https://github.com/aris-radio/lib-protoarisr-c).
+- `aris-air.wasm` is GPL-2.0-or-later and links the library of ARIS. Its source is in [`aris-air-source`](aris-air-source) and in [lib-protoarisr-c](https://github.com/aris-radio/lib-protoarisr-c/tree/2c6c58f3103f1f522c7d13da1ce5fa882c1a2438), at the commit `2c6c58f`, the library of the ARIS firmware 2.4.2.
 - Everything else: (c) Oroneta, all rights reserved.

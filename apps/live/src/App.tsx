@@ -1,4 +1,4 @@
-import { CameraView, clock, Help, Icon, openCamera, Recall, setGo, setSound, soundOn, speed, Tile, Toasts, useNow, useShortcuts, useStore, Wordmark, type IconName } from "@oroneta/ui";
+import { CameraView, clock, Help, Icon, NavIcon, openCamera, Recall, setGo, setSound, soundOn, speed, Tile, Toasts, useNow, useShortcuts, useStore, Wordmark, type IconName } from "@oroneta/ui";
 import { useEffect, useState, type ReactNode } from "react";
 import { useLive } from "./client";
 import { Drones, Things } from "./sections/Models";
@@ -40,7 +40,7 @@ export function App() {
       <nav className="sidenav" aria-label="Sections">
         <div className="brand"><Tile /><Wordmark /></div>
         <ul>{SECTIONS.map((s) => (
-          <li key={s.id}><a href={`#${s.id}`} aria-current={s.id === at ? "true" : undefined} title={s.name} onClick={(e) => { e.preventDefault(); goTo(s.id); }}><i><Icon name={s.icon} /></i><span className="long">{s.name}</span><span className="short" aria-hidden="true">{s.short}</span></a></li>
+          <li key={s.id}><a href={`#${s.id}`} aria-current={s.id === at ? "true" : undefined} title={s.name} onClick={(e) => { e.preventDefault(); goTo(s.id); }}><i><NavIcon name={s.icon} /></i><span className="long">{s.name}</span><span className="short" aria-hidden="true">{s.short}</span></a></li>
         ))}</ul>
         <button type="button" className="keys" title="Shortcuts" onClick={() => useStore.setState({ help: true })}><Icon name="keyboard" /><span className="long">Shortcuts</span></button>
       </nav>

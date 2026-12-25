@@ -5,7 +5,7 @@ import { queue } from "../lib/state";
 import { cameraTarget, showSelected } from "../map/actions";
 import { theMap } from "../map/MapView";
 import { go, useScreen } from "../router";
-import { canOperate, clearSelection, compose, dismissToast, flying, focusOn, openCamera, toast, useCanAct, useStore, type Screen } from "../store";
+import { canOperate, clearSelection, compose, dismissToast, canStep, flying, focusOn, stepBy, openCamera, toast, useCanAct, useStore, type Screen } from "../store";
 import { Dialog } from "../ui/bits";
 import { Icon } from "../ui/Icon";
 
@@ -76,6 +76,7 @@ export function useShortcuts(nav: { id: Screen }[]) {
         requestAnimationFrame(showSelected);
       } else if (k === "c") { const c = cameraTarget(); if (c) openCamera(c); else toast(t.toast.pickFirst); }
       else if (k === "f") showSelected();
+      else if (k === "m" && canAct && st.drones.length === 1) { const d = st.snap.drones.find((x) => x.id === st.drones[0]); if (d && canStep(d)) { go("operations"); stepBy(d.id); } }
       else if (k === "0") theMap.current?.goHome();
       else if (k === "a") { const up = st.snap.drones.filter(flying).map((d) => d.id); if (up.length) { go("operations"); useStore.setState({ drones: up, focus: null, sentOrder: null }); } }
       else if (k in ORDER_KEY && canAct && st.drones.length) { e.preventDefault(); go("operations"); compose({ op: ORDER_KEY[k as "g"] }); }

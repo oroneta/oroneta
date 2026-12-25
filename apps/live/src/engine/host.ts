@@ -1,10 +1,10 @@
 /** The engine of the server, driven by the page: the same paths as its REST interface, a clock that can stop, run or crawl, and the scenarios. */
-import type { DroneModel, Live, OrderRequest, Route, SimEvent } from "@oroneta/contract";
+import type { DroneModel, Live, OrderRequest, Route, SimEvent, StepRequest } from "@oroneta/contract";
 import { ArisRadio, crowd, Engine, STEP_MS, type Lines, type SiteFile } from "@oroneta/server/engine";
 
 export type Place = "port" | "crowd";
 export type FromEngine =
-  | { t: "live"; m: Live } | { t: "answer"; id: number; data?: unknown; error?: string; status?: number }
+  | { t: "live"; m: Live } | { t: "answer"; id: number; data?: unknown; error?: string; status?: number; fits?: StepRequest["size"] }
   | { t: "opening"; done: number } | { t: "ready"; place: Place } | { t: "failed"; error: string };
 export type ToEngine = { t: "open"; place: Place; seed: number } | { t: "speed"; speed: number } | { t: "call"; id: number; method: string; path: string; body?: unknown };
 
@@ -56,7 +56,7 @@ export class Host {
 
   call(m: Extract<ToEngine, { t: "call" }>): void {
     try { this.say({ t: "answer", id: m.id, data: this.route(m.method, m.path, m.body) }); }
-    catch (x) { const status = (x as { status?: number }).status; this.say({ t: "answer", id: m.id, error: status ? (x as Error).message : "That did not work. Try again.", status: status ?? 500 }); if (!status) console.error(x); }
+    catch (x) { const { status, fits } = x as { status?: number; fits?: StepRequest["size"] }; this.say({ t: "answer", id: m.id, error: status ? (x as Error).message : "That did not work. Try again.", status: status ?? 500, ...(fits && { fits }) }); if (!status) console.error(x); }
   }
   private route(method: string, path: string, body: unknown): unknown {
     const e = this.engine;
@@ -68,6 +68,8 @@ export class Host {
     if (key === "POST /routes") return e.addRoute(body as Omit<Route, "id">);
     if (route) return e.removeRoute(route[1]!);
     if (incident) { const d = body as { state: "confirmed" | "dismissed"; note?: string }; return incident[2] === "verify" ? e.verify(incident[1]!) : e.decide(incident[1]!, d.state, d.note); }
+    const hand = /^\/drones\/([^/]+)\/(steps|step|give-back)(?:\?size=(\d+))?$/.exec(path);
+    if (hand) { const id = decodeURIComponent(hand[1]!); return hand[2] === "steps" ? e.steps(id, Number(hand[3] ?? 10) as StepRequest["size"], 45) : hand[2] === "step" ? e.step(id, body as StepRequest) : e.giveBack(id); }
     if (key === "POST /sim") return e.trigger((body as { event: SimEvent }).event);
     throw Object.assign(new Error("There is nothing at this address."), { status: 404 });
   }

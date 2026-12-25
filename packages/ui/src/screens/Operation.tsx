@@ -1,31 +1,43 @@
-import type { Drone, OrderOp, OrderRequest, RadioHop, Rehearsal } from "@oroneta/contract";
-import { useEffect, useMemo, useState } from "react";
+import type { Drone, Incident, OrderOp, OrderRequest, RadioHop, Rehearsal, Snapshot } from "@oroneta/contract";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { t } from "../i18n";
 import { api } from "../lib/api";
-import { ago, degrees, duration, latency, metres, ORDER_TONE, pct, speed } from "../lib/format";
+import { ago, confidence, degrees, duration, latency, metres, ORDER_TONE, pct } from "../lib/format";
 import { dist } from "../lib/geo";
 import { trail } from "../lib/hops";
 import { airLimit, kept, missing, NEEDS_POINT, orderDrones, orderKey, queue } from "../lib/state";
 import { showSelected } from "../map/actions";
 import { MapView, theMap } from "../map/MapView";
-import { clearSelection, compose, flying, focusOn, nodeName, onHops, openCamera, selectDrones, toast, toggleDrone, useCanAct, useIsOperator, useStore } from "../store";
+import { canStep, clearSelection, compose, flying, focusOn, nodeName, onHops, openCamera, selectDrones, stepBy, toast, toggleDrone, useCanAct, useIsOperator, useNow, useStore } from "../store";
 import { Charge, DroneGlyph, ModePill, Pill, Row, modelLabel } from "../ui/bits";
 import { Icon, type IconName } from "../ui/Icon";
-import { pictureFrom } from "../view/Picture";
-import { IncidentCard, IncidentLine } from "./Incidents";
+import { photoOf } from "../ui/photo";
+import type { Seen } from "../view/eye";
+import { Hud } from "../view/Hud";
+import { Picture, pictureFrom } from "../view/Picture";
+import { StepPad } from "./StepPad";
+import { IncidentCard, IncidentLine, placeOf } from "./Incidents";
+import { EventLog, FleetList } from "./Watch";
 
 /** The part of the map that panels leave free. */
-export function usePad() {
+const WIDE = 1500;
+function useWidth() {
   const [w, setW] = useState(innerWidth);
   useEffect(() => { const f = () => setW(innerWidth); addEventListener("resize", f); return () => removeEventListener("resize", f); }, []);
-  return useMemo(() => (w < 760 ? { top: 24, right: 24, bottom: 30, left: 56 } : { top: 28, right: w < 1100 ? 336 : 384, bottom: 28, left: 64 }), [w]);
+  return w;
+}
+/** full: the header and the panels float over the map. */
+export function usePad(full = false) {
+  const w = useWidth();
+  return useMemo(() => (full && w >= 760 ? { top: 96, right: w < 1100 ? 336 : w < WIDE ? 384 : 444, bottom: 28, left: w < WIDE ? 64 : 420 } : w < 760 ? { top: 24, right: 24, bottom: 30, left: 56 } : { top: 28, right: w < 1100 ? 336 : 384, bottom: 28, left: 64 }), [w, full]);
 }
 
 type Trial = { key: string; result?: Rehearsal; error?: string } | null;
 
 export function Operation({ inPage }: { inPage?: boolean } = {}) {
-  const drones = useStore((s) => s.drones), order = useStore((s) => s.compose), focus = useStore((s) => s.focus), sent = useStore((s) => s.sentOrder);
-  const operator = useIsOperator(), pad = usePad();
+  const drones = useStore((s) => s.drones), order = useStore((s) => s.compose), focus = useStore((s) => s.focus), sent = useStore((s) => s.sentOrder), stepping = useStore((s) => s.stepping?.drone);
+  const operator = useIsOperator(), pad = usePad(!inPage), wide = useWidth() >= WIDE && !inPage;
+  const incidents = useStore((s) => s.snap!.incidents), open = useMemo(() => queue(incidents), [incidents]), first = open[0] && focus?.id !== open[0].id ? open[0] : undefined;
   const request = useMemo<OrderRequest | null>(() => {
     if (!order || missing(order.op, drones, !!order.pos)) return null;
     const op = order.op!, there = NEEDS_POINT.has(op);
@@ -35,14 +47,17 @@ export function Operation({ inPage }: { inPage?: boolean } = {}) {
   return (
     <>
       <MapView pad={pad} inPage={inPage} orders={operator} rehearsal={trial?.result ?? null} />
+      {wide && <aside className="wing" aria-label={t.nav.fleet}><FleetList /><EventLog /></aside>}
       <aside className="side" aria-label={t.ops.detail}>
+        {first && <AlertBar i={first} more={open.length - 1} />}
         {order && operator ? <Composer request={request} trial={trial} />
+          : stepping && operator && drones.length === 1 && drones[0] === stepping ? <StepPad key={stepping} id={stepping} />
           : sent ? <Tracker id={sent} />
-          : drones.length === 1 ? <DroneCard id={drones[0]!} />
+          : drones.length === 1 ? <DroneCard id={drones[0]!} page={!inPage} />
           : drones.length > 1 ? <ManyCard ids={drones} />
           : focus?.kind === "incident" ? <IncidentCard key={focus.id} id={focus.id} onClose={clearSelection} />
           : focus ? <PlaceCard kind={focus.kind as "sentinel" | "nest" | "vessel"} id={focus.id} /> : null}
-        <Queue compact={!!(order || sent || drones.length || focus)} />
+        <Queue compact={!!(order || sent || drones.length || focus)} wide={wide} first={first?.id} />
       </aside>
     </>
   );
@@ -64,19 +79,19 @@ function useRehearsal(request: OrderRequest | null): Trial {
   return trial?.key === key ? trial : null;
 }
 
-function Queue({ compact }: { compact: boolean }) {
+function Queue({ compact, wide, first }: { compact: boolean; wide?: boolean; first?: string }) {
   const incidents = useStore((s) => s.snap!.incidents), focus = useStore((s) => s.focus);
   const open = useMemo(() => queue(incidents), [incidents]);
-  const rest = open.filter((i) => i.id !== focus?.id);
+  const rest = open.filter((i) => i.id !== focus?.id && i.id !== first), empty = open.length > 0 && !rest.length;
   if (compact && !rest.length) return null;
   return (
     <>
-      <section className="card queue" aria-label={t.ops.queue}>
-        <header><h2>{open.length ? t.ops.openCount(open.length) : t.ops.calm}</h2>{open.length > 0 && <kbd title={t.ops.next}>N</kbd>}</header>
-        {open.length ? <ul>{(compact ? rest.slice(0, 3) : open).map((i) => <li key={i.id}><IncidentLine i={i} onOpen={() => { focusOn({ kind: "incident", id: i.id }); showSelected(); }} /></li>)}</ul>
+      {!empty && <section className="card queue" aria-label={t.ops.queue}>
+        <header><h2>{open.length ? first ? t.ops.openMore(rest.length) : t.ops.openCount(open.length) : t.ops.calm}</h2>{open.length > 0 && <kbd title={t.ops.next}>N</kbd>}</header>
+        {open.length ? <ul>{(compact ? rest.slice(0, 3) : rest).map((i) => <li key={i.id}><IncidentLine i={i} onOpen={() => { focusOn({ kind: "incident", id: i.id }); showSelected(); }} /></li>)}</ul>
           : <p className="quiet">{t.ops.calmText}</p>}
-      </section>
-      {!compact && <><Patrols /><InTheAir /></>}
+      </section>}
+      {!compact && <><Patrols />{!wide && <InTheAir />}</>}
     </>
   );
 }
@@ -85,7 +100,7 @@ export function Kept({ routeId }: { routeId: string }) {
   const w = useStore((s) => s.snap!.patrols?.find((p) => p.routeId === routeId)), now = useStore((s) => s.snap!.now);
   if (!w) return null;
   const k = kept(w, now);
-  return <small className={`kept ${k.low ? "low" : ""}`} title={k.low ? t.patrol.low : undefined}>{k.text}{k.more && <span className={w.emptySince === undefined ? "" : "empty"}> · {k.more}</span>}</small>;
+  return <small className={`kept ${k.low ? "low" : ""}`} title={k.low ? t.patrol.low : undefined}>{k.text}{k.more && <span className={w.emptySince === undefined ? "" : "empty"}> · {k.more}</span>}{k.why && <span className="why">{k.why}</span>}</small>;
 }
 function Patrols() {
   const routes = useStore((s) => s.snap!.routes), watched = useStore((s) => s.snap!.patrols);
@@ -193,7 +208,7 @@ function Tracker({ id }: { id: string }) {
           return (
             <li key={d}>
               <div><strong>{nodeName(snap, d)}</strong>{r ? <span>{r.result}<small>{r.latencyMs > 0 && `${latency(r.latencyMs)} · `}{t.ops.hops(r.hops)}</small></span> : <span className="quiet">{order.status === "expired" ? t.ops.noAnswer : t.ops.waiting}</span>}</div>
-              {path.length > 1 && <p className="trail">{path.map((n) => nodeName(snap, n)).join(" → ")}</p>}
+              {path.length > 1 && <p className="trail">{path.map((n, i) => <span key={n}>{i > 0 && <Icon name="arrow" size={11} />}{nodeName(snap, n)}</span>)}</p>}
             </li>
           );
         })}
@@ -203,25 +218,63 @@ function Tracker({ id }: { id: string }) {
   );
 }
 
-function DroneCard({ id }: { id: string }) {
-  const snap = useStore((s) => s.snap!), d = snap.drones.find((x) => x.id === id), operator = useIsOperator(), canAct = useCanAct();
+/** Straight to its nest at cruising speed: what the way home takes at least. */
+export const homeS = (d: Drone, s: Snapshot) => { const n = s.site.nests.find((x) => x.id === d.homeNest), m = s.models.find((x) => x.code === d.model); return n && m ? { m: dist(d.pos, n.pos), s: dist(d.pos, n.pos) / m.cruise_ms } : null; };
+export const Fig = ({ label, children, unit, tone, title }: { label: string; children: ReactNode; unit?: string; tone?: string; title?: string }) => <div className={`fig ${tone ?? ""}`} title={title}><small>{label}</small><b>{children}{unit && <em>{unit}</em>}</b></div>;
+export function DroneFigures({ d }: { d: Drone }) {
+  const snap = useStore((s) => s.snap!), home = homeS(d, snap), known = d.link.lastHeard > 0, out = d.mode !== "nest", c = t.card;
+  return (
+    <div className="figs">
+      <Fig label={c.battery} unit="%" tone={known && d.battery < 20 ? "bad" : known && d.battery < 35 ? "warn" : ""}>{known ? Math.round(d.battery) : "–"}</Fig>
+      <Fig label={c.left} unit="min" tone={known && out && d.spareMin <= 0 ? "bad" : ""}>{known ? Math.max(0, Math.floor(d.spareMin)) : "–"}</Fig>
+      {out && home ? <Fig label={c.home}>{duration(home.s)}</Fig> : <Fig label={t.ops.nest}>{nodeName(snap, d.homeNest).replace(/^Nest /, "")}</Fig>}
+      <Fig label={c.signal} unit="dB" title={c.snr}>{d.link.via ? Math.round(d.link.snr) : "–"}</Fig>
+    </div>
+  );
+}
+/** The live picture of a drone with its marks. */
+export function DroneEye({ d, small = true }: { d: Drone; small?: boolean }) {
+  const pic = pictureFrom("drone", d.id), camera = useStore((s) => s.camera), [seen, setSeen] = useState<Seen | null>(null), onView = useCallback((v: Seen) => setSeen(v), []);
+  return (
+    <div className="eye">
+      {pic.ok && !camera ? <Picture kind="drone" id={d.id} fps={15} onView={onView}><Hud seen={seen} speed={d.speed} alt={d.alt} small={small} /></Picture> : <p className="picture-note"><Icon name="camera" size={22} />{pic.why}</p>}
+      {pic.ok && <button type="button" className="eye-open" aria-label={t.xray.camera} title={`${t.xray.camera} (C)`} onClick={() => openCamera({ kind: "drone", id: d.id })}><Icon name="frame" size={16} /></button>}
+    </div>
+  );
+}
+function DroneCard({ id, page }: { id: string; page?: boolean }) {
+  const snap = useStore((s) => s.snap!), d = snap.drones.find((x) => x.id === id), operator = useIsOperator(), canAct = useCanAct(), me = useStore((s) => s.user?.email);
   if (!d) return null;
-  const quiet = snap.now - d.link.lastHeard, pic = pictureFrom("drone", d.id), route = snap.routes.find((r) => r.id === d.routeId);
+  const mine = d.manual?.by === me, quiet = snap.now - d.link.lastHeard, route = snap.routes.find((r) => r.id === d.routeId), doing = d.duty ?? route?.name;
   return (
     <section className="card selected drone-card" aria-label={d.name}>
-      <header><DroneGlyph model={d.model} size={34} /><div><h2>{d.name}</h2><small>{modelLabel(d.model)} · {d.dic}</small></div><CloseButton onClick={clearSelection} /></header>
-      <p className="status"><ModePill d={d} /><Charge d={d} /></p>
-      {d.duty && d.duty !== route?.name && <p>{d.duty}</p>}
+      <header><div><h2>{d.name}</h2><small>{modelLabel(d.model)}</small><ModePill d={d} /></div><img src={photoOf(d.model)} alt={t.card.photo(modelLabel(d.model))} /><CloseButton onClick={clearSelection} /></header>
+      {d.notSeeing && <p className="notice" role="alert"><strong>{d.notSeeing.text}</strong></p>}
+      {[d.link.warning, d.charge?.fault].map((x) => x && <p key={x} className="notice">{x}</p>)}
+      {d.manual && <p className="notice">{mine ? t.steps.mine : t.steps.other(d.manual.by)}</p>}
+      {d.manualEnded && !d.manual && <p className="notice">{d.manualEnded.why}</p>}
       {d.link.lastHeard > 0 && quiet > 10_000 && d.mode !== "nest" && <p className="notice">{t.ops.silent(d.name, duration(quiet / 1000))}</p>}
-      <dl>
-        {d.mode !== "nest" && <><Row label={t.ops.altitudeNow}>{metres(d.alt)}</Row><Row label={t.ops.speed}>{speed(d.speed)}</Row><Row label={t.ops.heading}>{degrees(d.heading)}</Row></>}
-        <Row label={t.ops.spare}>{!d.link.lastHeard ? t.fleet.unknown : d.spareMin > 0 ? `${Math.floor(d.spareMin)} min` : t.ops.spareNone}</Row>
-        {route && <Row label={t.ops.route}>{route.name}</Row>}
-        <Row label={t.ops.nest}>{nodeName(snap, d.homeNest).replace(/^Nest /, "")}</Row>
-        <Row label={t.ops.heardBy}>{d.link.via ? `${nodeName(snap, d.link.via)} · ${t.ops.hops(d.link.hops)}` : t.common.nobody}</Row>
-      </dl>
+      <DroneFigures d={d} />
+      {d.mode !== "nest" && <DroneEye d={d} />}
       {operator && <OpButtons disabled={!canAct} />}
-      <div className="actions left"><button type="button" onClick={() => openCamera({ kind: "drone", id })}><Icon name="camera" size={16} />{pic.ok ? t.ops.camera : t.ops.noVideo}</button><button type="button" onClick={showSelected}><Icon name="frame" size={16} />{t.ops.centre}</button></div>
+      <div className="actions left">{operator && canStep(d) && <button type="button" disabled={!canAct || (!!d.manual && !mine)} title="M" onClick={() => stepBy(id)}><Icon name="pad" size={16} />{t.steps.open}</button>}<button type="button" onClick={showSelected}><Icon name="frame" size={16} />{t.ops.centre}</button>{page && <button type="button" onClick={() => { location.hash = `/fleet/${encodeURIComponent(d.id)}`; }}><Icon name="fleet" size={16} />{t.card.page}</button>}</div>
+      <dl className="pairs">
+        {doing && <Row label={t.card.doing}>{doing}</Row>}
+        <Row label={t.card.via}>{d.link.via ? `${nodeName(snap, d.link.via)} · ${t.ops.hops(d.link.hops)}` : t.common.nobody}</Row>
+      </dl>
+    </section>
+  );
+}
+/** The most urgent open incident. It stays on top whatever else is selected. */
+function AlertBar({ i, more }: { i: Incident; more: number }) {
+  const now = useNow(), canAct = useCanAct(), operator = useIsOperator(), place = placeOf(i), names = useStore((s) => s.snap!), [busy, setBusy] = useState(false);
+  const open = () => { focusOn({ kind: "incident", id: i.id }); showSelected(); };
+  const check = async () => { setBusy(true); try { await api.verify(i.id); toast(t.incident.looking, "ok"); } catch (e) { toast((e as Error).message, "bad"); } setBusy(false); };
+  return (
+    <section className={`card alert-bar ${i.state}`} aria-label={t.incident.urgent}>
+      <button type="button" className="alert-what" onClick={open}><Icon name="alert" size={26} /><span><strong>{t.alert[i.class]}</strong><small>{[place, ago(i.at, now), confidence(i.confidence)].filter(Boolean).join(" · ")}</small></span></button>
+      {i.assigned.length > 0 && <p>{t.incident.attending(i.assigned.map((d) => nodeName(names, d)))}</p>}
+      <div className="alert-do">{operator && !i.directionOnly && <button type="button" className="primary" disabled={!canAct || busy || i.state === "verifying"} onClick={() => void check()}>{i.state === "verifying" ? t.incident.verifying : t.incident.verify}</button>}<button type="button" onClick={open}>{t.incident.open_}{more > 0 && <kbd title={t.ops.next}>N · {more}</kbd>}</button></div>
     </section>
   );
 }

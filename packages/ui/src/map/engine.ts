@@ -1,4 +1,4 @@
-import type { Drone, Incident, LatLon, RadioHop, Rehearsal, Snapshot, Zone } from "@oroneta/contract";
+import type { Drone, Incident, LatLon, RadioHop, Rehearsal, Snapshot, Vessel, Zone, StepCheck, StepMove } from "@oroneta/contract";
 import { centroid, fit, project, toLatLon, toXY, turn, unproject, zoomAt, type Camera, type Padding, type Size, type XY } from "../lib/geo";
 import { t as words } from "../i18n";
 import { LINGER_MS, schedule, type Leg } from "../lib/hops";
@@ -20,6 +20,8 @@ export interface View {
   draft: LatLon[] | null;
   draftLoop: boolean;
   onlyRoute: string | null;
+  /** Moving one drone by steps: where it looks, and where the step being considered would end. */
+  step?: { drone: string; show: (StepCheck & { move: StepMove; /** Where the drone was when it was checked. */ from: LatLon }) | null } | null;
 }
 /** One transmission of the simulated radio: what the air really did, not what the panel tells about a message. Times in ms of the radio's clock. */
 export interface Burst { from: string; /** Who it is for; null: everyone. */ to: string | null; start: number; end: number; layer: RadioHop["layer"]; what: RadioHop["kind"] | "ack" | "hello"; heard: string[]; lost: string[] }
@@ -34,12 +36,16 @@ export interface Events {
   hover(hit: Hit | null): void;
 }
 
+import { beam, outline } from "../lib/ship";
+import { sheetsFor, type Sheet } from "./aerial";
+import { AIR, shipPicture } from "./ships";
 const C = {
+  photoSea: "#0e191f",
   sea: "#262629", land: "#0a0a0c", parcel: "#1b1b1f", building: "#000000", edge: "#34343b", label: "#9aa0ad",
-  violet: "#664eff", violetLight: "#9d8dff", blue: "#2d8cfc", green: "#4fb477", amber: "#ffb547", red: "#f5535a", white: "#ffffff", grey: "#a0aec0",
+  violet: "#664eff", violetLight: "#9d8dff", blue: "#2d8cfc", green: "#01b574", /** Routes, as the roads and routes of the original map. */ road: "#19c887", amber: "#ffb547", red: "#f5535a", white: "#ffffff", grey: "#a0aec0",
   sky: ["#e6b3c2", "#e667b5", "#a45fd6", "#00c2d7"],
 };
-const FONT = '"Plus Jakarta Sans", Helvetica, Arial, sans-serif';
+const FONT = '"Plus Jakarta Display", Helvetica, Arial, sans-serif';
 const P = Object.fromEntries(Object.entries(DRONE_GLYPH).map(([k, g]) => [k, new Path2D(g.path)])) as Record<Drone["model"], Path2D>;
 const nose = new Path2D(NOSE), swallow = new Path2D(SWALLOW);
 const CELL_M = 40;
@@ -65,6 +71,7 @@ export class PortMap {
   private heard = new Map<string, number>();
   private raf = 0;
   private groundDirty = true;
+  private sheets = new Map<string, Sheet>();
   private fitted = false;
   private flat = new Map<string, XY[]>();
   private pointers = new Map<number, XY>();
@@ -84,6 +91,8 @@ export class PortMap {
 
   constructor(private host: HTMLElement, private a: HTMLCanvasElement, private b: HTMLCanvasElement, private on: Events) {
     this.ground = a.getContext("2d", { alpha: false })!;
+    // The canvas does not wait for a font by itself: draw the ground again with the right one.
+    void Promise.all([500, 700].map((w) => document.fonts.load(`${w} 11px "Plus Jakarta Display"`))).then(() => { this.groundDirty = true; }, () => {});
     this.top = b.getContext("2d")!;
     this.watch = new ResizeObserver(() => this.resize());
     this.watch.observe(host);
@@ -288,7 +297,7 @@ export class PortMap {
     if (close) g.closePath();
   }
   private text(g: CanvasRenderingContext2D, s: string, x: number, y: number, o: { size?: number; color?: string; weight?: number; align?: CanvasTextAlign; halo?: string } = {}) {
-    g.font = `${o.weight ?? 600} ${o.size ?? 11}px ${FONT}`;
+    g.font = `${o.weight ?? 500} ${o.size ?? 11}px ${FONT}`;
     g.textAlign = o.align ?? "center";
     g.textBaseline = "middle";
     g.lineJoin = "round";
@@ -321,8 +330,10 @@ export class PortMap {
     g.fillRect(0, 0, this.size.w, this.size.h);
     const of = (kind: Zone["kind"]) => zones.filter((z) => z.kind === kind);
     g.lineJoin = "round";
+    const photo = v.layers.photo ? sheetsFor(v.snap.site.id, k, this.sheets, () => { this.groundDirty = true; }) : [];
+    if (photo.length) this.drawPhoto(g, photo);
     // Land and water in the order of the site file: open sea, then land, then the basins cut into it.
-    for (const z of zones) if (z.kind === "land" || z.kind === "water") {
+    else for (const z of zones) if (z.kind === "land" || z.kind === "water") {
       const q = this.flat.get(z.id)!.map((p) => project(p, this.cam, this.size));
       g.beginPath();
       q.forEach((p, i) => (i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y)));
@@ -333,10 +344,10 @@ export class PortMap {
     if (v.layers.patrol) this.drawPatrol(g);
     if (v.layers.heard) this.drawHeard(g);
     if (v.layers.zones) {
-      for (const z of of("restricted")) { this.hatch(g, z, "rgba(255,181,71,.2)", 9); this.trace(g, z.polygon); g.strokeStyle = "rgba(255,181,71,.65)"; g.lineWidth = 1; g.stroke(); }
+      for (const z of of("restricted")) { this.hatch(g, z, photo.length ? "rgba(255,181,71,.07)" : "rgba(255,181,71,.2)", 9); this.trace(g, z.polygon); g.strokeStyle = "rgba(255,181,71,.65)"; g.lineWidth = 1; g.stroke(); }
       for (const z of of("no_fly")) { this.hatch(g, z, "rgba(245,83,90,.24)", 7); this.trace(g, z.polygon); g.strokeStyle = "rgba(245,83,90,.8)"; g.lineWidth = 1.2; g.setLineDash([5, 4]); g.stroke(); g.setLineDash([]); }
     }
-    for (const z of of("building")) {
+    if (!photo.length) for (const z of of("building")) {
       const h = (z.heightM ?? 8) * k * 0.35, q = z.polygon.map((p) => this.at(p));
       // A short wall to the south gives the height a hint without leaving the flat map.
       g.fillStyle = "#17171b";
@@ -350,6 +361,17 @@ export class PortMap {
     this.names = [];
     if (v.layers.labels) this.zoneLabels(g);
     if (v.stale) { g.fillStyle = "rgba(12,11,16,.45)"; g.fillRect(0, 0, this.size.w, this.size.h); }
+  }
+  /** The view from above. Three corners say where each picture goes; the finer ones come later and lie on top. */
+  private drawPhoto(g: CanvasRenderingContext2D, photo: Sheet[]) {
+    g.fillStyle = C.photoSea; g.fillRect(0, 0, this.size.w, this.size.h);
+    g.imageSmoothingQuality = "high";
+    for (const p of photo) {
+      const a = this.at(p.nw), b = this.at(p.ne), c = this.at(p.sw), d = this.dpr;
+      g.setTransform(((b.x - a.x) / p.w) * d, ((b.y - a.y) / p.w) * d, ((c.x - a.x) / p.h) * d, ((c.y - a.y) / p.h) * d, a.x * d, a.y * d);
+      g.drawImage(p.image, 0, 0);
+    }
+    g.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
   }
   /** Ground markings: a plain 100 m grid clipped to the land. It gives scale; it is not client data. */
   private parcels(g: CanvasRenderingContext2D) {
@@ -400,13 +422,13 @@ export class PortMap {
   }
   private zoneLabels(g: CanvasRenderingContext2D) {
     const taken = this.towerLabels(), towers = taken.length, rank = { land: 9, water: 1, restricted: 2, no_fly: 2, building: 3, geofence: 9 };
-    g.font = `600 11px ${FONT}`;
+    g.font = `700 11px ${FONT}`;
     for (const z of [...this.view!.snap.site.zones].sort((a, b) => rank[a.kind] - rank[b.kind])) {
       if (z.kind === "geofence" || z.kind === "land" || !z.name) continue;
       const q = z.polygon.map((p) => this.at(p)), c = centroid(q);
       const name = z.kind === "building" ? z.name : z.name.toUpperCase(), w = g.measureText(name).width + 10;
       const span = Math.max(...q.map((p) => p.x)) - Math.min(...q.map((p) => p.x));
-      if (z.kind === "building" && span < w * 0.75) continue;
+      if (z.kind === "building" && (span < w * 0.75 || (this.view!.layers.photo && this.cam.k < 2.5 && /^(stack|crane|tank)/i.test(z.name)))) continue;
       if (this.tight && (span < w * 1.2 || z.kind === "water")) continue;
       const box: Rect = [c.x - w / 2, c.y - 9, c.x + w / 2, c.y + 9];
       if (!clear(box, taken)) continue;
@@ -453,11 +475,11 @@ export class PortMap {
       if (v.onlyRoute && !hot) continue;
       if (v.draft && !v.onlyRoute) continue;
       this.trace(g, r.points.map((p) => p.pos), r.loop);
-      g.strokeStyle = hot ? C.blue : "rgba(45,140,252,.24)";
+      g.strokeStyle = hot ? C.road : "rgba(25,200,135,.24)";
       g.lineWidth = hot ? 2.5 : 1.3;
       g.stroke();
     }
-    if (v.layers.vessels) for (const b of s.vessels) this.vessel(g, b.pos, b.heading, b.lengthM, this.isFocus("vessel", b.id), b.name, v.layers.labels);
+    if (v.layers.vessels) for (const b of s.vessels) this.vessel(g, b, this.isFocus("vessel", b.id), v.layers.labels);
     for (const n of s.site.nests) {
       const q = this.at(n.pos), r = { XS: 5, S: 6, M: 7.5, L: 9 }[n.size];
       g.fillStyle = "#151419"; g.strokeStyle = this.isFocus("nest", n.id) ? C.violetLight : n.online ? "#8b93a3" : C.red; g.lineWidth = 1.3;
@@ -476,6 +498,7 @@ export class PortMap {
     for (const i of s.incidents) if (isOpen(i) || this.isFocus("incident", i.id)) this.incident(g, i, now, still);
     if (v.layers.labels) this.droneLabels(g, sorted, chosen);
     if (v.draft) this.draft(g, v.draft, v.draftLoop);
+    if (v.step) this.steps(g, v);
     if (v.pin) this.pin(g, v);
     if (this.lasso) {
       const { a, b } = this.lasso;
@@ -483,17 +506,21 @@ export class PortMap {
       g.fillRect(a.x, a.y, b.x - a.x, b.y - a.y); g.strokeRect(a.x, a.y, b.x - a.x, b.y - a.y);
     }
   }
-  private vessel(g: CanvasRenderingContext2D, p: LatLon, heading: number, len: number, hot: boolean, name: string, label: boolean) {
-    const q = this.at(p), L = Math.max(13, len * this.cam.k), W = Math.max(5, L * 0.17);
+  private wakes = new Map<string, { pos: LatLon; at: number }>();
+  private vessel(g: CanvasRenderingContext2D, b: Vessel, hot: boolean, label: boolean) {
+    const { pos, heading, lengthM: len, name } = b, q = this.at(pos), L = Math.max(13, len * this.cam.k), W = (L * beam(len)) / len;
     if (q.x < -L || q.y < -L || q.x > this.size.w + L || q.y > this.size.h + L) return;
     g.save();
     g.translate(q.x, q.y);
     g.rotate((heading * Math.PI) / 180);
-    g.beginPath();
-    g.moveTo(0, -L / 2); g.quadraticCurveTo(W / 2, -L / 3, W / 2, -L / 5); g.lineTo(W / 2, L / 2); g.lineTo(-W / 2, L / 2); g.lineTo(-W / 2, -L / 5); g.quadraticCurveTo(-W / 2, -L / 3, 0, -L / 2);
-    g.closePath();
-    g.fillStyle = "#4a4d57"; g.strokeStyle = hot ? C.violetLight : "#9aa0ad"; g.lineWidth = hot ? 2 : 1;
-    g.fill(); g.stroke();
+    // The water behind a ship that moves.
+    const was = this.wakes.get(b.id), now = performance.now(), moved = was && (was.pos[0] !== pos[0] || was.pos[1] !== pos[1]);
+    if (!was || moved) this.wakes.set(b.id, { pos, at: moved ? now : -Infinity });
+    if (now - (this.wakes.get(b.id)?.at ?? -Infinity) < 4000) { const f = g.createLinearGradient(0, 0, 0, L * 1.9); f.addColorStop(0, "rgba(214,228,236,.3)"); f.addColorStop(1, "rgba(214,228,236,0)"); g.fillStyle = f; g.beginPath(); g.moveTo(-W * 0.3, 0); g.lineTo(W * 0.3, 0); g.lineTo(W * 1.1, L * 1.9); g.lineTo(-W * 1.1, L * 1.9); g.fill(); }
+    const c = shipPicture(b, L / len, this.dpr), h = L * (1 + 2 * AIR), w0 = (h * c.width) / c.height;
+    g.imageSmoothingQuality = "high";
+    g.drawImage(c, -w0 / 2, -h / 2, w0, h);
+    if (hot) { g.beginPath(); outline(L + 5, W + 5).forEach(([x, y], i) => (i ? g.lineTo(x, -y) : g.moveTo(x, -y))); g.closePath(); g.strokeStyle = C.violetLight; g.lineWidth = 2; g.stroke(); }
     g.restore();
     const w = name.length * 3 + 3;
     if (label && (hot || (this.cam.k > 0.5 && clear([q.x - w, q.y + 7, q.x + w, q.y + 21], [...this.towerLabels(), ...this.names])))) this.text(g, name, q.x, q.y + 14, { size: 10, color: C.label });
@@ -625,6 +652,13 @@ export class PortMap {
     g.strokeStyle = color; g.lineWidth = 1.5 / k; g.stroke(P[d.model]);
     if (!inNest) { g.fillStyle = color; g.fill(nose); }
     g.restore();
+    if (d.notSeeing) this.warn(g, q.x + px * 0.5, q.y - px * 0.5);
+  }
+  /** Its cameras do not see: nobody is watching from there. */
+  private warn(g: CanvasRenderingContext2D, x: number, y: number) {
+    g.fillStyle = C.amber; g.strokeStyle = "rgba(8,8,10,.9)"; g.lineWidth = 2;
+    g.beginPath(); g.moveTo(x, y - 9); g.lineTo(x + 9, y + 7); g.lineTo(x - 9, y + 7); g.closePath(); g.stroke(); g.fill();
+    g.fillStyle = "#1a1003"; g.fillRect(x - 1, y - 3, 2, 5); g.fillRect(x - 1, y + 3.5, 2, 2);
   }
   private droneLabels(g: CanvasRenderingContext2D, drones: Drone[], chosen: Set<string>) {
     const taken = this.towerLabels();
@@ -693,6 +727,36 @@ export class PortMap {
       g.strokeStyle = r.ok ? C.violetLight : C.red; g.lineWidth = 2; g.setLineDash([7, 5]); g.stroke(); g.setLineDash([]);
     }
   }
+  /** The arrow says where "forward" is. The step being considered is drawn before it is sent: violet if it fits, red with the reason if it does not. */
+  private steps(g: CanvasRenderingContext2D, v: View) {
+    const { drone, show } = v.step!, d = v.snap.drones.find((x) => x.id === drone), s = this.shown.get(drone);
+    if (!d || !s) return;
+    const q = project(s, this.cam, this.size), r = DRONE_GLYPH[d.model].px * 0.72 + 5;
+    const arrow = (deg: number, color: string, dash: number[], len: number, word?: string) => {
+      const a = (deg * Math.PI) / 180, [x, y] = [Math.sin(a), -Math.cos(a)], tip = { x: q.x + x * (r + len), y: q.y + y * (r + len) };
+      g.strokeStyle = g.fillStyle = color; g.lineWidth = 2.5; g.setLineDash(dash);
+      g.beginPath(); g.moveTo(q.x + x * r, q.y + y * r); g.lineTo(tip.x, tip.y); g.stroke(); g.setLineDash([]);
+      g.beginPath(); g.moveTo(tip.x + x * 10, tip.y + y * 10); g.lineTo(tip.x - y * 6, tip.y + x * 6); g.lineTo(tip.x + y * 6, tip.y - x * 6); g.closePath(); g.fill();
+      if (word) this.text(g, word, tip.x + x * 40, tip.y + y * 20, { size: 11 });
+    };
+    arrow(d.manual?.heading ?? d.heading, C.white, [], 22, words.steps.ahead);
+    if (!show) return;
+    const color = show.ok ? C.violetLight : C.red, turns = show.move.startsWith("turn"), level = !turns && show.move !== "up" && show.move !== "down", b = this.at(show.from), end = this.at(show.pos), e = { x: q.x + end.x - b.x, y: q.y + end.y - b.y }; // The drone is drawn ahead of its last report: the step goes from where it is drawn.
+    if (turns) arrow(show.heading, color, [4, 4], 30);
+    else if (level) {
+      g.strokeStyle = color; g.lineWidth = 2; g.setLineDash([6, 5]);
+      g.beginPath(); g.moveTo(q.x, q.y); g.lineTo(e.x, e.y); g.stroke(); g.setLineDash([]);
+      const px = DRONE_GLYPH[d.model].px, k = px / 48;
+      g.beginPath(); g.arc(e.x, e.y, px * 0.62, 0, 7); g.fillStyle = show.ok ? "rgba(102,78,255,.34)" : "rgba(245,83,90,.28)"; g.fill(); g.stroke();
+      g.save(); g.translate(e.x, e.y); g.rotate((show.heading * Math.PI) / 180); g.scale(k, k); g.lineWidth = 1.5 / k; g.stroke(P[d.model]); g.restore();
+    } else { g.strokeStyle = color; g.lineWidth = 3; g.beginPath(); g.arc(q.x, q.y, r, 0, 7); g.stroke(); }
+    const said = show.ok ? (level || turns ? "" : `${Math.round(show.alt)} m`) : (show.reason ?? "");
+    // In lines that fit on a phone, below or above: on the side where the arrow is not.
+    const lines: string[] = [];
+    for (const word of said.split(" ")) { const last = lines.at(-1); if (last !== undefined && `${last} ${word}`.length <= 34) lines[lines.length - 1] = `${last} ${word}`; else lines.push(word); }
+    const x = Math.min(this.size.w - 110, Math.max(110, level ? (q.x + e.x) / 2 : q.x)), down = Math.cos(((d.manual?.heading ?? d.heading) * Math.PI) / 180) > -0.3, y = down ? Math.max(q.y, level ? e.y : 0) + r + 14 : Math.min(q.y, level ? e.y : Infinity) - r - 24 - 15 * (lines.length - 1);
+    lines.forEach((l, i) => l && this.text(g, l, x, y + i * 15, { size: 12, color: show.ok ? C.white : "#ff9ba0" }));
+  }
   private pin(g: CanvasRenderingContext2D, v: View) {
     const q = this.at(v.pin!);
     if (v.orbit) { g.strokeStyle = C.violetLight; g.lineWidth = 1.5; g.setLineDash([4, 4]); g.beginPath(); g.arc(q.x, q.y, v.orbit * this.cam.k, 0, 7); g.stroke(); g.setLineDash([]); }
@@ -700,10 +764,10 @@ export class PortMap {
     cross(); g.strokeStyle = C.white; g.lineWidth = 2; cross();
   }
   private draft(g: CanvasRenderingContext2D, pts: LatLon[], loop: boolean) {
-    if (pts.length > 1) { this.trace(g, pts, loop && pts.length > 2); g.strokeStyle = C.blue; g.lineWidth = 2.5; g.stroke(); }
+    if (pts.length > 1) { this.trace(g, pts, loop && pts.length > 2); g.strokeStyle = C.road; g.lineWidth = 2.5; g.stroke(); }
     pts.forEach((p, i) => {
       const q = this.at(p);
-      g.beginPath(); g.arc(q.x, q.y, 10, 0, 7); g.fillStyle = C.blue; g.fill(); g.strokeStyle = "#0c0b10"; g.lineWidth = 2; g.stroke();
+      g.beginPath(); g.arc(q.x, q.y, 10, 0, 7); g.fillStyle = C.road; g.fill(); g.strokeStyle = "#0c0b10"; g.lineWidth = 2; g.stroke();
       g.font = `700 11px ${FONT}`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = "#0c0b10"; g.fillText(String(i + 1), q.x, q.y + 0.5);
     });
   }

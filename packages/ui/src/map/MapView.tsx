@@ -4,8 +4,11 @@ import type { Padding } from "../lib/geo";
 import { compose, focusOn, onHops, selectDrones, toggleDrone, toggleLayer, useStore, type LayerName } from "../store";
 import { t } from "../i18n";
 import { Icon } from "../ui/Icon";
+import { aerialCredit, setAerial } from "./aerial";
+import { about, things, urlOf } from "../assets/site";
 import { PortMap, type Hit } from "./engine";
 
+setAerial(about, urlOf, things);
 export const theMap: { current: PortMap | null } = { current: null };
 
 interface Props {
@@ -18,7 +21,7 @@ interface Props {
   /** The map is part of a page that scrolls. */
   inPage?: boolean;
 }
-const LAYERS: LayerName[] = ["zones", "routes", "vessels", "links", "patrol", "heard", "radio", "labels"];
+const LAYERS: LayerName[] = ["photo", "zones", "routes", "vessels", "links", "patrol", "heard", "radio", "labels"];
 
 export function MapView({ pad, rehearsal = null, draft = null, onlyRoute = null, orders = true, inPage = false }: Props) {
   const host = useRef<HTMLDivElement>(null), a = useRef<HTMLCanvasElement>(null), b = useRef<HTMLCanvasElement>(null);
@@ -26,7 +29,7 @@ export function MapView({ pad, rehearsal = null, draft = null, onlyRoute = null,
   const [menu, setMenu] = useState(false);
   const [lasso, setLasso] = useState(false);
   const snap = useStore((s) => s.snap), layers = useStore((s) => s.layers), selected = useStore((s) => s.drones);
-  const focus = useStore((s) => s.focus), stale = useStore((s) => s.conn === "lost"), order = useStore((s) => s.compose);
+  const focus = useStore((s) => s.focus), stale = useStore((s) => s.conn === "lost"), order = useStore((s) => s.compose), stepping = useStore((s) => s.stepping);
 
   const pick = (h: Hit, add: boolean) => {
     if (h.kind === "drone") return add ? toggleDrone(h.id) : selectDrones([h.id]);
@@ -71,9 +74,9 @@ export function MapView({ pad, rehearsal = null, draft = null, onlyRoute = null,
   useEffect(() => {
     if (snap) engine.current?.setView({
       snap, layers, selected, focus, stale, rehearsal, onlyRoute, draft: draft?.points ?? null, draftLoop: draft?.loop ?? false,
-      pin: order?.pos ?? null, orbit: order?.op === "ORBIT" ? order.radius : null,
+      pin: order?.pos ?? null, orbit: order?.op === "ORBIT" ? order.radius : null, step: draft ? null : stepping,
     });
-  }, [snap, layers, selected, focus, stale, rehearsal, onlyRoute, draft, order]);
+  }, [snap, layers, selected, focus, stale, rehearsal, onlyRoute, draft, order, stepping]);
 
   const key = (e: React.KeyboardEvent) => {
     const m = engine.current!, step = 80;
@@ -89,6 +92,7 @@ export function MapView({ pad, rehearsal = null, draft = null, onlyRoute = null,
       <canvas ref={a} aria-hidden="true" />
       <canvas ref={b} tabIndex={0} role="application" onKeyDown={key}
         aria-label={t.map.label} />
+      {layers.photo && snap && aerialCredit(snap.site.id) && <small className="map-credit">{aerialCredit(snap.site.id)}</small>}
       <div className="map-tools">
         <div className="zoom">
           <button type="button" aria-label={t.map.zoomIn} onClick={() => engine.current?.zoom(1.5)}><Icon name="plus" /></button>

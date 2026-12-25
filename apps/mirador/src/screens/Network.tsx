@@ -1,12 +1,12 @@
 import { useMemo } from "react";
-import { DUTY_LIMIT, fit, flying, focusOn, go, latency, nodeName, pct, Pill, project, remoteAccess, t, toXY, useStore, whole } from "@oroneta/ui";
+import { DUTY_LIMIT, Fig, fit, flying, focusOn, go, Ground, Icon, latency, nodeName, pct, Pill, project, remoteAccess, t, toXY, useStore, whole } from "@oroneta/ui";
 
 const W = 860, H = 460, w = t.network, short = (n: string) => n.replace("Centinela ", "");
 export function Network() {
   const snap = useStore((s) => s.snap!), { sentinels, radioRegions } = snap.site, r = snap.radio;
-  const at = useMemo(() => {
+  const { at, cam } = useMemo(() => {
     const p = sentinels.map((s) => toXY(s.pos, snap.site.centre)), size = { w: W, h: H }, cam = fit(p, size, { top: 60, right: 110, bottom: 80, left: 110 });
-    return new Map(sentinels.map((s, i) => [s.id, project(p[i]!, cam, size)]));
+    return { cam, at: new Map(sentinels.map((s, i) => [s.id, project(p[i]!, cam, size)])) };
   }, [sentinels, snap.site.centre]);
   const remote = remoteAccess(snap), total = r.delivered + r.lost, net = sentinels.filter((s) => s.online && s.internet).length, byId = new Map(sentinels.map((s) => [s.id, s]));
   const edges = sentinels.flatMap((a) => a.neighbours.filter((n) => byId.has(n) && (a.id < n || !byId.get(n)!.neighbours.includes(a.id))).map((n) => [a.id, n] as const));
@@ -14,16 +14,17 @@ export function Network() {
   return (
     <div className="page">
       <section className="card facts-row" aria-label={w.now}>
-        <div><small>{w.online}</small><strong>{net ? w.towers(net, sentinels.length) : w.none}</strong><span>{!net ? w.noneText : net === sentinels.length ? w.allOnline : w.restRadio}</span></div>
-        <div><small>{w.internet}</small><strong>{remote ? w.internetOn : w.internetOff}</strong><span>{remote ? w.internetOnText : w.internetOffText}</span></div>
-        <div><small>{w.delivered}</small><strong>{total ? pct((r.delivered / total) * 100, 1) : w.nothing}</strong><span>{total ? w.deliveredText(whole(r.delivered), whole(r.lost)) : w.nothingText}</span></div>
-        <div><small>{w.latency}</small><strong>{r.p50Ms ? latency(r.p50Ms) : w.noData}</strong><span>{r.p95Ms ? w.latencyText(latency(r.p95Ms)) : w.latencyNone}</span></div>
-        <div><small>{w.engine}</small><strong>{r.engine === "aris" ? w.aris : w.model}</strong><span>{r.engine === "aris" ? w.arisText : w.modelText}</span></div>
+        <div><Icon name="network" size={20} /><Fig label={w.online}>{net ? w.towers(net, sentinels.length) : w.none}</Fig><span>{!net ? w.noneText : net === sentinels.length ? w.allOnline : w.restRadio}</span></div>
+        <div><Icon name="home" size={20} /><Fig label={w.internet}>{remote ? w.internetOn : w.internetOff}</Fig><span>{remote ? w.internetOnText : w.internetOffText}</span></div>
+        <div><Icon name="check" size={20} /><Fig label={w.delivered}>{total ? pct((r.delivered / total) * 100, 1) : w.nothing}</Fig><span>{total ? w.deliveredText(whole(r.delivered), whole(r.lost)) : w.nothingText}</span></div>
+        <div><Icon name="bolt" size={20} /><Fig label={w.latency}>{r.p50Ms ? latency(r.p50Ms) : w.noData}</Fig><span>{r.p95Ms ? w.latencyText(latency(r.p95Ms)) : w.latencyNone}</span></div>
+        <div><Icon name="sim" size={20} /><Fig label={w.engine}>{r.engine === "aris" ? w.aris : w.model}</Fig><span>{r.engine === "aris" ? w.arisText : w.modelText}</span></div>
       </section>
       <div className="split even">
         <section className="card topology" aria-label={w.whoLabel}>
           <header><h2>{w.who}</h2></header>
           <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={sentinels.map((s) => (s.online ? w.hears(s.name, t.list(s.neighbours.map((n) => nodeName(snap, n)))) : w.off(s.name))).join(". ")}>
+            <Ground site={snap.site} cam={cam} size={{ w: W, h: H }} />
             {edges.map(([a, b]) => { const p = at.get(a)!, q = at.get(b)!; return <line key={a + b} x1={p.x} y1={p.y} x2={q.x} y2={q.y} className={byId.get(a)!.online && byId.get(b)!.online ? "edge" : "edge off"} />; })}
             {sentinels.map((s) => { const p = at.get(s.id)!, n = snap.drones.filter((d) => d.link.via === s.id && flying(d)).length; return (
               <g key={s.id} transform={`translate(${p.x} ${p.y})`} className={`node ${s.online ? (s.internet ? "" : "radio") : "off"}`}>

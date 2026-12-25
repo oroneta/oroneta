@@ -37,7 +37,12 @@ export function airLimit(s: Snapshot): string | null {
 /** Below this share, a patrol is not being kept as promised. */
 const KEPT_PCT = 95;
 /** How well a patrol was really kept, in words. */
-export function kept(w: PatrolWatch, now: number): { text: string; more?: string; low: boolean } {
+export function kept(w: PatrolWatch, now: number): { text: string; more?: string; low: boolean; /** The reason, from the server. */ why?: string } {
+  const said = counted(w, now);
+  // The text starts with the name of the patrol, and here the name is already above it.
+  return w.warning ? { text: said.text, ...(w.kind === "rounds" && said.more && { more: said.more }), low: said.low || w.warning.late, why: w.warning.text.replace(/^[^:]+: /, "") } : said;
+}
+function counted(w: PatrolWatch, now: number): { text: string; more?: string; low: boolean } {
   const p = t.patrol, low = w.windowMin > 0 && w.pct < KEPT_PCT;
   if (w.kind === "rounds") return { text: w.due ? p.rounds(w.done ?? 0, w.due) : p.notDue, ...(w.lastAt && { more: p.last(hourMinute(w.lastAt)) }), low };
   const empty = w.emptySince === undefined ? null : Math.floor((now - w.emptySince) / 60_000);
@@ -45,6 +50,9 @@ export function kept(w: PatrolWatch, now: number): { text: string; more?: string
 }
 /** Whether people outside can connect. Losing it does not stop anything at the site. */
 export const remoteAccess = (s: Snapshot) => s.site.remoteAccess !== false && !s.events?.includes("internet_down");
+
+/** Two kinds of sensor saw it, and it is likely: only then is a proposal to confirm shown as a clear one. */
+export const agreed = (i: Incident) => i.confidence >= 80 && new Set(i.sources.map((s) => s.sensor)).size > 1;
 
 export const NEEDS_POINT: ReadonlySet<OrderOp> = new Set(["GO", "ORBIT", "LOOK"]);
 /** What is still missing before an order can be rehearsed, in words for the operator. */
@@ -59,3 +67,10 @@ export const orderKey = (o: OrderRequest) => JSON.stringify(o);
 
 export const orderDrones = (o: Order, all: string[]): string[] => ("all" in o.to ? all : o.to.drones);
 export const answered = (o: Order) => new Set(o.replies.map((r) => r.drone)).size;
+
+export type StepPhase = "sent" | "accepted" | "moving" | "there" | "failed";
+/** How far a step has got. Moving is known from the speed that the drone reports. */
+export function stepPhase(o: Order | undefined, speed: number): StepPhase {
+  if (!o || o.status === "queued" || o.status === "sent" || o.status === "partial") return "sent";
+  return o.status === "done" ? "there" : o.status === "accepted" ? (speed > 0.3 ? "moving" : "accepted") : "failed";
+}

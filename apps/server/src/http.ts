@@ -15,6 +15,7 @@ import { z } from "zod";
 import type { App } from "./app.ts";
 import { Refused } from "./bandada.ts";
 import type { Gateway } from "./gateway.ts";
+import { ONE_TIME_MS, oneTime, weak } from "./people.ts";
 import { address, base32 } from "./second.ts";
 import { type From, Limiter, type Session, type Store } from "./store.ts";
 
@@ -36,6 +37,8 @@ const RouteBody = z.strictObject({
   loop: z.boolean(), drones: z.array(DroneId).max(200), everyMin: z.number().min(5).max(1440).optional(), unpredictable: z.boolean().optional(), models: z.array(z.enum(["QN020", "QN035", "QN050", "QN100", "QN210"])).max(5).optional(),
 });
 const Login = z.strictObject({ email: z.string().min(3).max(200), password: z.string().min(1).max(200), code: z.string().max(40).optional() });
+const Role_ = z.enum(["viewer", "operator", "admin"]), Pass = z.string().min(1).max(200);
+const NewPerson = z.strictObject({ email: z.string().trim().toLowerCase().max(200).pipe(z.email()), name: z.string().trim().min(1).max(80), role: Role_, password: Pass }), NewRole = z.strictObject({ role: Role_, password: Pass }), NewPassword = z.strictObject({ old: Pass, password: Pass });
 const Password = z.strictObject({ password: z.string().min(1).max(200) }), Code = z.strictObject({ code: z.string().min(1).max(40) });
 const Decision = z.strictObject({ state: z.enum(["confirmed", "dismissed"]), note: z.string().trim().max(500).optional() });
 const Sim = z.strictObject({ event: z.enum(["intruder", "fire", "vessel_dark", "man_overboard", "sentinel_down", "internet_down", "site_link_down", "gnss_jam", "low_battery", "strong_wind", "reset"]) });
@@ -99,9 +102,10 @@ export class Http {
   private bearer(req: IncomingMessage): string { const h = req.headers.authorization ?? ""; return h.startsWith("Bearer ") ? h.slice(7).trim() : ""; }
   /** A session works only where it was opened: on site, or from outside at the same address. */
   private fits(s: Session | null, from: From): s is Session { return s !== null && s.remote === from.remote && (!from.remote || s.ip === from.ip); }
-  private need(req: IncomingMessage, role: Role, from: From): Session {
+  private need(req: IncomingMessage, role: Role, from: From, oneTimeToo = false): Session {
     const token = this.bearer(req), user = token ? this.o.store.session(token) : null;
     if (!this.fits(user, from)) throw new Bad(401, "Sign in to continue.");
+    if (user.changePassword && !oneTimeToo) throw new Bad(403, "Choose your own password first.", { changePassword: true });
     if (RANK[user.role] < RANK[role]) throw new Bad(403, role === "admin" ? "Only an administrator can do this." : "Your account can look, but not give orders.");
     if (user.remote && !BY_ITSELF.test(`${req.method} ${(this.url(req)?.pathname ?? "")}`)) this.o.store.active(user.id);
     return user;
@@ -121,6 +125,9 @@ export class Http {
     for await (const c of req) { size += (c as Buffer).length; if (size > MAX_BODY) throw new Bad(413, "That is too much data."); parts.push(c as Buffer); }
     let v: unknown;
     try { v = JSON.parse(Buffer.concat(parts).toString("utf8")); } catch { throw new Bad(400, "The data is not valid JSON."); }
+    /* Somebody can lose the account while the data is still coming. */
+    const token = this.bearer(req);
+    if (token && !this.o.store.session(token)) throw new Bad(401, "Sign in to continue.");
     const r = shape.safeParse(v);
     if (!r.success) { const i = r.error.issues[0]; throw new Bad(400, `Check ${i?.path.join(".") || "the data"}: ${i?.message ?? "not valid"}.`); }
     return r.data;
@@ -149,6 +156,7 @@ export class Http {
         const account = store.known(email);
         this.o.log("server", "Sign-in refused", { ...from, why: s.refused, ...(account ? { account } : {}) });
         /* From outside there is one answer for everything, so nobody can find out which part was right. */
+        if (!from.remote && s.refused === "one-time password expired") throw new Bad(401, "That one-time password is too old. Ask an administrator for a new one.");
         throw from.remote ? new Bad(401, "The email, the password or the code is not right.", { code: true }) : new Bad(401, "The email or the password is not right.");
       }
       guard.good();
@@ -156,11 +164,21 @@ export class Http {
       return this.json(res, 200, { ...s, remote: from.remote, ...(from.remote ? { idleMin: this.o.remote.idleMin } : {}) });
     }
     if (key === "GET /api/session") {
-      const u = this.need(req, "viewer", from), p = store.people().find((x) => x.email === u.email)!;
-      return this.json(res, 200, { user: { email: u.email, name: u.name, role: u.role }, expires: u.expires, remote: u.remote, secondFactor: p.secondFactor, recoveryLeft: p.recoveryLeft, ...(u.remote ? { idleMin: this.o.remote.idleMin } : {}) });
+      const u = this.need(req, "viewer", from, true), p = store.people().find((x) => x.email === u.email)!;
+      return this.json(res, 200, { user: { email: u.email, name: u.name, role: u.role }, expires: u.expires, remote: u.remote, secondFactor: p.secondFactor, recoveryLeft: p.recoveryLeft, ...(u.changePassword ? { changePassword: true } : {}), ...(u.remote ? { idleMin: this.o.remote.idleMin } : {}) });
     }
-    if (key === "DELETE /api/session") { const u = this.need(req, "viewer", from); store.end(u.id); this.o.log(u.email, "Signed out", { ...from }); this.dropEnded(); return this.json(res, 204); }
-    if (key === "POST /api/session/active") { this.need(req, "viewer", from); return this.json(res, 204); }
+    if (key === "POST /api/session/password") {
+      const u = this.need(req, "viewer", from, true), { old, password } = await this.body(req, NewPassword), guard = this.guard(from, u.email);
+      if (!store.checkPassword(u.email, old)) { guard.fail(); this.o.log("server", "Password refused", { ...from, account: u.email }); throw new Bad(403, "The old password is not right."); }
+      guard.good();
+      const why = old.normalize("NFKC") === password.normalize("NFKC") ? "The new password has to be another one." : weak(password, u.email);
+      if (why) throw new Bad(400, why);
+      store.setPassword(u.email, password); store.endOthers(u.email, u.id); this.dropEnded();
+      this.o.log(u.email, "Password changed", { ...from });
+      return this.json(res, 204);
+    }
+    if (key === "DELETE /api/session") { const u = this.need(req, "viewer", from, true); store.end(u.id); this.o.log(u.email, "Signed out", { ...from }); this.dropEnded(); return this.json(res, 204); }
+    if (key === "POST /api/session/active") { this.need(req, "viewer", from, true); return this.json(res, 204); }
     if (key === "POST /api/live-ticket") {
       const u = this.need(req, "viewer", from), ticket = randomBytes(24).toString("base64url"), now = Date.now();
       for (const [t, x] of this.tickets) if (x.until < now) this.tickets.delete(t);
@@ -184,6 +202,46 @@ export class Http {
       return this.json(res, 200, { recovery });
     }
     if (key === "GET /api/users") { this.need(req, "admin", from); return this.json(res, 200, store.people()); }
+    if (key === "POST /api/users") {
+      const u = this.need(req, "admin", from); this.onSite(from);
+      const p = await this.again(req, u, from, NewPerson), first = oneTime();
+      if (store.known(p.email)) throw new Bad(409, "There is already an account with that email.");
+      store.addUser({ email: p.email, name: p.name, role: p.role }, first, Date.now() + ONE_TIME_MS);
+      this.o.log(u.email, "Person added", { ...from, account: p.email, role: p.role });
+      return this.json(res, 200, { person: store.people().find((x) => x.email === p.email), oneTimePassword: first, hours: ONE_TIME_MS / 3600_000 });
+    }
+    const manage = /^POST \/api\/users\/([^/]{1,300})\/(role|password|disable|enable)$/.exec(key);
+    if (manage) {
+      const u = this.need(req, "admin", from), what = manage[2]!;
+      let named: string;
+      try { named = decodeURIComponent(manage[1]!); } catch { throw new Bad(400, "Address not valid."); }
+      /* To disable somebody is urgent and only takes away: from anywhere, and without the password. */
+      if (what !== "disable") this.onSite(from);
+      const role = what === "role" ? (await this.again(req, u, from, NewRole)).role : null;
+      if (what === "password" || what === "enable") await this.again(req, u, from);
+      const email = store.known(named), last = "The site needs one administrator who can sign in. Add another one first.";
+      if (!email) throw new Bad(404, "There is no account with that email.");
+      const was = store.people().find((x) => x.email === email)!, reply: Record<string, unknown> = {};
+      if (role) {
+        if (role !== was.role) {
+          if (!store.setRole(email, role)) throw new Bad(409, last);
+          if (role === "viewer") b.release(email);
+          this.o.log(u.email, "Role changed", { ...from, account: email, from: was.role, to: role });
+        }
+      } else if (what === "password") {
+        if (email === u.email) throw new Bad(409, "Change your own password with the old one.");
+        const first = oneTime();
+        store.setPassword(email, first, Date.now() + ONE_TIME_MS); store.endAll(email);
+        this.o.log(u.email, "Password reset", { ...from, account: email });
+        Object.assign(reply, { oneTimePassword: first, hours: ONE_TIME_MS / 3600_000 });
+      } else if (was.active !== (what === "enable")) {
+        if (!store.setActive(email, what === "enable")) throw new Bad(409, last);
+        if (what === "disable") b.release(email);
+        this.o.log(u.email, what === "enable" ? "Person enabled" : "Person disabled", { ...from, account: email });
+      }
+      this.dropEnded();
+      return this.json(res, 200, { person: store.people().find((x) => x.email === email), ...reply });
+    }
     const person = /^DELETE \/api\/users\/([^/]{1,300})\/(totp|sessions)$/.exec(key);
     if (person) {
       const u = this.need(req, "admin", from);
@@ -287,7 +345,7 @@ export class Http {
     const given = url.searchParams.get("ticket"), ticket = given ? this.tickets.get(given) : undefined;
     if (given) this.tickets.delete(given);
     const session = ticket ? (ticket.until >= Date.now() ? store.sessionById(ticket.session) : null) : from.remote ? null : store.session(url.searchParams.get("token") ?? "");
-    if (!this.fits(session, from)) return refuse("401 Unauthorized");
+    if (!this.fits(session, from) || session.changePassword) return refuse("401 Unauthorized");
     if (from.remote && [...this.live.values()].filter((x) => x.from.remote && x.from.ip === from.ip).length >= 10) return refuse("429 Too Many Requests");
     this.wss.handleUpgrade(req, socket, head, (ws) => {
       ws.on("error", () => {});
@@ -298,10 +356,13 @@ export class Http {
     });
   }
   /** The password once more, before something that an open screen must not be enough for. */
-  private async again(req: IncomingMessage, u: Session, from: From): Promise<void> {
-    const { password } = await this.body(req, Password), guard = this.guard(from, u.email);
-    if (!this.o.store.checkPassword(u.email, password)) { guard.fail(); this.o.log("server", "Password refused", { ...from, account: u.email }); throw new Bad(403, "The password is not right."); }
+  private async again(req: IncomingMessage, u: Session, from: From): Promise<{ password: string }>;
+  private async again<T extends { password: string }>(req: IncomingMessage, u: Session, from: From, shape: z.ZodType<T>): Promise<T>;
+  private async again(req: IncomingMessage, u: Session, from: From, shape: z.ZodType<{ password: string }> = Password): Promise<{ password: string }> {
+    const data = await this.body(req, shape), { password } = data, guard = this.guard(from, u.email);
+    if (!this.o.store.checkPassword(u.email, password)) { guard.fail(); this.o.log("server", "Password refused", { ...from, account: u.email }); throw new Bad(403, "Your password is not right."); }
     guard.good();
+    return data;
   }
   /** Closes the live views whose session is no longer there. */
   private dropEnded(now = Date.now()): void { for (const [ws, x] of this.live) if (!this.o.store.sessionById(x.session.id, now)) ws.close(4401, "The session has ended"); }

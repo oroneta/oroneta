@@ -21,7 +21,7 @@ import type { DroneSpec, Model, World } from "./site.ts";
 const ENGINE = "Bandada";
 /** With its proposal ready, how long a drone stays above while a person decides. Then it is free, and anyone can ask for another look. */
 const WAIT_CONFIRM_MS = 8 * 60_000, WAIT_DISMISS_MS = 45_000;
-const VIDEO_RANGE_M = 420, STALE_MS = 90_000, PAUSE_MS = 10 * 60_000, LOOK_MS = 75_000, /** A drone sees it, but no second kind of sensor does: after this time a person decides. */ UNSURE_MS = 180_000;
+const VIDEO_RANGE_M = 420, STALE_MS = 90_000, PAUSE_MS = 10 * 60_000, LOOK_MS = 75_000, /** A round with more than this without seeing does not count. */ UNSEEN_MS = 30_000, /** The cameras have to see for this long before we say so. */ SURE_MS = 60_000, /** A drone sees it, but no second kind of sensor does: after this time a person decides. */ UNSURE_MS = 180_000;
 /** After a landing the engine leaves a drone alone until it has at least this. A person may still use it. */
 const READY_PCT = 88;
 /** A Centinela is heard well up to here. The mean range of the flock layer is 1021 m. */
@@ -50,9 +50,9 @@ interface Known {
   spec: DroneSpec; model: Model; air: Airspace; state: State | null; xy: P; at: number; /** When it said that: `at` is when we heard it. */ said: number;
   link: Drone["link"]; job: Job | null; restUntil: number; target?: P; manual: string | null; /** The order that `manual` comes from. */ manualId: string;
   /** Somebody moves it by steps. `aim`: when it was last told to turn its nose back, and how many times. */ steps: { by: string; until: number; heading: number; order: Order | null; aim: { at: number; n: number } } | null; ended: { at: number; why: string } | null;
-  /** Its last flight order was a circle, so "observe" means moving. */ circling: boolean; idleSince: number; recalledAt: number;
+  /** Its last flight order was a circle, so "observe" means moving. */ circling: boolean; /** Its cameras do not see: since when, and since when they see again. */ blind: { since: number; again: number } | null; /** Milliseconds of this piece of patrol without seeing. */ unseen: number; idleSince: number; recalledAt: number;
 }
-interface Duty { id: string; kind: "patrol" | "verify" | "relay"; label: string; crew: string[]; since: number; routeId?: string; incident?: string; at?: P; dueAt: number; releaseAt: number; gapAt: number; observedSince: number; seq: number; reliefAt: number; everOn: boolean }
+interface Duty { id: string; kind: "patrol" | "verify" | "relay"; label: string; crew: string[]; since: number; routeId?: string; incident?: string; at?: P; dueAt: number; releaseAt: number; gapAt: number; observedSince: number; seq: number; reliefAt: number; everOn: boolean; /** Milliseconds with a drone there, and none that sees. */ blindMs?: number }
 
 export interface BandadaHooks { push(m: Live): void; log(actor: string, action: string, detail: Record<string, unknown>): void; saveIncident(i: Incident): void; saveOrder(o: SavedOrder): void; saveLeases(drone: string, list: SavedLease[]): void }
 export class Refused extends Error { readonly status: number; /** The largest step in metres that would fit. */ readonly fits: StepCheck["fits"]; constructor(message: string, status = 422, fits?: StepCheck["fits"]) { super(message); this.status = status; this.fits = fits; } }
@@ -107,7 +107,7 @@ export class Bandada {
     this.incidentN = this.incidents.reduce((m, i) => Math.max(m, Number(i.id.slice(2)) || 0), 0);
     for (const spec of world.drones) {
       const air = book.get(spec);
-      this.known.set(spec.id, { manualId: "", steps: null, ended: null, circling: false, obeyed: 0, layer: spec.layerM, directAt: 0, next: null, then: null, watch: null, waitFrom: 0, retryAt: 0, off: false, spec, model: world.model(spec), air, state: null, xy: air.pad, at: 0, said: 0, link: { via: null, hops: 0, snr: 0, lastHeard: 0, layer: null }, job: null, restUntil: 0, manual: null, idleSince: 0, recalledAt: 0 });
+      this.known.set(spec.id, { manualId: "", steps: null, ended: null, circling: false, blind: null, unseen: 0, obeyed: 0, layer: spec.layerM, directAt: 0, next: null, then: null, watch: null, waitFrom: 0, retryAt: 0, off: false, spec, model: world.model(spec), air, state: null, xy: air.pad, at: 0, said: 0, link: { via: null, hops: 0, snr: 0, lastHeard: 0, layer: null }, job: null, restUntil: 0, manual: null, idleSince: 0, recalledAt: 0 });
     }
     this.coverage = new CoverageMap(world);
     this.coverage.rebuild(this.outdoor());
@@ -160,6 +160,7 @@ export class Bandada {
     /* Ave also says "observe" when it stays in a place and has looked at something before. For every rule here that is a hold. */
     if (s.mode === "observe" && !k.circling && (op || s.speed <= 0.5)) s.mode = "hold";
     k.state = s; k.at = u.at; k.said = said;
+    this.sight(k);
     if (s.lat !== undefined && s.lon !== undefined) k.xy = this.world.frame.toXY([s.lat, s.lon]);
     k.link = { via: u.sentinel, hops: u.hops, snr: u.snr, lastHeard: u.at, layer: u.layer };
     const flying = s.mode !== "nest";
@@ -175,6 +176,21 @@ export class Bandada {
     if (k.steps && ["return", "landing", "lost", "fault", "nest"].includes(s.mode)) this.endSteps(k, s.mode === "fault" ? "It reports a fault, so it is no longer yours to move." : s.mode === "lost" ? "It lost the link, so it comes home by itself." : "It is on its way home.");
     if (was !== s.mode && s.mode === "lost") this.hooks.log(k.spec.name, "Link lost", { note: "It returns to its nest by itself" });
     if (was !== s.mode && s.mode === "fault") this.hooks.log(k.spec.name, "Fault reported", {});
+  }
+  /** false only when it says so. A drone that says nothing about its cameras counts as one that sees. This changes what people are told, and never a flight. */
+  private sees(k: Known): boolean { return k.state?.eyes !== "blind" && k.state?.eyes !== "off"; }
+  private sight(k: Known): void {
+    const m = k.state!.mode, eyes = k.state!.eyes, up = m !== "nest" && m !== "takeoff" && m !== "landing";
+    /* In its nest they may rest. In the air they have to look. */
+    if (eyes === "blind" || (eyes === "off" && up)) {
+      if (!k.blind) { k.blind = { since: this.now, again: 0 }; this.hooks.log(k.spec.name, "Cameras do not see", { inTheAir: up }); }
+      k.blind.again = 0;
+    } else if (k.blind) {
+      k.blind.again ||= this.now;
+      if (this.now - k.blind.again < SURE_MS) return;
+      this.hooks.log(k.spec.name, eyes === "off" ? "Cameras are resting" : "Cameras see again", { seconds: Math.round((k.blind.again - k.blind.since) / 1000) });
+      k.blind = null;
+    }
   }
   /** Its height and its map are those of the lines it flies on. And if it flies on none, or away from them, somebody has to know. */
   private follow(k: Known): void {
@@ -310,7 +326,7 @@ export class Bandada {
   private describe(i: Incident, eta?: { drone: string; s: number }): void {
     const what = `${WHAT[i.class]} ${i.directionOnly ? this.towards(i) : this.at(this.world.frame.toXY(i.pos))}.`, seen = [...new Map(i.sources.map((s) => [s.by + s.sensor, `${this.name(s.by)} (${EYE[s.sensor]})`])).values()];
     const by = `Seen by ${seen.length > 1 ? `${seen.slice(0, 3).join(", ")}${seen.length > 3 ? " and others" : ""}` : seen[0]}.`;
-    const next = i.proposal === "confirm" ? (new Set(i.sources.map((s) => s.sensor)).size > 1 && i.confidence >= 80 ? "Proposal: confirm." : "A drone saw it too, but no other kind of sensor is sure. Proposal: confirm.") : i.proposal === "dismiss" ? `${i.assigned[0] ? this.name(i.assigned[0]) : "The drone"} has looked and sees nothing. Proposal: dismiss.`
+    const next = i.proposal === "confirm" ? (new Set(i.sources.map((s) => s.sensor)).size > 1 && i.confidence >= 80 ? "Proposal: confirm." : i.sources.every((s) => s.by.startsWith("CN")) ? "A drone went, but its cameras do not see: nobody has checked it. Proposal: confirm." : "A drone saw it too, but no other kind of sensor is sure. Proposal: confirm.") : i.proposal === "dismiss" ? `${i.assigned[0] ? this.name(i.assigned[0]) : "The drone"} has looked and sees nothing. Proposal: dismiss.`
       : eta ? `${this.name(eta.drone)} arrives in ${Math.round(eta.s)} s.` : i.assigned.length ? `${this.name(i.assigned[0]!)} is on its way.` : i.directionOnly ? "No drone goes until its place is known." : "Looking for a drone to check it.";
     i.summary = `${what} ${by}${i.state === "new" || i.state === "verifying" ? ` ${next}` : ""}`;
   }
@@ -347,7 +363,7 @@ export class Bandada {
     this.hooks.log(by, "Second look requested", { incident: id });
     delete i.proposal;
     const d = this.dutyFor(i);
-    d.releaseAt = i.state === "confirmed" ? this.now + 5 * 60_000 : Infinity; d.observedSince = 0;
+    d.releaseAt = i.state === "confirmed" ? this.now + 5 * 60_000 : Infinity; d.observedSince = 0; d.blindMs = 0;
     if (!d.crew.length && !this.staff(d)) throw new Refused("No drone can go now: battery, wind or distance do not allow it.", 409);
     this.describe(i);
     this.saveIncident(i);
@@ -691,23 +707,27 @@ export class Bandada {
       if (m === "return" || m === "landing" || m === "lost" || m === "fault") { this.hooks.log(ENGINE, "Drone left its duty", { drone: k.spec.name, duty: d.label, mode: m }); this.leaveDuty(k); }
       else if (k.job?.phase === "called" && this.now - k.job.since > 5 * 60_000) this.sendHome(k);
       else if (k.job?.phase === "called" && this.arrived(k, d)) {
-        k.job.phase = "on"; d.everOn = true;
+        k.job.phase = "on"; d.everOn = true; k.unseen = 0;
         if (d.kind === "verify") d.observedSince ||= this.now;
         if (d.kind === "relay") this.hooks.log(k.spec.name, "Radio relay in place", { duty: d.label });
         const others = d.crew.filter((x) => x !== id && this.known.get(x)!.job?.phase === "on");
         for (const o of others) { this.handovers.push({ at: this.now, duty: d.id, from: o, to: id }); this.hooks.log(ENGINE, "Handover", { duty: d.label, from: this.name(o), to: this.name(id) }); this.sendHome(this.known.get(o)!); }
       }
     }
-    if (incident && incident.state === "verifying" && !incident.proposal && d.observedSince && this.now - d.observedSince > LOOK_MS && incident.sources.every((s) => s.by.startsWith("CN"))) {
+    const on = d.crew.map((id) => this.known.get(id)!).filter((k) => k.job?.phase === "on");
+    if (on.length && !on.some((k) => this.sees(k))) d.blindMs = (d.blindMs ?? 0) + 1000;
+    /* Nothing seen says something only if it could see. */
+    if (incident && incident.state === "verifying" && !incident.proposal && d.observedSince && this.now - d.observedSince - (d.blindMs ?? 0) > LOOK_MS && incident.sources.every((s) => s.by.startsWith("CN"))) {
       incident.proposal = "dismiss"; incident.confidence = Math.round(incident.confidence * 0.4);
       this.describe(incident); this.saveIncident(incident);
       this.hooks.log(ENGINE, "Second look sees nothing", { incident: incident.id, proposal: "dismiss" });
     }
     if (incident && incident.state === "verifying" && !incident.proposal && d.observedSince && this.now - d.observedSince > UNSURE_MS) {
+      const nobody = incident.sources.every((s) => s.by.startsWith("CN"));
       /* The confidence stays as it is: more time looking does not make it surer. */
       incident.proposal = "confirm";
       this.describe(incident); this.saveIncident(incident);
-      this.hooks.log(ENGINE, "Second look is not sure", { incident: incident.id, confidence: incident.confidence, proposal: "confirm" });
+      this.hooks.log(ENGINE, nobody ? "The drone that went does not see" : "Second look is not sure", { incident: incident.id, confidence: incident.confidence, proposal: "confirm" });
     }
     if (incident?.proposal && incident.state === "verifying" && d.releaseAt === Infinity) d.releaseAt = this.now + (incident.proposal === "confirm" ? WAIT_CONFIRM_MS : WAIT_DISMISS_MS);
     if (d.kind === "patrol" && (this.now < d.dueAt || this.now < this.pausedUntil)) return;
@@ -723,7 +743,7 @@ export class Bandada {
     for (const id of [...d.crew]) {
       const k = this.known.get(id)!;
       if (d.kind === "patrol" && k.job?.phase === "on" && k.state?.mode === "hold" && this.still(k) && this.now - k.job.since > 6000) {
-        if (this.routes.find((r) => r.id === d.routeId)?.everyMin) { this.kept.round(d.routeId!, this.now); d.dueAt = d.since + Math.ceil((this.now - d.since) / (this.every(d) * 60_000)) * this.every(d) * 60_000; this.sendHome(k); return; }
+        if (this.routes.find((r) => r.id === d.routeId)?.everyMin) { if (k.unseen <= UNSEEN_MS) this.kept.round(d.routeId!, this.now); else this.hooks.log(k.spec.name, "Round flown without seeing", { patrol: d.label, seconds: k.unseen / 1000 }); d.dueAt = d.since + Math.ceil((this.now - d.since) / (this.every(d) * 60_000)) * this.every(d) * 60_000; this.sendHome(k); return; }
         if (this.now < k.retryAt || this.sendPiece(k, d)) continue;
         /* No free lines at its height. It tries again in a moment. If it stays like this it goes home, and another one takes another height. */
         k.retryAt = this.now + 5000;
@@ -790,7 +810,8 @@ export class Bandada {
     for (const k of this.known.values()) {
       const m = k.state?.mode;
       if (!m || m === "nest") continue;
-      if (m !== "takeoff" && m !== "landing" && k.model.code !== "QN020") this.coverage.see(this.position(k), k.model.footprintM, now);
+      if (m !== "takeoff" && m !== "landing" && k.model.code !== "QN020") this.coverage.see(this.position(k), k.model.footprintM, now, this.sees(k));
+      if (k.job?.phase === "on" && !this.sees(k)) k.unseen += 1000;
       if (m === "route" || m === "hold" || m === "observe") {
         if (k.job || k.manual) k.idleSince = 0; else k.idleSince ||= now;
         if (!this.online() || now - k.recalledAt < 30_000) continue;
@@ -1026,6 +1047,8 @@ export class Bandada {
     this.endSteps(k);
     this.hooks.log(by, "Gives the drone back", { drone: k.spec.name });
   }
+  /** Somebody may no longer give orders: what they move by hand goes back at once. */
+  release(by: string): void { for (const k of this.known.values()) if (k.steps?.by === by) this.endSteps(k, `${by} can no longer move it.`); }
   /** Oroneta has it again: a patrol takes it, or it goes home. With a reason, it was not the person who ended it. */
   private endSteps(k: Known, why?: string): void {
     if (!k.steps) return;
@@ -1081,7 +1104,7 @@ export class Bandada {
         id: k.spec.id, shortId: k.spec.shortId, dic: k.spec.dic, name: k.spec.name, model: k.spec.model, mode, pos: this.toLL(p), alt: Math.round((s?.alt ?? 0) * 10) / 10, heading: Math.round(s?.direction ?? 0), speed: Math.round((s?.speed ?? 0) * 10) / 10,
         battery: s?.battery ?? 0, spareMin: this.spareMin(k), homeNest: k.spec.nest, link: k.link, duty: text,
         video: mode !== "nest" && this.now - k.at < 15_000 && this.sentinels.some((t) => t.online && t.internet && dist(this.world.frame.toXY(t.pos), p) < VIDEO_RANGE_M),
-        ...(k.steps ? { manual: { by: k.steps.by, until: k.steps.until, heading: Math.round(k.steps.heading) % 360, busy: this.onStep(k) } } : {}), ...(k.ended ? { manualEnded: k.ended } : {}),
+        ...(k.steps ? { manual: { by: k.steps.by, until: k.steps.until, heading: Math.round(k.steps.heading) % 360, busy: this.onStep(k) } } : {}), ...(k.ended ? { manualEnded: k.ended } : {}), ...(s?.eyes ? { eyes: s.eyes } : {}), ...(k.blind ? { notSeeing: { since: k.blind.since, text: this.blindText(k) } } : {}),
         ...(duty?.kind === "relay" ? { relay: duty.id.slice(2) } : {}), ...(duty?.routeId ? { routeId: duty.routeId } : {}), ...(duty?.incident ? { taskId: duty.incident } : {}), ...(k.target && mode !== "nest" && mode !== "return" && mode !== "landing" ? { target: this.toLL(k.target) } : {}),
       };
     });
@@ -1096,8 +1119,8 @@ export class Bandada {
   sentinelList(): Sentinel[] { return this.sentinels; }
   /** Routes with the drones on them now, so the panel can show who patrols what. */
   routeList(): Route[] { return this.routes; }
-  /** On its patrol, and heard not long ago. On its way there does not count. */
-  private there(r: Route): boolean { return this.dutyCrew(r.id).some((id) => { const k = this.known.get(id)!; return k.job?.phase === "on" && this.now - k.at < HEARD_MS && (k.state?.mode === "route" || k.state?.mode === "hold"); }); }
+  /** On its patrol, heard not long ago, and it sees. On its way there does not count. */
+  private there(r: Route): boolean { return this.dutyCrew(r.id).some((id) => { const k = this.known.get(id)!; return k.job?.phase === "on" && this.sees(k) && this.now - k.at < HEARD_MS && (k.state?.mode === "route" || k.state?.mode === "hold"); }); }
   patrols(): PatrolWatch[] {
     return this.kept.list(this.routes, this.now).map((w) => {
       const b = this.kept.behind(w.routeId, this.now), r = this.routes.find((x) => x.id === w.routeId)!;
@@ -1105,13 +1128,15 @@ export class Bandada {
       const min = (t: number) => Math.max(1, Math.floor((this.now - t) / 60_000)), why = this.shortOf(r);
       const what = r.everyMin
         ? `${b.late ? `Rounds every ${r.everyMin} min cannot be kept now.` : `Not all the rounds of the last hour were kept.`} ${w.lastAt ? `Last round ${min(w.lastAt)} min ago.` : "No round yet."}`
-        : b.late && w.emptySince ? `Nobody there for ${min(w.emptySince)} min.` : "It had gaps in the last hour.";
+        : b.late && w.emptySince ? `Nobody watching for ${min(w.emptySince)} min.` : "It had gaps in the last hour.";
       return { ...w, warning: { since: b.since, late: b.late, text: `${r.name}: ${what}${why ? ` ${why}` : ""}` } };
     });
   }
   /** What the drones that can fly this patrol are doing, when they are not on it. */
   private shortOf(r: Route): string {
     if (this.now < this.pausedUntil) return "Patrols are paused.";
+    const blind = this.dutyCrew(r.id).map((id) => this.known.get(id)!).filter((k) => k.job?.phase === "on" && !this.sees(k));
+    if (blind.length) return `${blind.map((k) => k.spec.name).join(" and ")} is there, but its cameras do not see.`;
     const may = [...this.known.values()].filter((k) => this.mayFly(k, r)), n = { charging: 0, checking: 0, hand: 0, other: 0 };
     for (const k of may) {
       const duty = k.job?.duty ?? "";
@@ -1120,6 +1145,11 @@ export class Bandada {
     }
     const parts = [[n.charging, "charging or on the way to charge"], [n.checking, "checking an incident"], [n.other, "on another patrol"], [n.hand, "under a direct order"]].filter(([x]) => x).map(([x, t]) => `${x} ${t}`);
     return parts.length ? `Of its ${may.length} drones: ${parts.join(", ")}.` : "";
+  }
+  private blindText(k: Known): string {
+    if (k.blind!.again) return `${k.spec.name}: its cameras have just started to see again.`;
+    const up = k.state!.mode !== "nest", s = Math.round((this.now - k.blind!.since) / 1000);
+    return `${k.spec.name}: its cameras do not see${s >= 120 ? `, for ${Math.floor(s / 60)} min` : ""}. ${up ? "It flies as always, but nobody is watching from there." : "It can fly, but it would not watch."}`;
   }
   dutyCrew(routeId: string): string[] { return this.duties.get(`P:${routeId}`)?.crew ?? []; }
   site(): Site { const f = this.world.file; return { id: f.id, name: f.name, fictional: true, centre: f.centre, zones: f.zones, sentinels: this.sentinels, nests: this.nests(), maxAltM: f.maxAltM, maxDronesPerPilot: f.maxDronesPerPilot, maxDronesNote: f.maxDronesNote, pilotsOnDuty: f.pilotsOnDuty, remoteAccess: this.field.remoteAccess?.() ?? true, timeZone: f.timeZone, radioRegions: f.radioRegions }; }

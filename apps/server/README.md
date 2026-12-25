@@ -30,7 +30,7 @@ The server knows only what the radio brings. A drone moves when the bytes arrive
 | `cielo.ts`, `ave.ts` | The simulated port and each simulated drone |
 | `radio.ts`, `aris.ts` | The air: simple model, or the real ARIS code in another process |
 | `gateway.ts` | Real Centinelas instead of the simulator, by WebSocket. The messages are at the top of the file |
-| `store.ts`, `second.ts` | Users, sessions, the second factor and the black box |
+| `store.ts`, `second.ts`, `people.ts` | Users, passwords, sessions, the second factor and the black box |
 | `engine.ts` | The engine alone, for a browser: `@oroneta/server/engine`. Nothing of Node can be reached from it |
 | `node.ts` | What the engine needs from Node: the files of `spec/` and the ARIS process |
 
@@ -98,6 +98,10 @@ The fishing dock and the warehouse kept every round in all of them.
 **When a patrol cannot be kept,** `patrols` has a `warning` with a text ready to show: which one, since when, and what its drones are doing. The black box has it too.
 A round counts as missed after one and a half intervals, the quays after 3 minutes with nobody. The warning stays for an hour after the last miss.
 
+**When a drone does not see.** Ave says in its state if the camera program on board is alive. If it is not, the operator gets a warning and the black box a line.
+The drone flies on as before, and nothing it passes counts as watched: not the patrol, not the round, not the map. If it was sent to check an incident, Oroneta does not call it a false alarm.
+A drone that says nothing about its cameras counts as one that sees.
+
 **When a Centinela fails.** Without the site network, it repeats nearby the orders that it hears on the backbone radio.
 If it goes down and leaves an area without radio, a Plus or a Pro goes there and repeats. Only single orders fit through a relay. A patrol does not, nor a flight with corners on its way.
 
@@ -118,7 +122,15 @@ In simulation with 18 drones, from the click until it moves, median: 7 s for the
 * Secrets are encrypted in the database with `ORONETA_TOTP_KEY`, which is not in it. If that key is lost, everybody sets up the second factor again.
 * Sign-ins, refusals, live views and the end of each session are in the black box, with the address.
 
-**Missing:** adding people, and changing a password or a role. The Docker setup does not carry this door.
+The Docker setup does not carry this door.
+
+**People.** An administrator adds them, changes roles and resets passwords, only at the site and with their own password again.
+
+* The new password is for one time: 72 hours, given in person, and nothing works until it is changed. The server sends no email.
+* Disabling somebody works from anywhere and at once: sessions, live view, and the drones that they move by steps. Nobody is deleted, because their name is in the black box.
+* The site always keeps an administrator who can sign in. One who has not changed the one-time password yet does not count.
+* Passwords: 12 characters or more, not a common one. No rules about capitals or signs.
+* Everybody changes their own with the old one, and their other sessions end. After that, the passwords in `.env` are no longer the ones in use.
 
 **After a restart** the server still has the incidents without a decision, the orders on their way and the routes.
 

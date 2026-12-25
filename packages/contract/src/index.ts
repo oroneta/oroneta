@@ -25,6 +25,10 @@ export interface Drone {
   manual?: { by: string; until: number; heading: number; busy: boolean };
   /** Oroneta took it back by itself: when, and why in one sentence. Until the next order of a person, or ten minutes. */
   manualEnded?: { at: number; why: string };
+  /** Its camera program. blind: it does not see. slow: it sees, but slower, because it is hot. off: not looking now. Absent: not known. Only information: it changes no order. */
+  eyes?: "blind" | "ok" | "slow" | "off";
+  /** A warning for the operator, ready to show: it is blind, or it is in the air and does not look. Where it goes meanwhile does not count as watched. */
+  notSeeing?: { since: number; text: string };
 }
 /** internet: it reaches the server over the site network. Without it, it goes round by the backbone radio. */
 export interface Sentinel { id: string; name: string; pos: LatLon; heightM: number; online: boolean; internet: boolean; camera360: boolean; neighbours: string[]; dutyPct: number }
@@ -121,7 +125,15 @@ export interface Rehearsal { ok: boolean; perDrone: { drone: string; ok: boolean
  * POST /api/live-ticket                   -> { ticket }. For one connection, 10 s
  * POST /api/totp {password}               -> { secret, uri }. Starts the second factor. Only at the site. uri: for a QR code
  * POST /api/totp/confirm {code}           -> { recovery: string[] }. Only at the site. Shown once
+ * POST /api/session/password {old, password} -> 204. Own password, 12 characters or more. The other sessions of that person end. 400 or 403 with the reason
+ *   After a one-time password everything else answers 403 { error, changePassword: true } until this is done
  * GET  /api/users                         -> Person[]        (admin)
+ * POST /api/users {email, name, role, password} -> OneTime   (admin, only at the site). In all of these, password is the administrator's own
+ * POST /api/users/:email/role {role, password}  -> { person } (admin, only at the site). Ends their sessions
+ * POST /api/users/:email/password {password}    -> OneTime   (admin, only at the site). Ends their sessions. Not for oneself
+ * POST /api/users/:email/disable                -> { person } (admin, also from outside). At once: sessions, live view, and the drones they move by steps
+ * POST /api/users/:email/enable {password}      -> { person } (admin, only at the site)
+ *   409 if it would leave the site without an administrator who can sign in. Nobody is deleted: their name stays in the black box
  * DELETE /api/users/:email/totp {password} -> 204            (admin, only at the site, with the password of the administrator). Ends their sessions too
  * DELETE /api/users/:email/sessions       -> 204             (admin)
  * GET  /api/snapshot                      -> Snapshot
@@ -138,6 +150,9 @@ export interface Rehearsal { ok: boolean; perDrone: { drone: string; ok: boolean
  * GET  /api/log/verify                    -> { ok, entries, brokenAt? }
  * POST /api/sim {event: SimEvent}         -> 204             (operator)
  */
-export interface SignedIn { token: string; user: { email: string; name: string; role: Role }; expires: number; remote: boolean; /** From outside: minutes without use until it ends. */ idleMin?: number; /** A recovery code was used, and this many are left. */ recoveryLeft?: number }
-export interface SessionInfo { user: SignedIn["user"]; expires: number; remote: boolean; secondFactor: boolean; recoveryLeft: number; idleMin?: number }
-export interface Person { email: string; name: string; role: Role; secondFactor: boolean; recoveryLeft: number; sessions: number }
+export interface SignedIn { token: string; user: { email: string; name: string; role: Role }; expires: number; remote: boolean; /** From outside: minutes without use until it ends. */ idleMin?: number; /** A recovery code was used, and this many are left. */ recoveryLeft?: number; /** It was a one-time password: ask for a new one now. */ changePassword?: true }
+export interface SessionInfo { user: SignedIn["user"]; expires: number; remote: boolean; secondFactor: boolean; recoveryLeft: number; idleMin?: number; changePassword?: true }
+/** The one-time password is shown once, to the administrator, who gives it in person. */
+export interface OneTime { person: Person; oneTimePassword: string; hours: number }
+/** changePassword: has not used the one-time password yet. */
+export interface Person { email: string; name: string; role: Role; active: boolean; changePassword: boolean; secondFactor: boolean; recoveryLeft: number; sessions: number }

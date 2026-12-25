@@ -289,7 +289,7 @@ export class Cielo implements Field {
       if (LOOKS[t.kind].radio) { if (near[0] && this.now - t.since > 12_000) this.report(fromTower(near[0]), t, "radio", 12); }
       else if (t.kind !== "van" && near[0] && dist(near[0].xy, t.at) < CAMERA_RANGE_M && this.rng.chance(0.35)) this.report(fromTower(near[0]), t, "camera360", 6);
       for (const d of this.drones) {
-        if (!d.flying || d.mode === "landing" || d.mode === "takeoff" || d.gnssJammed || d.model.code === "QN020") continue;
+        if (!d.flying || d.mode === "landing" || d.mode === "takeoff" || d.gnssJammed || d.model.code === "QN020" || d.eyes === "blind" || d.eyes === "off") continue;
         const away = dist(d.at, t.at), aimed = d.look !== undefined && dist(d.look, t.at) < 90;
         if (away > (aimed ? 260 : d.model.footprintM) || !this.rng.chance(aimed ? 0.4 : 0.25)) continue;
         const eyes: TrinoSensor[] = d.model.camera360 ? (aimed ? ["thermal", "camera360"] : ["camera360"]) : d.model.thermal ? (aimed ? ["thermal", "camera"] : ["camera"]) : ["camera"];

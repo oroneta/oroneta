@@ -2,7 +2,7 @@
  * One simulated drone: how it moves, and Ave, the program on board that obeys, checks limits and decides when left alone.
  * It knows only its own sensors, its stored map and the bytes that arrive by radio. Receiver rules: spec/TRINO.md.
  */
-import { RESULT, TYPE, TrinoError, decodeHomePart, decodeOrder, decodeRoutePart, encodeReply, encodeState, type RoutePoint, type TrinoMode, type TrinoOrder } from "@oroneta/trino";
+import { RESULT, TYPE, TrinoError, decodeHomePart, decodeOrder, decodeRoutePart, encodeReply, encodeState, type RoutePoint, type TrinoEyes, type TrinoMode, type TrinoOrder } from "@oroneta/trino";
 import type { Airspace, AirspaceBook } from "./airspace.ts";
 import { TRIGGER_PCT, climbS, drain, flightPct, groundSpeed, reserve } from "./energy.ts";
 import { bearing, circle, dist, inflate, inside, pathLength, segmentHits, type P, type Poly } from "./geo.ts";
@@ -34,6 +34,7 @@ export class SimDrone {
   gnssJammed = false;
   /** Version of the no-fly zones on board. 0: none have been loaded. */
   noFly: number;
+  /** What its camera program would say. The simulator has none: missing. */ eyes: TrinoEyes | undefined;
   chargePower = true;
   lastHeard: number;
   lastOrder: number | undefined;
@@ -98,7 +99,7 @@ export class SimDrone {
 
   private stateBytes(): Uint8Array {
     const [lat, lon] = this.world.frame.toLatLon(this.seenAt);
-    return encodeState({ shortId: this.spec.shortId, mode: this.said, battery: Math.max(0, Math.min(100, Math.floor(this.battery))), lat, lon, alt: this.alt, speed: this.speed, direction: this.heading, ...(this.lastOrder === undefined ? {} : { lastOrder: this.lastOrder }), ...(this.mode === "nest" && this.noFly ? { noFly: this.noFly } : {}) });
+    return encodeState({ shortId: this.spec.shortId, mode: this.said, battery: Math.max(0, Math.min(100, Math.floor(this.battery))), lat, lon, alt: this.alt, speed: this.speed, direction: this.heading, ...(this.eyes ? { eyes: this.eyes } : {}), ...(this.lastOrder === undefined ? {} : { lastOrder: this.lastOrder }), ...(this.mode === "nest" && this.noFly ? { noFly: this.noFly } : {}) });
   }
   private reply(order: number, result: number, data = 0, delayMs = 0, all = false): void {
     this.out.push({ all, ...(this.replyTo && !all ? { to: this.replyTo } : {}), type: TYPE.reply, bytes: encodeReply({ shortId: this.spec.shortId, orderId: order, result, data }), delayMs });

@@ -41,7 +41,7 @@ import { sheetsFor, type Sheet } from "./aerial";
 import { AIR, shipPicture } from "./ships";
 const C = {
   photoSea: "#0e191f",
-  sea: "#262629", land: "#0a0a0c", parcel: "#1b1b1f", building: "#000000", edge: "#34343b", label: "#9aa0ad",
+  sea: "#262629", land: "#0a0a0c", parcel: "#1b1b1f", building: "#000000", edge: "#34343b", label: "#d3d9e4",
   violet: "#664eff", violetLight: "#9d8dff", blue: "#2d8cfc", green: "#01b574", /** Routes, as the roads and routes of the original map. */ road: "#19c887", amber: "#ffb547", red: "#f5535a", white: "#ffffff", grey: "#a0aec0",
   sky: ["#e6b3c2", "#e667b5", "#a45fd6", "#00c2d7"],
 };
@@ -297,11 +297,11 @@ export class PortMap {
     if (close) g.closePath();
   }
   private text(g: CanvasRenderingContext2D, s: string, x: number, y: number, o: { size?: number; color?: string; weight?: number; align?: CanvasTextAlign; halo?: string } = {}) {
-    g.font = `${o.weight ?? 500} ${o.size ?? 11}px ${FONT}`;
+    g.font = `${o.weight ?? 500} ${o.size ?? 12}px ${FONT}`;
     g.textAlign = o.align ?? "center";
     g.textBaseline = "middle";
     g.lineJoin = "round";
-    g.lineWidth = 3.5;
+    g.lineWidth = 4;
     g.strokeStyle = o.halo ?? "rgba(8,8,10,.92)";
     g.strokeText(s, x, y);
     g.fillStyle = o.color ?? C.white;
@@ -418,11 +418,11 @@ export class PortMap {
   private get tight() { return this.size.w < 600 && this.cam.k <= 0.22; }
   private towerLabels(): Rect[] {
     if (this.cam.k <= 0.22) return [];
-    return this.view!.snap.site.sentinels.flatMap((s): Rect[] => { const q = this.at(s.pos), w = (s.name.length - 8) * 3.4; return [[q.x - w, q.y + 11, q.x + w, q.y + (s.online && !s.internet ? 41 : 28)], [q.x - 12, q.y - 12, q.x + 12, q.y + 12]]; });
+    return this.view!.snap.site.sentinels.flatMap((s): Rect[] => { const q = this.at(s.pos), w = (s.name.length - 8) * 3.7; return [[q.x - w, q.y + 11, q.x + w, q.y + (s.online && !s.internet ? 41 : 28)], [q.x - 12, q.y - 12, q.x + 12, q.y + 12]]; });
   }
   private zoneLabels(g: CanvasRenderingContext2D) {
     const taken = this.towerLabels(), towers = taken.length, rank = { land: 9, water: 1, restricted: 2, no_fly: 2, building: 3, geofence: 9 };
-    g.font = `700 11px ${FONT}`;
+    g.font = `600 12px ${FONT}`;
     for (const z of [...this.view!.snap.site.zones].sort((a, b) => rank[a.kind] - rank[b.kind])) {
       if (z.kind === "geofence" || z.kind === "land" || !z.name) continue;
       const q = z.polygon.map((p) => this.at(p)), c = centroid(q);
@@ -433,7 +433,7 @@ export class PortMap {
       const box: Rect = [c.x - w / 2, c.y - 9, c.x + w / 2, c.y + 9];
       if (!clear(box, taken)) continue;
       taken.push(box);
-      this.text(g, name, c.x, c.y, { size: z.kind === "building" ? 10 : 11, color: z.kind === "restricted" ? "#d9a457" : z.kind === "no_fly" ? "#f58a8f" : C.label, halo: "rgba(10,10,12,.8)" });
+      this.text(g, name, c.x, c.y, { size: 12, weight: 600, color: z.kind === "restricted" ? "#ffc772" : z.kind === "no_fly" ? "#ffa3a8" : C.label, halo: "rgba(10,10,12,.92)" });
     }
     this.names = taken.slice(towers);
   }
@@ -484,7 +484,7 @@ export class PortMap {
       const q = this.at(n.pos), r = { XS: 5, S: 6, M: 7.5, L: 9 }[n.size];
       g.fillStyle = "#151419"; g.strokeStyle = this.isFocus("nest", n.id) ? C.violetLight : n.online ? "#8b93a3" : C.red; g.lineWidth = 1.3;
       g.beginPath(); g.roundRect(q.x - r, q.y - r, 2 * r, 2 * r, 2); g.fill(); g.stroke();
-      if (this.cam.k > 1.4 && v.layers.labels) this.text(g, n.name, q.x, q.y + r + 10, { size: 10, color: C.label });
+      if (this.cam.k > 1.4 && v.layers.labels) this.text(g, n.name, q.x, q.y + r + 10, { size: 12, color: C.label });
     }
 
     this.rehearsed(g, v);
@@ -522,8 +522,8 @@ export class PortMap {
     g.drawImage(c, -w0 / 2, -h / 2, w0, h);
     if (hot) { g.beginPath(); outline(L + 5, W + 5).forEach(([x, y], i) => (i ? g.lineTo(x, -y) : g.moveTo(x, -y))); g.closePath(); g.strokeStyle = C.violetLight; g.lineWidth = 2; g.stroke(); }
     g.restore();
-    const w = name.length * 3 + 3;
-    if (label && (hot || (this.cam.k > 0.5 && clear([q.x - w, q.y + 7, q.x + w, q.y + 21], [...this.towerLabels(), ...this.names])))) this.text(g, name, q.x, q.y + 14, { size: 10, color: C.label });
+    const w = name.length * 3.5 + 3;
+    if (label && (hot || (this.cam.k > 0.5 && clear([q.x - w, q.y + 7, q.x + w, q.y + 21], [...this.towerLabels(), ...this.names])))) this.text(g, name, q.x, q.y + 14, { size: 12, color: C.label });
   }
   private sentinel(g: CanvasRenderingContext2D, id: string, online: boolean, internet: boolean, q: XY, name: string, v: View) {
     const hot = this.isFocus("sentinel", id), color = online ? C.white : "#8b93a3";
@@ -537,8 +537,8 @@ export class PortMap {
     if (online) { g.lineWidth = 1.1; g.beginPath(); g.arc(q.x, q.y - 4, 5, -0.7, 0.7); g.moveTo(q.x - 3.8, q.y - 7.2); g.arc(q.x, q.y - 4, 5, Math.PI + 0.7, Math.PI - 0.7, true); g.stroke(); }
     else { g.strokeStyle = C.red; g.beginPath(); g.moveTo(q.x - 6, q.y + 6); g.lineTo(q.x + 6, q.y - 6); g.stroke(); }
     g.lineCap = "butt";
-    if (v.layers.labels && (this.cam.k > 0.22 || hot)) this.text(g, name.replace("Centinela ", ""), q.x, q.y + 20, { size: 11 });
-    if (online && !internet && this.cam.k > 0.22) this.text(g, words.map.noNetwork, q.x, q.y + 33, { size: 10, color: C.amber });
+    if (v.layers.labels && (this.cam.k > 0.22 || hot)) this.text(g, name.replace("Centinela ", ""), q.x, q.y + 20, { size: 12 });
+    if (online && !internet && this.cam.k > 0.22) this.text(g, words.map.noNetwork, q.x, q.y + 33, { size: 12, color: C.amber });
   }
 
   /** The signature moment. A swallow carries the order along each hop the server reported, and the answer comes back in green. */
@@ -667,7 +667,7 @@ export class PortMap {
     for (const d of wanted) {
       const s = this.shown.get(d.id);
       if (!s) continue;
-      const q = project(s, this.cam, this.size), r = DRONE_GLYPH[d.model].px * 0.62 + 9, w = d.name.length * 6.2 + 6;
+      const q = project(s, this.cam, this.size), r = DRONE_GLYPH[d.model].px * 0.62 + 9, w = d.name.length * 6.8 + 6;
       const at = ([[q.x, q.y - r], [q.x, q.y + r], [q.x + r + w / 2 - 6, q.y], [q.x - r - w / 2 + 6, q.y]]) as [number, number][];
       const free = (others: Rect[]) => at.find(([x, y]) => clear([x - w / 2, y - 7, x + w / 2, y + 7], others));
       // The name of a drone matters more than the name of a place, and the one that is selected always has its name.
@@ -675,7 +675,7 @@ export class PortMap {
       if (!spot) continue;
       const [x, y] = spot;
       taken.push([x - w / 2, y - 7, x + w / 2, y + 7]);
-      this.text(g, d.name, x, y, { size: 11, color: d.mode === "lost" || d.mode === "fault" ? "#ff8a90" : C.white });
+      this.text(g, d.name, x, y, { size: 12, color: d.mode === "lost" || d.mode === "fault" ? "#ff8a90" : C.white });
     }
   }
   /** Where the mark of an incident goes. When only the direction is known it sits on the line, a fixed way from who saw it: it is a label, not a place. */
@@ -737,7 +737,7 @@ export class PortMap {
       g.strokeStyle = g.fillStyle = color; g.lineWidth = 2.5; g.setLineDash(dash);
       g.beginPath(); g.moveTo(q.x + x * r, q.y + y * r); g.lineTo(tip.x, tip.y); g.stroke(); g.setLineDash([]);
       g.beginPath(); g.moveTo(tip.x + x * 10, tip.y + y * 10); g.lineTo(tip.x - y * 6, tip.y + x * 6); g.lineTo(tip.x + y * 6, tip.y - x * 6); g.closePath(); g.fill();
-      if (word) this.text(g, word, tip.x + x * 40, tip.y + y * 20, { size: 11 });
+      if (word) this.text(g, word, tip.x + x * 40, tip.y + y * 20, { size: 12 });
     };
     arrow(d.manual?.heading ?? d.heading, C.white, [], 22, words.steps.ahead);
     if (!show) return;

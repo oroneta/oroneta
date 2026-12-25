@@ -1,7 +1,6 @@
 import type { LogEntry, Route } from "@oroneta/contract";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { api, clock, duration, Fig, fit, flying, go, Ground, hasGround, health, Icon, type IconName, MapView, pct, project, queue, t, toXY, useNow, useStore } from "@oroneta/ui";
-import drone from "../assets/drone.webp";
+import { api, clock, duration, Fig, fit, flying, go, Ground, hasGround, health, Icon, type IconName, MapView, pct, project, queue, t, toXY, useNow, useStore, photoOf } from "@oroneta/ui";
 import wave from "../assets/wave.webp";
 import { Area, Gauge, Ring } from "../ui";
 
@@ -19,7 +18,7 @@ export function Dashboard() {
       <Stat icon="bolt" label={w.nests} more={w.nestsWord(charging)}>{charging}</Stat>
       <Stat icon="network" label={w.orders}>{total ? pct((r.delivered / total) * 100, 1) : "–"}</Stat>
 
-      <section className="card welcome"><img src={drone} alt="" /><h2>{user?.name}</h2><p>{w.glad}<br />{w.copilot}</p><a className="go" href="#/operations">{w.start}<Icon name="arrow" size={16} /></a></section>
+      <section className="card welcome"><img src={photoOf("QN060")} alt="" /><h2>{user?.name}</h2><p>{w.glad}<br />{w.copilot}</p><a className="go" href="#/operations">{w.start}<Icon name="arrow" size={16} /></a></section>
       <section className="card air-now"><h2>{w.air}</h2><p className="quiet">{limit ? w.airText : w.airNone}</p>
         <div className="gauge"><Gauge value={up / (limit || drones.length || 1)} /><i><Icon name="fleet" size={22} /></i></div>
         <div className="scale"><span>0</span><span><strong>{up}</strong>{w.flying}</span><span>{limit || drones.length}</span></div></section>

@@ -82,7 +82,7 @@ Mass and speed are targets from [`spec/fleet.json`](../../spec/fleet.json).
 |---|---|---|---|---|
 | **Nano** QN020 | 160 g | Inside an empty building | If it is **only for indoors**, it is outside [Regulation 2019/945](https://eur-lex.europa.eu/eli/reg_del/2019/945/2025-05-01) and needs none | Indoors: owner's permission and workplace safety. Outdoors: specific |
 | **Micro** QN035 | 245 g | Open A1, while under 250 g **and under 19 m/s** | C0 or C1 | Specific. Lowest ground risk while it weighs 250 g or less |
-| **Mini** QN050 | 780 g target; **1,018 g in the first [parts list](../../hardware/qn050/BOM.csv)** | Open A3, open country | C1 needs under 900 g and 19 m/s, so it does not fit. **C6 does** | Specific, SORA |
+| **Mini** QN060 | **988 g, calculated from the [parts list](../../hardware/qn060/BOM.csv)** | Open A3, open country | C1 needs under 900 g and 19 m/s, so it does not fit. **C6 does** | Specific, SORA |
 | **Plus** QN100 | 2.3 kg | Open A3 | C2 (under 4 kg) and C6 | Specific, SORA |
 | **Pro** QN210 | 9.5 kg | Open A3, with more space | C6 (under 25 kg) | Specific, SORA. One step more ground risk, for its size |
 
@@ -294,7 +294,7 @@ The ways out, as [updated in July 2026](https://docs.fcc.gov/public/attachments/
 
 1. Record the country of manufacture of every part, and of the software in it.
 2. For the flight controller, radio, cameras, on-board computer, battery and motors, name a second source outside China.
-   **Today the Mini's [draft list](../../hardware/qn050/BOM.csv) names iFlight motors, a MicoAir autopilot, an InfiRay thermal camera and a Radxa computer.** To our knowledge all four are Chinese brands. Country of manufacture is still to be confirmed with each supplier.
+   **Today the Mini's [draft list](../../hardware/qn060/BOM.csv) names iFlight motors, a MicoAir autopilot, an InfiRay thermal camera and a Radxa computer.** To our knowledge all four are Chinese brands. Country of manufacture is still to be confirmed with each supplier.
 3. Never let one part block a country: put radio, camera and computer on swappable boards.
 4. Keep customer data in the customer's region.
 

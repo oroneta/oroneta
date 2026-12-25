@@ -6,11 +6,11 @@ For whoever installs and operates a site. **Draft for prototypes: nothing here h
 
 | Model | Name | For | Radios | Weight | Hover, 20 % of battery kept | Nest |
 |---|---|---|---|---|---|---|
-| QN020 | Nano | Indoors | 1 | 174 g | 6 min | XS |
-| QN035 | Micro | A fast first look | 1 | 244 g | 13 min | S |
-| QN050 | Mini | Rounds and alarm checks | 1 | 1053 g | 20 min | S |
-| QN100 | Plus | 360° patrol. Can repeat orders | 2 | 2574 g | 25 min | M |
-| QN210 | Pro | Long watch. Can repeat orders | 2 | 8942 g | 45 min | L |
+| QN020 | Nano | Indoors | 1 | 174 g | 5 min | XS |
+| QN035 | Micro | A fast first look | 1 | 243 g | 11 min | S |
+| QN060 | Mini | Rounds and alarm checks | 2 | 988 g | 24 min | S |
+| QN100 | Plus | 360° patrol. Can repeat orders | 2 | 2572 g | 21 min | M |
+| QN210 | Pro | Long watch. Can repeat orders | 2 | 9160 g | 42 min | L |
 | Centinela | - | The tower. Joins the drones to the site's network | 2 | - | - | - |
 
 Calculated, with errors of 20 % expected: [how](../hardware/CALCULATIONS.md). Wind and cold make them shorter.
@@ -24,9 +24,10 @@ The radio module needs the ARIS firmware 2.4.2 or later. The installer refuses a
 | Network | Who is in it | Profile |
 |---|---|---|
 | Flock | Every drone and every Centinela | FSK50: 50 kbit/s, near |
-| Backbone | Centinelas, Plus and Pro | LoRa, SF7: slower, farther |
+| Backbone | Centinelas, Mini, Plus and Pro | LoRa, SF7: slower, farther |
 
 No node forwards the messages of others by itself.
+A drone with two radios goes on by the backbone if the flock does not work or somebody jams it. A Nano or a Micro then comes home by itself.
 
 ### Regions
 
@@ -45,18 +46,18 @@ The region sets frequency, power and airtime. **The operator checks which one is
 
 From the [public table of ARIS](https://github.com/aris-radio/documentation/blob/main/src/build/regions.md). It is not legal advice.
 
-* **Planned for Europe:** `EU868` for the flock and `EU869` for the backbone, at 14 dBm. The number of drones has only been simulated there.
+* **Planned for Europe:** `EU868` for the flock and `EU869` for the backbone, at 14 and 17 dBm. The number of drones has only been simulated there.
 * The antennas and the radio module are for one band. A unit marked 868 MHz does not work in a region of 433 or 915 MHz.
-* An antenna with gain: say its gain to the installer (`--antenna-dbi`), and the radio lowers its power by the same.
+* An antenna with gain: say its gain to the installer (`--antenna-dbi`), and both radios lower their power to the limit of the strictest region, less that gain.
 * The installer has no setting for the frequency. Do not set one with other tools: it can be against the law.
 
 ### Consumption
 
 | | Figure | |
 |---|---|---|
-| Radio of a Nano, Micro or Mini, receiving | 41 mA at 5 V | Calculated |
-| The same, transmitting at 20 dBm | 151 mA at 5 V | Calculated. The installer sets 14 dBm or less, which needs less |
-| Radio with two modules (Plus, Pro, Centinela) | Unknown | To be measured |
+| Radio of a Nano or a Micro, receiving | 41 mA at 5 V | Calculated |
+| The same, transmitting at 20 dBm | 151 mA at 5 V | Calculated. These send at 14 dBm or less, which needs less |
+| Radio with two modules (Mini, Plus, Pro, Centinela) | Unknown | To be measured |
 | A whole drone | Its battery in the times of the first table | Calculated |
 | Centinela without supply | About 7 h with its 256 Wh battery. 5 h with the lamp on | Calculated at 20 °C |
 
@@ -75,10 +76,13 @@ A new unit has no key, and does nothing by radio. It joins by cable, at the site
 | 7. In ArduPilot: `private/SITE/conf/mini-1.parm`, the fence and the zones | [Why, and the other parameters](../firmware/SITL.md#parameters) |
 | 8. Check each unit | One signed message, cut the power, and another one |
 
+* **A Mini, a Plus, a Pro and a Centinela need a radio module with two radios.** The installer refuses one with a single radio.
+* **All the units of a site have to be set with the same version of the installer.** A site from before 25 December 2026: set every radio again with `--replace`, and load both files again in every drone.
+* **No more than 70 drones in one place,** if most of them have two radios. [Simulated](../radio/RESULTS.md#where-it-breaks).
 * After adding a Centinela, load the files again in every drone. A drone obeys only the Centinelas of its list.
 * `--repeats`: a Plus or a Pro that repeats orders for others. As few as possible.
 * **The keys** are in `private/`, on that computer. The program never shows them. Keep a copy in a safe place: without it, every unit has to be set by cable again.
-* There are two keys, one for each network. A lost Nano, Micro or Mini does not give away the backbone.
+* There are two keys, one for each network. A lost Nano or Micro does not give away the backbone.
 
 ## Leave a network
 
@@ -86,7 +90,7 @@ A unit that has the key can listen and speak until the key changes. So to leave 
 
 | When | Do |
 |---|---|
-| Lost, stolen or sold | **The same day:** `./provision.py rekey --lost mini-1 --port /dev/ttyUSB0`, with the module of any other unit. If the lost one is a Plus, a Pro or a Centinela, with that of a Centinela |
+| Lost, stolen or sold | **The same day:** `./provision.py rekey --lost micro-1 --port /dev/ttyUSB0`, with the module of any other unit. If the lost one is a Mini, a Plus, a Pro or a Centinela, with that of a Centinela |
 | Some unit does not answer | The key has not changed. Switch it on and repeat. Or `--leave-out`: that one will need the cable |
 | Goes to repair | The same. It comes back as a new unit, and `--replace` writes over its old network |
 | Before giving it to anybody | Erase its radio module. See the next section |

@@ -10,7 +10,7 @@ import { agreed, airLimit, applyLive, kept, missing, queue, remoteAccess, stepPh
 
 const centre: [number, number] = [39.748, -0.17], size = { w: 1000, h: 600 };
 const hop = (from: string, to: string, at: number, extra: Partial<RadioHop> = {}): RadioHop => ({ from, to, at, layer: "troncal", ok: true, kind: "order", ...extra });
-const drone = (d: Partial<Drone> = {}): Drone => ({ id: "mini-1", shortId: 1, dic: "", name: "Mini 1", model: "QN050", mode: "route", pos: centre, alt: 50, heading: 0, speed: 5, battery: 80, spareMin: 9, homeNest: "", link: { via: "CN-01", hops: 1, snr: 5, lastHeard: 1, layer: "bandada" }, video: true, ...d });
+const drone = (d: Partial<Drone> = {}): Drone => ({ id: "mini-1", shortId: 1, dic: "", name: "Mini 1", model: "QN060", mode: "route", pos: centre, alt: 50, heading: 0, speed: 5, battery: 80, spareMin: 9, homeNest: "", link: { via: "CN-01", hops: 1, snr: 5, lastHeard: 1, layer: "bandada" }, video: true, ...d });
 const incident = (id: string, at: number, state: Incident["state"] = "new"): Incident => ({ id, at, state, class: "person", confidence: 0.8, pos: centre, sources: [], assigned: [], summary: "" });
 const snapshot = (s: Partial<Snapshot> = {}): Snapshot => ({ now: 0, simulated: true, speed: 1, windMs: 3, models: [], drones: [], vessels: [], routes: [], incidents: [], orders: [], radio: { engine: "model", delivered: 0, lost: 0, p50Ms: 0, p95Ms: 0, airtimePct: { bandada: 0, troncal: 0 } }, site: { id: "", name: "", fictional: true, centre, zones: [], sentinels: [], nests: [], maxAltM: 120 }, ...s });
 
@@ -67,7 +67,7 @@ describe("live state", () => {
     expect(missing("GO", [], true)).toMatch(/drones/); expect(missing("GO", ["a"], false)).toMatch(/map/); expect(missing("HOLD", ["a"], false)).toBeNull();
   });
   it("counts only outdoor drones against the limit", () => {
-    const models = [{ code: "QN050", sensors: ["gnss"] }, { code: "QN020", sensors: ["tof"] }] as unknown as Snapshot["models"];
+    const models = [{ code: "QN060", sensors: ["gnss"] }, { code: "QN020", sensors: ["tof"] }] as unknown as Snapshot["models"];
     const s = snapshot({ models, drones: [drone(), drone({ id: "b", mode: "nest" }), drone({ id: "n", model: "QN020" })] });
     expect(airLimit(s)).toBeNull();
     expect(airLimit({ ...s, site: { ...s.site, maxDronesPerPilot: 5, pilotsOnDuty: 2 } })).toBe("In the air: 1 of 10 allowed");

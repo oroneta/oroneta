@@ -2801,9 +2801,9 @@
   {
    "id": "mini-1",
    "shortId": 8,
-   "dic": "ESP00012-050-0001",
+   "dic": "ESP00012-060-0001",
    "name": "Mini 1",
-   "model": "QN050",
+   "model": "QN060",
    "nest": "NI-06",
    "bay": 1,
    "layerM": 36,
@@ -2812,9 +2812,9 @@
   {
    "id": "mini-2",
    "shortId": 9,
-   "dic": "ESP00012-050-0002",
+   "dic": "ESP00012-060-0002",
    "name": "Mini 2",
-   "model": "QN050",
+   "model": "QN060",
    "nest": "NI-06",
    "bay": 2,
    "layerM": 48,
@@ -2823,9 +2823,9 @@
   {
    "id": "mini-3",
    "shortId": 10,
-   "dic": "ESP00012-050-0003",
+   "dic": "ESP00012-060-0003",
    "name": "Mini 3",
-   "model": "QN050",
+   "model": "QN060",
    "nest": "NI-08",
    "bay": 0,
    "layerM": 48,
@@ -2834,9 +2834,9 @@
   {
    "id": "mini-4",
    "shortId": 11,
-   "dic": "ESP00012-050-0004",
+   "dic": "ESP00012-060-0004",
    "name": "Mini 4",
-   "model": "QN050",
+   "model": "QN060",
    "nest": "NI-08",
    "bay": 1,
    "layerM": 60,
@@ -2845,9 +2845,9 @@
   {
    "id": "mini-5",
    "shortId": 12,
-   "dic": "ESP00012-050-0005",
+   "dic": "ESP00012-060-0005",
    "name": "Mini 5",
-   "model": "QN050",
+   "model": "QN060",
    "nest": "NI-08",
    "bay": 2,
    "layerM": 60,
@@ -2928,7 +2928,7 @@
    "unpredictable": true,
    "models": [
     "QN100",
-    "QN050"
+    "QN060"
    ],
    "drones": [],
    "points": [
@@ -3054,7 +3054,7 @@
    "unpredictable": true,
    "models": [
     "QN100",
-    "QN050"
+    "QN060"
    ],
    "drones": [],
    "points": [
@@ -3179,7 +3179,7 @@
    "loop": true,
    "unpredictable": true,
    "models": [
-    "QN050",
+    "QN060",
     "QN035"
    ],
    "drones": [],
@@ -3297,7 +3297,7 @@
    "unpredictable": true,
    "models": [
     "QN035",
-    "QN050"
+    "QN060"
    ],
    "drones": [],
    "points": [

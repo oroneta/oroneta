@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: MIT
 """Prepares the units of a site: serial number, radio settings, keys, and the configuration of Ave.
 
-    provision.py serial QN050                      a unit leaves the workbench: gives it the next serial number
+    provision.py serial QN060                      a unit leaves the workbench: gives it the next serial number
     provision.py init spec/port-llevant.json --no-fly no-fly.txt      a new site: creates its keys, here and only here
     provision.py unit CN-01 --serial 2601-0001 --port /dev/ttyUSB0    first the Centinelas, then the drones, one by one by cable
     provision.py unit mini-1 --serial 2601-0007 --port /dev/ttyUSB0 --dry-run      the same with a pretend module: changes nothing
@@ -18,12 +18,13 @@ import argparse, contextlib, datetime, json, math, os, pathlib, re, secrets, shl
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 FLEET = {m["code"]: m for m in json.loads((ROOT / "spec/fleet.json").read_text())["models"]}
+FLEET |= {m["next"]["code"]: {**m, **m["next"]} for m in list(FLEET.values()) if "next" in m}      # the version that comes next, with its own code
 TOWER = "CENTINELA"
 # Region: limit in dBm with an antenna without gain, as in the public table of ARIS. Only regions: no frequency can be chosen here
 REGIONS = {"EU868": 14, "EU433": 10, "US915": 20, "AU915": 20, "AS923": 13, "IN865": 20, "KR920": 10, "EU869": 27}
-POWER_DBM = 14
-HELLO_S = 30
-EYES = ("QN050", "QN100", "QN210")                      # they carry a computer with the camera program
+POWER_DBM = 17                                          # the RFM95W does not stand more for long
+HELLO_S = 60                                            # why: radio/RESULTS.md, Two radios in a drone
+EYES = ("QN060", "QN100", "QN210")                      # they carry a computer with the camera program
 RADIO_FIRMWARE = (2, 4, 2)                              # of the ARIS module. Why not an older one: https://github.com/aris-radio/documentation/blob/main/src/status.md
 RADIO_FAULTS = "older ones can hold back orders, report as delivered what was not, or use a counter twice"
 
@@ -116,7 +117,10 @@ class Radio:
 
 
 def power(regions, antenna_dbi):
-    return max(2, min([POWER_DBM, *(REGIONS[r] for r in regions)]) - antenna_dbi)
+    """One number for both radios. The firmware lowers it to the limit of each region, but it counts on an antenna without gain:
+    with gain, the strictest region decides for the two"""
+    limits = [REGIONS[r] for r in regions]
+    return max(2, min(POWER_DBM, min(limits) - antenna_dbi if antenna_dbi else max(limits)))
 
 
 # ---- the site ----
@@ -147,11 +151,11 @@ def home_heights(site):
     return [h for h in range(LOWEST_M + APART_M // 2, site["maxAltM"] - APART_M // 2 + 1, APART_M) if h >= top]
 
 
-# Battery of each model, mAh: its parts list. HOME_POWER: against hovering, to come home at home_speed() against the wind limit.
+# Battery of each model, mAh, from its parts list, less 5 % that it loses with age (assumed). HOME_POWER: against hovering, to come home at home_speed() against the wind limit.
 # From hardware/calc/calc.py, by test/power.py: calculated, and wrong by 20 % perhaps
-CAPACITY_MAH = {"QN020": 550, "QN035": 850, "QN050": 5000, "QN100": 10000, "QN210": 22000}
-HOME_POWER = {"QN020": 1.02, "QN035": 1.74, "QN050": 1.53, "QN100": 1.42, "QN210": 1.23}
-LOW_PCT = 20                                            # under the 25 % that Ave keeps: ArduPilot must not take a healthy drone off its way
+CAPACITY_MAH = {m: round(0.95 * c) for m, c in {"QN020": 550, "QN035": 850, "QN060": 5000, "QN100": 10000, "QN210": 22000}.items()}
+HOME_POWER = {"QN020": 1.02, "QN035": 1.76, "QN060": 1.21, "QN100": 1.42, "QN210": 1.23}
+LOW_PCT = 23                                            # under the 25 % that Ave keeps: ArduPilot must not take a healthy drone off its way
 UP_MS, DOWN_MS, LANDING_S, UP_POWER = 2.5, 1.5, 20, 1.4 # ArduPilot's own speeds; the last 10 m, slow; and more power to climb (assumed)
 LEAST_REACH_M = 150
 
@@ -159,6 +163,13 @@ LEAST_REACH_M = 150
 def home_speed(m):
     """Over the ground, when ArduPilot comes home alone: what is left of its top speed against the wind limit"""
     return min(10, m["max_ms"] - m["wind_ms"])
+
+
+def return_speed(model):
+    """What Ave counts to come home. Half of the cruise speed, for the wind, or less: its sum must never say less than the wind limit costs.
+    Ave spreads 100 % over flight_min, which leaves 20 %: that is the 0.8"""
+    m = FLEET[model]
+    return math.floor(10 * min(m["cruise_ms"] / 2, home_speed(m) / HOME_POWER[model] / 0.8)) / 10
 
 
 def battery_levels(model, height):
@@ -225,9 +236,9 @@ def ave_conf(folder, site, spec, unit, units):
     if not indoor:
         out += ["# Off its reserved way it comes home at this height, over every obstacle. The same as RTL_ALT_M in its .parm", f"home_altitude_m = {home_height(site, spec['id'])}", f"heights_apart_m = {APART_M}"]
     out += ["",
-            "# From spec/fleet.json: targets, not measured. return_ms is half of the cruise speed, for the wind", f"cruise_ms = {m['cruise_ms']}", f"max_ms = {m['max_ms']}", f"return_ms = {m['cruise_ms'] / 2:g}",
+            "# From spec/fleet.json: targets, not measured. return_ms is half of the cruise speed or less, for the wind", f"cruise_ms = {m['cruise_ms']}", f"max_ms = {m['max_ms']}", f"return_ms = {return_speed(spec['model']):g}",
             f"flight_min = {m['flight_min']}", "reserve_pct = 25", f"signals = {('light' in m['sensors']) + 2 * ('speaker' in m['sensors'])}", "",
-            f"repeat_orders = {'yes' if unit.get('repeats') else 'no'}", f"gnss = {'no' if indoor else 'yes'}", f"eyes = {'yes' if m['code'] in EYES else 'no'}"]
+            f"repeat_orders = {'yes' if unit.get('repeats') else 'no'}", f"gnss = {'no' if indoor else 'yes'}", f"eyes = {'yes' if m['code'] in EYES else 'no'}", f"two_radios = {'yes' if m['radios'] == 2 else 'no'}"]
     if indoor:
         out.append(f"start = {at(pad)}")
     return "\n".join(out) + "\n"
@@ -329,7 +340,7 @@ def unit(a, store):
         raise Stop("this module already has a network. A new or repaired unit comes without one. To write over it: --replace")
     regions = [radio["regions"]["flock"]] + [radio["regions"]["backbone"]] * bool(both)
     dbm = power(regions, a.antenna_dbi)
-    print(f"{a.name}: {model} rev {u['rev']}, S/N {a.serial}, module {before['mac']}\n  flock {regions[0]} FSK50" + (f", backbone {regions[1]} LoRa SF7" if both else "") + f", {dbm} dBm")
+    print(f"{a.name}: {model} rev {u['rev']}, S/N {a.serial}, module {before['mac']}\n  flock {regions[0]} FSK50" + (f", backbone {regions[1]} LoRa SF7" if both else "") + f", {dbm} dBm at most")
     if not a.yes and input("Write it into this module? [y/N] ").strip().lower() != "y":
         raise Stop("nothing has changed")
 

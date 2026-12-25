@@ -66,10 +66,10 @@ function Trouble() {
 /** What the rings and lines mean, only while they can be seen. */
 function Slow() {
   const s = useLive();
-  if (speedNow(s) >= 1 || s.paused) return null;
+  if ((!s.following && speedNow(s) >= 1) || s.paused) return null;
   return (
     <div className="slow-key" role="note">
-      <strong>{s.following ? "Following your order, 20 times slower" : "20 times slower than real"}</strong>
+      <strong>{s.following ? s.pace === 1 ? "The drone stops first. Then your order goes out" : `Following your order, ${Math.round(1 / s.pace)} times slower` : "20 times slower than real"}</strong>
       <span><i className="ring" />A radio speaks: everybody in range hears it</span><span><i className="o" />Order</span><span><i className="r" />Answer</span><span><i className="k" />Receipt</span><span><i className="g" />Position, beacon and hello</span><span><i className="x" />Not heard</span>
       {s.following && <button type="button" onClick={() => useLive.setState({ following: null })}>Back to real time</button>}
     </div>
@@ -77,7 +77,7 @@ function Slow() {
 }
 function Controls() {
   const s = useLive(), any = useStore((x) => x.snap?.drones.some(flying)), radio = useStore((x) => x.snap?.radio);
-  const v = s.following ? SLOW : s.speed;
+  const v = s.following ? s.pace : s.speed;
   const pick = () => {
     const snap = useStore.getState().snap!, d = snap.drones.find((x) => x.mode === "route" && x.link.via && x.model !== "QN020") ?? snap.drones.find(flying);
     if (d) { selectDrones([d.id]); theMap.current?.show([d.pos]); }

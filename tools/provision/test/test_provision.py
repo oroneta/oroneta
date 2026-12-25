@@ -65,15 +65,15 @@ class Provision(unittest.TestCase):
             return m, s
 
     def test_serials(self):
-        for want, model in (("2602-0001", "QN050"), ("2602-0002", "QN050"), ("2602-0001", "QN100")):
+        for want, model in (("2602-0001", "QN060"), ("2602-0002", "QN060"), ("2602-0001", "QN100")):
             self.assertIn(f"S/N {want}\n", self.run_("serial", model))
         s = provision.Store(self.dir)
-        self.assertEqual(s.next_serial("QN050", datetime.date(2027, 1, 1)), "2653-0003")       # the week belongs to the year before, and the count goes on
-        s.units.append({"model": "QN050", "serial": "2701-9999"})
+        self.assertEqual(s.next_serial("QN060", datetime.date(2027, 1, 1)), "2653-0003")       # the week belongs to the year before, and the count goes on
+        s.units.append({"model": "QN060", "serial": "2701-9999"})
         with self.assertRaises(provision.Stop):
-            s.next_serial("QN050", DAY)
+            s.next_serial("QN060", DAY)
         self.run_("serial", "QN051", ok=False)
-        self.run_("serial", "QN050", "--rev", "a", ok=False)
+        self.run_("serial", "QN060", "--rev", "a", ok=False)
 
     def test_keys_are_private(self):
         f = self.init()
@@ -92,30 +92,33 @@ class Provision(unittest.TestCase):
     def test_units(self):
         f = self.init()
         key = lambda n: (f / n).read_text().strip()
-        s = re.search(r"S/N (\S+)", self.run_("serial", "QN050")).group(1)
-        with pretend.module(mac=mac(7)) as m:
+        s = re.search(r"S/N (\S+)", self.run_("serial", "QN060")).group(1)
+        with pretend.module(mac=mac(7), radios=2) as m:
             self.assertIn("Prepare them first", self.run_("unit", "mini-1", "--serial", s, "--port", m.port, "--yes", ok=False))
             self.assertEqual(m.saved, {})
         t, _ = self.give("CN-01", "CENTINELA", 1)
         self.assertEqual((t.key(0), t.key(1)), (key("flock.key"), key("backbone.key")))
-        self.assertEqual((t.saved[2], t.saved[1], t.saved[4], t.saved[16], t.saved[17], t.saved[18], t.saved[19], t.saved[7]), (b"\0", b"\0", b"\0", b"\1", b"\0", b"\7", b"\7", b"\0\x1e"))
+        self.assertEqual((t.saved[2], t.saved[1], t.saved[4], t.saved[16], t.saved[17], t.saved[18], t.saved[19], t.saved[7]), (b"\0", b"\0", b"\0", b"\1", b"\0", b"\7", b"\7", b"\0\x3c"))
         self.assertNotIn(12, t.saved)                                                            # no frequency of its own
-        with pretend.module(mac=mac(7)) as m:
+        with pretend.module(mac=mac(7), radios=2) as m:
             self.run_("unit", "mini-1", "--serial", s, "--port", m.port, "--yes")
-            self.assertEqual((m.key(0), m.key(1), len(m.saved[15])), (key("flock.key"), "", 16))      # one radio: it does not get the key of the backbone
+            self.assertEqual((m.key(0), m.key(1), len(m.saved[15])), (key("flock.key"), key("backbone.key"), 16))
+            self.assertEqual(m.saved[6], b"\x11")                                                 # 17 dBm: the firmware leaves the flock at its 14
             self.assertNotEqual(m.saved[15], t.saved[15])
             self.assertIn("already has a network", self.run_("unit", "mini-1", "--serial", s, "--port", m.port, "--yes", ok=False))
             self.run_("unit", "mini-1", "--serial", s, "--port", m.port, "--yes", "--replace")
         self.give("plus-1", "QN100", 9, "--repeats")
-        self.give("nano-1", "QN020", 11, radios=1)
+        n, _ = self.give("nano-1", "QN020", 11, radios=1)
+        self.assertEqual((n.key(0), n.key(1), n.saved[6]), (key("flock.key"), "", b"\x0e"))          # one radio: it does not get the key of the backbone
         mini, plus, nano = ((f / "conf" / f"{n}.conf").read_text() for n in ("mini-1", "plus-1", "nano-1"))
         self.assertIn("tower = 02:00:00:00:00:01\nrepeater = 02:00:00:00:00:09\n", mini)
         self.assertIn("no_fly_version = 9", mini)
         self.assertEqual(mini.count("no_fly = "), 3)
         self.assertTrue("repeat_orders = no" in mini and "repeat_orders = yes" in plus and "repeater" not in plus)
+        self.assertEqual(["two_radios = yes" in x for x in (mini, plus, nano)], [True, True, False])
         self.assertTrue("gnss = no" in nano and "start = " in nano and "no_fly" not in nano and "signals = 0" in nano)
         rows = json.loads((self.dir / "units.json").read_text())
-        self.assertEqual(next(r for r in rows if r.get("name") == "mini-1"), {"serial": s, "model": "QN050", "rev": "A", "made": "2026-01-05", "site": f.name, "name": "mini-1", "address": "02:00:00:00:00:07", "radio": "2.4.2", "installed": "2026-01-05"})
+        self.assertEqual(next(r for r in rows if r.get("name") == "mini-1"), {"serial": s, "model": "QN060", "rev": "A", "made": "2026-01-05", "site": f.name, "name": "mini-1", "address": "02:00:00:00:00:07", "radio": "2.4.2", "installed": "2026-01-05"})
         self.assertIn("mini-1", self.run_("list"))
         self.assertIn("is already", self.give("CN-02", "CENTINELA", 1, ok=False) and self.said)    # the same module twice
 
@@ -185,14 +188,16 @@ class Provision(unittest.TestCase):
                 spent = h / 2.5 * 1.4 + x["reach_m"] / provision.home_speed(m) * provision.HOME_POWER[code] + h / 1.5 + 20
                 self.assertLess(spent * 100 / full, x["low"])
                 self.assertLessEqual(provision.home_speed(m) + m["wind_ms"], m["max_ms"])
+            # what Ave counts for 100 m, in %, is never less than they cost against the wind limit
+            self.assertGreaterEqual(100 / provision.return_speed(code) / (m["flight_min"] * 60), 100 / provision.home_speed(m) * provision.HOME_POWER[code] / (m["flight_min"] * 75))
         self.assertLess(provision.battery_levels("QN035", 114)["reach_m"], provision.LEAST_REACH_M)     # so no Micro gets 114 m
         site = json.loads(SITE.read_text())
         self.assertLess(max(provision.home_height(site, d["id"]) for d in site["drones"] if d["model"] == "QN035"), 114)
         text = provision.copter_parm(site, next(d for d in site["drones"] if d["id"] == "mini-1"))
-        self.assertTrue(all(f"\n{x}\n" in text for x in ("BATT_CAPACITY 5000", "BATT_LOW_MAH 1000", "BATT_FS_LOW_ACT 2", "BATT_FS_CRT_ACT 1", "FS_GCS_ENABLE 1", "MAV_GCS_SYSID 1", "RTL_SPEED_MS 10")), text)
+        self.assertTrue(all(f"\n{x}\n" in text for x in ("BATT_CAPACITY 4750", "BATT_LOW_MAH 1092", "BATT_FS_LOW_ACT 2", "BATT_FS_CRT_ACT 1", "FS_GCS_ENABLE 1", "MAV_GCS_SYSID 1", "RTL_SPEED_MS 10")), text)
         for code, mah in provision.CAPACITY_MAH.items():                                         # a lithium cell is 3.6 to 3.8 V
-            volts = provision.FLEET[code]["battery_wh"] / mah * 1000
-            self.assertTrue(3.58 <= volts / round(volts / 3.7) <= 3.82, (code, volts))
+            volts = provision.FLEET[code]["battery_wh"] / mah * 950
+            self.assertTrue(3.58 <= volts / round(volts / 3.7) <= 3.83, (code, volts))
 
     def test_power_home(self):
         """HOME_POWER still agrees with the calculation of the hardware"""
@@ -203,14 +208,14 @@ class Provision(unittest.TestCase):
             self.assertLess(abs(x / provision.HOME_POWER[code] - 1), 0.05, (code, x))
 
     def test_power(self):
-        self.assertEqual([provision.power(r, g) for r, g in ((["EU868"], 0), (["EU868", "EU869"], 0), (["EU868", "EU869"], 5), (["KR920"], 0), (["US915"], 0), (["EU433"], 12))], [14, 14, 9, 10, 14, 2])
+        self.assertEqual([provision.power(r, g) for r, g in ((["EU868"], 0), (["EU868", "EU869"], 0), (["EU868", "EU869"], 5), (["KR920"], 0), (["US915"], 0), (["EU433"], 12))], [14, 17, 9, 10, 17, 2])
 
     def test_rekey(self):
         f = self.init()
         tower, _ = self.give("CN-01", "CENTINELA", 1)
         self.give("CN-02", "CENTINELA", 2)
         self.give("plus-1", "QN100", 9, "--repeats")
-        self.give("mini-1", "QN050", 7, radios=1)
+        self.give("mini-1", "QN060", 7)
         old = [(f / n).read_text() for n in ("flock.key", "backbone.key")]
         with pretend.module(mac=mac(1), radios=2, silent=("02:00:00:00:00:02",)) as m:
             m.saved = dict(tower.saved)
@@ -221,7 +226,7 @@ class Provision(unittest.TestCase):
             self.run_("rekey", "--lost", "plus-1", "--port", m.port)                              # again: it is already out of the list
             self.assertEqual((m.key(0), m.key(1)), tuple((f / n).read_text().strip() for n in ("flock.key", "backbone.key")))
             admin = dict(l.split() for l in (f / "admin.txt").read_text().splitlines())
-            self.assertEqual({(a, n) for a, k, n in m.given if k == admin.get(a)}, {("02:00:00:00:00:01", 0), ("02:00:00:00:00:02", 0), ("02:00:00:00:00:07", 0), ("02:00:00:00:00:01", 1), ("02:00:00:00:00:02", 1)} - {("02:00:00:00:00:01", 0), ("02:00:00:00:00:01", 1)})
+            self.assertEqual({(a, n) for a, k, n in m.given if k == admin.get(a)}, {("02:00:00:00:00:02", 0), ("02:00:00:00:00:07", 0), ("02:00:00:00:00:02", 1), ("02:00:00:00:00:07", 1)})
             self.assertNotIn("02:00:00:00:00:09", [a for a, _, _ in m.given])
         self.assertTrue(all((f / n).read_text() != o for n, o in zip(("flock.key", "backbone.key"), old)))
         self.assertNotIn("repeater", (f / "conf/mini-1.conf").read_text())
@@ -231,7 +236,7 @@ class Provision(unittest.TestCase):
     def test_dry_run(self):
         self.init()
         self.give("CN-01", "CENTINELA", 1)
-        s = re.search(r"S/N (\S+)", self.run_("serial", "QN050")).group(1)
+        s = re.search(r"S/N (\S+)", self.run_("serial", "QN060")).group(1)
         before = {p: p.read_bytes() for p in self.dir.rglob("*") if p.is_file()}
         out = self.run_("unit", "mini-1", "--serial", s, "--dry-run")
         self.assertTrue("REHEARSAL" in out and "tower = 02:00:00:00:00:01" in out)

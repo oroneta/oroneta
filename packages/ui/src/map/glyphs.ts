@@ -5,15 +5,14 @@ const c = (x: number, y: number, r: number) => `M${x + r} ${y}a${r} ${r} 0 1 0 $
 const four = (x: number, y: number, r: number) => c(-x, -y, r) + c(x, -y, r) + c(-x, y, r) + c(x, y, r);
 const arms = (x0: number, y0: number, x1: number, y1: number) =>
   [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([a, b]) => `M${a! * x0} ${b! * y0}L${a! * x1} ${b! * y1}`).join("");
-const pill = (w: number, h: number) => `M${-w} ${-h + w}a${w} ${w} 0 0 1 ${2 * w} 0V${h - w}a${w} ${w} 0 0 1 ${-2 * w} 0Z`;
 
 export const DRONE_GLYPH: Record<ModelCode, { path: string; px: number }> = {
   // Ducts that touch: it bumps into things and keeps flying.
   QN020: { px: 19, path: four(10.5, 10.5, 9.5) + c(0, 0, 3.5) },
   // A thin racing cross.
   QN035: { px: 21, path: four(16, 15, 5.5) + arms(2.5, 4, 12, 11) + "M0 -8L3.5 -2V6H-3.5V-2Z" },
-  // The original icon.
-  QN050: { px: 25, path: four(15, 15, 7) + arms(4, 5, 10, 10) + pill(4, 10) },
+  // A ray: the body is the wing, and its tips are the antennas.
+  QN060: { px: 29, path: four(16.5, 16, 5.5) + arms(6.5, 7.5, 12.5, 12) + "M0 -21C3.5 -21 4.5 -16 5.5 -11C7 -5 14 -4 22 2C14 1 7.5 4 5 11C3.5 16 2.5 19 0 19C-2.5 19 -3.5 16 -5 11C-7.5 4 -14 1 -22 2C-14 -4 -7 -5 -5.5 -11C-4.5 -16 -3.5 -21 0 -21Z" },
   // The ball in the middle is the 360 camera.
   QN100: { px: 31, path: four(16, 16, 6.5) + arms(6, 6, 11.5, 11.5) + c(0, 0, 8) + c(0, 0, 2.6) },
   // Long booms and a wide body.

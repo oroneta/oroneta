@@ -31,7 +31,7 @@ const site: SiteFile = {
   id: "bench", name: "Bench", centre: NEST, maxAltM: 120, maxDronesPerPilot: 1, maxDronesNote: "", pilotsOnDuty: 1, timeZone: "UTC", radioRegions: { bandada: "EU868", troncal: "EU869" },
   zones: [{ id: "f", name: "Limit", kind: "geofence", polygon: box(-1000, -1000, 1000, 1000) }, { id: "n", name: "Tanks", kind: "no_fly", polygon: box(-40, 460, 40, 540) }],
   sentinels: [], nests: [{ id: "N", name: "N", pos: NEST, size: "S", bays: 1, exit: "n" }], routes: [], vessels: [],
-  drones: [{ id: "d", shortId: 7, dic: "X", name: "D", model: "QN050", nest: "N", bay: 0, layerM: 36, battery: 95 }],
+  drones: [{ id: "d", shortId: 7, dic: "X", name: "D", model: "QN060", nest: "N", bay: 0, layerM: 36, battery: 95 }],
 };
 
 const world = portWorld(site), book = new AirspaceBook(world), en = ([n, e]: [number, number]): P => ({ x: e, y: n });

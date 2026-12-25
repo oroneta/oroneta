@@ -14,6 +14,8 @@ async function scene(): Promise<{ b: Bench; heard: { far: number } }> {
   const b = await bench({ radio });
   try {
     await b.run(150);
+    /* This is about the radio. With its real battery a Micro can wait only about a minute 1.5 km from its nest, and then it goes home for that, with a good link. */
+    Object.defineProperty(sim(b, "micro-3"), "battery", { get: () => 95, set() {} });
     const go = b.app.bandada.order({ op: "GO", to: { drones: ["micro-3"] }, pos: at(b, PLACE.x, PLACE.y), ttlS: 60 }, "test");
     assert.ok(await b.until(() => go.status === "done", 300), go.status);
   } catch (e) { b.app.close(); throw e; }

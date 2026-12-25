@@ -10,7 +10,7 @@ const model = (code: string) => new URL(`../../hardware/${code.toLowerCase()}/we
 const models: Plugin = {
   name: "drone-models",
   configureServer(s) { s.middlewares.use("/models", (q, r, next) => { const code = /^\/(QN\d{3})\.glb/.exec(q.url ?? "")?.[1]; if (!code || !existsSync(model(code))) return next(); r.setHeader("content-type", "model/gltf-binary"); r.end(readFileSync(model(code))); }); },
-  generateBundle() { for (const code of ["QN020", "QN035", "QN050", "QN100", "QN210"]) if (existsSync(model(code))) this.emitFile({ type: "asset", fileName: `models/${code}.glb`, source: readFileSync(model(code)) }); },
+  generateBundle() { for (const code of ["QN020", "QN035", "QN060", "QN100", "QN210"]) if (existsSync(model(code))) this.emitFile({ type: "asset", fileName: `models/${code}.glb`, source: readFileSync(model(code)) }); },
 };
 
 // The browser only ever talks to its own origin; in development Vite forwards /api to the server.

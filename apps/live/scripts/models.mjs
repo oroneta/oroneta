@@ -4,7 +4,7 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSyn
 
 const root = new URL("../../../", import.meta.url), here = new URL("../", import.meta.url), at = (p) => new URL(p, root);
 const MODELS = {
-  ...Object.fromEntries(["QN020", "QN035", "QN050", "QN100", "QN210"].map((c) => [c, `hardware/${c.toLowerCase()}/web/${c}.glb`])),
+  ...Object.fromEntries(["QN020", "QN035", "QN060", "QN100", "QN210"].map((c) => [c, `hardware/${c.toLowerCase()}/web/${c}.glb`])),
   CENTINELA: "hardware/centinela/web/CENTINELA.glb",
   ...Object.fromEntries(["XS", "S", "M", "L"].map((s) => [`NEST-${s}`, `hardware/nest/${s.toLowerCase()}/web/NEST-${s}.glb`])),
   PLUMA: "hardware/pluma/renders/pluma.glb",

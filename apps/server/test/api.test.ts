@@ -72,7 +72,7 @@ test("orders, routes and incidents through the API", async () => {
   const bad = await call("POST", "/api/orders", { role: "operator", body: { ...body, pos: r.app.world.frame.toLatLon({ x: -360, y: -465 }) } });
   assert.equal(bad.status, 422); assert.match(bad.json.error, /No-fly zone: Fuel tanks/);
   for (const b of [{}, { op: "FLY", to: { all: true } }, { ...body, pos: [91, 0] }, { ...body, extra: 1 }, { op: "GO", to: { drones: [] } }, { ...body, ttlS: 99999 }, { ...body, pos: ["1", 2] }]) assert.equal((await call("POST", "/api/orders", { role: "operator", body: b })).status, 400);
-  const route = await call("POST", "/api/routes", { role: "operator", body: { name: "Shipyard", loop: true, drones: [], models: ["QN050"], points: [{ pos: r.app.world.frame.toLatLon({ x: -1050, y: -560 }), alt: 50, holdS: 5 }] } });
+  const route = await call("POST", "/api/routes", { role: "operator", body: { name: "Shipyard", loop: true, drones: [], models: ["QN060"], points: [{ pos: r.app.world.frame.toLatLon({ x: -1050, y: -560 }), alt: 50, holdS: 5 }] } });
   assert.equal(route.status, 200); assert.equal((await call("DELETE", `/api/routes/${route.json.id}`, { role: "operator" })).status, 204); assert.equal((await call("DELETE", `/api/routes/${route.json.id}`, { role: "operator" })).status, 404);
   assert.equal((await call("POST", "/api/sim", { role: "operator", body: { event: "intruder" } })).status, 204);
   for (let i = 0; i < 60 && !r.app.bandada.incidents.length; i++) await r.app.advance(2000);

@@ -72,7 +72,7 @@ const nests = [
   ni(9, "Fuel Terminal", 30, -420, "S", 2, "n"), ni(10, "Warehouse 4", -950, 180, "XS", 2, "e"),
 ];
 
-const names: Record<ModelCode, string> = { QN020: "Nano", QN035: "Micro", QN050: "Mini", QN100: "Plus", QN210: "Pro" };
+const names: Record<ModelCode, string> = { QN020: "Nano", QN035: "Micro", QN060: "Mini", QN100: "Plus", QN210: "Pro" };
 const count: Partial<Record<ModelCode, number>> = {};
 let shortId = 0;
 /** layerM: the height that each one likes best. The server gives it another when its lines are taken (apps/server/src/corridors.ts). Indoors it is fixed. */
@@ -84,7 +84,7 @@ const dr = (model: ModelCode, nest: string, bay: number, layerM: number, battery
 const drones = [
   dr("QN020", "NI-10", 0, 4), dr("QN020", "NI-10", 1, 10, 92),
   dr("QN035", "NI-06", 0, 24), dr("QN035", "NI-07", 0, 24, 96), dr("QN035", "NI-07", 1, 24), dr("QN035", "NI-09", 0, 36, 88), dr("QN035", "NI-09", 1, 36),
-  dr("QN050", "NI-06", 1, 36), dr("QN050", "NI-06", 2, 48), dr("QN050", "NI-08", 0, 48, 94), dr("QN050", "NI-08", 1, 60), dr("QN050", "NI-08", 2, 60),
+  dr("QN060", "NI-06", 1, 36), dr("QN060", "NI-06", 2, 48), dr("QN060", "NI-08", 0, 48, 94), dr("QN060", "NI-08", 1, 60), dr("QN060", "NI-08", 2, 60),
   dr("QN100", "NI-03", 0, 60), dr("QN100", "NI-04", 0, 72), dr("QN100", "NI-05", 0, 72), dr("QN100", "NI-03", 1, 84, 91),
   dr("QN210", "NI-01", 0, 84), dr("QN210", "NI-02", 0, 84),
 ];
@@ -93,10 +93,10 @@ const route = (n: number, name: string, models: ModelCode[], alt: number, pts: [
   ({ id: `RT-0${n}`, name, loop: true, unpredictable: true, models, drones: [] as string[], points: pts.map(([x, y, h]) => ({ pos: L(x, y), alt, holdS: h ?? 0 })), ...extra });
 /** What 18 drones can keep: only the quays all the time. README.md says how many it takes to watch the other three without a pause. */
 const routes = [
-  route(1, "North perimeter", ["QN100", "QN050"], 84, [[-1130, 660], [-900, 700], [-560, 690], [-200, 662], [160, 668], [520, 672], [820, 575], [1000, 410], [1090, 220], [700, 480], [250, 460], [-300, 465], [-700, 480], [-1130, 400]], { everyMin: 20 }),
-  route(2, "South perimeter", ["QN100", "QN050"], 96, [[-1160, 150], [-1170, -180], [-1160, -450], [-1130, -660], [-690, -610], [-100, -600], [280, -600], [620, -570], [820, -430], [910, -290], [420, -440], [60, -345], [-600, -345], [-880, -290]], { everyMin: 20 }),
-  route(3, "Quays and yard", ["QN050", "QN035"], 54, [[-500, 290], [-300, 285], [-50, 290], [180, 285], [400, 300], [410, 470], [150, 465], [-150, 465], [-450, 465], [-640, 170], [-350, 80], [-80, 60], [-90, -45]]),
-  route(4, "Fishing dock and ro-ro", ["QN035", "QN050"], 30, [[-120, 70], [-330, -50], [-600, -90], [-560, -125], [-600, -200], [-600, -290], [-300, -200], [-60, -30]], { everyMin: 20 }),
+  route(1, "North perimeter", ["QN100", "QN060"], 84, [[-1130, 660], [-900, 700], [-560, 690], [-200, 662], [160, 668], [520, 672], [820, 575], [1000, 410], [1090, 220], [700, 480], [250, 460], [-300, 465], [-700, 480], [-1130, 400]], { everyMin: 20 }),
+  route(2, "South perimeter", ["QN100", "QN060"], 96, [[-1160, 150], [-1170, -180], [-1160, -450], [-1130, -660], [-690, -610], [-100, -600], [280, -600], [620, -570], [820, -430], [910, -290], [420, -440], [60, -345], [-600, -345], [-880, -290]], { everyMin: 20 }),
+  route(3, "Quays and yard", ["QN060", "QN035"], 54, [[-500, 290], [-300, 285], [-50, 290], [180, 285], [400, 300], [410, 470], [150, 465], [-150, 465], [-450, 465], [-640, 170], [-350, 80], [-80, 60], [-90, -45]]),
+  route(4, "Fishing dock and ro-ro", ["QN035", "QN060"], 30, [[-120, 70], [-330, -50], [-600, -90], [-560, -125], [-600, -200], [-600, -290], [-300, -200], [-60, -30]], { everyMin: 20 }),
   route(5, "High watch", ["QN210"], 108, [[-300, 180, 150], [320, 150, 150], [100, -200, 150], [-820, -60, 120], [700, 60, 150]], { everyMin: 30 }),
   route(6, "Inside Warehouse 4", ["QN020"], 4, [[-900, 165], [-860, 200], [-820, 165], [-812, 200]], { everyMin: 30, unpredictable: false }),
 ];

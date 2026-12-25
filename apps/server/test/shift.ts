@@ -1,12 +1,13 @@
 import type { SimEvent } from "@oroneta/contract";
+import type { SiteFile } from "../src/site.ts";
 import { bench, open } from "./helpers.ts";
 
 const TROUBLE: SimEvent[] = ["intruder", "fire", "sentinel_down"];
 export interface Shift { /** Percent of the time with a drone at the quays. */ quays: number; quaysGapMin: number; /** For each patrol by rounds. missed: places in the timetable without a round, seen from the time between two that ended. */ rounds: Record<string, { done: number; missed: number; longestMin: number }>; checks: number; unchecked: number; slowestCheckS: number; sep: number; battery: number }
 
 /** Hours at the port as it is. Every `everyMin` minutes something happens, in turns: an intruder, a fire, a Centinela down. A person decides 2 minutes after the proposal. 0: nothing happens. */
-export async function shift(seed: number, hours: number, everyMin: number, hot: boolean, radio: "model" | "aris" = "model"): Promise<Shift> {
-  const b = await bench({ seed, radio, hot }), rounds = b.app.bandada.routes.filter((r) => r.everyMin), quays = b.app.bandada.routes.find((r) => !r.everyMin)!;
+export async function shift(seed: number, hours: number, everyMin: number, hot: boolean, radio: "model" | "aris" = "model", site?: SiteFile): Promise<Shift> {
+  const b = await bench({ seed, radio, hot, ...(site ? { site } : {}) }), rounds = b.app.bandada.routes.filter((r) => r.everyMin), quays = b.app.bandada.routes.find((r) => !r.everyMin)!;
   const start = b.app.now, last = new Map(rounds.map((r) => [r.id, start])), out: Shift["rounds"] = Object.fromEntries(rounds.map((r) => [r.id, { done: 0, missed: 0, longestMin: 0 }]));
   const proposed = new Map<string, number>(), born = new Map<string, number>(), seen = new Map<string, number>();
   let there = 0, n = 0, gap = 0;

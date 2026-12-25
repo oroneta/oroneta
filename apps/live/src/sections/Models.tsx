@@ -10,7 +10,7 @@ const drones = fleet.models.filter((m) => files[m.code]);
 const names = Object.fromEntries(fleet.models.map((m) => [m.code, m.name]));
 
 export function Drones() {
-  const [on, setOn] = useState("QN050"), m = fleet.models.find((x) => x.code === on);
+  const [on, setOn] = useState("QN060"), m = fleet.models.find((x) => x.code === on);
   const options = { ...Object.fromEntries(drones.map((d) => [d.code, d.name])), all: "All, true size" };
   return (
     <>

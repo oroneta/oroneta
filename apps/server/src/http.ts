@@ -34,7 +34,7 @@ const Size = z.union([z.literal(5), z.literal(10), z.literal(25)]), Degrees = z.
 const Step = z.strictObject({ move: z.enum(["forward", "back", "left", "right", "up", "down", "turn_left", "turn_right"]), size: Size.optional(), degrees: Degrees.optional() });
 const RouteBody = z.strictObject({
   name: z.string().trim().min(1).max(60), points: z.array(z.strictObject({ pos: Pos, alt: z.number().min(1).max(120), holdS: z.number().min(0).max(255) })).min(1).max(96),
-  loop: z.boolean(), drones: z.array(DroneId).max(200), everyMin: z.number().min(5).max(1440).optional(), unpredictable: z.boolean().optional(), models: z.array(z.enum(["QN020", "QN035", "QN050", "QN100", "QN210"])).max(5).optional(),
+  loop: z.boolean(), drones: z.array(DroneId).max(200), everyMin: z.number().min(5).max(1440).optional(), unpredictable: z.boolean().optional(), models: z.array(z.enum(["QN020", "QN035", "QN060", "QN100", "QN210"])).max(5).optional(),
 });
 const Login = z.strictObject({ email: z.string().min(3).max(200), password: z.string().min(1).max(200), code: z.string().max(40).optional() });
 const Role_ = z.enum(["viewer", "operator", "admin"]), Pass = z.string().min(1).max(200);

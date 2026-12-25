@@ -21,14 +21,14 @@ export function bigSite({ up, perUp, widthM, depthM }: Size): SiteFile {
     if (n % 6) zones.push(zone(`Building ${n}`, "building", o, rng.pick([15, 30, 55]))); else zones.push(zone(`Closed ${n}`, "no_fly", o));
     obstacles.push(o.map((q) => ({ x: p.x + dx / 2 + (q.x - p.x - dx / 2) * 2.2, y: p.y + dy / 2 + (q.y - p.y - dy / 2) * 2.2 })));
   }
-  const mix: ModelCode[] = ["QN050", "QN100", "QN050", "QN210", "QN050", "QN100", "QN035"], tall: Partial<Record<ModelCode, number>> = { QN035: 24, QN050: 48, QN100: 72, QN210: 84 };
+  const mix: ModelCode[] = ["QN060", "QN100", "QN060", "QN210", "QN060", "QN100", "QN035"], tall: Partial<Record<ModelCode, number>> = { QN035: 24, QN060: 48, QN100: 72, QN210: 84 };
   const drones: SiteFile["drones"] = Array.from({ length: fleet }, (_, n) => { const model = mix[n % mix.length]!; return { id: `d-${n + 1}`, shortId: n + 1, dic: `TEST-${n + 1}`, name: `Drone ${n + 1}`, model, nest: `NI-${Math.floor(n / 4) + 1}`, bay: n % 4, layerM: tall[model]!, battery: Math.round(rng.range(55, 100)) }; });
   /* Two patrols leave their places free for handovers. Neighbours overlap on purpose: their loops cross. */
   const free = (p: P) => Math.abs(p.x) < W - 40 && Math.abs(p.y) < H - 40 && !obstacles.some((o) => inside(p, o)) && !nests.some((n) => { const q = f.toXY(n.pos); return Math.hypot(q.x - p.x, q.y - p.y) < 60; });
   const routes: SiteFile["routes"] = Array.from({ length: Math.round(up * 0.92) }, (_, n) => {
     const c = spot(Math.floor((n * nestsN) / (up * 0.92))), pts: P[] = [];
     while (pts.length < 6) { const p = { x: c.x + rng.range(-450, 450), y: c.y + rng.range(-450, 450) }; if (free(p)) pts.push(p); }
-    return { id: `RT-${n + 1}`, name: `Patrol ${n + 1}`, loop: true, unpredictable: true, models: ["QN050", "QN100", "QN210", "QN035"], drones: [], points: pts.map((p) => ({ pos: ll(p.x, p.y), alt: 48, holdS: 5 })) };
+    return { id: `RT-${n + 1}`, name: `Patrol ${n + 1}`, loop: true, unpredictable: true, models: ["QN060", "QN100", "QN210", "QN035"], drones: [], points: pts.map((p) => ({ pos: ll(p.x, p.y), alt: 48, holdS: 5 })) };
   });
   const sentinels: SiteFile["sentinels"] = [];
   for (let x = -W + 400; x < W; x += 900) for (let y = -H + 400; y < H; y += 900) sentinels.push({ id: `CN-${sentinels.length + 1}`, shortId: 1001 + sentinels.length, name: `Centinela ${sentinels.length + 1}`, pos: ll(x, y), heightM: 12 });

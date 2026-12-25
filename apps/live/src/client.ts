@@ -6,6 +6,8 @@ import type { FromEngine, Place, ToEngine } from "./engine/host";
 import type { Caught, Watched } from "./radio/desk";
 
 export const SLOW = 1 / 20;
+/** An answer that takes long, because the radio had to say it again, is followed faster, and not for ever. */
+const PATIENCE = { slowMs: 10_000, then: 1 / 4, endMs: 30_000 };
 export interface Letter extends Caught { orderId: number; mine: boolean }
 interface State {
   place: Place; ready: boolean; radioUp: boolean; opening: number; failed: string | null;
@@ -14,13 +16,15 @@ interface State {
   speed: number;
   /** Going slow by itself to follow an order. */
   following: string | null; follow: boolean;
+  /** How slow, while it follows. */
+  pace: number;
   /** The last orders that went through the air, newest first, with the answer of the drone. */
   letters: Letter[]; replies: Record<number, Caught>;
   kept: number | null;
 }
-export const useLive = create<State>(() => ({ place: "port", ready: false, radioUp: false, opening: 0, failed: null, paused: false, speed: 1, following: null, follow: true, letters: [], replies: {}, kept: null }));
+export const useLive = create<State>(() => ({ place: "port", ready: false, radioUp: false, opening: 0, failed: null, paused: false, speed: 1, following: null, follow: true, pace: SLOW, letters: [], replies: {}, kept: null }));
 const { getState: get, setState: set } = useLive;
-export const speedNow = (s = get()) => (s.paused ? 0 : s.following ? SLOW : s.speed);
+export const speedNow = (s = get()) => (s.paused ? 0 : s.following ? s.pace : s.speed);
 
 let engine: Worker, radio: Worker, handlers: LiveHandlers | null = null, calls = 0;
 const waiting = new Map<number, { ok(v: unknown): void; no(e: Error): void }>();
@@ -33,7 +37,22 @@ function sync() {
   radio.postMessage({ t: "watch", on: slow });
   if (theMap.current) theMap.current.slow = slow;
 }
-useLive.subscribe((s, o) => { if (engine && (s.paused !== o.paused || s.speed !== o.speed || s.following !== o.following)) sync(); });
+useLive.subscribe((s, o) => { if (engine && (s.paused !== o.paused || s.speed !== o.speed || s.following !== o.following || s.pace !== o.pace)) sync(); });
+let end = 0, hurry = 0;
+useLive.subscribe((s, o) => {
+  if (s.following !== o.following) {
+    clearTimeout(end); clearTimeout(hurry);
+    set({ pace: SLOW });
+    if (s.following) { end = window.setTimeout(() => set({ following: null }), PATIENCE.endMs); hurry = window.setTimeout(() => set({ pace: PATIENCE.then }), PATIENCE.slowMs); }
+  } else if (s.following && s.pace === SLOW && o.pace !== SLOW) { clearTimeout(hurry); hurry = window.setTimeout(() => set({ pace: PATIENCE.then }), PATIENCE.slowMs); }
+});
+/** A drone that is flying first gets an order to stop, and the visitor's waits until it does. There is nothing to see on the air meanwhile. */
+function braking(c: Caught, id: number) {
+  const { following, letters } = get(), snap = useStore.getState().snap, o = following && snap?.orders.find((x) => x.id === following);
+  if (!o || "all" in o.to || o.to.drones.length !== 1 || mine.has(id)) return;
+  const d = snap!.drones.find((x) => x.id === (o.to as { drones: string[] }).drones[0]);
+  if (d && c.from === `D${d.shortId}` && !letters.some((l) => l.orderId === Number(following.slice(2)))) set({ pace: 1 });
+}
 
 const settled = (o: Order | undefined) => !o || !["queued", "sent", "partial"].includes(o.status);
 let letGo = 0;
@@ -49,10 +68,12 @@ function caught(c: Caught) {
     // version (1), short id (2), order id (4), after the two bytes of the type
     const id = new DataView(c.plain.buffer, c.plain.byteOffset).getUint32(5);
     set((s) => ({ replies: { ...Object.fromEntries(Object.entries(s.replies).slice(-40)), [id]: c } }));
+    braking(c, id);
     return;
   }
   let id: number;
   try { id = decodeOrder(c.plain.slice(2)).id; } catch { return; }
+  if (get().following && Number(get().following!.slice(2)) === id && get().pace === 1) set({ pace: SLOW });
   set((s) => {
     if (s.letters.some((l) => l.orderId === id)) return s;
     const l: Letter = { ...c, orderId: id, mine: mine.has(id) }, list = [l, ...s.letters];

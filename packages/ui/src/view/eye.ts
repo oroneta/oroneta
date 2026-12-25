@@ -53,11 +53,13 @@ export class Eye {
   attach(host: HTMLElement, onSeen: ((s: Seen) => void) | null, fps = 30) {
     this.host = host; this.onSeen = onSeen; this.fps = fps; this.frames = 0;
     host.prepend(this.canvas);
-    cancelAnimationFrame(this.raf);
+    cancelAnimationFrame(this.raf); this.drawnAt = 0;
+    document.addEventListener("visibilitychange", this.away);
     this.raf = requestAnimationFrame(this.frame);
   }
   detach(host: HTMLElement) {
     if (this.host !== host) return;
+    document.removeEventListener("visibilitychange", this.away);
     cancelAnimationFrame(this.raf);
     this.canvas.remove();
     this.host = null; this.onSeen = null;
@@ -154,9 +156,23 @@ export class Eye {
     if (this.calm > 20 && this.sharp < 1) { this.sharp = Math.min(1, this.sharp + 0.15); this.calm = 0; }
   }
 
+  /** Without a graphics card every picture stops the whole page. Then there are few of them, so that the buttons always answer. */
+  private heavy = 0; private drawnAt = 0; private notBefore = 0; private drawn = 0;
+  /** While the page is hidden nothing is drawn, and that time is not the cost of a picture. */
+  private away = () => { this.drawnAt = 0; };
+  private spare() {
+    if (!this.drawnAt) return;
+    const now = performance.now(), cost = now - this.drawnAt;
+    this.drawnAt = 0;
+    this.heavy = cost > 300 ? this.heavy + 1 : 0;
+    // The first pictures cost more on any computer: everything goes to the graphics card then.
+    if (this.heavy >= 3 || cost > (++this.drawn < 3 ? 3000 : 1200)) { this.sharp = 0.55; this.notBefore = now + Math.min(12_000, cost * 5); }
+  }
+
   private frame = (now: number) => {
     this.raf = requestAnimationFrame(this.frame);
-    if (!this.host || !this.pose || !this.snap || document.hidden || now - this.last < 1000 / this.fps - 4) return;
+    this.spare();
+    if (!this.host || !this.pose || !this.snap || document.hidden || now - this.last < 1000 / this.fps - 4 || now < this.notBefore) return;
     const dt = Math.min(0.5, (now - this.last) / 1000);
     this.last = now;
     const w = this.host.clientWidth, h = this.host.clientHeight;
@@ -178,6 +194,7 @@ export class Eye {
     for (const o of this.solid.children) if (o.userData.self) o.visible = o.userData.self !== p.self;
     for (const o of this.marks.values()) if (o.userData.flicker) o.scale.setScalar(1 + 0.08 * Math.sin(now / 90) + 0.05 * Math.sin(now / 37));
     this.tick?.(now / 1000);
+    this.drawnAt = performance.now();
     this.gl.render(this.scene, this.cam);
     this.onSeen?.(this.see(w, h, now, yaw, pitch));
   };

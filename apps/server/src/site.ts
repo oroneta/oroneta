@@ -18,7 +18,7 @@ export interface Charge { to90: number; to99: number }
 
 /** Not in fleet.json: assumptions of the simulator, to be replaced by measured values. */
 const ASSUMED: Record<ModelCode, { climbMs: number; sinkMs: number; footprintM: number }> = {
-  QN020: { climbMs: 1, sinkMs: 0.8, footprintM: 12 }, QN035: { climbMs: 4, sinkMs: 3, footprintM: 55 }, QN050: { climbMs: 5, sinkMs: 3, footprintM: 75 },
+  QN020: { climbMs: 1, sinkMs: 0.8, footprintM: 12 }, QN035: { climbMs: 4, sinkMs: 3, footprintM: 55 }, QN060: { climbMs: 5, sinkMs: 3, footprintM: 75 },
   QN100: { climbMs: 4, sinkMs: 3, footprintM: 120 }, QN210: { climbMs: 4, sinkMs: 3, footprintM: 170 },
 };
 /** Calculated in hardware/calc and written in spec/fleet.json, for a nest in the shade with its fan on. `hot`: at 35 C instead of 20. Nothing is measured. */

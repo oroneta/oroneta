@@ -5,7 +5,9 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
 /** Parts of a drone that say how they are. Everything else of the model is shell. */
 export type PartId = "battery" | "motors" | "computer" | "radio" | "eye";
 export type PartTone = "ok" | "on" | "warn" | "bad" | "idle";
-const PART: [RegExp, PartId][] = [[/^body_battery/, "battery"], [/^body_motor/, "motors"], [/^body_(pcb|chip)/, "computer"], [/^body_rubber/, "radio"], [/^body_lens/, "eye"]];
+/** Newer models name each unit ("battery_cells"); the older ones only the material ("body_battery"). */
+const PART: [RegExp, PartId][] = [[/^(body_)?battery/, "battery"], [/^(body_motor|motor_\d)/, "motors"], [/^computer_/, "computer"], [/^(body_rubber|radio_|antenna_)/, "radio"], [/^(body_lens|camera_|thermal_)/, "eye"]];
+const OLD_COMPUTER = /^body_(pcb|chip)/;
 const TONE: Record<PartTone, number> = { ok: 0x01b574, on: 0x8f7dff, warn: 0xffb547, bad: 0xf5535a, idle: 0x5c6478 };
 /** Edges only: what faces you is clear, what turns away shines. */
 const ghost = (color: number, gain: number) => new THREE.ShaderMaterial({
@@ -20,6 +22,9 @@ export class XRay {
   private cam = new THREE.PerspectiveCamera(26, 1, 0.01, 50);
   private model: THREE.Object3D | null = null;
   private meshes: { o: THREE.Mesh; own: THREE.Material | THREE.Material[]; part: PartId | null; prop: boolean }[] = [];
+  private blades: THREE.Object3D[] = [];
+  /** The blades that turn counter-clockwise seen from above. */
+  private pairs = /_[14](_|$)/;
   private lit = Object.fromEntries(PART.map(([, p]) => [p, new THREE.MeshStandardMaterial({ color: 0x20222c, emissive: TONE.idle, emissiveIntensity: 0.3, roughness: 0.5, metalness: 0.2 })])) as Record<PartId, THREE.MeshStandardMaterial>;
   private shell = ghost(0x9a8cff, 0.62);
   private blade = ghost(0xb9c4dc, 0.7);
@@ -52,12 +57,16 @@ export class XRay {
     g.position.sub(b.getCenter(new THREE.Vector3())); this.radius = b.getSize(new THREE.Vector3()).length() / 2;
     const boxes = new Map<PartId, THREE.Box3>();
     g.updateMatrixWorld(true);
+    const units = !!g.getObjectByName("computer_pcb"), blades = new Set<THREE.Object3D>();
+    this.pairs = units ? /_[12](_|$)/ : /_[14](_|$)/;
     g.traverse((o) => {
       if (!(o instanceof THREE.Mesh)) return;
-      const name = o.name || o.parent?.name || "", part = PART.find(([r]) => r.test(name))?.[1] ?? null;
+      const name = o.name || o.parent?.name || "", part = PART.find(([r]) => r.test(name))?.[1] ?? (!units && OLD_COMPUTER.test(name) ? "computer" : null);
       this.meshes.push({ o, own: o.material, part, prop: /^prop/.test(name) });
+      if (/^prop/.test(name)) blades.add(o.parent && /^prop/.test(o.parent.name) ? o.parent : o);
       if (part) { const x = boxes.get(part) ?? new THREE.Box3(); x.expandByObject(o); boxes.set(part, x); }
     });
+    this.blades = [...blades];
     for (const m of this.meshes) { const a = m.o.geometry.getAttribute("position"), step = Math.max(1, Math.floor(a.count / 60)); for (let i = 0; i < a.count; i += step) this.hull.push(new THREE.Vector3().fromBufferAttribute(a, i).applyMatrix4(m.o.matrixWorld)); }
     // The line ends on the part itself: the tip of the antenna, and the motor on the right.
     const best = (p: PartId, score: (v: THREE.Vector3) => number) => { const out = new THREE.Vector3(), v = new THREE.Vector3(); let top = -Infinity; for (const m of this.meshes) if (m.part === p) { const a = m.o.geometry.getAttribute("position"); for (let i = 0; i < a.count; i += 5) { const n = score(v.fromBufferAttribute(a, i).applyMatrix4(m.o.matrixWorld)); if (n > top) { top = n; out.copy(v); } } } return out; };
@@ -81,7 +90,7 @@ export class XRay {
     if (now - this.last < 33 || !(this.dirty || turning) || document.hidden) return;
     const dt = Math.min(0.1, (now - this.last) / 1000); this.last = now; this.dirty = false;
     // Slowed down on purpose, so that the eye can follow the blades.
-    if (turning) for (const m of this.meshes) if (m.prop) (m.o.parent?.name && /^prop/.test(m.o.parent.name) ? m.o.parent : m.o).rotateZ(dt * (/[14]/.test(m.o.name) ? 9 : -9));
+    if (turning) for (const o of this.blades) o.rotateZ(dt * (this.pairs.test(o.name) ? 9 : -9));
     const d = (this.radius / Math.sin((this.cam.fov * Math.PI) / 360)) * 1.1, { clientWidth: w, clientHeight: h } = this.gl.domElement;
     if (!w || !h) return;
     this.cam.position.set(Math.cos(this.tilt) * Math.cos(this.yaw) * d, Math.sin(this.tilt) * d, Math.cos(this.tilt) * Math.sin(this.yaw) * d);

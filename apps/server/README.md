@@ -64,43 +64,31 @@ The site is invented, 6 × 4 km, with 2.5 drones for each one in the air. `pnpm 
 With 100 drones the backbone is full, with HOME or without it. The slowest 5 % of the orders then take from 3 to 7 s.
 
 **The port has 18 drones: the quays all the time, both perimeters every 20 minutes and the high watch every 30.**
-Continuous watch on all four is an option, with 23 to 27 drones.
-If the four were continuous: time with a drone on its line and in contact, lowest of 3 runs of 8 quiet hours. Calculated flight and charge times, nothing measured:
+Continuous watch on all four is an option, with 24 to 28 drones.
+If the four were continuous: time with a drone on its line and in contact, lowest of 10 runs of 8 quiet hours. Calculated flight and charge times, nothing measured:
 
 | Fleet | North | South | Quays | High watch |
 |---|---|---|---|---|
-| 18 drones, 20 C | 56 % | 69 % | 98 % | 79 % |
-| 18 drones, 35 C | 46 % | 44 % | 96 % | 54 % |
-| 23 drones, 20 C: 4 Plus and 1 Pro more | 98 % | 98 % | 99 % | 95 % |
-| 27 drones, 35 C: 7 Plus and 2 Pro more | 98 % | 97 % | 99 % | 98 % |
+| 18 drones, 20 C | 63 % | 75 % | 82 % | 75 % |
+| 18 drones, 35 C | 54 % | 69 % | 79 % | 49 % |
+| 24 drones, 20 C: 1 Pro, 3 Plus and 2 Mini more | 98 % | 98 % | 99 % | 99 % |
+| 28 drones, 35 C: 3 Pro, 4 Plus and 3 Mini more | 96 % | 97 % | 98 % | 99 % |
 
-23 and 27 are the smallest fleets found, not proven to be the smallest. They leave no spare drone for repairs, nor for the daily charge that balances the cells (the hour at full voltage is not simulated).
+24 and 28 are the smallest fleets found, not proven to be the smallest. They leave no spare drone for repairs, nor for the daily charge that balances the cells (the hour at full voltage is not simulated).
 
-**What 18 drones keep of that plan.** Six runs of 8 hours for each line. In turns: an intruder, a fire, a Centinela down. A person decides 2 minutes after the proposal. Simulated, nothing measured:
+**What the port keeps of its plan with an incident every 30 minutes.** 30 days of 8 hours for each line. In turns: an intruder, a fire, a Centinela down. A person decides 2 minutes after the proposal. Simulated on 25 December 2026, nothing measured:
 
-| Incidents | Quays covered, worst run | Longest gap | North rounds kept | South | High watch |
-|---|---|---|---|---|---|
-| none, 20 C | 99.8 % | 0.4 min | 100 % | 100 % | 100 % |
-| none, 35 C | 99.4 % | 1.9 min | 100 % | 99.3 % | 96.8 % |
-| every 60 min, 20 C | 99.2 % | 1.8 min | 99.3 % | 97.9 % | 100 % |
-| every 60 min, 35 C | 97.2 % | 4.4 min | 92.3 % | 85.0 % | 90.2 % |
-| every 30 min, 20 C | 98.2 % | 2.1 min | 98.6 % | 98.6 % | 100 % |
-| every 30 min, 35 C | 96.0 % | 6.6 min | 88.9 % | 65.7 % | 71.6 % |
-| every 11 min, 20 C | 91.7 % | 6.4 min | 68.7 % | 71.3 % | 64.4 % |
-| every 11 min, 35 C | 77.4 % | 14.2 min | 50.0 % | 44.3 % | 30.8 % |
+| | Quays, mean | Quays, worst day | Days under 95 % | Longest gap | North rounds kept, mean and worst day | South | High watch |
+|---|---|---|---|---|---|---|---|
+| 18 drones, 20 C | 98.9 % | 97.9 % | 0 | 3.4 min | 98.5 %, 88.0 % | 96.7 %, 84.0 % | 99.2 %, 93.8 % |
+| 18 drones, 35 C | 95.5 % | 90.9 % | 12 | 10.6 min | 86.7 %, 75.0 % | 77.0 %, 58.3 % | 71.3 %, 50.0 % |
+| 19 drones, 35 C: 1 Mini more at the fishing dock | 98.6 % | 95.8 % | 0 | 4.4 min | 98.2 %, 91.7 % | 96.6 %, 91.3 % | 79.5 %, 58.8 % |
 
-The fishing dock and the warehouse kept every round in all of them.
+The warehouse kept every round, and the fishing dock too, but for 2 of the 30 hot days with 18 drones.
 
-**With 30 days of 8 hours**, one incident every 30 minutes, measured on 25 December 2026 after the change to two radios:
-
-| | Quays, mean | Quays, worst day | Days under 95 % | Longest gap | Rounds kept, mean of the worst patrol | Worst day of one patrol |
-|---|---|---|---|---|---|---|
-| 20 C | 99.0 % | 97.9 % | 0 | 2.1 min | 97.2 % | 87.5 % |
-| 35 C | 95.4 % | 92.0 % | 12 | 12.6 min | 52.2 % | 41.7 % |
-
-Six runs were too few for 35 C: the 96.0 % above was luck.
-
-**The figure to promise, up to 20 C and one incident every 30 minutes:** the quays 97 % of each day, and 95 % of the rounds as the mean of a month. At 35 C promise only the quays: 90 % of each day, 95 % as a mean. Who needs the rounds in that heat needs more drones: 27 kept continuous watch in quiet hours, but they were not measured with incidents.
+**The figure to promise, with one incident every 30 minutes or fewer.** Up to 20 C: the quays 97 % of each day, and 95 % of the rounds as the mean of a month. At 35 C, 18 drones keep the quays only 90 % of each day.
+**With one Mini more they are 95 % of each day, also at 35 C,** and the rounds of both perimeters 95 % as the mean of a month. That is 972 EUR of parts (`cost_parts_eur`), and a fourth place in the nest at the fishing dock, which is not in that figure. The high watch then still loses one round in five.
+Use a month of days for these figures: with two days it is easy to be lucky.
 
 **What was really kept** is in the snapshot and in each tick, as `patrols`: percent, minutes measured, and since when a line is empty. A drone on its way does not count.
 

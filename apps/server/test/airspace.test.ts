@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { Airspace, AirspaceBook, FENCE_MARGIN } from "../src/airspace.ts";
-import { edgeDist, inside, segmentHits, type P } from "../src/geo.ts";
+import { Airspace, AirspaceBook, FENCE_MARGIN, columnR } from "../src/airspace.ts";
+import { distToSegment, edgeDist, inside, segmentHits, type P } from "../src/geo.ts";
 import { Rng } from "../src/rng.ts";
 import { Corridors, Lease, track } from "../src/corridors.ts";
 import { SENSOR, SEP_H, SEP_V, layers } from "../src/separation.ts";
@@ -94,4 +94,28 @@ test("a target inside a no-fly zone has no path, and says why", () => {
   assert.equal(a.path(a.gate, c), null);
   assert.ok(a.nearestFree(c));
   assert.ok(a instanceof Airspace);
+});
+
+test("a line that goes in by one corner and out by another one touches the inside", () => {
+  const square = [{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 10, y: 10 }, { x: 0, y: 10 }], hits = (ax: number, ay: number, bx: number, by: number) => segmentHits({ x: ax, y: ay }, { x: bx, y: by }, square);
+  assert.ok(hits(-20, -20, 15, 15), "through two corners, and its middle is outside");
+  assert.ok(hits(-20, -20, 10, 10)); assert.ok(hits(0, 0, 40, 40)); assert.ok(hits(0, 0, 10, 10));
+  assert.ok(!hits(-5, 5, 8, -8), "it only touches a corner"); assert.ok(!hits(10, 10, 40, 40), "from a corner, away");
+});
+test("no patrol passes over the nest of somebody else, at any height", () => {
+  let lines = 0;
+  for (const d of w.drones) for (const alt of [24, 48, 96]) {
+    const air = book.get(d, alt);
+    if (air.indoor) continue;
+    for (const r of w.file.routes) {
+      const pts = r.points.map((x) => w.frame.toXY(x.pos)).filter((p) => !air.blocked(p)), t = pts.length ? track(air, air.pad, pts, true) : null;
+      if (!t) continue;
+      const all = [...t.corners.slice(1).map((q, i) => ({ a: t.corners[i]!, b: q })), ...t.homes.flat()];
+      for (const n of w.nests.values()) if (n.id !== d.nest && n.size !== "XS") for (const l of all) { lines++; const m = distToSegment(n.xy, l.a, l.b); assert.ok(m > columnR(n.bays) - 0.5, `${d.id} on ${r.name} at ${alt} m: ${m.toFixed(1)} m from ${n.name}`); }
+      /* Its own nest has other places: over them only with its way out and home. */
+      const own = w.nests.get(d.nest)!;
+      for (let i = 2; i < t.corners.length; i++) assert.ok(distToSegment(own.xy, t.corners[i - 1]!, t.corners[i]!) > columnR(own.bays) - 0.5, `${d.id} on ${r.name} flies over its own nest`);
+    }
+  }
+  assert.ok(lines > 10_000, String(lines));
 });

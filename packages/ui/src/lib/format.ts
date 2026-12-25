@@ -39,6 +39,6 @@ export const compass = (d: number) => t.compass[Math.round((((d % 360) + 360) % 
 export type Tone = "ok" | "warn" | "bad" | "idle" | "info";
 export const MODE_TONE: Record<Mode, Tone> = { nest: "idle", takeoff: "ok", route: "ok", hold: "info", observe: "info", return: "warn", landing: "warn", lost: "bad", fault: "bad" };
 export const ORDER_TONE: Record<OrderStatus, Tone> = { queued: "idle", sent: "info", partial: "warn", accepted: "ok", done: "ok", rejected: "bad", expired: "bad" };
-export const MODEL_NAME: Record<ModelCode, string> = { QN020: "Nano", QN035: "Micro", QN050: "Mini", QN100: "Plus", QN210: "Pro" };
+export const MODEL_NAME: Record<ModelCode, string> = { QN020: "Nano", QN035: "Micro", QN060: "Mini", QN100: "Plus", QN210: "Pro" };
 /** Share of time a node may transmit, by ARIS region. Only regions whose limit we know. */
 export const DUTY_LIMIT: Record<string, { limit: number; radio: string }> = { EU868: { limit: 1, radio: "FSK50 · 868.3 MHz" }, EU869: { limit: 10, radio: "LoRa · 869.525 MHz" } };

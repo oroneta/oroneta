@@ -1,6 +1,6 @@
 /** Contract between the server and Mirador. Units: metres, m/s, degrees, percent, Unix ms unless said otherwise. */
 export type LatLon = [lat: number, lon: number];
-export type ModelCode = "QN020" | "QN035" | "QN050" | "QN100" | "QN210";
+export type ModelCode = "QN020" | "QN035" | "QN060" | "QN100" | "QN210";
 export type Mode = "nest" | "takeoff" | "route" | "hold" | "observe" | "return" | "landing" | "lost" | "fault";
 export type AlertClass = "person" | "vehicle" | "vessel" | "fire" | "smoke" | "intrusion" | "object_in_water" | "hotspot" | "tamper" | "interference";
 export type Sensor = "camera" | "thermal" | "camera360" | "radio" | "other";
@@ -8,7 +8,7 @@ export type Role = "viewer" | "operator" | "admin";
 
 export interface DroneModel { code: ModelCode; name: string; prop_in: number; role: string; radios: 1 | 2; mass_g: number; flight_min: number; cruise_ms: number; max_ms: number; wind_ms: number; nest: string; sensors: string[]; camera360: boolean; swarm: string }
 
-/** dic: registration plate inherited from the first Oroneta, e.g. ESP00012-050-0001 (country+serial, model, unit). */
+/** dic: registration plate inherited from the first Oroneta, e.g. ESP00012-060-0001 (country+serial, model, unit). */
 export interface Drone {
   id: string; shortId: number; dic: string; name: string; model: ModelCode; mode: Mode;
   pos: LatLon; alt: number; heading: number; speed: number; battery: number;

@@ -684,7 +684,7 @@ export class Bandada {
     if (d.kind === "relay") picks = this.rank(d.at!, { models: ["QN100", "QN210"], stealPatrols: true, workS: 300, exclude, airborneOnly, ready: 60 });
     else if (d.kind === "verify" && incident) {
       const from = incident.sources[0]!.sensor;
-      picks = this.rank(d.at!, { notOnly: from, stealPatrols: true, workS: 150, exclude, airborneOnly, ready: 60, ...(incident.class === "interference" ? { models: ["QN035", "QN050"] } : {}) });
+      picks = this.rank(d.at!, { notOnly: from, stealPatrols: true, workS: 150, exclude, airborneOnly, ready: 60, ...(incident.class === "interference" ? { models: ["QN035", "QN060"] } : {}) });
     } else if (route) {
       const may = [...this.known.values()].filter((k) => this.mayFly(k, route)), models = [...new Set(may.map((k) => k.model.code))];
       if (!may.length) return false;

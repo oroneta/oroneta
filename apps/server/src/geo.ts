@@ -39,11 +39,16 @@ export function segmentsCross(a: P, b: P, c: P, d: P): boolean {
   const d1 = cross(c, d, a), d2 = cross(c, d, b), d3 = cross(a, b, c), d4 = cross(a, b, d);
   return ((d1 > 0 && d2 < 0) || (d1 < 0 && d2 > 0)) && ((d3 > 0 && d4 < 0) || (d3 < 0 && d4 > 0));
 }
+const TOUCH_M = 1e-6;
 /** Does the segment touch the inside of the polygon? */
 export function segmentHits(a: P, b: P, poly: Poly): boolean {
   if (inside(a, poly) || inside(b, poly) || inside(lerp(a, b, 0.5), poly)) return true;
   for (let i = 0; i < poly.length; i++) if (segmentsCross(a, b, poly[i]!, poly[(i + 1) % poly.length]!)) return true;
-  return false;
+  /* It can go in and out exactly by corners, and then it crosses no side. Between two corners on it, it is inside or it is not. */
+  const len = dist(a, b), at = poly.filter((p) => distToSegment(p, a, b) < TOUCH_M).map((p) => dist(a, p) / len).sort((x, y) => x - y);
+  if (!at.length || !len) return false;
+  const stops = [0, ...at, 1];
+  return stops.some((t, i) => i > 0 && (t - stops[i - 1]!) * len > 10 * TOUCH_M && inside(lerp(a, b, (t + stops[i - 1]!) / 2), poly));
 }
 export function area(poly: Poly): number {
   let s = 0;

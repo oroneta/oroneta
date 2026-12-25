@@ -2,7 +2,7 @@
  * Real Centinelas instead of the simulator. Each one opens a WebSocket to /api/centinela with `Authorization: Bearer <its token>`.
  *
  * Tower -> server, JSON, one object per message:
- *   {t:"rx", type, hex, hops, snr, layer, ms, at, auth}   a message from the radio (at: Unix ms; auth: ARIS authenticated it; ms and snr only if the module knows them)
+ *   {t:"rx", type, hex, hops, snr, layer, ms, at, auth, from?}   a message from the radio (at: Unix ms; from: short id of the drone whose own radio said it, absent if it was a Centinela or it is not known; auth: ARIS authenticated it; ms and snr only if the module knows them)
  *   {t:"done", tag, ok}                                   result of a reliable tx
  *   {t:"health", dutyPct, windMs?}                        every 10 s
  * Server -> tower:
@@ -19,7 +19,7 @@ import type { Field, FieldEvents, Standing, Tx } from "./field.ts";
 import { Tally } from "./radio.ts";
 
 const Up = z.discriminatedUnion("t", [
-  z.object({ t: z.literal("rx"), type: z.number().int().min(0).max(65535), hex: z.string().max(500).regex(/^([0-9a-f]{2})*$/i), hops: z.number().int().min(0).max(15), snr: z.number().optional(), layer: z.enum(["bandada", "troncal"]), ms: z.number().min(0).optional(), at: z.number(), auth: z.boolean() }),
+  z.object({ t: z.literal("rx"), type: z.number().int().min(0).max(65535), hex: z.string().max(500).regex(/^([0-9a-f]{2})*$/i), hops: z.number().int().min(0).max(15), snr: z.number().optional(), layer: z.enum(["bandada", "troncal"]), ms: z.number().min(0).optional(), at: z.number(), auth: z.boolean(), from: z.number().int().min(1).max(65534).optional() }),
   z.object({ t: z.literal("done"), tag: z.string().max(47), ok: z.boolean() }),
   z.object({ t: z.literal("health"), dutyPct: z.number().min(0).max(100), windMs: z.number().min(0).max(80).optional() }),
 ]);
@@ -52,7 +52,7 @@ export class Gateway implements Field {
       if (u.t === "rx") {
         if (!u.auth || !OURS.has(u.type)) return;
         this.tally.hit(u.ms || undefined);
-        this.events.uplink({ sentinel: id, type: u.type, bytes: fromHex(u.hex), hops: u.hops, snr: u.snr ?? 0, layer: u.layer, at: Math.min(u.at, Date.now()), latencyMs: u.ms ?? 0 });
+        this.events.uplink({ sentinel: id, type: u.type, bytes: fromHex(u.hex), hops: u.hops, snr: u.snr ?? 0, layer: u.layer, at: Math.min(u.at, Date.now()), latencyMs: u.ms ?? 0, ...(u.from === undefined ? {} : { from: u.from }) });
       } else if (u.t === "done") { if (!u.ok) this.tally.lost++; this.events.txDone(u.tag, u.ok); }
       else { this.events.sentinel(id, { dutyPct: u.dutyPct }); if (u.windMs !== undefined) this.wind.set(id, u.windMs); }
     });

@@ -91,7 +91,16 @@ If the four were continuous: time with a drone on its line and in contact, lowes
 
 The fishing dock and the warehouse kept every round in all of them.
 
-**The figure to promise, up to 20 C and one incident every 30 minutes:** the quays 98 % of the time and 95 % of the rounds. At 35 C promise only the quays, 95 %. Who needs the rounds in that heat needs more drones: 27 kept continuous watch in quiet hours, but they were not measured with incidents.
+**With 30 days of 8 hours**, one incident every 30 minutes, measured on 25 December 2026 after the change to two radios:
+
+| | Quays, mean | Quays, worst day | Days under 95 % | Longest gap | Rounds kept, mean of the worst patrol | Worst day of one patrol |
+|---|---|---|---|---|---|---|
+| 20 C | 99.0 % | 97.9 % | 0 | 2.1 min | 97.2 % | 87.5 % |
+| 35 C | 95.4 % | 92.0 % | 12 | 12.6 min | 52.2 % | 41.7 % |
+
+Six runs were too few for 35 C: the 96.0 % above was luck.
+
+**The figure to promise, up to 20 C and one incident every 30 minutes:** the quays 97 % of each day, and 95 % of the rounds as the mean of a month. At 35 C promise only the quays: 90 % of each day, 95 % as a mean. Who needs the rounds in that heat needs more drones: 27 kept continuous watch in quiet hours, but they were not measured with incidents.
 
 **What was really kept** is in the snapshot and in each tick, as `patrols`: percent, minutes measured, and since when a line is empty. A drone on its way does not count.
 
@@ -101,6 +110,11 @@ A round counts as missed after one and a half intervals, the quays after 3 minut
 **When a drone does not see.** Ave says in its state if the camera program on board is alive. If it is not, the operator gets a warning and the black box a line.
 The drone flies on as before, and nothing it passes counts as watched: not the patrol, not the round, not the map. If it was sent to check an incident, Oroneta does not call it a false alarm.
 A drone that says nothing about its cameras counts as one that sees.
+
+**Two radios.** Mini, Plus and Pro have the flock and the backbone. They speak on the flock, and every 5 minutes on the backbone, to show that it works.
+If the flock fails, they say their state on the backbone every 20 s and the panel warns: "Flock lost, on the backbone". Steps then have to wait for the next report.
+HOLD and RETURN go by both radios at once, with one number, and the drone obeys the first copy. The other orders go by one radio, and by the other if that fails.
+A drone may hear the flock without being heard. After 30 s the server calls it by the backbone with an order that is already out of date: it changes nothing in the flight, and the drone goes on by the backbone.
 
 **When a Centinela fails.** Without the site network, it repeats nearby the orders that it hears on the backbone radio.
 If it goes down and leaves an area without radio, a Plus or a Pro goes there and repeats. Only single orders fit through a relay. A patrol does not, nor a flight with corners on its way.

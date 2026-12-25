@@ -105,6 +105,38 @@
    }
   },
   {
+   "name": "state of a drone that charges in its nest",
+   "type": 1,
+   "msg": "state",
+   "hex": "3100000f0000100000040049c00000c10007c50002c60064",
+   "fields": {
+    "alt_cm": 0,
+    "speed_cms": 0,
+    "dir_ddeg": 0,
+    "battery": 73,
+    "mode": 0,
+    "short_id": 7,
+    "charge": 2,
+    "charge_pct": 100
+   }
+  },
+  {
+   "name": "state of a drone whose battery is too cold to charge",
+   "type": 1,
+   "msg": "state",
+   "hex": "3100000f0000100000040049c00000c10007c5000bc60000",
+   "fields": {
+    "alt_cm": 0,
+    "speed_cms": 0,
+    "dir_ddeg": 0,
+    "battery": 73,
+    "mode": 0,
+    "short_id": 7,
+    "charge": 11,
+    "charge_pct": 0
+   }
+  },
+  {
    "name": "GO to one drone",
    "type": 65296,
    "msg": "order",
@@ -428,6 +460,18 @@
   }
  ],
  "bad": [
+  {
+   "name": "state with 101 % of the charging current",
+   "type": 1,
+   "msg": "state",
+   "hex": "c10007c50002c60065"
+  },
+  {
+   "name": "state with a charge that does not exist",
+   "type": 1,
+   "msg": "state",
+   "hex": "c10007c50005"
+  },
   {
    "name": "empty order",
    "type": 65296,

@@ -20,6 +20,9 @@ export const OPS = ["GO", "HOLD", "RETURN", "LAND", "ORBIT", "ROUTE", "LOOK", "S
 export const CLASSES = ["person", "vehicle", "vessel", "fire", "smoke", "intrusion", "object_in_water", "hotspot", "tamper", "interference"] as const;
 export const SENSORS = ["camera", "thermal", "camera360", "radio", "other"] as const;
 export const EYES = ["blind", "ok", "slow", "off"] as const;
+/** The charge board, by its number on the air. off: not on the feet. opened: Ave opened the switch. battery, feet: something is wrong with them. cutoff: the board cut the current. */
+export const CHARGES = { off: 0, waiting: 1, charging: 2, full: 3, opened: 4, cold: 11, hot: 12, battery: 13, feet: 14, cutoff: 15 } as const;
+export type TrinoCharge = keyof typeof CHARGES;
 export type TrinoEyes = (typeof EYES)[number];
 export type TrinoMode = (typeof MODES)[number];
 export type TrinoOp = (typeof OPS)[number];
@@ -30,7 +33,8 @@ export const RESULT = { accepted: 0, done: 1, expired: 2, repeated: 3, outOfBoun
 
 export interface State { shortId: number; mode: TrinoMode; battery: number; lat?: number; lon?: number; alt: number; speed: number; direction: number; lastOrder?: number;
   /** Version of the no-fly zones on board. Only said in the nest; missing there: it has none. */ noFly?: number;
-  /** What its camera program says. blind: it does not see. slow: it sees, but slower, because it is hot. off: not looking, starting or waiting. Missing: no camera program, or an older Ave. */ eyes?: TrinoEyes }
+  /** What its camera program says. blind: it does not see. slow: it sees, but slower, because it is hot. off: not looking, starting or waiting. Missing: no camera program, or an older Ave. */ eyes?: TrinoEyes;
+  /** Only in the nest and only with a charge board. */ charge?: TrinoCharge; /** Part of the full current that the battery accepts, percent. */ chargePct?: number }
 export interface OrderHead { id: number; issuedAt: number; ttlS: number; dest: "all" | "one" | "group"; target: number }
 /** GO, ORBIT and ROUTE: `wayId` names the HOME that goes with the order. Without it the message is that of Trino v1 before HOME. */
 export type OrderBody =
@@ -52,8 +56,8 @@ export interface HomeNode { lat: number; lon: number; next: number }
 export interface HomeWay { corners: number; loop: number; nodes: HomeNode[] }
 export interface HomePart { shortId: number; wayId: number; crc: number; part: number; parts: number; corners: number; loop: number; lat: number; lon: number; nodes: HomeNode[] }
 
-/** Every Centinela says this every 10 s. A drone that hears none for 30 s has lost its link. */
-export interface Beacon { time: number; internet: boolean }
+/** Every Centinela says this every 10 s, and on the backbone every 20 s. A drone that hears none for 30 s has lost its link. deaf: this Centinela has heard no state on the flock layer for 30 s. */
+export interface Beacon { time: number; internet: boolean; deaf?: boolean }
 
 /** `result` is the reply code a receiver owes; `head` is present when the order was long enough to know who sent what. */
 export class TrinoError extends Error {
@@ -99,7 +103,7 @@ function sized(value: number, n: number): number[] {
   for (let i = 0; i < n; i++) { out.unshift(Number(big & 0xffn)); big >>= 8n; }
   return out;
 }
-const Q = { battery: 4, speed: 15, direction: 16, position: 48, altitude: 49, mode: 192, shortId: 193, lastOrder: 194, noFly: 195, eyes: 196 } as const;
+const Q = { battery: 4, speed: 15, direction: 16, position: 48, altitude: 49, mode: 192, shortId: 193, lastOrder: 194, noFly: 195, eyes: 196, charge: 197, chargePct: 198 } as const;
 
 export function encodeState(s: State): Uint8Array {
   const out: number[] = [];
@@ -115,6 +119,8 @@ export function encodeState(s: State): Uint8Array {
   if (s.lastOrder !== undefined) put(Q.lastOrder, sized(int(s.lastOrder, 0, 0xffffffff, "order"), 4));
   if (s.noFly !== undefined) put(Q.noFly, minimal(int(s.noFly, 1, 65535, "no-fly version")));
   if (s.eyes !== undefined) put(Q.eyes, [EYES.indexOf(s.eyes)]);
+  if (s.charge !== undefined) put(Q.charge, [CHARGES[s.charge]]);
+  if (s.chargePct !== undefined) put(Q.chargePct, minimal(int(s.chargePct, 0, 100, "charge")));
   return Uint8Array.from(out);
 }
 
@@ -142,12 +148,15 @@ export function decodeState(b: Uint8Array): State {
   const name = MODES[mode ?? -1];
   if (!name) throw new TrinoError("unknown mode");
   if (battery === undefined || battery < 0 || battery > 100) throw new TrinoError("battery is missing");
-  const lastOrder = got.get(Q.lastOrder), noFly = got.get(Q.noFly), eyes = got.get(Q.eyes);
+  const lastOrder = got.get(Q.lastOrder), noFly = got.get(Q.noFly), eyes = got.get(Q.eyes), chargePct = got.get(Q.chargePct), power = got.get(Q.charge);
+  const charge = power === undefined ? undefined : (Object.keys(CHARGES) as TrinoCharge[]).find((k) => CHARGES[k] === power);
   if (noFly !== undefined && (noFly < 1 || noFly > 65535)) throw new TrinoError("impossible no-fly version");
   if (eyes !== undefined && !EYES[eyes]) throw new TrinoError("impossible eyes");
+  if (power !== undefined && !charge) throw new TrinoError("impossible charge");
+  if (chargePct !== undefined && (chargePct < 0 || chargePct > 100)) throw new TrinoError("impossible charge percent");
   return {
     shortId, mode: name, battery, alt: (got.get(Q.altitude) ?? 0) / 100, speed: (got.get(Q.speed) ?? 0) / 100, direction: (got.get(Q.direction) ?? 0) / 10,
-    ...(pos ?? {}), ...(lastOrder === undefined ? {} : { lastOrder }), ...(noFly === undefined ? {} : { noFly }), ...(eyes === undefined ? {} : { eyes: EYES[eyes]! }),
+    ...(pos ?? {}), ...(lastOrder === undefined ? {} : { lastOrder }), ...(noFly === undefined ? {} : { noFly }), ...(eyes === undefined ? {} : { eyes: EYES[eyes]! }), ...(charge ? { charge } : {}), ...(chargePct === undefined ? {} : { chargePct }),
   };
 }
 
@@ -246,10 +255,10 @@ export function encodeBeacon(x: Beacon): Uint8Array {
   const b = new Uint8Array(6);
   b[0] = VERSION;
   view(b).setUint32(1, int(x.time, 0, 0xffffffff, "time"));
-  b[5] = x.internet ? 1 : 0;
+  b[5] = (x.internet ? 1 : 0) | (x.deaf ? 2 : 0);
   return b;
 }
-export function decodeBeacon(b: Uint8Array): Beacon { const v = exact(b, 6); return { time: v.getUint32(1), internet: (b[5]! & 1) > 0 }; }
+export function decodeBeacon(b: Uint8Array): Beacon { const v = exact(b, 6); return { time: v.getUint32(1), internet: (b[5]! & 1) > 0, deaf: (b[5]! & 2) > 0 }; }
 
 export function encodeRoutePart(r: RoutePart): Uint8Array {
   int(r.points.length, 1, MAX_POINTS_PER_PART, "number of points");

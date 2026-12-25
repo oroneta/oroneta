@@ -2,7 +2,7 @@
 import type { RadioHop, RadioStats, SimEvent, Vessel } from "@oroneta/contract";
 
 export type Layer = "bandada" | "troncal";
-export interface Uplink { sentinel: string; type: number; bytes: Uint8Array; hops: number; snr: number; layer: Layer; at: number; latencyMs: number }
+export interface Uplink { sentinel: string; type: number; bytes: Uint8Array; hops: number; snr: number; layer: Layer; at: number; latencyMs: number; /** Short id of the drone whose own radio said it. Absent: a Centinela, or not known. */ from?: number }
 /** to = short id of a drone, or 0 for everyone. */
 export interface Tx { sentinel: string; to: number; type: number; bytes: Uint8Array; layer: Layer; reliable: boolean; tag: string }
 /** Patrols a Centinela keeps alive by itself while nothing connects it with the server. */

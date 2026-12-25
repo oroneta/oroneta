@@ -4,6 +4,7 @@
  */
 import { RESULT, TYPE, TrinoError, decodeHomePart, decodeOrder, decodeRoutePart, encodeReply, encodeState, type RoutePoint, type TrinoEyes, type TrinoMode, type TrinoOrder } from "@oroneta/trino";
 import type { Airspace, AirspaceBook } from "./airspace.ts";
+import type { Layer } from "./field.ts";
 import { TRIGGER_PCT, climbS, drain, flightPct, groundSpeed, reserve } from "./energy.ts";
 import { bearing, circle, dist, inflate, inside, pathLength, segmentHits, type P, type Poly } from "./geo.ts";
 import { SENSOR } from "./separation.ts";
@@ -15,9 +16,15 @@ import { chargeRate, type DroneSpec, type Model, type World } from "./site.ts";
 export const LINK_LOST_MS = 30_000;
 /** Without a link it waits this long before going home, in case the link comes back or a relay arrives. Same as the firmware. */
 const LOST_WAIT_MS = 60_000;
+/** Two radios. The backbone says the state this often to show that it works, and this often while the flock is bad: sooner with another mode or order. */
+const FAR_MS = 300_000, FAR_BAD_MS = 20_000, FAR_EACH_MS = 700, FAR_NEWS_MS = 5000;
+/** Nothing from any Centinela on the flock for this long, or an order for it alone by the backbone this recently: the flock is bad for it. */
+const FLOCK_QUIET_MS = 25_000, CALLED_MS = 60_000;
+/** On its charge board. The nest lowers the current if it hears nothing for 30 s. */
+const NEST_MS = 10_000;
 const ACCEL = 2.5, CORNER_MS = 3;
 
-export interface Outgoing { type: number; bytes: Uint8Array; delayMs: number; /** To every Centinela in range, not to one. */ all?: boolean; /** The node that brought the order, when it was a drone that repeats. */ to?: string }
+export interface Outgoing { type: number; bytes: Uint8Array; delayMs: number; /** To every Centinela in range, not to one. */ all?: boolean; /** The node that brought the order, when it was a drone that repeats. */ to?: string; /** Which radio says it first. Absent: the flock. */ layer?: Layer }
 interface Pause { mission: Mission | null; path: P[]; mode: TrinoMode; waitUntil: number }
 interface Mission { order: TrinoOrder; pts: { p: P; holdS: number }[]; i: number; lapsLeft: number; look?: P; doneMode: TrinoMode; speed: number }
 
@@ -68,6 +75,11 @@ export class SimDrone {
   private pending: { id: number; parts: RoutePoint[][]; got: number; total: number } | null = null;
   private route: { id: number; pts: RoutePoint[] } | null = null;
   private nextState = 0;
+  /** Two radios: its last state by the backbone, the last thing from a Centinela on the flock, the last order for it alone by the backbone, and how each Centinela is heard. */
+  private farSaid = 0; private flockAt: number; private calledAt = -Infinity; private replyBy: Layer = "bandada";
+  private readonly towers = new Map<string, { at: number; snr: number; deaf: boolean }>();
+  private readonly farMs: number;
+  /** Another mode or another order since its last state by the backbone. */ private farNews = false;
   private returnOrder: number | null = null;
   private checkAt = 0;
   /** What it may not touch, as loaded on board: the no-fly zones with their margin. */
@@ -84,6 +96,9 @@ export class SimDrone {
     const s = this.air.indoor ? SENSOR.indoorM : SENSOR.gnssM;
     this.nav = { x: rng.gauss() * s, y: rng.gauss() * s };
     this.nextState = now + rng.range(0, 5000);
+    this.flockAt = now;
+    this.farMs = Math.max(FAR_BAD_MS, FAR_EACH_MS * world.drones.filter((d) => world.model(d).radios === 2).length);
+    if (this.model.radios === 2) this.farSaid = now - rng.range(0, FAR_MS);
   }
   /** The mode that it reports. */
   get said(): TrinoMode { return this.mode === "hold" && this.looked ? "observe" : this.mode; }
@@ -97,18 +112,33 @@ export class SimDrone {
 
   /* ---- radio ---- */
 
+  /** Something from a Centinela on the flock layer: its beacon, an order or a receipt. */
+  heardFlock(now: number, beacon?: { tower: string; snr: number; deaf: boolean }): void { this.flockAt = now; if (beacon) this.towers.set(beacon.tower, { at: now, snr: beacon.snr, deaf: beacon.deaf }); }
+  /** With two radios: nobody hears it on the flock layer, or it hears nobody. */
+  flockBad(now: number): boolean {
+    if (this.model.radios < 2) return false;
+    if (now - this.flockAt > FLOCK_QUIET_MS || now - this.calledAt < CALLED_MS) return true;
+    /* A nest without a charge board speaks every 30 s, so a Centinela with only nests around it could be "deaf" all the time. */
+    if (this.mode === "nest") return false;
+    let best: { snr: number; deaf: boolean } | undefined;
+    for (const t of this.towers.values()) if (now - t.at < 35_000 && (!best || t.snr > best.snr)) best = t;
+    return best?.deaf ?? false;
+  }
+  private get charging(): boolean { return this.mode === "nest" && this.chargePower && this.battery < 100; }
   private stateBytes(): Uint8Array {
     const [lat, lon] = this.world.frame.toLatLon(this.seenAt);
-    return encodeState({ shortId: this.spec.shortId, mode: this.said, battery: Math.max(0, Math.min(100, Math.floor(this.battery))), lat, lon, alt: this.alt, speed: this.speed, direction: this.heading, ...(this.eyes ? { eyes: this.eyes } : {}), ...(this.lastOrder === undefined ? {} : { lastOrder: this.lastOrder }), ...(this.mode === "nest" && this.noFly ? { noFly: this.noFly } : {}) });
+    return encodeState({ shortId: this.spec.shortId, mode: this.said, battery: Math.max(0, Math.min(100, Math.floor(this.battery))), lat, lon, alt: this.alt, speed: this.speed, direction: this.heading, ...(this.eyes ? { eyes: this.eyes } : {}), ...(this.lastOrder === undefined ? {} : { lastOrder: this.lastOrder }), ...(this.mode === "nest" && this.noFly ? { noFly: this.noFly } : {}),
+      ...(this.mode === "nest" ? { charge: this.charging ? "charging" : this.chargePower ? "full" : "waiting", ...(this.charging ? { chargePct: Math.round((100 * chargeRate(this.model.charge, this.battery)) / chargeRate(this.model.charge, 0)) } : {}) } as const : {}) });
   }
   private reply(order: number, result: number, data = 0, delayMs = 0, all = false): void {
-    this.out.push({ all, ...(this.replyTo && !all ? { to: this.replyTo } : {}), type: TYPE.reply, bytes: encodeReply({ shortId: this.spec.shortId, orderId: order, result, data }), delayMs });
+    this.out.push({ all, ...(this.replyTo && !all ? { to: this.replyTo } : {}), layer: this.replyBy, type: TYPE.reply, bytes: encodeReply({ shortId: this.spec.shortId, orderId: order, result, data }), delayMs });
   }
-  private setMode(m: TrinoMode, now: number): void { if (m !== this.mode) { this.mode = m; this.nextState = Math.min(this.nextState, now); } }
+  private setMode(m: TrinoMode, now: number): void { if (m !== this.mode) { this.mode = m; this.farNews = true; this.nextState = Math.min(this.nextState, now); } }
 
   /** A message from a Centinela. ARIS has already checked who sent it; what is not authenticated never gets here as such. */
-  receive(type: number, bytes: Uint8Array, authenticated: boolean, now: number, outsideWind: number, repeater?: string): void {
+  receive(type: number, bytes: Uint8Array, authenticated: boolean, now: number, outsideWind: number, repeater?: string, layer: Layer = "bandada"): void {
     if (!authenticated) return;
+    this.replyBy = layer;
     this.replyTo = repeater;
     const windMs = this.air.indoor ? 0 : outsideWind;
     if (type === TYPE.route) { this.receiveRoute(bytes); return; }
@@ -117,18 +147,21 @@ export class SimDrone {
     let o: TrinoOrder;
     try { o = decodeOrder(bytes); } catch (e) {
       if (!(e instanceof TrinoError) || !e.head) return;
+      if (layer === "troncal" && e.head.dest === "one" && e.head.target === this.spec.shortId) this.calledAt = now;
       const h = e.head, mine = h.dest === "all" || (h.dest === "one" && h.target === this.spec.shortId);
       if (mine && !this.repeated(h.id, h.dest === "one")) this.answer(h.id, e.result, h.dest !== "one");
       return;
     }
     if (o.dest === "group" || (o.dest === "one" && o.target !== this.spec.shortId)) return;
+    /* The second copy of a HOLD or a RETURN is no call: a copy only makes longer the one that there is. */
+    if (layer === "troncal" && o.dest === "one" && (!this.seen.has(o.id) || now - this.calledAt < CALLED_MS)) this.calledAt = now;
     if (this.repeated(o.id, o.dest === "one")) return;
     const s = now / 1000;
     /* From the future: its own clock is slow. It still stops and comes home; for the rest it says so and forgets the number, so that another copy is good later. */
     if (o.issuedAt > s + 5 && o.op !== "HOLD" && o.op !== "RETURN") { this.reply(o.id, RESULT.noTime, 0, o.dest === "all" ? this.rng.range(0, 3000) : 0, o.dest === "all"); return; }
     if (s > o.issuedAt + o.ttlS) { this.answer(o.id, RESULT.expired, o.dest === "all"); return; }
     const [result, data] = this.obey(o, now, windMs);
-    if (result === RESULT.accepted) { this.lastOrder = o.id; this.lastHeard = now; this.nextState = Math.min(this.nextState, now + 300); }
+    if (result === RESULT.accepted) { this.lastOrder = o.id; this.lastHeard = now; this.farNews = true; this.nextState = Math.min(this.nextState, now + 300); }
     this.answer(o.id, result, o.dest === "all", data);
   }
   private repeated(id: number, tell: boolean): boolean {
@@ -296,9 +329,10 @@ export class SimDrone {
       this.watch(now, windMs);
     }
     if (now >= this.nextState) {
-      this.nextState = now + (this.flying ? 5000 : 30_000) + this.rng.range(-400, 400);
+      this.nextState = now + (this.flying ? 5000 : NEST_MS) + this.rng.range(-400, 400);
       this.out.push({ type: TYPE.state, bytes: this.stateBytes(), delayMs: 0 });
     }
+    if (this.model.radios === 2 && now - this.farSaid >= (!this.flockBad(now) ? FAR_MS : this.farNews ? FAR_NEWS_MS : this.farMs)) { this.farSaid = now; this.farNews = false; this.out.push({ type: TYPE.state, bytes: this.stateBytes(), delayMs: 0, layer: "troncal" }); }
   }
 
   private fly(dt: number, now: number, windMs: number): void {
@@ -322,7 +356,8 @@ export class SimDrone {
       const next = this.levelling ? undefined : this.path[0];
       if (next) {
         this.braking = false;
-        const left = dist(this.at, next);
+        /* What is left at the end of this step: with what is left now it would come to the corner too fast. */
+        const left = Math.max(0, dist(this.at, next) - this.speed * dt);
         this.speed = Math.min(want, this.speed + ACCEL * dt, Math.sqrt((this.path.length > 1 || this.passing ? CORNER_MS : 0.6) ** 2 + 2 * ACCEL * left));
         let go = this.speed * dt;
         while (go > 0 && this.path[0]) {

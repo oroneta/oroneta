@@ -1,9 +1,9 @@
 /** Cielo, the simulator: the port, the weather, the drones, the Centinelas and what goes wrong. The server sees it only through `Field`. */
 import type { RadioStats, SimEvent, Vessel } from "@oroneta/contract";
-import { TYPE, decodeState, encodeAlert, encodeBeacon, encodeOrder, type OrderBody, type State, type TrinoClass, type TrinoSensor } from "@oroneta/trino";
+import { TYPE, decodeBeacon, decodeState, encodeAlert, encodeBeacon, encodeOrder, type OrderBody, type State, type TrinoClass, type TrinoSensor } from "@oroneta/trino";
 import type { AirspaceBook } from "./airspace.ts";
 import { SimDrone } from "./ave.ts";
-import type { Field, FieldEvents, Standing, Tx, Uplink } from "./field.ts";
+import type { Field, FieldEvents, Layer, Standing, Tx, Uplink } from "./field.ts";
 import { bearing, dist, inside, lerp, type P } from "./geo.ts";
 import { TOWER, snrAt, type Delivered, type Radio, type RadioNode } from "./radio.ts";
 import { Rng } from "./rng.ts";
@@ -15,7 +15,11 @@ const SITE_NET_MS = 5;
 const REPEAT_MS = 40_000;
 const BEACON_MS = 10_000;
 const JAM_RADIUS_M = 140;
-const BEACON_FAR_MS = 30_000;
+const BEACON_FAR_MS = 20_000;
+/** A Centinela that hears no state on the flock layer for this long says so in its beacon. */
+const DEAF_MS = 30_000;
+/** The models that say again what others say. A Mini has its second radio for itself. */
+const REPEATS = new Set(["QN100", "QN210"]);
 /** A drone that relays says again the states of the others at most this often in all, and each of them once in 15 s: the backbone may be used 10 % of the time. */
 const ECHO_MS = 3000, ECHO_EACH_MS = 15_000, ECHO_NEST_MS = 40_000;
 /** Whoever says the states of others again: when the next turn is, when each one had its last, and the newest state of each that waits. */
@@ -49,7 +53,7 @@ const LOOKS: Record<Kind, Partial<Record<TrinoSensor, [TrinoClass, number]>>> = 
   broken_tower: { radio: ["tamper", 55], camera: ["tamper", 81], thermal: ["tamper", 60], camera360: ["tamper", 62] },
 };
 interface Thing { id: number; kind: Kind; at: P; track: P[]; speed: number; since: number; until: number }
-interface Tower extends SentinelSpec, Echo { xy: P; online: boolean; internet: boolean; buffer: Uplink[]; heardAt: Map<number, { at: number; state: State }>; beaconAt: number; farAt: number; /** Orders said again on the flock layer: how many times. */ said: Map<number, number> }
+interface Tower extends SentinelSpec, Echo { xy: P; online: boolean; internet: boolean; buffer: Uplink[]; heardAt: Map<number, { at: number; state: State }>; beaconAt: number; farAt: number; /** The last state on the flock layer, straight from a drone. */ flockAt: number; /** Orders said again on the flock layer: how many times. */ said: Map<number, number> }
 interface Relay extends Echo { said: Set<number>; beaconAt: number }
 interface Boat { v: Vessel; at: P; track: P[]; i: number; speed: number }
 
@@ -82,9 +86,9 @@ export class Cielo implements Field {
     this.world = world; this.radioEngine = radio; this.now = o.now; this.rng = new Rng(o.seed);
     this.alertId = this.edgeOrder = Math.floor(o.now / 1000) >>> 0;
     this.drones = world.drones.map((d) => new SimDrone(world, book, d, new Rng(o.seed * 1000 + d.shortId), o.now));
-    this.towers = world.sentinels.map((s) => ({ ...s, online: true, internet: true, buffer: [], heardAt: new Map(), beaconAt: o.now + this.rng.range(0, BEACON_MS), farAt: o.now + this.rng.range(0, BEACON_FAR_MS), said: new Map(), echoAt: 0, echoed: new Map(), waiting: new Map() }));
+    this.towers = world.sentinels.map((s) => ({ ...s, online: true, internet: true, buffer: [], heardAt: new Map(), beaconAt: o.now + this.rng.range(0, BEACON_MS), farAt: o.now + this.rng.range(0, BEACON_FAR_MS), flockAt: o.now, said: new Map(), echoAt: 0, echoed: new Map(), waiting: new Map() }));
     this.boats = world.file.vessels.map(({ track, speedMs, ...v }) => ({ v: { ...v }, at: world.frame.toXY(v.pos), track: (track ?? []).map(world.frame.toXY), i: 0, speed: speedMs ?? 0 }));
-    radio.events = { delivered: (d) => this.delivered(d), done: (r) => { if (r.tag.startsWith("s:")) this.toServer(r.from, () => this.events.txDone(r.tag.slice(2), r.ok)); else { if (r.ok) this.heard(r.from); if (!r.ok) this.detours.get(r.tag)?.(); this.detours.delete(r.tag); } }, hops: (h) => this.events.hops(h) };
+    radio.events = { delivered: (d) => this.delivered(d), done: (r) => { if (r.tag.startsWith("s:")) this.toServer(r.from, () => this.events.txDone(r.tag.slice(2), r.ok)); else { if (r.ok) this.heard(r.from, r.layer); if (!r.ok) this.detours.get(r.tag)?.(); this.detours.delete(r.tag); } }, hops: (h) => this.events.hops(h) };
   }
   async start(): Promise<void> {
     const nodes: RadioNode[] = [
@@ -141,22 +145,24 @@ export class Cielo implements Field {
 
     for (const t of this.towers) if (t.online && this.now >= t.beaconAt) {
       t.beaconAt = this.now + BEACON_MS + this.rng.range(-300, 300);
-      this.radioEngine.send({ from: t.id, to: "*", type: TYPE.beacon, bytes: encodeBeacon({ time: Math.floor(this.now / 1000), internet: t.internet }), tag: "n", layer: "bandada", reliable: false });
-      if (this.now >= t.farAt) { t.farAt = this.now + BEACON_FAR_MS; this.radioEngine.send({ from: t.id, to: "*", type: TYPE.beacon, bytes: encodeBeacon({ time: Math.floor(this.now / 1000), internet: t.internet }), tag: "n", layer: "troncal", reliable: false }); }
+      const bytes = encodeBeacon({ time: Math.floor(this.now / 1000), internet: t.internet, deaf: this.now - t.flockAt > DEAF_MS });
+      this.radioEngine.send({ from: t.id, to: "*", type: TYPE.beacon, bytes, tag: "n", layer: "bandada", reliable: false });
+      if (this.now >= t.farAt) { t.farAt = this.now + BEACON_FAR_MS; this.radioEngine.send({ from: t.id, to: "*", type: TYPE.beacon, bytes, tag: "n", layer: "troncal", reliable: false }); }
     }
     this.radioEngine.move(this.drones.filter((d) => d.flying).map((d) => [d.nodeId, d.at.x, d.at.y]));
-    for (const d of this.drones) for (const o of d.out.splice(0)) this.after(o.delayMs, () => this.fromDrone(d, o.type, o.bytes, o.all, o.to));
+    for (const d of this.drones) for (const o of d.out.splice(0)) this.after(o.delayMs, () => this.fromDrone(d, o.type, o.bytes, o.all, o.to, o.layer));
     for (let i = 0; i < this.later.length;) if (this.later[i]!.at <= this.now) this.later.splice(i, 1)[0]!.run(); else i++;
     await this.radioEngine.step(ms);
   }
-  /** State goes to everyone in range: any Centinela will do. The rest goes to one, with acknowledgement. An alert that fails goes to all, 3 times. */
-  private fromDrone(d: SimDrone, type: number, bytes: Uint8Array, all = false, repeater?: string): void {
-    const say = (to: string, tag: string) => this.radioEngine.send({ from: d.nodeId, to, type, bytes, tag, layer: "bandada", reliable: to !== "*" });
+  /** State goes to everyone in range: any Centinela will do. The rest goes to one, with acknowledgement, and with two radios by the other one if nobody confirms. An alert that fails goes to all, 3 times. */
+  private fromDrone(d: SimDrone, type: number, bytes: Uint8Array, all = false, repeater?: string, by?: Layer): void {
+    const two = d.model.radios === 2, first: Layer = two && (by === "troncal" || ((all || type === TYPE.alert) && d.flockBad(this.now))) ? "troncal" : "bandada";
+    const say = (to: string, tag: string, layer = first) => this.radioEngine.send({ from: d.nodeId, to, type, bytes, tag, layer, reliable: to !== "*" });
     if (all || type === TYPE.state) { say("*", "d"); return; }
-    if (type !== TYPE.alert) { say(repeater ?? TOWER, "d"); return; }
-    const tag = `b:${++this.detour}`;
-    this.detours.set(tag, () => { for (const ms of [0, 1000, 2000]) this.after(ms, () => say("*", "d")); });
-    say(TOWER, tag);
+    const last = type === TYPE.alert ? () => { for (const ms of [0, 1000, 2000]) this.after(ms, () => say("*", "d")); } : null;
+    /* Sends it, and does this if nobody confirms it. */
+    const or = (layer: Layer, otherwise: (() => void) | null) => { const tag = otherwise ? `b:${++this.detour}` : "d"; if (otherwise) this.detours.set(tag, otherwise); say(repeater ?? TOWER, tag, layer); };
+    if (two && !repeater) or(first, () => or(first === "bandada" ? "troncal" : "bandada", last)); else or(first, last);
   }
   private weather(dt: number): void {
     this.windBase += (this.windAim - this.windBase) * dt * 0.03;
@@ -167,15 +173,16 @@ export class Cielo implements Field {
 
   /* ---- radio in ---- */
 
-  private heard(nodeId: string): void { const d = this.drones.find((x) => x.nodeId === nodeId); if (d) d.lastHeard = this.now; }
+  private heard(nodeId: string, layer: Layer): void { const d = this.drones.find((x) => x.nodeId === nodeId); if (d) { d.lastHeard = this.now; if (layer === "bandada") d.heardFlock(this.now); } }
   private delivered(r: Delivered): void {
     if (r.to.startsWith("D")) {
       const d = this.drones.find((x) => x.nodeId === r.to)!, tower = r.from.startsWith("CN");
-      if (d.model.radios === 2 && d.flying) this.relay(d, r);
+      if (REPEATS.has(d.model.code) && d.flying) this.relay(d, r);
       /* The link is a Centinela, or its beacon said again by a drone that relays. */
       if (tower || r.type === TYPE.beacon) d.lastHeard = this.now;
+      if (tower && r.layer === "bandada") { const t = this.towers.find((x) => x.id === r.from)!; d.heardFlock(this.now, r.type === TYPE.beacon ? { tower: t.id, snr: snrAt(Math.hypot(dist(t.xy, d.at), d.alt), "bandada"), deaf: decodeBeacon(r.bytes).deaf ?? false } : undefined); }
       /* aris-air delivers only what it could decrypt and authenticate. */
-      if (tower || r.type === TYPE.order || r.type === TYPE.home) d.receive(r.type, r.bytes, true, this.now, Math.hypot(this.wind.x, this.wind.y), tower ? undefined : r.from);
+      if (tower || r.type === TYPE.order || r.type === TYPE.home) d.receive(r.type, r.bytes, true, this.now, Math.hypot(this.wind.x, this.wind.y), tower ? undefined : r.from, r.layer);
       return;
     }
     const t = this.towers.find((x) => x.id === r.to);
@@ -185,8 +192,11 @@ export class Cielo implements Field {
     if (t?.online && mate) { this.up(t, { sentinel: t.id, type: r.type, bytes: r.bytes, hops: r.hops + 1, snr: snrAt(dist(t.xy, mate.xy), r.layer), layer: r.layer, at: r.at, latencyMs: r.ms }); return; }
     const d = this.drones.find((x) => x.nodeId === r.from);
     if (!t?.online || !d) return;
-    if (r.type === TYPE.state) try { const state = decodeState(r.bytes); t.heardAt.set(state.shortId, { at: this.now, state }); } catch { /* not a state of ours */ }
-    this.up(t, { sentinel: t.id, type: r.type, bytes: r.bytes, hops: r.layer === "troncal" ? r.hops + 1 : r.hops, snr: snrAt(Math.hypot(dist(t.xy, d.at), d.alt), r.layer), layer: r.layer, at: r.at, latencyMs: r.ms });
+    /* By the backbone it can be its own radio, or a drone that says again what another one said. */
+    let own = r.layer === "bandada";
+    if (r.type === TYPE.reply || r.type === TYPE.alert) own = new DataView(r.bytes.buffer, r.bytes.byteOffset).getUint16(1) === d.spec.shortId;
+    if (r.type === TYPE.state) try { const state = decodeState(r.bytes); t.heardAt.set(state.shortId, { at: this.now, state }); if (r.layer === "bandada") t.flockAt = this.now; own = state.shortId === d.spec.shortId; } catch { /* not a state of ours */ }
+    this.up(t, { sentinel: t.id, type: r.type, bytes: r.bytes, hops: own ? r.hops : r.hops + 1, snr: snrAt(Math.hypot(dist(t.xy, d.at), d.alt), r.layer), layer: r.layer, at: r.at, latencyMs: r.ms, from: d.spec.shortId });
   }
   /** The number of an order, without reading the rest: version, operation, id. */
   private orderId(b: Uint8Array): number { return new DataView(b.buffer, b.byteOffset).getUint32(2); }
@@ -213,6 +223,8 @@ export class Cielo implements Field {
     if (r.layer === "troncal") {
       if (r.type === TYPE.beacon && this.now >= m.beaconAt) { m.beaconAt = this.now + BEACON_MS; say("*", "bandada", this.rng.range(0, 500)); }
       if (r.type === TYPE.home && new DataView(r.bytes.buffer, r.bytes.byteOffset).getUint16(1) !== d.spec.shortId) say("*", "bandada", this.rng.range(0, 100));
+      /* An order for itself alone is of no use to the others. */
+      if (r.type === TYPE.order && r.bytes.length >= 15 && r.bytes[12] === 1 && new DataView(r.bytes.buffer, r.bytes.byteOffset).getUint16(13) === d.spec.shortId) return;
       if (r.type !== TYPE.order || r.bytes.length < 15 || m.said.has(this.orderId(r.bytes))) return;
       m.said.add(this.orderId(r.bytes));
       if (m.said.size > 32) m.said.delete(m.said.values().next().value!);
@@ -312,7 +324,7 @@ export class Cielo implements Field {
   private power(t: Tower, on: boolean): void {
     t.online = on;
     this.radioEngine.power(t.id, on);
-    if (!on) t.heardAt.clear();
+    if (!on) t.heardAt.clear(); else t.flockAt = this.now;
     this.events.sentinel(t.id, { online: on });
   }
   private connect(towers: Tower[], on: boolean): void {

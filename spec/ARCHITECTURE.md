@@ -49,13 +49,15 @@ ARIS moves tens of bytes per message, and the law limits how long each node may 
 
 | | Backbone (network `ORNA`) | Flock (network `ORNB`) |
 |---|---|---|
-| Who | Centinelas, Plus and Pro | All drones and Centinelas |
+| Who | Centinelas, Mini, Plus and Pro | All drones and Centinelas |
 | Radio | LoRa SF7, region `EU869` (869.525 MHz, 10 %) | FSK50, region `EU868` (868.3 MHz, 1 %) |
-| For | Reaching far, and tower to tower | A lot of traffic in a small place |
+| For | Reaching far, tower to tower, and the drone when the flock does not work | A lot of traffic in a small place |
 
 In code and data the layer ids are `troncal` (backbone) and `bandada` (flock). Regions are a setting: the product is international, and Europe is the first profile.
 
-Centinelas, Plus and Pro carry two radios. Nano, Micro and Mini carry one, on the flock layer. A Plus or a Pro can repeat orders to the small ones where no tower reaches.
+Centinelas, Mini, Plus and Pro carry two radios. Nano and Micro carry one, on the flock layer, and never change it in flight. A Plus or a Pro can repeat orders for all where no tower reaches.
+
+**A drone with two radios keeps its link if one layer fails or is jammed.** The flock goes first. The backbone takes orders, states and alerts when the flock does not confirm, and HOLD and RETURN go by both. Rules: [TRINO.md](TRINO.md#drones-with-two-radios). How many drones fit: [RESULTS.md](../radio/RESULTS.md#two-radios-in-a-drone).
 
 ## Two computers on board
 

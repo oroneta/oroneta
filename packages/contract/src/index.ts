@@ -15,7 +15,11 @@ export interface Drone {
   /** Minutes of flight left after keeping what it needs to return. */
   spareMin: number;
   homeNest: string; routeId?: string; taskId?: string; target?: LatLon;
-  link: { via: string | null; hops: number; snr: number; lastHeard: number; layer: "bandada" | "troncal" | null };
+  link: { via: string | null; hops: number; snr: number; lastHeard: number; layer: "bandada" | "troncal" | null;
+    /** When each radio of the drone itself was last heard, and by which Centinela. null: never, or it has no such radio. What another one says again for it does not count. */
+    ways?: { bandada: { at: number; via: string } | null; troncal: { at: number; via: string } | null };
+    /** One of its two radios is not heard, ready to show: "Flock lost, on the backbone". Absent: nothing to warn of. */
+    warning?: string };
   video: boolean;
   /** What it is doing, ready to show: "Taking over from Plus 1". */
   duty?: string;
@@ -29,6 +33,8 @@ export interface Drone {
   eyes?: "blind" | "ok" | "slow" | "off";
   /** A warning for the operator, ready to show: it is blind, or it is in the air and does not look. Where it goes meanwhile does not count as watched. */
   notSeeing?: { since: number; text: string };
+  /** What the charge board of its nest reports. Only in the nest, and only with that board. `pct`: how much of the full current the battery accepts. `fault`: why it does not charge, ready to show. */
+  charge?: { state: "off" | "waiting" | "charging" | "full" | "opened" | "cold" | "hot" | "battery" | "feet" | "cutoff"; pct?: number; fault?: string };
 }
 /** internet: it reaches the server over the site network. Without it, it goes round by the backbone radio. */
 export interface Sentinel { id: string; name: string; pos: LatLon; heightM: number; online: boolean; internet: boolean; camera360: boolean; neighbours: string[]; dutyPct: number }

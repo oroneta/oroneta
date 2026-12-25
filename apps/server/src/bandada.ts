@@ -5,7 +5,7 @@
 import { LEVEL, MOVES, STEP, ahead, turned } from "./steps.ts";
 import { PatrolLog } from "./watch.ts";
 import type { AlertClass, Drone, Incident, LatLon, Live, Nest, Order, OrderRequest, PatrolWatch, Rehearsal, StepCheck, StepMove, StepRequest, Route, Sensor, Sentinel, SimEvent, Site, Snapshot } from "@oroneta/contract";
-import { DIRECTION_ONLY, RESULT, TYPE, TrinoError, decodeAlert, decodeReply, decodeState, encodeHome, encodeRoute, type Alert, type OrderBody, type RoutePoint, type State } from "@oroneta/trino";
+import { DIRECTION_ONLY, RESULT, TYPE, TrinoError, decodeAlert, decodeReply, decodeState, encodeHome, encodeRoute, type Alert, type OrderBody, type RoutePoint, type State, type TrinoCharge } from "@oroneta/trino";
 import { type Airspace, AirspaceBook } from "./airspace.ts";
 import { CoverageMap } from "./coverage.ts";
 import { Corridors, Lease, homeWay, loadLease, saveLease, track, type SavedLease, type Track } from "./corridors.ts";
@@ -30,6 +30,11 @@ const TOWER_REACH_M = 800;
 const NO_LINES_MS = 90_000;
 /** Longer without a word, and a drone does not count as being on its patrol. */
 const HEARD_MS = 30_000;
+/** Two radios. Without a word on the flock for this long, it is lost for us: in the air it speaks every 5 s, in the nest every 30 s. On the backbone it speaks at least every 5 minutes. */
+const FLOCK_LOST_MS = 30_000, FLOCK_LOST_NEST_MS = 75_000, FAR_LOST_MS = 11 * 60_000, CALL_MS = 50_000;
+/** The same alert can come twice, by each radio. */
+const SAME_ALERT_MS = 30 * 60_000;
+const NO_CHARGE: Partial<Record<TrinoCharge, string>> = { cold: "The battery is too cold to charge", hot: "The battery is too hot to charge", battery: "Something is wrong with the battery, so it does not charge", feet: "It does not touch the charging plates well", cutoff: "The charge board cut the current" };
 /** Two directions, or a direction and a place, are about the same thing if they differ by less than this. */
 const IN_LINE_DEG = 12;
 /** The stress test goes up to here (scripts/stress.ts). More have never been tried, so the server does not allow them, whatever the site says. */
@@ -44,9 +49,10 @@ interface Shape { work: (air: Airspace, from: P) => P[] | null; repeats: boolean
 type Flown = Pick<Target, "body" | "route"> & { home: Uint8Array[] };
 /** What a drone does when it gets to where the last order took it. */
 interface Then { lease: Lease; at: P; go: () => void }
+type Ways = NonNullable<Drone["link"]["ways"]>;
 interface Known {
   /** Number of the last order that it accepted. */ obeyed: number;
-  /** The height that it has now, or likes best. */ layer: number; directAt: number; next: Shape | null; then: Then | null; /** It holds here and looks at the incident: there is no free circle around it. */ watch: P | null; /** Holding since. */ waitFrom: number; retryAt: number; off: boolean;
+  /** The height that it has now, or likes best. */ layer: number; directAt: number; /** When each radio of its own was last heard, and by whom. */ ways: Ways; /** What is said about its radios now, and when it was last called by the backbone. */ warned: string; calledAt: number; next: Shape | null; then: Then | null; /** It holds here and looks at the incident: there is no free circle around it. */ watch: P | null; /** Holding since. */ waitFrom: number; retryAt: number; off: boolean; /** Why it does not charge. */ noCharge?: string | undefined;
   spec: DroneSpec; model: Model; air: Airspace; state: State | null; xy: P; at: number; /** When it said that: `at` is when we heard it. */ said: number;
   link: Drone["link"]; job: Job | null; restUntil: number; target?: P; manual: string | null; /** The order that `manual` comes from. */ manualId: string;
   /** Somebody moves it by steps. `aim`: when it was last told to turn its nose back, and how many times. */ steps: { by: string; until: number; heading: number; order: Order | null; aim: { at: number; n: number } } | null; ended: { at: number; why: string } | null;
@@ -107,11 +113,11 @@ export class Bandada {
     this.incidentN = this.incidents.reduce((m, i) => Math.max(m, Number(i.id.slice(2)) || 0), 0);
     for (const spec of world.drones) {
       const air = book.get(spec);
-      this.known.set(spec.id, { manualId: "", steps: null, ended: null, circling: false, blind: null, unseen: 0, obeyed: 0, layer: spec.layerM, directAt: 0, next: null, then: null, watch: null, waitFrom: 0, retryAt: 0, off: false, spec, model: world.model(spec), air, state: null, xy: air.pad, at: 0, said: 0, link: { via: null, hops: 0, snr: 0, lastHeard: 0, layer: null }, job: null, restUntil: 0, manual: null, idleSince: 0, recalledAt: 0 });
+      this.known.set(spec.id, { manualId: "", steps: null, ended: null, circling: false, blind: null, unseen: 0, obeyed: 0, layer: spec.layerM, directAt: 0, ways: { bandada: null, troncal: null }, warned: "", calledAt: 0, next: null, then: null, watch: null, waitFrom: 0, retryAt: 0, off: false, spec, model: world.model(spec), air, state: null, xy: air.pad, at: 0, said: 0, link: { via: null, hops: 0, snr: 0, lastHeard: 0, layer: null }, job: null, restUntil: 0, manual: null, idleSince: 0, recalledAt: 0 });
     }
     this.coverage = new CoverageMap(world);
     this.coverage.rebuild(this.outdoor());
-    this.dispatch = new Dispatch(field, { towersFor: (d) => this.towersFor(this.known.get(d)!), obeyed: (d, id) => { this.known.get(d)!.obeyed = id; }, shadowed: (d) => this.shadowed(this.known.get(d)!), changed: (order) => { hooks.push({ t: "order", data: order }); hooks.saveOrder(this.dispatch.save(order)); }, result: (order, drone, result, lease) => this.answered(order, drone, result, lease) }, o.now);
+    this.dispatch = new Dispatch(field, { towersFor: (d) => this.towersFor(this.known.get(d)!), obeyed: (d, id) => { this.known.get(d)!.obeyed = id; }, shadowed: (d) => this.shadowed(this.known.get(d)!), flockLost: (d) => this.flockLost(this.known.get(d)!), changed: (order) => { hooks.push({ t: "order", data: order }); hooks.saveOrder(this.dispatch.save(order)); }, result: (order, drone, result, lease) => this.answered(order, drone, result, lease) }, o.now);
     this.dispatch.restore((o.orders ?? []).filter((x) => x.legs.every((l) => world.byId.has(l.drone))), (drone, ids) => this.corridors.of(drone).find((l) => ids.some((id) => l.ids.includes(id))));
     field.events = {
       uplink: (u) => this.uplink(u), txDone: (tag, ok) => this.dispatch.txDone(tag, ok, this.now), sentinel: (id, c) => this.sentinelChanged(id, c),
@@ -135,6 +141,28 @@ export class Bandada {
   /** Heard only through a drone that relays, or a Centinela without the site network. */
   private shadowed(k: Known): boolean { return k.model.radios < 2 && k.link.layer === "troncal" && this.now - k.link.lastHeard < 60_000; }
 
+  /** With two radios: heard on the backbone after the last time on the flock, which is long ago. */
+  private flockLost(k: Known): boolean {
+    const { bandada: near, troncal: far } = k.ways;
+    return k.model.radios === 2 && far !== null && far.at > (near?.at ?? 0) && this.now - (near?.at ?? 0) > (k.state?.mode === "nest" ? FLOCK_LOST_NEST_MS : FLOCK_LOST_MS);
+  }
+  private radioWarning(k: Known): string {
+    if (k.model.radios < 2 || !k.state) return "";
+    const near = k.ways.bandada?.at ?? 0, far = k.ways.troncal?.at ?? 0;
+    if (this.flockLost(k)) return this.now - far < FAR_LOST_MS ? "Flock lost, on the backbone" : "";
+    return this.now - Math.max(far, this.startedAt) > FAR_LOST_MS && this.now - near < FLOCK_LOST_NEST_MS ? "Backbone radio not heard. Only the flock reaches it" : "";
+  }
+  /** Says when one of the two radios goes and comes back, and calls by the backbone a drone in the air that the flock does not hear. */
+  private radios(k: Known): void {
+    if (k.model.radios < 2 || !k.state) return;
+    const w = this.radioWarning(k);
+    if (w !== k.warned) { this.hooks.log(k.spec.name, w || "Both radios are heard", {}); k.warned = w; }
+    if (k.state.mode === "nest" || !this.online() || this.now - (k.ways.bandada?.at ?? 0) < FLOCK_LOST_MS || this.now - k.at > FAR_LOST_MS || this.now - k.calledAt < CALL_MS) return;
+    k.calledAt = this.now;
+    const [lat, lon] = this.toLL(this.position(k));
+    this.dispatch.call({ drone: k.spec.id, shortId: k.spec.shortId, lat, lon }, this.now);
+  }
+
   /* ---- what the radio says ---- */
 
   private uplink(u: Uplink): void {
@@ -147,14 +175,17 @@ export class Bandada {
   private heardState(s: State, u: Uplink): void {
     const spec = this.world.byShort.get(s.shortId), k = spec && this.known.get(spec.id);
     if (!k) return;
+    /* Said by its own radio, and not again by somebody. That it speaks counts even if what it says is already known. */
+    const own = u.layer === "bandada" || u.from === s.shortId;
+    if (own && u.at > (k.ways[u.layer]?.at ?? 0)) k.ways[u.layer] = { at: u.at, via: u.sentinel };
     /* Several towers hear the same message: keep the strongest. */
     if (u.at <= k.at && u.snr <= k.link.snr) return;
     if (u.at < k.at) return;
     /* ARIS can deliver an old one after a newer one. Whoever says it again may have kept it for 10 s. */
-    const said = u.at - u.latencyMs - (u.layer === "troncal" ? 10_000 : 0);
-    if (u.layer !== "troncal" && said < k.said - 1000) return;
+    const said = u.at - u.latencyMs - (own ? 0 : 10_000);
+    if (own && said < k.said - 1000) return;
     /* Said again by somebody: older than what we heard straight from it. */
-    if (u.layer === "troncal") { if (this.now - k.directAt < 9000 || u.at - u.latencyMs - 1000 < k.at || u.latencyMs > 10_000) return; } else k.directAt = u.at;
+    if (!own) { if (this.now - k.directAt < 9000 || u.at - u.latencyMs - 1000 < k.at || u.latencyMs > 10_000) return; } else k.directAt = u.at;
     const was = k.state?.mode, op = this.dispatch.opOf(s.lastOrder);
     if (op && op !== "LOOK" && op !== "SIGNAL") k.circling = op === "ORBIT";
     /* Ave also says "observe" when it stays in a place and has looked at something before. For every rule here that is a hold. */
@@ -162,10 +193,15 @@ export class Bandada {
     k.state = s; k.at = u.at; k.said = said;
     this.sight(k);
     if (s.lat !== undefined && s.lon !== undefined) k.xy = this.world.frame.toXY([s.lat, s.lon]);
-    k.link = { via: u.sentinel, hops: u.hops, snr: u.snr, lastHeard: u.at, layer: u.layer };
-    const flying = s.mode !== "nest";
+    /* The backbone of a drone that the flock hears well is only a sign of life: its link is the flock. */
+    if (u.layer === "troncal" && this.now - (k.ways.bandada?.at ?? 0) < 15_000) k.link = { ...k.link, lastHeard: u.at };
+    else k.link = { via: u.sentinel, hops: u.hops, snr: u.snr, lastHeard: u.at, layer: u.layer };
+    const flying = s.mode !== "nest", trouble = s.charge && NO_CHARGE[s.charge];
+    if (trouble && trouble !== k.noCharge) this.hooks.log(k.spec.name, "It does not charge", { why: trouble });
+    k.noCharge = trouble;
     if (s.mode !== "hold") k.waitFrom = 0; else k.waitFrom ||= this.now;
     this.corridors.heard(k.spec.id, { at: u.at, lastOrder: s.lastOrder, nest: !flying, out: s.mode === "route" || s.mode === "observe" || s.mode === "hold", pos: k.xy, alt: s.alt });
+    if (s.lastOrder !== undefined) this.dispatch.follows(s.shortId, s.lastOrder, said, u.hops, this.now);
     this.follow(k);
     if (!flying) this.dispatch.landed(k.spec.id, this.now);
     if (was && was !== "nest" && s.mode === "nest") {
@@ -245,7 +281,14 @@ export class Bandada {
     return d < 250 ? `near ${best}` : "in the port waters";
   }
   private at(p: P): string { const s = this.place(p); return /^(near|in) /.test(s) ? s : `at ${s}`; }
+  /** By drone and number: when it came. */
+  private readonly alerts = new Map<string, number>();
   private heardAlert(a: Alert): void {
+    /* A late copy must not open again what a person has closed. */
+    const key = `${a.shortId}/${a.id}`;
+    for (const [x, at] of this.alerts) { if (this.now - at < SAME_ALERT_MS) break; this.alerts.delete(x); }
+    if (this.alerts.has(key)) return;
+    this.alerts.set(key, this.now);
     const p = this.world.frame.toXY([a.lat, a.lon]), by = this.world.byShort.get(a.shortId)?.id ?? this.world.sentinels.find((s) => s.shortId === a.shortId)?.id;
     if (!by) return;
     const drone = this.known.get(by), from = drone ? this.position(drone) : this.world.frame.toXY(this.sentinels.find((s) => s.id === by)!.pos), blind = a.errorM === DIRECTION_ONLY;
@@ -822,7 +865,7 @@ export class Bandada {
     }
     this.stopped();
     this.arrivals();
-    for (const k of this.known.values()) this.keepSteps(k);
+    for (const k of this.known.values()) { this.keepSteps(k); this.radios(k); }
     if (now - this.relayAt > 5000) { this.relayAt = now; this.relays(); }
     this.searches = 0;
     const first = { verify: 0, relay: 1, patrol: 2 };
@@ -1102,7 +1145,7 @@ export class Bandada {
         : duty ? (k.job!.phase === "called" && duty.crew.length > 1 ? `Taking over from ${this.name(duty.crew.find((x) => x !== k.spec.id)!)}: ${duty.label}` : duty.label) : k.steps ? `Moved by ${k.steps.by}` : k.manual ? "Under direct order" : "Waiting";
       return {
         id: k.spec.id, shortId: k.spec.shortId, dic: k.spec.dic, name: k.spec.name, model: k.spec.model, mode, pos: this.toLL(p), alt: Math.round((s?.alt ?? 0) * 10) / 10, heading: Math.round(s?.direction ?? 0), speed: Math.round((s?.speed ?? 0) * 10) / 10,
-        battery: s?.battery ?? 0, spareMin: this.spareMin(k), homeNest: k.spec.nest, link: k.link, duty: text,
+        battery: s?.battery ?? 0, spareMin: this.spareMin(k), homeNest: k.spec.nest, link: { ...k.link, ways: k.ways, ...(this.radioWarning(k) ? { warning: this.radioWarning(k) } : {}) }, ...(s?.charge ? { charge: { state: s.charge, ...(s.chargePct === undefined ? {} : { pct: s.chargePct }), ...(k.noCharge ? { fault: k.noCharge } : {}) } } : {}), duty: text,
         video: mode !== "nest" && this.now - k.at < 15_000 && this.sentinels.some((t) => t.online && t.internet && dist(this.world.frame.toXY(t.pos), p) < VIDEO_RANGE_M),
         ...(k.steps ? { manual: { by: k.steps.by, until: k.steps.until, heading: Math.round(k.steps.heading) % 360, busy: this.onStep(k) } } : {}), ...(k.ended ? { manualEnded: k.ended } : {}), ...(s?.eyes ? { eyes: s.eyes } : {}), ...(k.blind ? { notSeeing: { since: k.blind.since, text: this.blindText(k) } } : {}),
         ...(duty?.kind === "relay" ? { relay: duty.id.slice(2) } : {}), ...(duty?.routeId ? { routeId: duty.routeId } : {}), ...(duty?.incident ? { taskId: duty.incident } : {}), ...(k.target && mode !== "nest" && mode !== "return" && mode !== "landing" ? { target: this.toLL(k.target) } : {}),

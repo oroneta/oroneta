@@ -131,3 +131,22 @@ test("without a link: waits, goes home round the no-fly zones and lands; if the 
   back.round(100, -600); back.run(150); back.s.linked = false; back.run(75); assert.equal(back.d.mode, "lost");
   back.s.linked = true; back.run(2); assert.equal(back.d.mode, "hold", "as before the cut");
 });
+
+test("told to stop at any moment before a corner, it stays within 2 m of its lines", () => {
+  let worst = { m: 0, at: 0 };
+  for (let k = 0; k < 60; k++) {
+    const r = rig("mini-1"), a = { x: -300, y: 440 }, pad = r.d.pad;
+    /* A long leg, and then back at a right angle. */
+    const u = { x: (a.x - pad.x) / dist(a, pad), y: (a.y - pad.y) / dist(a, pad) }, end = { x: a.x - u.y * 40, y: a.y + u.x * 40 };
+    const points = [a, end].map((p) => { const [lat, lon] = world.frame.toLatLon(p); return { lat, lon, alt: r.d.spec.layerM, holdS: 0 }; });
+    for (const b of encodeRoute(77, points)) r.d.receive(TYPE.route, b, true, r.s.now, 0);
+    r.give({ op: "ROUTE", routeId: 77, turns: 1 });
+    assert.equal(last(r)[1], 0);
+    for (let i = 0; i < 2000 && dist(r.d.at, a) > 30; i++) r.run(0.2);
+    r.run(k * 0.2); r.give({ op: "HOLD" }); r.run(15);
+    const seg = (p: typeof a, q: typeof a) => { const l = dist(p, q), t = Math.max(0, Math.min(1, ((r.d.at.x - p.x) * (q.x - p.x) + (r.d.at.y - p.y) * (q.y - p.y)) / l ** 2)); return dist(r.d.at, { x: p.x + (q.x - p.x) * t, y: p.y + (q.y - p.y) * t }); };
+    const m = Math.min(seg(pad, a), seg(a, end));
+    if (m > worst.m) worst = { m, at: k * 0.2 };
+  }
+  assert.ok(worst.m > 0.5, "the corner was never cut"); assert.ok(worst.m < 2, `${worst.m.toFixed(2)} m, told ${worst.at.toFixed(1)} s after it was 30 m away`);
+});

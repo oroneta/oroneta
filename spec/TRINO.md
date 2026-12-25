@@ -22,20 +22,45 @@ Chosen with the simulator: [the numbers](../radio/RESULTS.md). Nothing here has 
 
 | Message | To | Layer |
 |---|---|---|
-| State | **All** (ARIS broadcast). Any Centinela takes it; the server drops the copies | flock |
-| ORDER for one drone | That drone, with ARIS acknowledgement, from the Centinela that heard it last | flock |
+| State | **All** (ARIS broadcast). Any Centinela takes it; the server drops the copies | flock, and [backbone if it has two radios](#drones-with-two-radios) |
+| ORDER for one drone | That drone, with ARIS acknowledgement, from the Centinela that heard it last | flock, and [backbone if it has two radios](#drones-with-two-radios) |
 | ORDER for all or a group | All, 3 copies one second apart, from every Centinela | flock, and backbone |
-| REPLY to an order for one | The Centinela that sent the order, with acknowledgement | the same |
-| REPLY to an order for all | All (any Centinela takes it) | flock |
-| ALERT | The best Centinela, with acknowledgement. If it does not answer, all, 3 times | flock |
+| REPLY to an order for one | The Centinela that sent the order, with acknowledgement. If it came by a repeater, all, once | the same |
+| REPLY to an order for all | All (any Centinela takes it) | flock, or backbone while the flock does not work |
+| ALERT | The best Centinela, with acknowledgement. If it does not answer, all, 3 times | flock. With two radios, those 3 go by the backbone |
 | ROUTE | That drone, with acknowledgement | flock |
-| BEACON | All, from every Centinela, every 10 s | flock |
+| BEACON | All, from every Centinela | flock every 10 s, backbone every 20 s |
 
 * **No node forwards for others** (`relay` 0 in ARIS, towers included). With 100 drones, forwarding uses up the 1 % that the law allows.
   Instead, a Centinela without internet says again on the flock layer the orders that it hears on the backbone. So does a Plus or a Pro, once, and only those of its own list.
 * State every 5 s in flight, never less than 3 s. In the nest, every 30 s.
 * A Centinela without airtime left says so, and the server sends the order through another one that hears the drone.
+* A Plus or a Pro does not say again an order that is for itself alone.
 * ARIS HELLO every 30 s. A module near more than 60 nodes needs a table of 128 peers.
+
+### Drones with two radios
+
+Mini, Plus and Pro hear both layers. The flock is the first one. **The backbone is for when the flock does not work**, not a second copy of everything.
+
+A drone counts its flock as **bad** if one of these is true:
+
+* It has heard no Centinela on the flock for 25 s.
+* The Centinela that it hears best says *deaf* in its BEACON: nobody reaches it on the flock. Ignored in the nest.
+* A new order for it alone came by the backbone in the last 60 s. The server only does that if the flock fails.
+
+| Message | Flock works | Flock is bad |
+|---|---|---|
+| State, flock | Every 5 s | The same: that is how everybody knows that it works again |
+| State, backbone | Every 5 min, to prove that this radio is alive | Every 20 s, or 0.7 s for each neighbour on the backbone if that is more. A new mode or order brings it forward, never less than 5 s after the last one |
+| ORDER for it | Flock first. If nobody confirms, the other layer, and so on | Backbone first, if the server has not heard it on the flock for 30 s |
+| HOLD or RETURN of a person | Both at once | Both at once |
+| REPLY | By the layer of the order. If nobody confirms, once by the other | The same |
+| ALERT | Flock. If nobody confirms, backbone | Backbone, 3 times |
+
+* **Every copy of an order has the same id.** The drone obeys the first one and answers 3 to the second.
+* The server drops the second copy of an alert by drone and alert id.
+* The server calls a drone in the air that the flock has not brought for 30 s, with a LOOK that has already expired, every 50 s by the backbone. The drone answers 2 and changes nothing, and it knows that its flock is bad.
+* With both layers jammed nothing arrives, and the drone does [what it does without a link](../firmware/README.md).
 
 ## State (ARIS Data)
 
@@ -48,12 +73,15 @@ Chosen with the simulator: [the numbers](../radio/RESULTS.md). Nothing here has 
 | 194 | `last_order` | id of the last order accepted, always 4 bytes, unsigned |
 | 195 | `no_fly` | version of the no-fly zones on board, 1-65535. Only in the nest (`mode` 0) |
 | 196 | `eyes` | the camera program: 0 does not see, 1 sees, 2 sees but slower because it is hot, 3 is not looking (starting or on standby) |
+| 197 | `charge` | the charge board, only in the nest: 0 not on the feet, 1 waiting, 2 charging, 3 full, 4 opened by Ave. It does not charge because: 11 battery cold, 12 hot, 13 battery wrong, 14 voltage of the feet wrong, 15 cut-off. Any other value is an error |
+| 198 | `charge_pct` | 0-100: how much of the full current the battery takes now. Always together with `charge` |
 
 * ARIS Data writes signed numbers in as few bytes as possible. `short_id` 40000 takes 3 bytes, because in 2 it would be negative.
 * `last_order` is read as unsigned: keep the low 32 bits.
 * A drone that does not know where it is leaves out `position`. One that has not accepted any order leaves out `last_order`.
 * A drone in its nest that has no no-fly zones on board leaves out `no_fly`. The server compares it with its own version: a drone that is missing it or has another one must not take off until it is loaded again.
 * `altitude` can be negative.
+* While it waits, charges or is full, a drone in its nest says its state every 10 s: the nest lowers the current if it hears nothing for 30 s.
 * Only a drone with a camera program says `eyes`, and then always: one that never started is a 0. **It is only information.** No order is refused and no flight changes because of it.
 
 ## ORDER
@@ -150,7 +178,7 @@ It always goes to a single drone, with ARIS acknowledgement. It gets no REPLY: t
 
 ## BEACON
 
-version (1), time (4), flags (1). Flags: bit 0, this Centinela has internet.
+version (1), time (4), flags (1). Flags: bit 0, this Centinela has internet. Bit 1, *deaf*: it has heard no state on the flock layer for 30 s.
 
 It says *here I am*. A drone that hears nothing from any Centinela for 30 s has lost its link. Without BEACON it would only notice when the ARIS routes expire, after more than a minute.
 A drone without a clock of its own (Nano) takes the time from here. One with GNSS ignores it. A Centinela without a good clock sends time 0.

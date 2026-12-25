@@ -1,0 +1,48 @@
+# The eyes of the drone. Copy to /etc/systemd/system, then: systemctl enable --now oroneta-vision
+# Nothing of the flight may have After=, Requires= or Wants= on this unit. Ave and the autopilot do not need it.
+[Unit]
+Description=Oroneta vision
+# 5 starts in 5 minutes. Then it stays stopped until the next power-up, and the panel says that the drone does not see.
+StartLimitIntervalSec=300
+StartLimitBurst=5
+
+[Service]
+Type=notify
+NotifyAccess=main
+User=oroneta-vision
+SupplementaryGroups=video render dialout
+WorkingDirectory=/opt/oroneta/vision
+ExecStart=/opt/oroneta/vision/.venv/bin/python -m oroneta_vision.service --conf /etc/oroneta/vision.conf
+# The first start with a new model builds the TensorRT engine, which takes minutes.
+TimeoutStartSec=900
+TimeoutStopSec=5
+# Without a step of its main loop for 30 s, systemd kills it and starts it again.
+WatchdogSec=30
+Restart=always
+RestartSec=5
+
+# If Ave runs on this same computer, Ave goes first.
+Nice=10
+CPUWeight=20
+IOWeight=20
+MemoryMax=70%
+OOMScoreAdjust=900
+TasksMax=200
+
+# It can write only its models and engines, talk only to this computer, and leaves no picture in a crash file.
+StateDirectory=oroneta-vision
+Environment=PYTHONDONTWRITEBYTECODE=1
+LimitCORE=0
+UMask=0077
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_UNIX AF_INET
+IPAddressDeny=any
+IPAddressAllow=localhost
+# A Centinela with a network camera adds its address: systemctl edit oroneta-vision, IPAddressAllow=10.0.0.20
+
+[Install]
+WantedBy=multi-user.target

@@ -5,8 +5,8 @@ from pathlib import Path
 
 import cv2
 import numpy as np
-import onnxruntime as ort
 
+from . import engine
 from .geometry import View, outline, overlap
 
 COCO = {0: "person", 1: "vehicle", 2: "vehicle", 3: "vehicle", 5: "vehicle", 7: "vehicle", 8: "vessel"}
@@ -41,12 +41,6 @@ def suppress(kinds, boxes, scores, limit) -> list[int]:
     return [int(i) for k in np.unique(kinds) for i in np.flatnonzero(kinds == k)[nms(boxes[kinds == k], scores[kinds == k], limit)]]
 
 
-def session(path, threads=0):
-    options = ort.SessionOptions()
-    options.intra_op_num_threads = threads
-    return ort.InferenceSession(str(path), options, providers=["CPUExecutionProvider"])
-
-
 def letterbox(image, size, pad=114):
     """Fit in a square and keep the proportions. Returns the picture, the scale and the left and top margins."""
     h, w = image.shape[:2]
@@ -62,14 +56,14 @@ class DFine:
     """D-FINE. Input stretched to 640x640, RGB, 0-1. It should need no suppression, but it does sometimes box
     a thing twice, for example as car and as truck. Both are `vehicle` here, so one of them is removed."""
 
-    def __init__(self, path, threads=0, names=COCO):
-        self.run, self.names = session(path, threads).run, names
+    def __init__(self, path, threads=0, names=COCO, on="cpu", cache=None):
+        self.engine, self.names = engine.load(path, on, threads, cache), names
 
     def raw(self, image, floor):
         h, w = image.shape[:2]
         x = cv2.cvtColor(cv2.resize(image, (640, 640), interpolation=cv2.INTER_LINEAR), cv2.COLOR_BGR2RGB)
         x = x.transpose(2, 0, 1)[None].astype(np.float32) / 255
-        labels, boxes, scores = self.run(None, {"images": x, "orig_target_sizes": np.array([[w, h]], np.int64)})
+        labels, boxes, scores = self.engine.run({"images": x, "orig_target_sizes": np.array([[w, h]], np.int64)})
         ok = scores[0] >= floor
         labels, boxes, scores = labels[0][ok], boxes[0][ok], scores[0][ok]
         kinds = np.array([self.names.get(int(n), str(n)) for n in labels])
@@ -81,12 +75,12 @@ class Yolov8:
     """Output layout of the FireGuard weights: 4 numbers of the box and one score for each class."""
 
     def __init__(self, path, threads=0, names=FIRE, size=416):
-        self.run, self.names, self.size = session(path, threads).run, names, size
+        self.engine, self.names, self.size = engine.load(path, "cpu", threads), names, size
 
     def raw(self, image, floor):
         x, k, left, top = letterbox(image, self.size)
         x = x[:, :, ::-1].transpose(2, 0, 1)[None].astype(np.float32) / 255
-        out = self.run(None, {"images": x})[0][0].T
+        out = self.engine.run({"images": x})[0][0].T
         labels, scores = out[:, 4:].argmax(1), out[:, 4:].max(1)
         ok = scores >= floor
         out, labels, scores = out[ok], labels[ok], scores[ok]

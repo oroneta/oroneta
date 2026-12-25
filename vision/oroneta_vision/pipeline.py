@@ -38,7 +38,8 @@ class Pipeline:
         self.frames, self.no_pose, self.detections = 0, 0, []
 
     def step(self, frame, pose, t) -> list[dict]:
-        """Alerts to send now, as records ready for JSON. `t` is Unix time. Without a pose nothing is sent."""
+        """Alerts to send now, as records ready for JSON. `t` is Unix time. Without a pose nothing is sent.
+        `pose` may be a function: it is asked after the detection, when the poses around the frame have arrived."""
         self.frames += 1
         views = equirect_views(frame) if self.equirect else flat_views(frame, self.hfov, self.grid)
         floor = dict(self.floor)
@@ -47,6 +48,7 @@ class Pipeline:
         seen = detect(self.models, views, floor)
         people = [d.rays for d in seen if d.cls == "person"]
         self.detections = [d for d in seen if d.cls in self.floor and d.score >= self.floor[d.cls]]
+        pose = pose() if callable(pose) else pose
         if pose is None:
             self.no_pose += 1
             return []

@@ -108,7 +108,7 @@ Other programs were using the computer heavily during every measurement (load of
 | Whole path, one flat view 1280x720, D-FINE-N | 306 / 129 ms | | under 337 MB |
 | Whole path, 360 image 3840x1920 (12 tiles), D-FINE-N | 3.3 / 1.4 s | | 337 MB |
 
-At these speeds the first alert from a 360 image takes 6 to 13 s. A Centinela needs a board with an accelerator, or fewer tiles. The target board is not chosen, so nothing has been measured on it.
+At these speeds the first alert from a 360 image takes 6 to 13 s. A Centinela needs a board with an accelerator. The choice is a Jetson Orin Nano ([COMPUTERS.md](COMPUTERS.md)); measuring on it is the next step.
 
 ## Test set for a real port
 

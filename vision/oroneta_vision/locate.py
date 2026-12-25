@@ -20,10 +20,12 @@ class Pose:
     yaw: float = 0.0
     pitch: float = 0.0
     roll: float = 0.0
+    mount: np.ndarray | None = None  # camera to aircraft, when the angles are those of the aircraft
 
     @property
     def matrix(self):
-        return rotation(self.yaw, self.pitch, self.roll)
+        turn = rotation(self.yaw, self.pitch, self.roll)
+        return turn if self.mount is None else turn @ self.mount
 
 
 class PoseTrack:

@@ -23,6 +23,8 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 .venv/bin/python -m oroneta_vision flight.mp4 --short-id 7 --pose poses.jsonl --annotate out/
 ```
 
+**On a drone it starts by itself**, with live poses from Ave, signed models and a heartbeat: [COMPUTERS.md](COMPUTERS.md#on-board). The commands above are for recorded video and for tests.
+
 Alerts go to standard output, one JSON object per line. `hex` is the ALERT for the radio. `errorM` is the likely error of the position, and `directionOnly` says that the distance is unknown: then the place is only a point in that direction, 400 m away. A summary goes to standard error.
 
 `--send-to PORT` also hands each alert to the program that has the radio on the same computer: Ave (the on-board program) or `firmware/centinela/centinela.py`. It is one line of text by UDP, `alert CLASS CONFIDENCE LATITUDE LONGITUDE SENSOR ERROR_M`, and never leaves the computer.
@@ -49,6 +51,6 @@ Tests, with one command: `./test.sh`. One of them runs the whole way: video, thi
 - The confidence is the opinion of the model, not a probability.
 - A live HTTP stream was tested. RTSP uses the same code but was not tested with a real camera.
 - `--send-to` has no acknowledgement. If the radio program is stopped, the alert is lost and a warning is written.
-- The pose of a drone comes from a file. Reading it live from Ave is not made.
+- Live poses are those of the aircraft: a camera on a gimbal gets a wrong place.
 
-[MODELS.md](MODELS.md) licences · [BENCHMARK.md](BENCHMARK.md) measurements and test plan · [TRAINING.md](TRAINING.md) the next fire model · [PRIVACY.md](PRIVACY.md) privacy
+[COMPUTERS.md](COMPUTERS.md) boards and start-up · [MODELS.md](MODELS.md) licences · [BENCHMARK.md](BENCHMARK.md) measurements and test plan · [TRAINING.md](TRAINING.md) the next fire model · [PRIVACY.md](PRIVACY.md) privacy

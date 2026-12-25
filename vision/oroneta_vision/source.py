@@ -51,8 +51,16 @@ def frames(source: str, fps: float, start: float | None = None):
         video.release()
 
 
-def _live(source, fps, wait_s=10.0):
-    """Always the newest frame: if detection is slow, frames are skipped and delay does not grow. It reconnects."""
+def _taken(video, delay_s):
+    """When the frame was taken, in time.monotonic(). A V4L2 camera says it. For the others, now less the usual delay."""
+    now = time.monotonic()
+    said = video.get(cv2.CAP_PROP_POS_MSEC) / 1000
+    return said if 0 <= now - said < 1 else now - delay_s
+
+
+def live(source, fps, delay_s=0.0, wait_s=10.0):
+    """Yields (time.monotonic() when it was taken, frame). Always the newest frame: if detection is slow, frames are
+    skipped and delay does not grow. It reconnects. `fps` is a function: the rate can change while it runs."""
     box, ready, stop = {}, threading.Condition(), threading.Event()
 
     def read():
@@ -63,13 +71,13 @@ def _live(source, fps, wait_s=10.0):
                 if not ok:
                     break
                 with ready:
-                    box["frame"] = (time.time(), image)
+                    box["frame"] = (_taken(video, delay_s), image)
                     ready.notify()
             video.release()
             stop.wait(1)
 
     threading.Thread(target=read, daemon=True).start()
-    begin, due = time.time(), 0.0
+    due = 0.0
     try:
         while True:
             with ready:
@@ -78,7 +86,13 @@ def _live(source, fps, wait_s=10.0):
                 at, image = box.pop("frame")
             if at < due:
                 continue
-            due = max(due + 1 / fps, at)
-            yield at, at - begin, image
+            due = max(due + 1 / fps(), at)
+            yield at, image
     finally:
         stop.set()
+
+
+def _live(source, fps):
+    begin, start = time.monotonic(), time.time()
+    for at, image in live(source, lambda: fps):
+        yield start + at - begin, at - begin, image

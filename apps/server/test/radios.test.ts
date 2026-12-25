@@ -171,3 +171,14 @@ test("charge: what the board says is shown, and what stops it is written down on
     }
   } finally { b.app.close(); }
 });
+
+test("an old state that the backbone kept for minutes does not move a drone back, while the flock is heard", async () => {
+  const { b } = await out("mini-1");
+  try {
+    await b.run(20);
+    const k = b.app.bandada.known.get("mini-1")!, old = encodeState({ ...k.state!, lat: 39.75, lon: -0.18, lastOrder: k.state!.lastOrder! - 100 }), was = { ...k.xy! };
+    b.app.field.events.uplink({ sentinel: "CN-01", type: TYPE.state, bytes: old, hops: 1, snr: 30, layer: "troncal", at: b.app.now + 1, latencyMs: 500, from: k.spec.shortId });
+    assert.ok(Math.hypot(k.xy!.x - was.x, k.xy!.y - was.y) < 1, JSON.stringify([k.xy, was]));
+    assert.equal(b.log.some((e) => e.action === "Drone away from its lines"), false);
+  } finally { b.app.close(); }
+});

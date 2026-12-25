@@ -45,23 +45,21 @@ An order that is still on the air counts as movement: ARIS repeats a message for
 
 | Simulated, one hour | 60 drones in the air | 100 in the air |
 |---|---|---|
-| Closest true distance | 10.5 m | 9.6 m |
-| Pieces of patrol per hour | 1306 | 2164 |
+| Closest true distance | 8.7 m | 8.6 m |
+| Pieces of patrol per hour | 1243 | 2069 |
 
 The site is invented, 6 × 4 km, with 2.5 drones for each one in the air. `pnpm stress` repeats it. The server refuses more than 100: nobody has tried.
 
-**What HOME costs.** Real ARIS code, the same engine with and without it. `Order to yes`: from the first message to the answer of the drone.
+**What the radio carries.** The port, and invented sites with 60 and 100 drones, for 15 to 30 minutes. ARIS code of the firmware 2.4.2, HELLO every 60 s as the installer sets it. `Order to yes`: from the first message to the answer of the drone.
 
-| Drones | Flock layer, sum of all | Backbone, sum of all | Busiest Centinela | Order to yes, median |
-|---|---|---|---|---|
-| 18, without HOME | 4.6 % | 10.1 % | 0.13 % | 0.6 s |
-| 18, with HOME | 4.9 % | 10.8 % | 0.15 % | 1.2 s |
-| 60, without | 14.1 % | 34.2 % | 0.25 % | 0.6 s |
-| 60, with | 14.9 % | 36.0 % | 0.38 % | 1.2 s |
-| 100, without | 51.9 % | 99.9 % | 0.22 % | 0.6 s |
-| 100, with | 53.2 % | 99.9 % | 0.25 % | 1.2 s |
+| Drones | Flock layer, sum of all | Backbone, sum of all | Busiest Centinela | Order to yes, median | Slowest 5 % |
+|---|---|---|---|---|---|
+| 18 | 4.7 % | 9.9 % | 0.11 % | 1.4 s | 2.8 s |
+| 60 | 13.1 % | 35.7 % | 0.40 % | 1.4 s | 1.8 s |
+| 100 | 64.4 % | 100 % | 0.29 % | 1.2 s | 2.4 s |
 
-With 100 drones the backbone is full, with HOME or without it. The slowest 5 % of the orders then take from 3 to 7 s.
+**The radio holds 70 drones in one place, not 100.** At 100 the backbone is full, and 29 % of the messages with a receipt were lost at the first try. Why, and what changes it: [`radio/RESULTS.md`](../../radio/RESULTS.md#where-it-breaks).
+HOME, the way home, is about half of the bytes that the server sends. It adds about 0.6 s to each order, and 1 to 2 points to each layer at 60 drones. That was compared with an older ARIS library and HELLO every 30 s.
 
 **The port has 18 drones: the quays all the time, both perimeters every 20 minutes and the high watch every 30.**
 Continuous watch on all four is an option, with 24 to 28 drones.
@@ -74,21 +72,49 @@ If the four were continuous: time with a drone on its line and in contact, lowes
 | 24 drones, 20 C: 1 Pro, 3 Plus and 2 Mini more | 98 % | 98 % | 99 % | 99 % |
 | 28 drones, 35 C: 3 Pro, 4 Plus and 3 Mini more | 96 % | 97 % | 98 % | 99 % |
 
-24 and 28 are the smallest fleets found, not proven to be the smallest. They leave no spare drone for repairs, nor for the daily charge that balances the cells (the hour at full voltage is not simulated).
+24 and 28 are the smallest fleets found, not proven to be the smallest, and with the Pro before 25 December. They leave no spare drone for repairs, nor for the daily charge that balances the cells (the hour at full voltage is not simulated).
 
 **What the port keeps of its plan with an incident every 30 minutes.** 30 days of 8 hours for each line. In turns: an intruder, a fire, a Centinela down. A person decides 2 minutes after the proposal. Simulated on 25 December 2026, nothing measured:
 
 | | Quays, mean | Quays, worst day | Days under 95 % | Longest gap | North rounds kept, mean and worst day | South | High watch |
 |---|---|---|---|---|---|---|---|
-| 18 drones, 20 C | 98.9 % | 97.9 % | 0 | 3.4 min | 98.5 %, 88.0 % | 96.7 %, 84.0 % | 99.2 %, 93.8 % |
-| 18 drones, 35 C | 95.5 % | 90.9 % | 12 | 10.6 min | 86.7 %, 75.0 % | 77.0 %, 58.3 % | 71.3 %, 50.0 % |
-| 19 drones, 35 C: 1 Mini more at the fishing dock | 98.6 % | 95.8 % | 0 | 4.4 min | 98.2 %, 91.7 % | 96.6 %, 91.3 % | 79.5 %, 58.8 % |
+| 18 drones, 20 C | 98.9 % | 97.9 % | 0 | 3.8 min | 98.1 %, 88.0 % | 96.0 %, 84.0 % | 99.2 %, 93.8 % |
+| 18 drones, 35 C | 96.6 % | 91.4 % | 2 | 9.0 min | 91.1 %, 75.0 % | 83.4 %, 68.0 % | 84.1 %, 64.7 % |
+| 19 drones, 35 C: 1 Mini more at the fishing dock | 99.0 % | 98.1 % | 0 | 2.4 min | 98.1 %, 91.7 % | 96.3 %, 88.5 % | 95.0 %, 81.3 % |
 
-The warehouse kept every round, and the fishing dock too, but for 2 of the 30 hot days with 18 drones.
+The warehouse and the fishing dock kept every round. With the Pro of 25 December, which charges faster in the heat (65 minutes, before 100).
 
 **The figure to promise, with one incident every 30 minutes or fewer.** Up to 20 C: the quays 97 % of each day, and 95 % of the rounds as the mean of a month. At 35 C, 18 drones keep the quays only 90 % of each day.
-**With one Mini more they are 95 % of each day, also at 35 C,** and the rounds of both perimeters 95 % as the mean of a month. That is 972 EUR of parts (`cost_parts_eur`), and a fourth place in the nest at the fishing dock, which is not in that figure. The high watch then still loses one round in five.
+**With one Mini more they are 95 % of each day, also at 35 C,** and the rounds of both perimeters 95 % as the mean of a month. That is 972 EUR of parts (`cost_parts_eur`), and a fourth place in the nest at the fishing dock, which is not in that figure. The high watch then loses one round in twenty.
 Use a month of days for these figures: with two days it is easy to be lucky.
+
+**Stage 1, the first sale.** [`port-llevant-stage1.json`](../../spec/port-llevant-stage1.json) is the same port with 3 Centinelas, 5 nests, 3 Mini and 2 Plus. The other two Mini of the offer are spares on a shelf. It comes from `node scripts/build-stage1.ts`.
+
+* **Centinelas** at the west gate, the container terminal and the fuel terminal. No place of the fence is more than 760 m from one. The three places of the full port that looked right for this leave 1,000 m.
+* **Mini nests** in the middle of each side of the fence: west, north, south. No alarm is more than 740 m from one in a straight line.
+* **Plus nests** between them, at the two corners by the gates. A Plus on its round, or in its nest, also goes to an alarm.
+* **Two rounds,** each every 30 minutes: the north fence with the container yard, and the south fence. The Plus fly them, and a Mini when no Plus is ready.
+
+Alarms come at random, two of three on the fence and the rest in the yard. One of three is a person, the others are nothing. The drone leaves by itself. If the guard has to accept first, add that time. Nothing here is measured:
+
+| Whole days, 24 hours | Drone over the alarm: median, 9 of 10, worst | In 2 min or less | No drone free | Rounds kept | Hours of rounds a day |
+|---|---|---|---|---|---|
+| 20 C, an alarm every 30 min, 30 days | 47 s, 79 s, 186 s | 97.3 % | 0 of 1326 | 100 % | 12.8 |
+| 35 C, an alarm every 30 min, 30 days | 48 s, 82 s, 275 s | 96.8 % | 1 of 1325 | 99.9 % | 12.9 |
+| 20 C, 900 alarms a year, 30 days | 45 s, 77 s, 139 s | 96.1 % | 0 of 76 | 100 % | 12.6 |
+| 35 C, 900 alarms a year, 30 days | 47 s, 81 s, 131 s | 97.4 % | 0 of 76 | 100 % | 12.6 |
+| Wind of 9.5 m/s, 10 days | 49 s, 84 s, 143 s | 96.4 % | 0 of 412 | 100 % | 13.5 |
+| One Centinela down, the worst of the three, 10 days | 48 s, 90 s, 175 s | 96.4 % | 0 of 412 | 99 % | 13.1 |
+| One Plus out, the worst of the two, 10 days | 55 s, 123 s, 613 s | 89.1 % | 1 of 412 | 99 % | 13.0 |
+| One Mini out, the worst of the three, 10 days | 58 s, 127 s, 858 s | 84.5 % | 6 of 412 | 99 % | 12.9 |
+| Only the Plus fly rounds, 10 days | 47 s, 72 s, 133 s | 98.5 % | 0 of 412 | **64 % and 74 %** | 10.1 |
+
+The figures in one line of "the worst" can come from different drones or towers. The last four are at 20 C with an alarm every 30 minutes.
+Hours in the air a day with that rate: each Plus 4.9, the Mini of the north and the south 4.6, the Mini of the west 1.3.
+Orders answered in 5 s: 99.0 to 99.3 %. The rest took 7 s: they were for a drone on its round, which stops first. With a Centinela down, 92 to 95 %, because the backbone comes second.
+**What to change first: put the two spare Mini in the nests,** one more place at the container terminal and one at the fuel terminal. Then 100 % of the alarms had a drone in 2 minutes, the slowest in 106 s, and with one Mini out still 98.8 % (10 days each, 20 C).
+The Mini are already in the offer. The two places are new: at most 309 EUR of parts each, the whole [Nest S](../../hardware/nest/s/BOM.csv).
+Repeat a line: `guard()` in [`test/guard.ts`](test/guard.ts).
 
 **What was really kept** is in the snapshot and in each tick, as `patrols`: percent, minutes measured, and since when a line is empty. A drone on its way does not count.
 

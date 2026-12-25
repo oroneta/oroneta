@@ -231,6 +231,10 @@ export class Dispatch {
       else if (l.doubt && said > l.doubt.at) this.reply(l.doubt.r, l.doubt.hops, now, true);
     }
   }
+  /** It has been still for a while where a GO sends it, and says that it follows that order: it is done, and its "done" got lost on the way. */
+  arrived(shortId: number, lastOrder: number, over: (at: [number, number]) => boolean, hops: number, now: number): void {
+    for (const o of this.open) for (const l of o.legs) if (l.shortId === shortId && !l.closed && l.status === "accepted" && l.body.op === "GO" && l.ids.includes(lastOrder) && over([l.body.lat, l.body.lon])) this.reply({ shortId, orderId: lastOrder, result: RESULT.done, data: 0 }, hops, now);
+  }
   reply(r: Reply, hops: number, now: number, sure = false): void {
     const hit = this.byTrino.get(`${r.orderId}/${r.shortId}`);
     if (!hit) return;

@@ -32,6 +32,8 @@ const NO_LINES_MS = 90_000;
 const HEARD_MS = 30_000;
 /** Two radios. Without a word on the flock for this long, it is lost for us: in the air it speaks every 5 s, in the nest every 30 s. On the backbone it speaks at least every 5 minutes. */
 const FLOCK_LOST_MS = 30_000, FLOCK_LOST_NEST_MS = 75_000, FAR_LOST_MS = 11 * 60_000, CALL_MS = 50_000;
+/** Still at the end of its GO for this long: its "done" got lost. */
+const DONE_LOST_MS = 10_000;
 /** The same alert can come twice, by each radio. */
 const SAME_ALERT_MS = 30 * 60_000;
 const NO_CHARGE: Partial<Record<TrinoCharge, string>> = { cold: "The battery is too cold to charge", hot: "The battery is too hot to charge", battery: "Something is wrong with the battery, so it does not charge", feet: "It does not touch the charging plates well", cutoff: "The charge board cut the current" };
@@ -184,6 +186,8 @@ export class Bandada {
     /* ARIS can deliver an old one after a newer one. Whoever says it again may have kept it for 10 s. */
     const said = u.at - u.latencyMs - (own ? 0 : 10_000);
     if (own && said < k.said - 1000) return;
+    /* A full backbone can keep a state for minutes, and it does not say when it was made. While the flock is heard, one that follows an older order is from before. */
+    if (u.layer === "troncal" && this.now - (k.ways.bandada?.at ?? 0) < 15_000 && s.lastOrder !== undefined && s.lastOrder < (k.state?.lastOrder ?? 0)) return;
     /* Said again by somebody: older than what we heard straight from it. */
     if (!own) { if (this.now - k.directAt < 9000 || u.at - u.latencyMs - 1000 < k.at || u.latencyMs > 10_000) return; } else k.directAt = u.at;
     const was = k.state?.mode, op = this.dispatch.opOf(s.lastOrder);
@@ -202,6 +206,7 @@ export class Bandada {
     if (s.mode !== "hold") k.waitFrom = 0; else k.waitFrom ||= this.now;
     this.corridors.heard(k.spec.id, { at: u.at, lastOrder: s.lastOrder, nest: !flying, out: s.mode === "route" || s.mode === "observe" || s.mode === "hold", pos: k.xy, alt: s.alt });
     if (s.lastOrder !== undefined) this.dispatch.follows(s.shortId, s.lastOrder, said, u.hops, this.now);
+    if (s.lastOrder !== undefined && s.mode === "hold" && s.speed <= 0.5 && this.now - k.waitFrom > DONE_LOST_MS) this.dispatch.arrived(s.shortId, s.lastOrder, (at) => dist(this.world.frame.toXY(at), k.xy) < 15, u.hops, this.now);
     this.follow(k);
     if (!flying) this.dispatch.landed(k.spec.id, this.now);
     if (was && was !== "nest" && s.mode === "nest") {
@@ -824,11 +829,11 @@ export class Bandada {
     return (m === "route" || m === "hold") && dist(this.position(k), k.job!.entry) < 60;
   }
 
-  /** Where drones are left without radio because a Centinela is down, a Plus or a Pro goes up and repeats. */
+  /** Where drones are left without radio because a Centinela is down, a Plus or a Pro goes up and repeats. Only for those with one radio: the others go on by the backbone, which reaches the whole site. */
   private relays(): void {
     const at = (s: Sentinel) => this.world.frame.toXY(s.pos), down = this.sentinels.filter((s) => !s.online), up = this.sentinels.filter((s) => s.online), want = new Map<string, { at: P; name: string }>();
     const any = this.world.drones.find((d) => d.model === "QN100" || d.model === "QN210");
-    if (down.length && any && up.some((s) => s.internet)) {
+    if (down.length && any && this.world.drones.some((d) => d.model !== "QN020" && this.world.model(d).radios === 1) && up.some((s) => s.internet)) {
       const reach = (p: P, s: Sentinel) => dist(p, at(s)) < TOWER_REACH_M, air = this.book.get(any);
       let dark = [...this.coverage.cells.map((c) => c.xy), ...this.outdoor().flatMap((r) => r.points.map((p) => this.world.frame.toXY(p.pos)))].filter((p) => down.some((s) => reach(p, s)) && !up.some((s) => reach(p, s)));
       while (dark.length > 2 && want.size < 3) {

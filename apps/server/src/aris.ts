@@ -12,6 +12,8 @@ export interface Lines { send(line: string): void; onLine(f: (line: string) => v
 /** Nodes need this long to find each other after power on. */
 const DISCOVERY_MS = 40_000;
 const POLL_MS = 10_000;
+/** What the installer sets, spec/TRINO.md. With 30 s the backbone is full much sooner. */
+const HELLO_S = 60;
 
 type Line = Record<string, unknown> & { ev: string };
 interface Hop { t: number; from: string; to: string; layer: Layer; origin: string }
@@ -52,7 +54,7 @@ export class ArisRadio implements Radio {
 
   async start(nodes: RadioNode[], epoch: number): Promise<void> {
     const must = async (o: Record<string, unknown>) => { const r = await this.cmd(o); if (r.ev === "error") throw new Error(`aris-air: ${JSON.stringify(r)}`); };
-    await must({ cmd: "reset", seed: this.seed });
+    await must({ cmd: "reset", seed: this.seed, hello_s: HELLO_S });
     await must({ cmd: "trace", hops: true });
     for (const n of nodes) await must({ cmd: "add", id: n.id, x: Math.round(n.x), y: Math.round(n.y), role: n.role, layers: n.layers });
     await must({ cmd: "step", ms: DISCOVERY_MS });

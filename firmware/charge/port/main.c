@@ -13,7 +13,7 @@ static uint32_t adc(int ch) {
     return s / 8;
 }
 int main(void) {
-    charge_t c; charge_in_t in; char line[40]; uint32_t said = 0; int n = 0, at = 0;
+    charge_t c; charge_in_t in; char line[44]; uint32_t said = 0; int n = 0, at = 0;
     RCC_IOPENR = 3; RCC_APBENR2 = 1u << 14 | 1u << 20; (void)RCC_APBENR2;
     pin_set(A, 3, 0); pin_mode(A, 3, 1); pin_mode(B, 5, 1); pin_mode(B, 6, 1);
     SYST_RVR = 16000 - 1; SYST_CVR = 0; SYST_CSR = 7;

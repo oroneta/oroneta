@@ -1,0 +1,4 @@
+(fp_lib_table
+  (version 7)
+  (lib (name "oro")(type "KiCad")(uri "${KIPRJMOD}/lib/oro.pretty")(options "")(descr "Oroneta parts"))
+)

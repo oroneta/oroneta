@@ -1,7 +1,7 @@
 (kicad_sch (version 20231120) (generator "eeschema") (generator_version "8.0")
 (uuid "396f26e4-0dac-57d9-9314-daa9c1f9f481")
 (paper "A3")
-(title_block (title "Oroneta Halt switch 6S") (date "2026-12-24") (rev "A") (company "Oroneta") (comment 1 "CERN-OHL-S-2.0") (comment 2 "Designed and checked by tools only: never built or measured"))
+(title_block (title "Oroneta Halt switch 6S, Micro only") (date "2026-12-24") (rev "A") (company "Oroneta") (comment 1 "CERN-OHL-S-2.0") (comment 2 "Designed and checked by tools only: never built or measured"))
 (lib_symbols
 (symbol "Diode:BAT54S"
   (pin_names
@@ -2349,7 +2349,7 @@
 (symbol (lib_id "Connector_Generic:Conn_01x05") (at 39.37 204.47 0) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "50c1d7ce-b6d4-5f56-bf6a-6523b2aec791")
   (property "Reference" "J1" (at 39.37 196.85 0) (effects (font (size 1.27 1.27))))
   (property "Value" "HALT" (at 39.37 212.09 0) (effects (font (size 1.27 1.27))))
-  (property "Footprint" "oro:Pads_1x05_P2.00mm" (at 39.37 204.47 0) (effects (font (size 1.27 1.27)) hide))
+  (property "Footprint" "oro:Pads_1x05_P2.40mm" (at 39.37 204.47 0) (effects (font (size 1.27 1.27)) hide))
   (property "Datasheet" "~" (at 39.37 204.47 0) (effects (font (size 1.27 1.27)) hide))
   
   (pin "1" (uuid "1f31a8b5-51f9-5dc9-a2c0-4b6acefd811d")) (pin "2" (uuid "30188d64-d259-5b91-9200-ff08d4238592")) (pin "3" (uuid "aa40dc45-0886-5f2c-8c06-c92141ec233c")) (pin "4" (uuid "77d0e61e-75ab-5052-8a12-108436d13022")) (pin "5" (uuid "1c2e1c53-69e3-5a61-9c8e-34d220275cc2"))

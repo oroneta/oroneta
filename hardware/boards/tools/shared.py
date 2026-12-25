@@ -4,6 +4,7 @@ import os
 S = os.path.dirname(os.path.dirname(os.path.abspath(__file__))) + "/shared"
 PARTS = {   # name: (data sheet, left pins from the top, right pins from the top); a pin is (number, name, type)
     "LM74502": ("https://www.ti.com/lit/ds/symlink/lm74502.pdf", [(5, "VS", "power_in"), (4, "VCAP", "passive"), (1, "EN/UVLO", "input"), (7, "OV", "input"), (2, "GND", "power_in")], [(6, "GATE", "output"), (8, "SRC", "passive"), (3, "NC", "no_connect")]),
+    "LTC7001": ("https://www.analog.com/media/en/technical-documentation/data-sheets/ltc7001.pdf", [(1, "VCC", "power_in"), (2, "VCCUV", "passive"), (4, "INP", "input"), (5, "OVLO", "input"), (3, "GND", "power_in"), (11, "GND", "power_in")], [(9, "BST", "passive"), (7, "TGUP", "output"), (6, "TGDN", "output"), (8, "TS", "passive"), (10, "NC", "no_connect")]),
     "HY2213": ("https://www.lcsc.com/datasheet/C113632.pdf", [(2, "VDD", "power_in"), (3, "VSS", "power_in")], [(6, "OUT", "output"), (1, "NC", "no_connect"), (4, "NC", "no_connect"), (5, "NC", "no_connect")]),
     "74LVC2G02": ("https://www.ti.com/lit/ds/symlink/sn74lvc2g02.pdf", [(8, "VCC", "power_in"), (1, "1A", "input"), (2, "1B", "input"), (5, "2A", "input"), (6, "2B", "input"), (4, "GND", "power_in")], [(7, "1Y", "output"), (3, "2Y", "output")]),
     "BSS138DW": ("https://www.diodes.com/assets/Datasheets/ds30203.pdf", [(2, "G1", "input"), (1, "S1", "passive"), (5, "G2", "input"), (4, "S2", "passive")], [(6, "D1", "passive"), (3, "D2", "passive")]),
@@ -42,5 +43,6 @@ pads("Wire_2x3mm", 2, 3, descr="Pad for a thin wire")
 pads("Pads_1x02_P2.00mm", 1.4, 2.2, 2, 2.0, "2 pads for thin wires, 2 mm apart")
 pads("Pads_1x03_P2.00mm", 1.4, 2.2, 3, 2.0, "3 pads for thin wires, 2 mm apart")
 pads("Pads_1x05_P2.00mm", 1.4, 2.2, 5, 2.0, "5 pads for thin wires, 2 mm apart")
+pads("Pads_1x05_P2.40mm", 1.5, 2.2, 5, 2.4, "5 pads for thin wires, 2.4 mm apart")
 pads("Pads_1x07_P2.00mm", 1.4, 2.2, 7, 2.0, "7 pads for the balance wires, 2 mm apart")
 pads("Pads_1x05_P1.70mm", 1.2, 1.6, 5, 1.7, "5 bare pads for pogo pins or wires")

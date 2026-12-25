@@ -9,3 +9,7 @@ __pycache__
 .env
 # Keys and records of real sites: never in the repository
 tools/provision/private
+tools/remote/private
+# Made again by hardware/boards/tools/build.sh; they hold local paths
+hardware/boards/*/work/*.net
+hardware/boards/*/work/*.dsn

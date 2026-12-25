@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""render.py   renders/pluma.glb and the pictures beside it. Adapted from the ARIS hardware tools, CERN-OHL-S-2.0.
+"""render.py <board>   <board>/renders/<board>.glb and the pictures beside it. Adapted from the ARIS hardware tools, CERN-OHL-S-2.0.
 
 KiCad 8 exports the parts but not the look of the board. This script paints the board faces from the fabrication layers
 (copper, mask, silkscreen), writes a finished GLB and renders it with a path tracer.
@@ -11,9 +11,10 @@ import numpy as np
 import pypdfium2
 from PIL import Image, ImageFilter
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+NAME = next((a for a in sys.argv[1:] if a[0] != "-"), "") or sys.exit(__doc__)
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))) + "/" + NAME
 CLI = os.environ.get("KICAD_CLI", "/Applications/KiCad/KiCad.app/Contents/MacOS/kicad-cli")
-BOARD = next((a[8:] for a in sys.argv if a.startswith("--board=")), ROOT + "/pluma.kicad_pcb")      # --board=work/verified/pluma.kicad_pcb for the other set
+BOARD = next((a[8:] for a in sys.argv if a.startswith("--board=")), ROOT + "/%s.kicad_pcb" % NAME)
 X0, Y0, K = 100.0, 60.0, 30                                   # board origin in the KiCad page, texture pixels per mm
 MASK = {"black": ((.006, .015, .016), (.013, .030, .031)), "teal": ((.004, .062, .060), (.008, .110, .104))}   # over laminate, over copper
 GOLD, FR4, SILK = (.83, .57, .20), (.30, .24, .12), (.86, .87, .85)
@@ -24,8 +25,8 @@ PAPER = linear(np.array([0xf3, 0xf1, 0xea]) / 255)
 
 def info(name):
     """Size and mask colour, read from the definition without importing KiCad."""
-    s = open(ROOT + "/tools/design.py").read()
-    w, h, r = map(float, re.search(r"^W, H, R = ([\d.]+), ([\d.]+), ([\d.]+)", s, re.M).groups())
+    s = open(ROOT + "/design.py").read()
+    w, h, r = map(float, re.search(r"^W, H, R(?:, THICK)? = ([\d.]+), ([\d.]+), ([\d.]+)", s, re.M).groups())
     m = re.search(r'^MASK = "(\w+)"', s, re.M); return w, h, r, m.group(1) if m else "black"
 
 
@@ -47,6 +48,7 @@ def paint(name, side, W, H, colour):
     h = cu * 1.0 * (1 - mask) + mask * (cu * .8 - .6) + silk * .5
     h = np.asarray(Image.fromarray((np.clip((h + 1) / 3, 0, 1) * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(1.1)), float) / 255 * 3
     gy, gx = np.gradient(h); n = np.dstack([-gx * .8, gy * .8, np.ones_like(h)]); n /= np.linalg.norm(n, axis=2, keepdims=True)
+    if side == "B": col, metal, rough, n = (np.flip(v, 1) for v in (col, metal, rough, n)); n = n * [-1, 1, 1]        # as seen from below
     im = lambda v: Image.fromarray((np.clip(v, 0, 1) * 255 + .5).astype(np.uint8))
     return {"base": im(srgb(col)), "mr": im(np.dstack([np.zeros_like(metal), rough, metal])), "normal": im(n / 2 + .5)}
 
@@ -79,7 +81,7 @@ def load(path):
             mesh = j["meshes"][nd["mesh"]]; part_ = mesh.get("name", "") if mesh.get("name", "").endswith("_PCB") else part
             for p in mesh["primitives"]:
                 P = acc(p["attributes"]["POSITION"]) @ M[:3, :3].T + M[:3, 3]; N = acc(p["attributes"]["NORMAL"]) @ M[:3, :3].T; I = acc(p["indices"]).astype(int)
-                c = j["materials"][p["material"]].get("pbrMetallicRoughness", {}).get("baseColorFactor", [.5, .5, .5, 1])[:3]
+                c = (j["materials"][p["material"]] if "material" in p else {}).get("pbrMetallicRoughness", {}).get("baseColorFactor", [.5, .5, .5, 1])[:3]
                 out.append((part_, P[I] * 1000, N[I], tuple(round(v, 3) for v in c)))           # millimetres from here on
         for k in nd.get("children", []): walk(k, M, part)
     for r in j["scenes"][j.get("scene", 0)]["nodes"]: walk(r, np.eye(4), "")
@@ -91,7 +93,7 @@ def holes(name):
     d = ROOT + "/work/drill/"; os.makedirs(d, exist_ok=True)
     subprocess.run([CLI, "pcb", "export", "drill", "--excellon-separate-th", "-o", d, BOARD], check=True, capture_output=True)
     dia, tool, out = {}, None, []
-    for l in open(d + "pluma-PTH.drl"):
+    for l in open(d + NAME + "-PTH.drl"):
         if m := re.match(r"T(\d+)C([\d.]+)", l): dia[m[1]] = float(m[2])
         elif m := re.match(r"T(\d+)$", l.strip()): tool = m[1]
         elif m := re.match(r"X(-?[\d.]+)Y(-?[\d.]+)$", l.strip()): out.append((float(m[1]) - X0, -float(m[2]) - Y0, dia[tool]))
@@ -111,10 +113,10 @@ def assemble(name):
         t = P.reshape(-1, 3, 3)
         if not part.endswith("_PCB"):
             m = material(c); add("part %.2f %.2f %.2f %.0f" % (*m["c"], m["m"]), P, N, m); continue
-        fn = np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0]); fn /= np.linalg.norm(fn, axis=1, keepdims=True) + 1e-12; cy = t[:, :, 1].mean(1); mid = .5                # the board goes from 0 to 1.0 mm
+        fn = np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0]); fn /= np.linalg.norm(fn, axis=1, keepdims=True) + 1e-12; cy = t[:, :, 1].mean(1); mid = .4            # the board goes from 0 to 0.8 or 1.0 mm
         flat = np.abs(fn[:, 1]) > .9; Q = P.reshape(-1, 3, 3); M = N.reshape(-1, 3, 3)
         for key, sel in (("top", flat & (cy > mid)), ("bottom", flat & (cy < mid))):
-            q = Q[sel].reshape(-1, 3); add(key, q, M[sel], None, np.column_stack([q[:, 0] / W, q[:, 2] / H]))
+            q = Q[sel].reshape(-1, 3); add(key, q, M[sel], None, np.column_stack([q[:, 0] / W if key == "top" else 1 - q[:, 0] / W, q[:, 2] / H]))
         wall = ~flat                                                              # edge of the board, or barrel of a plated hole
         mx, mz = t[:, :, 0].mean(1), t[:, :, 2].mean(1); plated = np.zeros(len(t), bool)
         for hx, hy, hd in holes(name): plated |= np.abs(np.hypot(mx - hx, mz - hy) - hd / 2) < .08
@@ -142,7 +144,7 @@ def write_glb(path, name, parts, tex, W, H):
         else: mats.append({"name": key, "doubleSided": True, "pbrMetallicRoughness": {"baseColorFactor": [*map(float, m["c"]), 1.0], "metallicFactor": m["m"], "roughnessFactor": m["r"]}})
         prims.append({"attributes": at, "indices": ix, "material": len(mats) - 1, "mode": 4})
     while len(blob) % 4: blob.append(0)
-    j = {"asset": {"version": "2.0", "generator": "oroneta/hardware/pluma tools/render.py", "copyright": "Oroneta, derived from ARIS hardware, CERN-OHL-S-2.0. ARIS and Oroneta marks excluded"}, "scene": 0, "scenes": [{"nodes": [0]}], "nodes": [{"mesh": 0, "name": "Oroneta Pluma"}], "meshes": [{"primitives": prims, "name": name}],
+    j = {"asset": {"version": "2.0", "generator": "oroneta/hardware/boards tools/render.py", "copyright": "Oroneta, derived from ARIS hardware, CERN-OHL-S-2.0. ARIS and Oroneta marks excluded"}, "scene": 0, "scenes": [{"nodes": [0]}], "nodes": [{"mesh": 0, "name": "Oroneta Pluma"}], "meshes": [{"primitives": prims, "name": name}],
          "materials": mats, "images": images, "textures": textures, "samplers": [{"magFilter": 9729, "minFilter": 9987, "wrapS": 33071, "wrapT": 33071}], "accessors": accs, "bufferViews": views, "buffers": [{"byteLength": len(blob)}]}
     js = json.dumps(j, separators=(",", ":")).encode(); js += b" " * (-len(js) % 4)
     with open(path, "wb") as fh: fh.write(struct.pack("<4sII", b"glTF", 2, 28 + len(js) + len(blob)) + struct.pack("<I4s", len(js), b"JSON") + js + struct.pack("<I4s", len(blob), b"BIN\0") + blob)
@@ -154,7 +156,7 @@ def PAPER_LIT(empty): return empty.mean(axis=(0, 1), keepdims=True)
 
 def view(name):
     """Azimuth and elevation of the camera, chosen per board so that nothing hides the logo."""
-    m = re.search(r"^VIEW = (-?[\d.]+), ([\d.]+)", open(ROOT + "/tools/design.py").read(), re.M); return (float(m[1]), float(m[2])) if m else (-24, 42)
+    m = re.search(r"^VIEW = (-?[\d.]+), ([\d.]+)", open(ROOT + "/design.py").read(), re.M); return (float(m[1]), float(m[2])) if m else (-24, 42)
 
 
 def pictures(name, parts, tex, size, WH, width, draft):
@@ -169,7 +171,7 @@ def pictures(name, parts, tex, size, WH, width, draft):
     def chan(im, i): return {"type": "bitmap", "bitmap": mi.Bitmap(np.array(np.asarray(im)[..., i:i + 1], order="C")), "raw": True, "wrap_mode": "clamp"}
     def bsdf(key, m):
         if m is None:
-            t = tex[key]; return {"type": "normalmap", "normalmap": bitmap(t["normal"], True, key == "bottom"), "bsdf": {"type": "principled", "base_color": bitmap(t["base"], False), "metallic": chan(t["mr"], 2), "roughness": chan(t["mr"], 1), "specular": .32}}
+            t = tex[key]; return {"type": "normalmap", "normalmap": bitmap(t["normal"], True), "bsdf": {"type": "principled", "base_color": bitmap(t["base"], False), "metallic": chan(t["mr"], 2), "roughness": chan(t["mr"], 1), "specular": .32}}
         return {"type": "twosided", "bsdf": {"type": "principled", "base_color": {"type": "rgb", "value": list(map(float, m["c"]))}, "metallic": m["m"], "roughness": m["r"], "specular": .5}}
     def scene(flip, floor, board=True):
         s = {"type": "scene", "integrator": {"type": "path", "max_depth": 7, "hide_emitters": True}}; low = 1e9
@@ -231,6 +233,6 @@ def pictures(name, parts, tex, size, WH, width, draft):
 
 if __name__ == "__main__":
     opts = [a for a in sys.argv[1:] if a.startswith("--")]; width = next((int(o[7:]) for o in opts if o.startswith("--size=")), 1600)
-    n = "pluma"; tag = next((o[6:] for o in opts if o.startswith("--tag=")), ""); os.makedirs(ROOT + "/renders", exist_ok=True); parts, tex, (W, H, R) = assemble(n)
+    n = NAME; tag = next((o[6:] for o in opts if o.startswith("--tag=")), ""); os.makedirs(ROOT + "/renders", exist_ok=True); parts, tex, (W, H, R) = assemble(n)
     if not tag: write_glb("%s/renders/%s.glb" % (ROOT, n), n, parts, tex, W, H)
     if "--glb" not in opts: pictures(n + tag, parts, tex, (W, H), None, width, "--draft" in opts)

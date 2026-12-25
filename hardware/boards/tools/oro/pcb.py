@@ -25,9 +25,9 @@ class Board:
     # ---- project -------------------------------------------------------------
     def project(self):
         w = getattr(self.d, "TRACK", .15); c = getattr(self.d, "CLEAR", .13)
-        cls = lambda name, w, c, v=.5, d=.3: {"name": name, "track_width": w, "clearance": c, "via_diameter": v, "via_drill": d, "microvia_diameter": .3, "microvia_drill": .1, "diff_pair_width": .2, "diff_pair_gap": .15, "wire_width": 6, "bus_width": 12, "line_style": 0, "pcb_color": "rgba(0, 0, 0, 0.000)", "schematic_color": "rgba(0, 0, 0, 0.000)", "diff_pair_via_gap": .25}
+        cls = lambda name, w, c, v=.45, d=.25: {"name": name, "track_width": w, "clearance": c, "via_diameter": v, "via_drill": d, "microvia_diameter": .3, "microvia_drill": .1, "diff_pair_width": .2, "diff_pair_gap": .15, "wire_width": 6, "bus_width": 12, "line_style": 0, "pcb_color": "rgba(0, 0, 0, 0.000)", "schematic_color": "rgba(0, 0, 0, 0.000)", "diff_pair_via_gap": .25}
         pats = [{"netclass": "Power", "pattern": p} for p in getattr(self.d, "WIDE", ())] + [{"netclass": "RF", "pattern": "/ANT"}]
-        rules = {"min_clearance": .127, "min_track_width": .15, "min_via_diameter": .5, "min_through_hole_diameter": .3, "min_via_annular_width": .1, "min_hole_to_hole": .25, "min_hole_clearance": .19, "min_copper_edge_clearance": .3, "min_resolved_spokes": 1, "solder_mask_to_copper_clearance": 0.0}
+        rules = {"min_text_height": .7, "min_clearance": .127, "min_track_width": .127, "min_via_diameter": .45, "min_through_hole_diameter": .25, "min_via_annular_width": .1, "min_hole_to_hole": .25, "min_hole_clearance": .19, "min_copper_edge_clearance": .3, "min_resolved_spokes": 1, "solder_mask_to_copper_clearance": 0.0}
         json.dump({"board": {"design_settings": {"rules": rules, "rule_severities": {k: "warning" for k in ("footprint_type_mismatch", "missing_courtyard", "npth_inside_courtyard", "pth_inside_courtyard")}}}   # KiCad ignores these four unless told
                   , "meta": {"filename": self.name + ".kicad_pro", "version": 1},
                    "net_settings": {"classes": [cls("Default", w, c), cls("Power", getattr(self.d, "POWER", .4), c), cls("RF", RF_W, RF_GAP)], "meta": {"version": 3}, "netclass_patterns": pats}}, open(self.pro, "w"), indent=2)
@@ -113,6 +113,7 @@ class Board:
                 if z.GetIsRuleArea(): self.blocks.append(z.Outline())
 
     def clear(self, shape, net, need, layers=(F, B)):
+        if len(layers) > 1 and getattr(self.d, "INNER", 0): layers = (*layers, pcbnew.In2_Cu)
         if any(r.Collide(shape, mm(.01)) for r in self.blocks + (self.marks if len(layers) > 1 else [])): return False
         for l in layers:
             for t in self.items:
@@ -130,9 +131,9 @@ class Board:
         if any(ax - m < x < ax + w + m and ay - m < y < ay + h + m for ax, ay, w, h in self.areas): return False
         return True
 
-    def via(self, x, y, net, need=.21, force=False, d=.5):
+    def via(self, x, y, net, need=.21, force=False, d=.45):
         if not force and not (self.inside(x, y, .75) and self.clear(pcbnew.SHAPE_CIRCLE(P(x, y), mm(d / 2)), net, need)): return False
-        v = pcbnew.PCB_VIA(self.b); v.SetPosition(P(x, y)); v.SetWidth(mm(d)); v.SetDrill(mm(.3)); v.SetNet(self.b.FindNet(net)); v.SetLocked(True); self.b.Add(v); self.items.append(v); return True
+        v = pcbnew.PCB_VIA(self.b); v.SetPosition(P(x, y)); v.SetWidth(mm(d)); v.SetDrill(mm(d - .2)); v.SetNet(self.b.FindNet(net)); v.SetLocked(True); self.b.Add(v); self.items.append(v); return True
 
     def fanout(self):
         """Every surface pad on GND or +3V3 gets its own via to the plane."""
@@ -141,11 +142,11 @@ class Board:
             x, y = self.place[ref][:2]
             for i in (-1, 0, 1):
                 for j in (-1, 0, 1): self.via(x + i * e, y + j * e, "GND", force=True)
-        for net, x, y in getattr(self.d, "FORCED", ()): self.via(x, y, net, force=True)
+        for net, x, y in getattr(self.d, "FORCED", ()): self.via(x, y, net, force=True, d=.5)
         failed = []; clear = getattr(self.d, "CLEAR", .13) + .01
         for p in sorted(self.pads, key=lambda p: (p.GetParentFootprint().GetReference()[0] == "C", p.GetSize().x * p.GetSize().y)):
             net, ref = p.GetNetname(), p.GetParentFootprint().GetReference()
-            if net not in rails or p.GetDrillSize().x or p.GetSize().x > mm(4) or not p.GetNumber(): continue
+            if ref in getattr(self.d, "NOFAN", ()) or net not in rails or p.GetDrillSize().x or p.GetSize().x > mm(4) or not p.GetNumber(): continue
             if ref in [e[0] for e in getattr(self.d, "EPAD", ())] and net == "GND": continue                                       # joined to the exposed pad by the pour
             side = F if p.IsOnLayer(F) else B
             cx, cy = p.GetPosition().x / 1e6 - X0, p.GetPosition().y / 1e6 - Y0; done = False
@@ -184,7 +185,7 @@ class Board:
 
     def legal(self, fps):
         """Passives go to the free place nearest to the one asked for. Everything else stays where the design says."""
-        gap = getattr(self.d, "GAP", .12); taken = {True: [], False: []}; small = []
+        GAP_ = getattr(self.d, "GAP", .12); taken = {True: [], False: []}; small = []
         def size(fp):
             bb = fp.GetCourtyard(pcbnew.B_CrtYd if fp.IsFlipped() else pcbnew.F_CrtYd).BBox(); return bb.GetWidth() / 2e6, bb.GetHeight() / 2e6, bb.GetCenter().x / 1e6 - X0, bb.GetCenter().y / 1e6 - Y0
         for x0, y0, x1, y1, *side in getattr(self.d, "NOPLACE", ()):
@@ -199,14 +200,16 @@ class Board:
         small.sort(key=lambda q: -size(q[0])[0] * size(q[0])[1]); lost = []
         for fp, ref in small:
             x, y = self.place[ref][:2]; f = fp.IsFlipped(); best = None
-            for turn in (0, 90):
-                w, h = size(fp)[:2]; w, h = (h, w) if turn else (w, h); w += gap / 2; h += gap / 2
-                for i in range(-60, 61):
-                    for j in range(-60, 61):
-                        px, py = x + i * .1, y + j * .1; d = math.hypot(i, j) + (4 if turn else 0)
-                        if best and d >= best[0]: continue
-                        if px - w < .45 or py - h < .45 or px + w > self.W - .45 or py + h > self.H - .45 or not self.inside(px, py, .75): continue
-                        if all(px + w <= a or px - w >= c or py + h <= b_ or py - h >= e for a, b_, c, e in taken[f]): best = (d, px, py, turn, w, h)
+            for gap in (GAP_, GAP_ / 2, .06):
+                if best: break
+                for turn in (0, 90):
+                    w, h = size(fp)[:2]; w, h = (h, w) if turn else (w, h); w += gap / 2; h += gap / 2
+                    for i in range(-60, 61):
+                        for j in range(-60, 61):
+                            px, py = x + i * .1, y + j * .1; d = math.hypot(i, j) + (4 if turn else 0)
+                            if best and d >= best[0]: continue
+                            if px - w < .45 or py - h < .45 or px + w > self.W - .45 or py + h > self.H - .45 or not self.inside(px, py, .75): continue
+                            if all(px + w <= a or px - w >= c or py + h <= b_ or py - h >= e for a, b_, c, e in taken[f]): best = (d, px, py, turn, w, h)
             if not best: lost.append(ref); continue
             d, px, py, turn, w, h = best; fp.SetPosition(P(px, py)); fp.SetOrientationDegrees(fp.GetOrientationDegrees() + turn); taken[f].append((px - w, py - h, px + w, py + h))
             self.place[ref] = (px, py) + tuple(self.place[ref][2:])
@@ -285,6 +288,6 @@ class Board:
                         if self.via(x + nx * o * s, y + ny * o * s, "GND"): k += 1; break
         st = getattr(self.d, "STITCH", 2.5)
         for i in range(int(self.W / st) + 1):
-            for j in range(int(self.H / st) + 1): k += self.via(st / 2 + st * i, st / 2 + st * j, "GND", .25)
+            for j in range(int(self.H / st) + 1): k += not any(x0 < st / 2 + st * i < x1 and y0 < st / 2 + st * j < y1 for x0, y0, x1, y1 in getattr(self.d, "NOSTITCH", ())) and self.via(st / 2 + st * i, st / 2 + st * j, "GND", .25)
         pcbnew.ZONE_FILLER(b).Fill(b.Zones()); pcbnew.SaveBoard(self.pcb, b); print(self.name, "stitching vias", k)
 

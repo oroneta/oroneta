@@ -58,10 +58,10 @@ static uint16_t mv(int ch) { uint32_t ref = adc(13); return ref ? (uint16_t)(adc
  * SENSE is charged to 3 V and released: joined to the switch it goes back in 0.2 ms to 2.7 V or less; broken, it stays up. */
 static int broken(void) {
     static int bad;
-    pin_mode(A, 2, 0); pin_mode(A, 3, 0); pin_pull(A, 2, 1); pin_pull(A, 3, 1);
+    pin_mode(A, 11, 0); pin_mode(A, 12, 0); pin_pull(A, 11, 1); pin_pull(A, 12, 1);
     pin_set(A, 0, 1); pin_mode(A, 0, 1); wait_us(100); pin_mode(A, 0, 3); wait_us(1500);
-    int open = pin_get(A, 2) || pin_get(A, 3) || mv(0) > 2850;
-    pin_pull(A, 2, 0); pin_pull(A, 3, 0); pin_mode(A, 2, 1); pin_mode(A, 3, 1);
+    int open = pin_get(A, 11) || pin_get(A, 12) || mv(0) > 2850;
+    pin_pull(A, 11, 0); pin_pull(A, 12, 0); pin_mode(A, 11, 1); pin_mode(A, 12, 1);
     bad = open ? bad + 1 : 0;
     return bad >= 3;                                    /* three seconds in a row, not one spark */
 }
@@ -82,7 +82,7 @@ static void flash_erase(int page) { dog(); flash_do(2u | (30u + (unsigned)page) 
 static void board(void) {
     RCC_IOPENR = 0x27; RCC_APBENR2 = 1u << 12 | 1u << 20; (void)RCC_APBENR2;
     SYST_RVR = 16000 - 1; SYST_CVR = 0; SYST_CSR = 7;
-    static const uint8_t out[][2] = { { A, 2 }, { A, 3 }, { A, 4 }, { B, 1 }, { B, 2 }, { A, 8 }, { C, 6 }, { B, 5 }, { B, 6 } }, up[][2] = { { A, 15 }, { B, 3 }, { B, 4 }, { B, 7 } };
+    static const uint8_t out[][2] = { { A, 11 }, { A, 12 }, { A, 4 }, { B, 1 }, { B, 2 }, { A, 8 }, { C, 6 }, { B, 5 }, { B, 6 } }, up[][2] = { { A, 15 }, { B, 3 }, { B, 4 }, { B, 7 } };
     pin_set(A, 4, 1);
     for (unsigned i = 0; i < sizeof out / 2; i++) pin_mode(out[i][0], out[i][1], 1);
     for (unsigned i = 0; i < sizeof up / 2; i++) { pin_pull(up[i][0], up[i][1], 1); pin_mode(up[i][0], up[i][1], 0); }
@@ -106,8 +106,8 @@ static void drone(const halt_key_t *key) {
         if (!asleep && receive(f, now) && halt_receive(&h, f, HALT_FRAME, now)) { link = now; if (f[1] != HALT_BEACON || (turn ^= 1)) said = now - 2000; }
         halt_in_t in = { now, (uint16_t)(2 * mv(1)), mv(0), (uint8_t)open };
         const halt_out_t *o = halt_step(&h, &in);
-        if (o->drive == HALT_DRIVE_OFF) pulses(3);      /* first of all */
-        if (o->drive == HALT_DRIVE_ON) pulses(2);
+        if (o->drive == HALT_DRIVE_OFF) pulses(12);      /* first of all */
+        if (o->drive == HALT_DRIVE_ON) pulses(11);
         pin_set(A, 8, o->para); pin_set(C, 6, 0);
         if (o->fired) keep_fired(&k, 1);
         if (o->ready && radio_ok) { static int t; pin_set(B, 2, t ^= 1); } else pin_set(B, 2, 0);

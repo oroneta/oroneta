@@ -23,6 +23,7 @@ def footprint(lib_id):
             if isinstance(x, list) and x[0] == "property" and get(x, "layer")[1] == '"F.SilkS"': get(x, "layer")[1] = '"F.Fab"'
             if isinstance(x, list) and x[0] == "model":
                 if name in MODELS: x[1] = '"${KIPRJMOD}/lib/3d/%s.step"' % MODELS[name]
+                x[1] = x[1].replace("UFQFPN-32-1EP_5x5mm_P0.5mm_EP3.5x3.5mm", "QFN-32-1EP_5x5mm_P0.5mm_EP3.45x3.45mm")       # KiCad has no model of the first
         os.makedirs(os.path.dirname(target), exist_ok=True); open(target, "w", encoding="utf-8").write(dump(f) + "\n")
     return "oro:" + name
 

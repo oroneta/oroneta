@@ -22,7 +22,7 @@ static void opened(void) {
     charge_command(&c, 'O'); run(10); charge_command(&c, 'G'); EQ(run(3000), 1);
 }
 static void faults(void) {
-    static const struct { uint16_t bat, ntc; uint8_t why; } t[] = { { 22000, 760, CHARGE_COLD }, { 22000, 1000, CHARGE_COLD }, { 22000, 310, CHARGE_HOT }, { 22000, 0, CHARGE_HOT }, { 12000, 500, CHARGE_BATTERY }, { 0, 500, CHARGE_BATTERY }, { 25500, 500, CHARGE_BATTERY } };
+    static const struct { uint16_t bat, ntc; uint8_t why; } t[] = { { 22000, 760, CHARGE_COLD }, { 22000, 1000, CHARGE_COLD }, { 22000, 228, CHARGE_HOT }, { 22000, 0, CHARGE_HOT }, { 12000, 500, CHARGE_BATTERY }, { 0, 500, CHARGE_BATTERY }, { 25500, 500, CHARGE_BATTERY } };
     for (unsigned i = 0; i < sizeof t / sizeof *t; i++) {
         nest(); EQ(run(3000), 1); in.bat = t[i].bat; in.ntc = t[i].ntc; EQ(run(20), 0); EQ(c.state, CHARGE_FAULT); EQ(c.why, t[i].why); EQ(run(60000), 0);
         in.bat = 22000; in.ntc = 500; EQ(run(3000), 1);
@@ -30,9 +30,14 @@ static void faults(void) {
     nest(); supply = 51000; EQ(run(60000), 0); EQ(c.why, CHARGE_FEET);                          /* Nest of a Pro */
     nest(); run(1500); cutoff = 1; EQ(run(1000), 0); EQ(c.why, CHARGE_CUTOFF); EQ(run(60000), 0); supply = 0; run(100); supply = 25200; cutoff = 0; EQ(run(3000), 1);
 }
-static void celsius(void) { EQ(charge_celsius(500), 25); EQ(charge_celsius(742), 0); EQ(charge_celsius(326), 45); for (uint16_t v = 1; v < 1000; v++) CHECK(charge_celsius(v) <= charge_celsius((uint16_t)(v - 1))); }
-static void line(void) {
-    char s[40]; nest(); run(1500); in.feet = 25200; int n = charge_line(&c, &in, s); CHECK(!strncmp(s, "$C,2,0,25200,22000,25*", 22)); EQ(n, 25);
-    in = (charge_in_t){ 0, 65535, 65535, 990 }; CHECK(charge_line(&c, &in, s) < 40);
+static void celsius(void) { EQ(charge_celsius(500), 25); EQ(charge_celsius(742), 0); EQ(charge_celsius(230), 60); for (uint16_t v = 1; v < 1000; v++) CHECK(charge_celsius(v) <= charge_celsius((uint16_t)(v - 1))); }
+static void percent(void) {
+    nest(); run(3000); EQ(charge_percent(&c, 500), 100); EQ(charge_percent(&c, 291), 100); EQ(charge_percent(&c, 259), 50); EQ(charge_percent(&c, 230), 0); EQ(charge_percent(&c, 760), 0);
+    in.ntc = 259; EQ(run(5000), 1); in.ntc = 230; EQ(run(20), 0); in.ntc = 245; EQ(run(5000), 0); in.ntc = 260; EQ(run(5000), 1);      /* it does not open and close round the limit */
+    supply = 0; run(100); EQ(charge_percent(&c, 500), 0);
 }
-int main(void) { RUN(normal); RUN(opened); RUN(faults); RUN(celsius); RUN(line); DONE(); }
+static void line(void) {
+    char s[44]; nest(); run(1500); in.feet = 25200; int n = charge_line(&c, &in, s); CHECK(!strncmp(s, "$C,2,0,25200,22000,25,100*", 26)); EQ(n, 29);
+    in = (charge_in_t){ 0, 65535, 65535, 990 }; CHECK(charge_line(&c, &in, s) < 44);
+}
+int main(void) { RUN(normal); RUN(opened); RUN(faults); RUN(celsius); RUN(percent); RUN(line); DONE(); }

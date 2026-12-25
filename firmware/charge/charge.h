@@ -13,6 +13,8 @@ int  charge_step(charge_t *c, const charge_in_t *in);
 /* A letter from the drone computer: 'O' opens the board and keeps it open until 'G' or until the feet leave the Nest. */
 void charge_command(charge_t *c, char letter);
 int  charge_celsius(uint16_t ntc);
-/* "$C,state,reason,feet mV,battery mV,C*xx\n" with the xor of the characters between $ and *. Returns its length. */
-int  charge_line(const charge_t *c, const charge_in_t *in, char out[40]);
+/* Part of the full current that the pack may take now, in percent. The board cannot lower the current: the drone computer passes this number to the Nest. */
+int  charge_percent(const charge_t *c, uint16_t ntc);
+/* "$C,state,reason,feet mV,battery mV,C,percent*xx\n" with the xor of the characters between $ and *. Returns its length. */
+int  charge_line(const charge_t *c, const charge_in_t *in, char out[44]);
 #endif

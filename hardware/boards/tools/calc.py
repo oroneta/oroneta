@@ -14,6 +14,17 @@ for th in (25, 35): print("  still air %g K/W (assumed): 60 K hotter at %.0f A" 
 E = lambda i, t: i * i * r * t
 C = .45 * 1.6 + .6                                             # J/K: 4 transistors and 24 x 7 mm of board and copper, rough
 print("  60 A for 10 s: %.0f J, %.0f K hotter without cooling (heat capacity %.1f J/K, rough)" % (E(60, 10), E(60, 10) / C, C), "; 120 A for 10 s: %.0f K" % (E(120, 10) / C))
+print("== Plus and Pro switch: four transistors at each place, schematic only. The board is assumed: 5 squares, four layers of 2 oz outside and 1 oz inside")
+sq = cu / 6 * 5                                                # ohm: 2 oz outside twice and 1 oz inside twice are 6 times 1 oz
+def big(name, typ, worst, k, cap, area, lines):
+    lo, hi = 2 * typ / 4 + sq, (2 * worst / 4 + sq) * k; print("  %s: %.2f mohm cold, %.2f mohm hot and worst" % (name, lo * 1e3, hi * 1e3))
+    for i, t in lines:
+        w = i * i * hi
+        print("    %g A: %.2f W" % (i, w) + (", %.0f to %.0f K hotter at 12 to 20 K/W (assumed, some air)" % (12 * w, 20 * w) if not t else ", %g s: %.0f J, %.0f K hotter without cooling (%.0f J/K, rough)" % (t, w * t, w * t / cap, cap)))
+    print("    needs %s" % area)
+big("Plus, 8 x BSC007N04LS6", .55e-3, .70e-3, 1.45, 8 * .11 * 1.0 + 2.6, "about 24 x 31 mm; the space in the drone is 26 x 24", ((18, 0), (30, 0), (60, 0), (120, 10)))
+big("Pro, 8 x IPT015N10N5", 1.3e-3, 1.5e-3, 1.6, 8 * .75 + 9, "50 x 40 mm with the transistors on both sides, not laid out", ((22, 0), (60, 0), (150, 10)))
+print("  Pro: the surge diode SMDJ54A lets 87.1 V through at its limit; transistors of 100 V, 13 %% of margin. Start: %.1f V/ms, %.1f A into 1000 uF for %.0f ms" % ((12 - 4) / 100e3 / 20e-9 / 1e3, (12 - 4) / 100e3 / 20e-9 * 1e-3, 52.2 / ((12 - 4) / 100e3 / 20e-9) * 1e3))
 print("== switch-6s: start and cut")
 ig, cdv = 60e-6, 10e-9 + 2 * 60e-12
 print("  output rises %.1f V/ms: %.1f A into 470 uF, %.1f A into 1000 uF, %.1f ms to 25 V" % (ig / cdv / 1e3, 470e-6 * ig / cdv, 1000e-6 * ig / cdv, 25 * cdv / ig * 1e3))
@@ -69,7 +80,7 @@ for km in (.5, 1, 2):
 print("  time from the button: wait for the message before %.0f ms at worst + %.0f ms on the air + loop 5 ms + latch 2 ms = %.0f ms; each lost message adds 200 ms" % (air * 1e3, air * 1e3, 2 * air * 1e3 + 7))
 print("== charge-6s")
 rq = 1.45e-3 * 1.3
-for i in (5, 10): print("  %g A: %.2f W in the two transistors, %.2f W in the copper" % (i, 2 * rq * i * i, i * i * cu / 1.5 * 2))
+for i in (7.5, 13.5, 15): print("  %g A: %.2f W in the two transistors, %.2f W in the copper" % (i, 2 * rq * i * i, i * i * cu / 1.5 * 2))
 print("  balance: %.0f mA per cell, %.2f W with the six working" % (4.2 / (100 + 4) * 1e3, 6 * 4.2 ** 2 / 104))
 for n, rid in (("4.7k", 4.7e3), ("10k", 10e3)):
     v = lambda x: 3.3 * x / (x + 10e3); lo, hi = v(par(rid, 1.1e6, 1e6) * .99), v(rid * 1.01); print("  ID %s: %.3f V, %.3f to %.3f with 1 %% parts, dividers and leakage; %.0f mW at 25.2 V" % (n, v(rid), lo, hi, 25.2 ** 2 / rid * 1e3))

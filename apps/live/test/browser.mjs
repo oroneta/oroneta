@@ -67,7 +67,9 @@ try {
   await test("patrols say how well they were kept", async () => { await until("a share or rounds", `/% of the last|Just started/.test(${text(".patrols")}) && /round/.test(${text(".patrols")})`, 20); });
   await test("first load is under 1.5 MB, without 3D", async () => { console.log(`      ${(bytes / 1e6).toFixed(2)} MB`); if (bytes > 1.5e6) throw new Error(`${bytes} bytes`); });
   await test("an order travels in slow motion and is answered", async () => {
-    await press("Choose a drone for me"); await press("Wait"); await until("rehearsal", `[...document.querySelectorAll("button")].some((b) => b.textContent.trim() === "Send order" && !b.disabled)`, 15);
+    // This browser draws by software, where one camera picture would stop the page for minutes.
+    await press("Choose a drone for me"); await until("a sentence instead of the camera", `/needs a graphics card/.test(${text(".picture-note")})`, 10);
+    await press("Wait"); await until("rehearsal", `[...document.querySelectorAll("button")].some((b) => b.textContent.trim() === "Send order" && !b.disabled)`, 15);
     await press("Send order"); await until("slow motion", `/Following your order/.test(${text(".slow-key")})`, 10);
     await until("answer", `/1 of 1 answered/.test(${text(".stage")})`, 30); await until("real time again, without a long wait", `!document.querySelector(".slow-key")`, 8);
     await until("the bytes of that order", `/yours/.test(${text("#order")}) && document.querySelectorAll("#order .bytes b").length > 80 && /answer came back/.test(${text("#order")})`, 10);

@@ -165,7 +165,7 @@ export const en = {
   },
   hud: { speed: "Speed", height: "Height" },
   camera: {
-    label: (d: string) => `Camera of ${d}`, simulated: "Simulated image", preparing: "Preparing the image…", failed: "This browser cannot draw the image. Use the map and the data.", all: "360 camera. Drag to look around", front: "Forward camera", dataOnly: "Data only", data: "Data", stopped: "No connection to the server. Image and data are stopped.",
+    label: (d: string) => `Camera of ${d}`, simulated: "Simulated image", preparing: "Preparing the image…", failed: "This browser cannot draw the image. Use the map and the data.", noCard: "The camera picture needs a graphics card. The map and the data work without it.", all: "360 camera. Drag to look around", front: "Forward camera", dataOnly: "Data only", data: "Data", stopped: "No connection to the server. Image and data are stopped.",
     help: "Simulated 360 degree image. Drag or use the arrows to look; plus and minus zoom.", hidden: "hidden from here", noCamera: "This Centinela has no camera.", towerDown: "Centinela offline. There is no image.", nested: (d: string) => `${d} is in its nest. Its camera is off.`, noVideo: (d: string) => `No video from ${d}. It is still sending its data by radio.`, gone: "That drone is no longer here.", altitude: "Altitude", network: "Site network", yes: "Yes", no: "No",
   },
 };

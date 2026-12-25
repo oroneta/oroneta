@@ -5,9 +5,20 @@ import { confidence } from "../lib/format";
 import { useStore } from "../store";
 import type { Eye, Pose, Seen } from "./eye";
 
+/** Without a graphics card one picture of the port stops the whole page for minutes, and nothing can interrupt it. */
+let can: boolean | null = null;
+const drawable = () => (can ??= (() => {
+  const gl = document.createElement("canvas").getContext("webgl2", { failIfMajorPerformanceCaveat: true });
+  if (!gl) return false;
+  // Not every browser counts drawing by software as a caveat, but its name says it.
+  const named = gl.getExtension("WEBGL_debug_renderer_info"), name = String(gl.getParameter(named ? named.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
+  gl.getExtension("WEBGL_lose_context")?.loseContext();
+  return !/swiftshader|llvmpipe|softpipe|software|basic render/i.test(name);
+})());
+
 let shared: Promise<Eye> | null = null;
 /** The 3D code is large, so it loads the first time a picture is opened. */
-const eye = () => (shared ??= import("./eye").then((m) => new m.Eye()).catch((e) => { shared = null; throw e; }));
+const eye = () => (shared ??= (drawable() ? import("./eye").then((m) => new m.Eye()) : Promise.reject(new Error("no graphics card"))).catch((e) => { shared = null; throw e; }));
 
 const poseOf = (kind: "drone" | "sentinel", id: string): Pose | null => {
   const s = useStore.getState().snap;
@@ -77,7 +88,7 @@ export function Picture({ kind, id, incident, follow, drag, fps = 30, onView, ch
         const f = k[ev.key]; if (f) { ev.preventDefault(); f(); }
       } : undefined}>
       {state === "loading" && <p className="picture-note">{t.camera.preparing}</p>}
-      {state === "failed" && <p className="picture-note">{t.camera.failed}</p>}
+      {state === "failed" && <p className="picture-note">{can === false ? t.camera.noCard : t.camera.failed}</p>}
       {blind && <p className="blind"><Icon name="alert" size={22} />{blind}</p>}
       {!blind && seen?.boxes.map((b) => (
         <div key={b.id} className={`detection ${b.hidden ? "hidden" : ""}`} style={{ transform: `translate(${b.x}px,${b.y}px)`, width: b.w, height: b.h }}>
@@ -89,7 +100,7 @@ export function Picture({ kind, id, incident, follow, drag, fps = 30, onView, ch
           {a.turn < 0 && <span className="flip"><Icon name="arrow" size={14} /></span>}{t.alert[a.incident.class]}{a.turn >= 0 && <Icon name="arrow" size={14} />}
         </button>
       ))}
-      <span className="sim-label">{t.camera.simulated}</span>
+      {state !== "failed" && <span className="sim-label">{t.camera.simulated}</span>}
       {children}
     </div>
   );

@@ -75,7 +75,7 @@
    "name": "Mini",
    "prop_in": 5.0,
    "role": "Rounds and alarm checks",
-   "radios": 1,
+   "radios": 2,
    "mass_g": 1053,
    "flight_min": 20,
    "cruise_ms": 12,

@@ -1,11 +1,11 @@
-"""Nest charge board for 6S: from the metal feet to the battery. Micro and Plus."""
+"""Nest charge board for 6S: from the metal feet to the battery. Mini and Plus."""
 from oro.kit import *
 NAME, TITLE, REV, DATE = "charge-6s", "Oroneta Nest charge board 6S", "A", "2026-12-24"
 W, H, R = 32.0, 20.0, 1.5
 
 
 def schematic():
-    text("Feet of the drone. RID tells the Nest which drone it is: 4.7k Micro, 10k Plus", 20, 18)
+    text("Feet of the drone. RID tells the Nest which drone it is: 4.7k Mini, 10k Plus", 20, 18)
     bare("P1", "", 30, 35, ["FEET"], "Wire_3x3.6mm_1side", "FEET +"); bare("P2", "", 50, 35, ["GND"], "Wire_3x3.6mm_1side", "FEET - and BATTERY -"); bare("P3", "", 70, 35, ["BAT"], "Wire_3x3.6mm_1side", "BATTERY +")
     tvs28("D1", 95, 35, "FEET"); rbig("R1", "4.7k", 110, 35, "FEET", "GND")
     text("Load switch: closed only when the controller says so and no cell is too full", 130, 18)

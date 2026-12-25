@@ -1,4 +1,4 @@
-"""Halt: ends a flight without the autopilot. Own controller, own radio, own cell. Micro, Plus and Pro. The same board is the handset of the flight observer."""
+"""Halt: ends a flight without the autopilot. Own controller, own radio, own cell. Mini, Plus and Pro. The same board is the handset of the flight observer."""
 from oro.kit import *
 NAME, TITLE, REV, DATE = "halt", "Oroneta Halt", "A", "2026-12-24"
 W, H, R, THICK = 30.0, 21.0, 1.5, .8

@@ -7,10 +7,10 @@ Three small boards that every Oroneta drone needs besides [Pluma](../pluma), its
 | Board | What it does | Size | State |
 |---|---|---|---|
 | [Halt](halt) | Ends a flight without the autopilot. The same board is the handset of the observer | 30 x 21 mm | Drawn, factory files |
-| [Switch 6S](switch-6s) | Opens the battery when Halt says so. **Only the Micro** | 24 x 24 mm | Drawn, factory files |
-| [Charge 6S](charge-6s) | Feet to battery on the Nest. Micro and Plus | 32 x 20 mm | Drawn, factory files |
+| [Switch 6S](switch-6s) | Opens the battery when Halt says so. **Only the Mini** | 24 x 24 mm | Drawn, factory files |
+| [Charge 6S](charge-6s) | Feet to battery on the Nest. Mini and Plus | 32 x 20 mm | Drawn, factory files |
 | [Switch Plus](switch-plus), [switch Pro](switch-pro) | The same for more current | | [Schematic and thermal calculation](docs/SWITCH-PLUS-PRO.md) |
-| Charge Pro, Mini, Nano | | | [Not designed, and why](docs/CHARGE-OTHERS.md) |
+| Charge Pro, Micro, Nano | | | [Not designed, and why](docs/CHARGE-OTHERS.md) |
 
 Read [what happens when one thing fails](halt/docs/FAILURES.md) before you trust Halt.
 

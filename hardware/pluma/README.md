@@ -1,6 +1,6 @@
 # Pluma
 
-**Pluma** (*feather*) is the small radio of the Nano, Mini and Micro drones. It speaks [ARIS](https://github.com/aris-radio), the open radio created for this project. The smallest ARIS board, the Nano, is 54.5 mm long and does not fit in them.
+**Pluma** (*feather*) is the small radio of the Nano, Micro and Mini drones. It speaks [ARIS](https://github.com/aris-radio), the open radio created for this project. The smallest ARIS board, the Nano, is 54.5 mm long and does not fit in them.
 
 > **Revision A, never built.** Tools checked the design. Nobody has soldered, powered or measured one. An RF engineer must review it before you order. Build five, and follow [the bring-up](docs/BRING-UP.md).
 

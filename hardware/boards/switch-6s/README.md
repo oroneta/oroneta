@@ -1,8 +1,8 @@
-# Halt switch 6S, Micro only
+# Halt switch 6S, Mini only
 
-The battery of the Micro goes through this board to the ESC. [Halt](../halt) opens it.
+The battery of the Mini goes through this board to the ESC. [Halt](../halt) opens it.
 
-> **Revision A, never built. Only for the Micro.** It does **not** carry the current of the Plus or the Pro. They need [another one](../docs/SWITCH-PLUS-PRO.md).
+> **Revision A, never built. Only for the Mini.** It does **not** carry the current of the Plus or the Pro. They need [another one](../docs/SWITCH-PLUS-PRO.md).
 
 ![Switch](renders/switch-6s.png)
 
@@ -10,7 +10,7 @@ The battery of the Micro goes through this board to the ESC. [Halt](../halt) ope
 |---|---|
 | Size | 24 x 24 mm, 1.0 mm board, 3.6 mm in all |
 | Battery | 6S, 18 to 25.2 V |
-| Current without end | 33 to 39 A in still air for 60 C more than the air (calculated, assumed 25 to 35 K/W). The Micro hovers at 11 A: 0.19 W |
+| Current without end | 33 to 39 A in still air for 60 C more than the air (calculated, assumed 25 to 35 K/W). The Mini hovers at 11 A: 0.19 W |
 | Short time | 60 A for 10 s: 43 C more (calculated) |
 | Resistance | 0.94 mohm cold, 1.58 mohm hot and worst (calculated) |
 | How it cuts | Two places in series, each with two BSC007N04LS6 in parallel, its own driver (LM74502), latch and supply. One place is enough to cut |

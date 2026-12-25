@@ -3269,7 +3269,7 @@
         (type default))
       (fill
         (type none))))))
-(text "Feet of the drone. RID tells the Nest which drone it is: 4.7k Micro, 10k Plus" (exclude_from_sim no) (at 20 18 0) (effects (font (size 2.5 2.5) bold) (justify left bottom)) (uuid "25aad8d1-62cc-5dbd-b37c-884d358be801"))
+(text "Feet of the drone. RID tells the Nest which drone it is: 4.7k Mini, 10k Plus" (exclude_from_sim no) (at 20 18 0) (effects (font (size 2.5 2.5) bold) (justify left bottom)) (uuid "25aad8d1-62cc-5dbd-b37c-884d358be801"))
 (symbol (lib_id "Connector_Generic:Conn_01x01") (at 30.48 35.56 0) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "6e27ab19-5423-51b0-9965-f6b3b3f8b0c9")
   (property "Reference" "P1" (at 30.48 33.02 0) (effects (font (size 1.27 1.27))))
   (property "Value" "FEET +" (at 30.48 38.1 0) (effects (font (size 1.27 1.27))))

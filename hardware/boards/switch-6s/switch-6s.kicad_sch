@@ -1,7 +1,7 @@
 (kicad_sch (version 20231120) (generator "eeschema") (generator_version "8.0")
 (uuid "396f26e4-0dac-57d9-9314-daa9c1f9f481")
 (paper "A3")
-(title_block (title "Oroneta Halt switch 6S, Micro only") (date "2026-12-24") (rev "A") (company "Oroneta") (comment 1 "CERN-OHL-S-2.0") (comment 2 "Designed and checked by tools only: never built or measured"))
+(title_block (title "Oroneta Halt switch 6S, Mini only") (date "2026-12-24") (rev "A") (company "Oroneta") (comment 1 "CERN-OHL-S-2.0") (comment 2 "Designed and checked by tools only: never built or measured"))
 (lib_symbols
 (symbol "Diode:BAT54S"
   (pin_names

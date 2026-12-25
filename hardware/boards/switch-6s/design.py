@@ -1,9 +1,9 @@
-"""Halt switch for 6S: solid-state switch between the battery and the ESC. ONLY for the Micro: it does not carry the current of the Plus.
+"""Halt switch for 6S: solid-state switch between the battery and the ESC. ONLY for the Mini: it does not carry the current of the Plus.
 
 Two MOSFETs in series, each with its own driver, latch and supply, so one shorted transistor or one dead driver does not stop the cut.
 Each of the two is a pair in parallel. Top side: channel A. Underside: channel B."""
 from oro.kit import *
-NAME, TITLE, REV, DATE = "switch-6s", "Oroneta Halt switch 6S, Micro only", "A", "2026-12-24"
+NAME, TITLE, REV, DATE = "switch-6s", "Oroneta Halt switch 6S, Mini only", "A", "2026-12-24"
 W, H, R = 24.0, 24.0, 1.5
 
 
@@ -66,7 +66,7 @@ NOSTITCH = [(0, 0, 24, 7.6)]
 WIDE, RAILS = (), ("GND",)
 TRACK, CLEAR, STITCH, GAP = .13, .13, 2.0, .45
 SWALLOW = [("B", 20.6, 21.7, 3.0)]
-WORDS = [("ORONETA", "B", 9.0, 21.1, 1.0), ("SWITCH MICRO rev A", "B", 9.0, 22.8, 1.0)]
+WORDS = [("ORONETA", "B", 9.0, 21.1, 1.0), ("SWITCH MINI rev A", "B", 9.0, 22.8, 1.0)]
 
 
 def ART(b):

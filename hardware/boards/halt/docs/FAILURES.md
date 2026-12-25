@@ -42,7 +42,7 @@ Two dangers pull in opposite directions:
 4. **Two failures at once** were not studied. A failure that hides (OFF to ground, READY stuck) followed by a second one is the case to fear.
 5. **A drone that lives in a Nest** keeps its battery connected. The self-test needs a battery that Halt saw arrive and a TEST from the handset. So nobody does it every day. The operator must plan it.
 6. **The program has never run on a chip.** The watchdog, the test of the wires and the flash are only compiled.
-7. **After the cut the drone falls** (Micro and Plus). Fly only where nobody is underneath. On the Micro the cut also switches the autopilot off: they are one board.
+7. **After the cut the drone falls** (Mini and Plus). Fly only where nobody is underneath. On the Mini the cut also switches the autopilot off: they are one board.
 8. No failure rate is given: there are no data. An aviation safety engineer has to review this page before any flight over other people's property.
 
 ## Tests that would prove it

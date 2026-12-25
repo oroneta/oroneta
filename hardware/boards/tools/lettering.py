@@ -32,4 +32,4 @@ def word(s, space):
 
 
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-json.dump({"about": "Outlines with capital height 1, y down. Font: Plus Jakarta Sans SemiBold, SIL OFL 1.1", **{w: word(w, .06) for w in ("HALT rev A", "SWITCH MICRO rev A", "CHARGE 6S rev A")}, "ORONETA": word("ORONETA", .5)}, open(root + "/shared/lettering.json", "w"))
+json.dump({"about": "Outlines with capital height 1, y down. Font: Plus Jakarta Sans SemiBold, SIL OFL 1.1", **{w: word(w, .06) for w in ("HALT rev A", "SWITCH MINI rev A", "CHARGE 6S rev A")}, "ORONETA": word("ORONETA", .5)}, open(root + "/shared/lettering.json", "w"))

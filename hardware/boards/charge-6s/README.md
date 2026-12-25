@@ -1,6 +1,6 @@
 # Charge board 6S
 
-It joins the metal feet of the drone to its battery, only when it is on a Nest and all is well. One board for the Micro and the Plus: only the resistor R1 changes.
+It joins the metal feet of the drone to its battery, only when it is on a Nest and all is well. One board for the Mini and the Plus: only the resistor R1 changes.
 
 > **Revision A, never built.** Lithium batteries burn. Do the first charges outside, on sand, with somebody watching.
 
@@ -9,14 +9,14 @@ It joins the metal feet of the drone to its battery, only when it is on a Nest a
 | | |
 |---|---|
 | Size | 32 x 20 mm, 1.0 mm board |
-| Current | Micro 7.5 A. Plus **13.5 A, not 15**, until one has been measured |
+| Current | Mini 7.5 A. Plus **13.5 A, not 15**, until one has been measured |
 | Heat | About 0.3 W at 7.5 A, 0.8 W at 13.5 A in the power path, and 1.0 W more while it balances (calculated) |
 | Balance | 40 mA for each cell. Enough only with one full charge a day, held at 25.2 V for 1 hour |
 | Who limits the current and the voltage | **The Nest.** This board only opens and closes |
 
 ## What it does
 
-1. The Nest reads R1 between the feet, with the power off: 4.7 kohm Micro, 10 kohm Plus. No resistor, no power.
+1. The Nest reads R1 between the feet, with the power off: 4.7 kohm Mini, 10 kohm Plus. No resistor, no power.
 2. The board sees the voltage of the feet, waits 1 second and joins them (Q1).
 3. Q2 works as an ideal diode: the battery never comes out through the feet, so they are not live in flight.
 4. It opens under 0 C and at 60 C. Every second it sends the drone computer the temperature and the **percentage of the current allowed**: 100 up to 50 C, then down to 0 at 60 C. The computer passes it to the Nest. If the Nest hears nothing for 30 s, it goes down to 0.2 C-rate.
@@ -41,7 +41,7 @@ The square pad is number 1. There was no room to print the names of the small on
 * The board cannot lower the current. If the Nest does not obey the percentage, the only defence is to open at 60 C.
 * If Q1 fails in short circuit, only the voltage limit of the Nest is left. The Nest must check that the current stops when the board says "open".
 * **Before ordering**, read pins 4 to 6 of the HY2213-BB3A in its own data sheet. Here they come from the HY2212, of the same family.
-* Pads BAT +, FEET + and GND carry all the current: 18 AWG on the Micro, 14 AWG on the Plus.
+* Pads BAT +, FEET + and GND carry all the current: 18 AWG on the Mini, 14 AWG on the Plus.
 
 ## First power-on
 

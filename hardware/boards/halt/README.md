@@ -2,7 +2,7 @@
 
 **Halt** ends a flight without the autopilot. It has its own controller, its own radio and its own cell. When the flight observer presses ARM and then CUT within 3 seconds, it opens the [battery switch](../switch-6s) and the motors stop.
 
-> **Revision A, never built.** Tools checked the design. The program passes its tests on a computer and has never run on a chip. **On a Micro and a Plus, the drone falls.** Read [what happens when one thing fails](docs/FAILURES.md) first.
+> **Revision A, never built.** Tools checked the design. The program passes its tests on a computer and has never run on a chip. **On a Mini and a Plus, the drone falls.** Read [what happens when one thing fails](docs/FAILURES.md) first.
 
 ![Halt](renders/halt.png)
 

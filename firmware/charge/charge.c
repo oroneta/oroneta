@@ -4,7 +4,7 @@
 
 /* 10 k NTC, B 3435, with 10 k to the supply: part of the supply, in thousandths, every 5 C from -10 C */
 static const uint16_t TABLE[] = { 822, 784, 742, 697, 649, 600, 550, 500, 452, 407, 365, 326, 291, 259, 230, 204 };
-#define FULL 50        /* C at the pack: full current up to here, then down to nothing at STOP. Sheet of the Molicel P50B, Micro and Plus */
+#define FULL 50        /* C at the pack: full current up to here, then down to nothing at STOP. Sheet of the Molicel P50B, Mini and Plus */
 #define STOP 60
 int charge_celsius(uint16_t v) {
     int n = (int)(sizeof TABLE / sizeof *TABLE), i = 0;

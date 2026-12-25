@@ -1,6 +1,6 @@
 # Halt switch for the Plus and the Pro
 
-The switch of the Micro does not carry their current. These two are **schematics with a thermal calculation. There is no layout, and so nothing to order.**
+The switch of the Mini does not carry their current. These two are **schematics with a thermal calculation. There is no layout, and so nothing to order.**
 
 | | Plus | Pro |
 |---|---|---|

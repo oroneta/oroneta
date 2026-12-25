@@ -4,7 +4,8 @@
     alert CLASS CONFIDENCE LAT LON SENSOR ERROR_M     to Ave
     eyes STATE FPS TEMP_C                             to Ave, 1 per second
 
-By UDP inside this computer, or by a USB serial port when Ave is on its own board. Nothing here can stop or delay Ave.
+By a serial port of three wires when Ave is on its own board, or by UDP inside this computer. Nothing here can stop or
+delay Ave. Not by USB: through it, this computer could feed, restart or reconfigure Ave.
 """
 import math
 import os
@@ -39,7 +40,8 @@ class Udp:
 class Serial:
     """The port can disappear and come back: Ave may restart."""
 
-    def __init__(self, path):
+    def __init__(self, path, baud=115200):
+        self.speed = getattr(termios, f"B{baud}")
         self.path, self.fd, self.rest, self.lock = path, None, b"", threading.Lock()
 
     def _open(self):
@@ -48,7 +50,7 @@ class Serial:
             try:
                 tty.setraw(fd)
                 speed = termios.tcgetattr(fd)
-                speed[4] = speed[5] = termios.B115200
+                speed[4] = speed[5] = self.speed
                 termios.tcsetattr(fd, termios.TCSANOW, speed)
             except (OSError, termios.error) as e:
                 os.close(fd)

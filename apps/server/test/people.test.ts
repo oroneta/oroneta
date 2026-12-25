@@ -80,10 +80,10 @@ test("a reset ends the sessions, and the one-time password ends after three days
   assert.equal((await signIn("lost@test.example", a.json.oneTimePassword)).status, 200);
 });
 test("somebody disabled is out at once: session, live view, an order half sent, and the drone in their hands", async () => {
-  const p = await person("hands@test.example", "operator"), k = r.app.bandada, at = () => k.drones().find((d) => d.id === "micro-5")!;
-  await call("POST", "/api/orders", { token: p.token, body: { op: "GO", to: { drones: ["micro-5"] }, pos: r.app.world.frame.toLatLon({ x: -900, y: -300 }), ttlS: 300 } });
+  const p = await person("hands@test.example", "operator"), k = r.app.bandada, at = () => k.drones().find((d) => d.id === "mini-5")!;
+  await call("POST", "/api/orders", { token: p.token, body: { op: "GO", to: { drones: ["mini-5"] }, pos: r.app.world.frame.toLatLon({ x: -900, y: -300 }), ttlS: 300 } });
   for (let s = 0; s < 400 && !(at().mode === "hold" && at().speed < 0.5); s++) await r.app.advance(1000);
-  const all = (await call("GET", "/api/drones/micro-5/steps", { token: p.token })).json, move = ["forward", "back", "left", "right"].find((m) => all[m].ok); assert.equal((await call("POST", "/api/drones/micro-5/step", { token: p.token, body: { move } })).status, 200); assert.equal(at().manual!.by, "hands@test.example");
+  const all = (await call("GET", "/api/drones/mini-5/steps", { token: p.token })).json, move = ["forward", "back", "left", "right"].find((m) => all[m].ok); assert.equal((await call("POST", "/api/drones/mini-5/step", { token: p.token, body: { move } })).status, 200); assert.equal(at().manual!.by, "hands@test.example");
   const w = new WebSocket(`ws://127.0.0.1:${r.port}/api/live?token=${p.token}`), closed = new Promise<number>((ok) => w.on("close", ok)); await new Promise((ok) => w.on("open", ok));
   const body = JSON.stringify({ op: "RETURN", to: { all: true } }), orders = k.snapshot(1).orders.length;
   const half = new Promise<number>((ok) => { const q = request({ host: "127.0.0.1", port: r.port, method: "POST", path: "/api/orders", headers: { authorization: `Bearer ${p.token}`, "content-type": "application/json", "content-length": body.length } }, (x) => { x.resume(); ok(x.statusCode!); }); q.write(body.slice(0, 5)); setTimeout(() => q.end(body.slice(5)), 400); });

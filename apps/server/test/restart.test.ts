@@ -18,10 +18,10 @@ test("incidents without a decision, orders on their way and changes of routes su
     r.app.cielo!.trigger("intruder");
     for (let i = 0; i < 120 && !b.incidents.length; i++) await r.app.advance(1000);
     const first = b.incidents[0]!;
-    const made = b.addRoute({ name: "Shipyard round", loop: true, drones: ["micro-3"], points: [ll(-1050, -560), ll(-950, -430)].map((pos) => ({ pos, alt: 48, holdS: 0 })) }, "test");
+    const made = b.addRoute({ name: "Shipyard round", loop: true, drones: ["mini-3"], points: [ll(-1050, -560), ll(-950, -430)].map((pos) => ({ pos, alt: 48, holdS: 0 })) }, "test");
     r.store.put("route", made);
     b.removeRoute("RT-04", "test"); r.store.put("removed", { id: "RT-04" });
-    const order = b.order({ op: "GO", to: { drones: ["micro-5"] }, pos: ll(-620, -560), ttlS: 600 }, "test");
+    const order = b.order({ op: "GO", to: { drones: ["mini-5"] }, pos: ll(-620, -560), ttlS: 600 }, "test");
     assert.equal(order.status, "sent", "it has not arrived yet");
     await r.stop();
 
@@ -44,7 +44,7 @@ test("incidents without a decision, orders on their way and changes of routes su
 });
 
 test("the lines of a drone in the air survive too", () => {
-  const w = portWorld(), d = w.byId.get("micro-5")!, a = new AirspaceBook(w).get(d), l = new Lease(d.id, 60, false, track(a, a.pad, [{ x: -620, y: -560 }], false)!, 5);
+  const w = portWorld(), d = w.byId.get("mini-5")!, a = new AirspaceBook(w).get(d), l = new Lease(d.id, 60, false, track(a, a.pad, [{ x: -620, y: -560 }], false)!, 5);
   l.ids.push(77); l.confirmedAt = 9;
   const back = loadLease(JSON.parse(JSON.stringify(saveLease(l)))), c = new Corridors();
   c.take(back);

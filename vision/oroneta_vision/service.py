@@ -39,7 +39,8 @@ def parser():
     p.add_argument("--equirect", choices=["yes", "no"], default="no", help="the camera gives a full 360 picture")
     p.add_argument("--mount", default="0,0,0", help="yaw,pitch,roll of the camera on the aircraft, degrees. Looking down is -90 of pitch")
     p.add_argument("--at", help="a Centinela: lat,lon,height_m,yaw,pitch,roll of its camera. It has no Ave and always looks")
-    p.add_argument("--ave-serial", help="USB port of the board with Ave. Without it, UDP in this computer:")
+    p.add_argument("--ave-serial", help="serial port with the board of Ave, for example /dev/ttyTHS1. Without it, UDP in this computer:")
+    p.add_argument("--ave-baud", type=int, choices=[57600, 115200, 230400], default=115200)
     p.add_argument("--pose-port", type=int, default=7711)
     p.add_argument("--alerts-port", type=int, default=7710)
     p.add_argument("--engine", choices=["auto", *ENGINES], default="auto")
@@ -209,7 +210,7 @@ def main(argv=None):
         a = options(argv)
     except (OSError, ValueError) as e:
         sys.exit(f"Error: {e}")
-    ave = Ave(Serial(a.ave_serial) if a.ave_serial else Udp(a.pose_port, a.alerts_port))
+    ave = Ave(Serial(a.ave_serial, a.ave_baud) if a.ave_serial else Udp(a.pose_port, a.alerts_port))
     heart = Heart(ave, Pace(a.fps, a.slow_at_c, a.stop_at_c), a.thermal, bool(a.at))
     heart.step("starting", patience=900)  # TensorRT takes minutes the first time
     store = Store(a.store, a.signers)

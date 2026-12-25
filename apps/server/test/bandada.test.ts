@@ -8,30 +8,30 @@ const at = (b: Bench, x: number, y: number): LatLon => b.app.world.frame.toLatLo
 test("a manual order travels as bytes, is rehearsed first and is done when the drone says so", async () => {
   const b = await bench();
   await b.run(60);
-  const req = { op: "GO" as const, to: { drones: ["micro-5"] }, pos: at(b, -620, -560) }, r = b.app.bandada.rehearse(req);
+  const req = { op: "GO" as const, to: { drones: ["mini-5"] }, pos: at(b, -620, -560) }, r = b.app.bandada.rehearse(req);
   assert.equal(r.ok, true, JSON.stringify(r));
   assert.ok(r.perDrone[0]!.path.length >= 2 && r.perDrone[0]!.etaS > 20);
   const o = b.app.bandada.order(req, "test");
-  assert.equal(sim(b, "micro-5").mode, "nest", "nothing happens until the radio delivers");
+  assert.equal(sim(b, "mini-5").mode, "nest", "nothing happens until the radio delivers");
   assert.ok(await b.until(() => o.status === "accepted", 10));
   assert.ok(o.replies[0]!.latencyMs > 0 && o.replies[0]!.hops >= 1);
   assert.ok(await b.until(() => o.status === "done", 180));
-  const d = b.app.bandada.drones().find((x) => x.id === "micro-5")!;
+  const d = b.app.bandada.drones().find((x) => x.id === "mini-5")!;
   assert.equal(d.duty, "Under direct order");
   await b.run(120);
-  assert.equal(sim(b, "micro-5").mode, "hold", "the engine leaves alone a drone under direct order");
+  assert.equal(sim(b, "mini-5").mode, "hold", "the engine leaves alone a drone under direct order");
 });
 
 test("rehearsal says why not", async () => {
   const b = await bench();
   await b.run(60);
   const why = (drones: string[], x: number, y: number) => b.app.bandada.rehearse({ op: "GO", to: { drones }, pos: at(b, x, y) }).perDrone[0]!.reasons.join();
-  assert.match(why(["micro-5"], -360, -465), /No-fly zone: Fuel tanks/);
-  assert.match(why(["micro-5"], 1290, 780), /Outside the flight limit/);
+  assert.match(why(["mini-5"], -360, -465), /No-fly zone: Fuel tanks/);
+  assert.match(why(["mini-5"], 1290, 780), /Outside the flight limit/);
   assert.match(why(["nano-1"], 0, 450), /Outside its warehouse/);
-  sim(b, "micro-5").battery = 22; await b.run(65);
-  assert.match(why(["micro-5"], 700, 480), /Not enough battery/);
-  assert.throws(() => b.app.bandada.order({ op: "GO", to: { drones: ["micro-5"] }, pos: at(b, -360, -465) }, "t"), /No-fly zone/);
+  sim(b, "mini-5").battery = 22; await b.run(65);
+  assert.match(why(["mini-5"], 700, 480), /Not enough battery/);
+  assert.throws(() => b.app.bandada.order({ op: "GO", to: { drones: ["mini-5"] }, pos: at(b, -360, -465) }, "t"), /No-fly zone/);
   assert.throws(() => b.app.bandada.order({ op: "GO", to: { drones: ["nobody"] }, pos: at(b, 0, 0) }, "t"), /no drone called/);
   assert.throws(() => b.app.bandada.order({ op: "GO", to: { all: true }, pos: at(b, 0, 0) }, "t"), /everyone at once/);
 });
@@ -104,7 +104,7 @@ test("internet_down: nobody outside, and everything at the port goes on", async 
   await b.run(2);
   assert.equal(b.app.bandada.site().remoteAccess, false);
   assert.ok(b.app.bandada.sentinelList().every((s) => s.internet));
-  const o = b.app.bandada.order({ op: "GO", to: { drones: ["micro-5"] }, pos: at(b, -620, -560) }, "test");
+  const o = b.app.bandada.order({ op: "GO", to: { drones: ["mini-5"] }, pos: at(b, -620, -560) }, "test");
   assert.ok(await b.until(() => o.status === "accepted", 10));
   await b.run(300);
   assert.equal(b.app.bandada.site().remoteAccess, true);
@@ -160,8 +160,8 @@ test("strong_wind: the light ones come home, the heavy ones stay", async () => {
   await b.run(400);
   const up = b.app.cielo!.drones.filter((d) => d.flying && !d.air.indoor);
   assert.ok(up.length > 0 && up.every((d) => d.model.wind_ms >= 12), up.map((d) => d.spec.id).join());
-  const r = b.app.bandada.rehearse({ op: "GO", to: { drones: ["mini-1"] }, pos: at(b, -300, 440) });
-  assert.match(r.perDrone[0]!.reasons.join(), new RegExp(`over its limit of ${sim(b, "mini-1").model.wind_ms} m/s`));
+  const r = b.app.bandada.rehearse({ op: "GO", to: { drones: ["micro-1"] }, pos: at(b, -300, 440) });
+  assert.match(r.perDrone[0]!.reasons.join(), new RegExp(`over its limit of ${sim(b, "micro-1").model.wind_ms} m/s`));
 });
 
 test("a route of the user is flown, and one with bad points is refused", async () => {
@@ -169,7 +169,7 @@ test("a route of the user is flown, and one with bad points is refused", async (
   await b.run(60);
   const p = (x: number, y: number) => ({ pos: at(b, x, y), alt: 50, holdS: 0 });
   assert.throws(() => b.app.bandada.addRoute({ name: "Bad", loop: true, drones: [], points: [p(-360, -465)] }, "t"), /Point 1: No-fly zone/);
-  const r = b.app.bandada.addRoute({ name: "Shipyard round", loop: true, drones: ["micro-3", "micro-4"], points: [p(-1050, -560), p(-950, -430), p(-820, -500)] }, "t");
+  const r = b.app.bandada.addRoute({ name: "Shipyard round", loop: true, drones: ["mini-3", "mini-4"], points: [p(-1050, -560), p(-950, -430), p(-820, -500)] }, "t");
   assert.ok(await b.until(() => b.app.bandada.dutyCrew(r.id).length > 0, 30));
   assert.ok(await b.until(() => ["route", "hold"].includes(sim(b, b.app.bandada.dutyCrew(r.id)[0]!).mode), 90));
   b.app.bandada.removeRoute(r.id, "t");

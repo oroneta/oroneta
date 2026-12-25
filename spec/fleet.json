@@ -38,7 +38,7 @@
   },
   {
    "code": "QN035",
-   "name": "Mini",
+   "name": "Micro",
    "prop_in": 3.5,
    "role": "Fast first look between obstacles",
    "radios": 1,
@@ -72,7 +72,7 @@
   },
   {
    "code": "QN050",
-   "name": "Micro",
+   "name": "Mini",
    "prop_in": 5.0,
    "role": "Rounds and alarm checks",
    "radios": 1,

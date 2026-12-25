@@ -72,7 +72,7 @@ const nests = [
   ni(9, "Fuel Terminal", 30, -420, "S", 2, "n"), ni(10, "Warehouse 4", -950, 180, "XS", 2, "e"),
 ];
 
-const names: Record<ModelCode, string> = { QN020: "Nano", QN035: "Mini", QN050: "Micro", QN100: "Plus", QN210: "Pro" };
+const names: Record<ModelCode, string> = { QN020: "Nano", QN035: "Micro", QN050: "Mini", QN100: "Plus", QN210: "Pro" };
 const count: Partial<Record<ModelCode, number>> = {};
 let shortId = 0;
 /** layerM: the height that each one likes best. The server gives it another when its lines are taken (apps/server/src/corridors.ts). Indoors it is fixed. */

@@ -11,7 +11,7 @@ import { T0 } from "./helpers.ts";
 
 const world = portWorld(), book = new AirspaceBook(world);
 /** One drone alone on the bench: no radio, bytes straight in and out. */
-function rig(id = "micro-1") {
+function rig(id = "mini-1") {
   const d = new SimDrone(world, book, world.byId.get(id)!, new Rng(1), T0), s = { now: T0, linked: true, wind: { x: 0, y: 0 }, replies: [] as [number, number, number][] };
   let n = 100;
   const drain = () => { for (const o of d.out.splice(0)) if (o.type === TYPE.reply) { const r = decodeReply(o.bytes); s.replies.push([r.orderId, r.result, r.data]); } };
@@ -98,7 +98,7 @@ test("limits are checked on board too", () => {
   r.give({ op: "ROUTE", routeId: 9, turns: 1 }); assert.equal(last(r)[1], 9, "route missing");
   r.d.battery = 25; r.give(r.go(900, 400)); assert.equal(last(r)[1], 5);
   assert.equal(r.d.mode, "nest");
-  const mini = rig("mini-1"); mini.give({ op: "SIGNAL", light: true, speaker: false, messageId: 0 }); assert.equal(last(mini)[1], 6, "it has no light");
+  const micro = rig("micro-1"); micro.give({ op: "SIGNAL", light: true, speaker: false, messageId: 0 }); assert.equal(last(micro)[1], 6, "it has no light");
 });
 
 test("a route counts only when all its parts are there", () => {
@@ -111,7 +111,7 @@ test("a route counts only when all its parts are there", () => {
 });
 
 test("battery reserve: it turns round by itself and lands with something left", () => {
-  const r = rig("mini-1");
+  const r = rig("micro-1");
   r.give(r.go(800, 480)); until(r, () => r.d.mode === "hold", 300); assert.equal(r.d.mode, "hold");
   r.run(20 * 60);
   assert.equal(r.d.mode, "nest");
@@ -119,7 +119,7 @@ test("battery reserve: it turns round by itself and lands with something left", 
 });
 
 test("without a link: waits, goes home round the no-fly zones and lands; if the link comes back in time it goes on", () => {
-  const r = rig("micro-3");
+  const r = rig("mini-3");
   r.give(r.go(100, -600)); assert.equal(last(r)[1], 4, "straight across a no-fly zone");
   r.round(100, -600); r.run(150); assert.equal(r.d.mode, "hold");
   r.s.linked = false;
@@ -127,7 +127,7 @@ test("without a link: waits, goes home round the no-fly zones and lands; if the 
   r.run(10); assert.equal(r.d.mode, "lost");
   for (let i = 0; i < 200 && r.d.mode !== "nest"; i++) { r.run(1); if (r.d.mode === "lost") assert.equal(r.d.air.blocked(r.d.at)?.startsWith("No-fly") ?? false, false); }
   assert.equal(r.d.mode, "nest");
-  const back = rig("micro-3");
+  const back = rig("mini-3");
   back.round(100, -600); back.run(150); back.s.linked = false; back.run(75); assert.equal(back.d.mode, "lost");
   back.s.linked = true; back.run(2); assert.equal(back.d.mode, "hold", "as before the cut");
 });

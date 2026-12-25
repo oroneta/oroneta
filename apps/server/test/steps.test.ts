@@ -10,7 +10,7 @@ import { TOO_CLOSE_M } from "../src/separation.ts";
 import { ahead } from "../src/steps.ts";
 import { bench, sim, stray, type Bench } from "./helpers.ts";
 
-const ME = "operator@test.example", ID = "micro-5";
+const ME = "operator@test.example", ID = "mini-5";
 const ll = (b: Bench, p: P) => b.app.world.frame.toLatLon(p), of = (b: Bench, id = ID) => b.app.bandada.drones().find((d) => d.id === id)!;
 /** Patrols wait, the air is free, and this drone holds at a place. */
 async function at(b: Bench, p: P, id = ID): Promise<void> {
@@ -57,7 +57,7 @@ test("a step that does not fit says why, and which one does", async () => {
     assert.equal(of(b).manual, undefined, "a refused step does not take the control"); assert.ok(b.log.some((l) => l.actor === ME && l.action === "Step refused"));
     await done(b, { move: "forward", size: 10 });
     assert.equal(refused(() => k.step(ID, { move: "forward", size: 5 }, ME), /./).fits, undefined);
-    refused(() => k.step("micro-99", { move: "up" }, ME), /no drone called/, 404);
+    refused(() => k.step("mini-99", { move: "up" }, ME), /no drone called/, 404);
     refused(() => k.step("plus-1", { move: "up" }, ME), /not in the air/);
   } finally { b.app.close(); }
 });
@@ -121,11 +121,11 @@ test("without steps Oroneta takes it back, after the time of the site, and says 
 test("two drones nudged towards each other: the second one is refused before they are near", async () => {
   const b = await quiet();
   try {
-    const k = b.app.bandada, one = sim(b, "micro-5"), two = sim(b, "micro-4");
-    await at(b, { x: -900, y: -300 }, "micro-5"); const alt = one.alt; await at(b, { x: -900, y: -240 }, "micro-4");
+    const k = b.app.bandada, one = sim(b, "mini-5"), two = sim(b, "mini-4");
+    await at(b, { x: -900, y: -300 }, "mini-5"); const alt = one.alt; await at(b, { x: -900, y: -240 }, "mini-4");
     /* The same height, or the test shows nothing: up and down until they are. */
     let no = 0;
-    for (let n = 0; n < 30; n++) for (const [id, other] of [["micro-5", two], ["micro-4", one]] as const) {
+    for (let n = 0; n < 30; n++) for (const [id, other] of [["mini-5", two], ["mini-4", one]] as const) {
       const d = sim(b, id), to = other.at, turn = ((Math.atan2(to.x - d.at.x, to.y - d.at.y) * 180) / Math.PI + 360) % 360, h = of(b, id).manual?.heading ?? d.heading, off = ((turn - h + 540) % 360) - 180;
       const r: StepRequest = Math.abs(d.alt - other.alt) > 3 ? { move: d.alt < other.alt ? "up" : "down" } : Math.abs(off) > 23 ? { move: off > 0 ? "turn_right" : "turn_left", degrees: 45 } : { move: "forward", size: 5 };
       const c = k.steps(id, ME, 5)[r.move]; if (!c.ok) { no++; assert.match(c.reason!, /has the lines it needs|other|nest|too close/i, c.reason); continue; }

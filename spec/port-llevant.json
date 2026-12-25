@@ -2744,10 +2744,10 @@
    "battery": 92
   },
   {
-   "id": "mini-1",
+   "id": "micro-1",
    "shortId": 3,
    "dic": "ESP00012-035-0001",
-   "name": "Mini 1",
+   "name": "Micro 1",
    "model": "QN035",
    "nest": "NI-06",
    "bay": 0,
@@ -2755,10 +2755,10 @@
    "battery": 100
   },
   {
-   "id": "mini-2",
+   "id": "micro-2",
    "shortId": 4,
    "dic": "ESP00012-035-0002",
-   "name": "Mini 2",
+   "name": "Micro 2",
    "model": "QN035",
    "nest": "NI-07",
    "bay": 0,
@@ -2766,10 +2766,10 @@
    "battery": 96
   },
   {
-   "id": "mini-3",
+   "id": "micro-3",
    "shortId": 5,
    "dic": "ESP00012-035-0003",
-   "name": "Mini 3",
+   "name": "Micro 3",
    "model": "QN035",
    "nest": "NI-07",
    "bay": 1,
@@ -2777,10 +2777,10 @@
    "battery": 100
   },
   {
-   "id": "mini-4",
+   "id": "micro-4",
    "shortId": 6,
    "dic": "ESP00012-035-0004",
-   "name": "Mini 4",
+   "name": "Micro 4",
    "model": "QN035",
    "nest": "NI-09",
    "bay": 0,
@@ -2788,10 +2788,10 @@
    "battery": 88
   },
   {
-   "id": "mini-5",
+   "id": "micro-5",
    "shortId": 7,
    "dic": "ESP00012-035-0005",
-   "name": "Mini 5",
+   "name": "Micro 5",
    "model": "QN035",
    "nest": "NI-09",
    "bay": 1,
@@ -2799,10 +2799,10 @@
    "battery": 100
   },
   {
-   "id": "micro-1",
+   "id": "mini-1",
    "shortId": 8,
    "dic": "ESP00012-050-0001",
-   "name": "Micro 1",
+   "name": "Mini 1",
    "model": "QN050",
    "nest": "NI-06",
    "bay": 1,
@@ -2810,10 +2810,10 @@
    "battery": 100
   },
   {
-   "id": "micro-2",
+   "id": "mini-2",
    "shortId": 9,
    "dic": "ESP00012-050-0002",
-   "name": "Micro 2",
+   "name": "Mini 2",
    "model": "QN050",
    "nest": "NI-06",
    "bay": 2,
@@ -2821,10 +2821,10 @@
    "battery": 100
   },
   {
-   "id": "micro-3",
+   "id": "mini-3",
    "shortId": 10,
    "dic": "ESP00012-050-0003",
-   "name": "Micro 3",
+   "name": "Mini 3",
    "model": "QN050",
    "nest": "NI-08",
    "bay": 0,
@@ -2832,10 +2832,10 @@
    "battery": 94
   },
   {
-   "id": "micro-4",
+   "id": "mini-4",
    "shortId": 11,
    "dic": "ESP00012-050-0004",
-   "name": "Micro 4",
+   "name": "Mini 4",
    "model": "QN050",
    "nest": "NI-08",
    "bay": 1,
@@ -2843,10 +2843,10 @@
    "battery": 100
   },
   {
-   "id": "micro-5",
+   "id": "mini-5",
    "shortId": 12,
    "dic": "ESP00012-050-0005",
-   "name": "Micro 5",
+   "name": "Mini 5",
    "model": "QN050",
    "nest": "NI-08",
    "bay": 2,

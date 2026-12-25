@@ -21,7 +21,7 @@ for (const [first, delay] of [["RETURN", 4000], ["RETURN", 9000], ["GO", 5000]] 
     await b.run(60);
     /* Everybody home: the patrols wait ten minutes, and the air is free. */
     b.app.bandada.order({ op: "RETURN", to: { all: true } }, "t"); await b.run(180);
-    const at = (x: number, y: number) => b.app.world.frame.toLatLon({ x, y }), d = sim(b, "micro-5"), to = { drones: ["micro-5"] };
+    const at = (x: number, y: number) => b.app.world.frame.toLatLon({ x, y }), d = sim(b, "mini-5"), to = { drones: ["mini-5"] };
     const go = b.app.bandada.order({ op: "GO", to, pos: at(-900, -300) }, "t");
     assert.ok(await b.until(() => go.status === "done", 240), go.status);
     await b.run(10);

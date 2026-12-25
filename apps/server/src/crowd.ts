@@ -23,7 +23,7 @@ export function crowd(site: SiteFile, total: number, up = Math.round(total * 0.4
     return gates.every((g, i) => inside(g, fence) && edgeDist(g, fence) > 18 && zones.every((z) => z.kind !== "no_fly" && (z.kind !== "building" || (z.heightM ?? 0) < 12) || (edgeDist(g, z.poly) > 18 && !inside(g, z.poly) && z.poly.every((q) => distToSegment(q, pads[i]!, g) > 18))));
   };
   const drones: SiteFile["drones"] = [...site.drones], mix: ModelCode[] = ["QN050", "QN100", "QN035", "QN050", "QN210", "QN050", "QN100"], tall: Partial<Record<ModelCode, number>> = { QN035: 24, QN050: 48, QN100: 72, QN210: 84 };
-  const names: Partial<Record<ModelCode, string>> = { QN035: "Mini", QN050: "Micro", QN100: "Plus", QN210: "Pro" }, used = new Map<ModelCode, number>();
+  const names: Partial<Record<ModelCode, string>> = { QN035: "Micro", QN050: "Mini", QN100: "Plus", QN210: "Pro" }, used = new Map<ModelCode, number>();
   for (const d of drones) used.set(d.model, (used.get(d.model) ?? 0) + 1);
   let shortId = Math.max(...drones.map((d) => d.shortId));
   const places: P[] = [];

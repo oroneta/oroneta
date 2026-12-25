@@ -12,6 +12,8 @@ make test                              # tests of the protocol
 make bench                             # repeats the experiment of RESULTS.md
 ```
 
+Tested with `lib-protoarisr-c` at `2c6c58f` (ARIS firmware 2.4.2).
+
 Licence: GPL-2.0-or-later, because it links ARIS. That is why it is a separate process.
 
 ## Protocol
@@ -103,3 +105,24 @@ Error codes: `bad_json`, `too_long`, `unknown_cmd`, `bad_value`, `unknown_node`,
 
 After `reset` and `add`, advance some 20 s before you measure: the nodes need that time to find each other.
 The keys inside are fixed and public. They are for the simulation only.
+
+## Real radios for the first test
+
+**Buy two Heltec WiFi LoRa 32 V3, of 868 MHz in Europe.** One USB cable each, nothing to solder, and no adapter. They answer the question that matters most: how far the radio reaches in a real port.
+
+| | [Heltec V3](https://aris-radio.github.io/documentation/start/heltec-v3.html) | [RAK4631](https://aris-radio.github.io/documentation/start/rak4631.html) on a RAK19007 | Pluma |
+|---|---|---|---|
+| Soldering | None by USB | The holes of its serial port may come without pins: ask before buying | A board to order, and its radio |
+| Extra parts | None | USB to serial adapter of 3.3 V | The same adapter |
+| Nodes that it remembers | 128 | 128 | 64 today: [request 1](../docs/ARIS-REQUESTS.md) |
+| Radios | 1 | 1 | 1 |
+| Size | 50 x 26 x 10 mm | 30 x 60 mm | 30 x 30 mm |
+| Mass | The maker does not say: weigh it | The maker does not say: weigh it | 4 to 4.5 g, estimate |
+| Receiving / sending | The maker does not say | 17 mA / 92 mA at 17 dBm, for the module alone | 41 mA / 151 mA at 20 dBm, calculated |
+| ARIS firmware 2.4.2 | Pre-release, only tried in an emulator | The same | The same as any F411 |
+
+Sizes and currents: the makers' pages, read on 25 December 2026. We have none of them.
+
+* **In a prototype that flies:** either one can be the radio of a Nano, Micro or Mini, if there is room. None fits in the place of Pluma (30 x 30 mm). The RAK4631 takes little current, and later its module could go on a small board of ours.
+* **Not for a Plus, a Pro or a Centinela.** They need two radios, and the installer refuses a module with one. For a test on a table, one can play the tower, on the flock layer only.
+* The antenna goes on before the power, always.

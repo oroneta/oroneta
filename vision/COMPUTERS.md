@@ -9,12 +9,12 @@ Which board runs the AI on each product, and why. Checked on 25 December 2026. P
 | **Centinela** | NVIDIA Jetson Orin Nano 8 GB | D-FINE | Battery alone: 5.6 h instead of 7.3 h |
 | **Pro** | NVIDIA Jetson Orin Nano 8 GB | D-FINE | -0.8 min of hover (-2 %) |
 | **Plus** | NVIDIA Jetson Orin Nano 8 GB | D-FINE | -1.2 min of hover (-5 %) |
-| **Micro** | Radxa Zero 3W, as today | YOLOX-S, a second model | No change. A Jetson would cost 4.2 min (-19 %) |
-| **Nano, Mini** | None | None | No change. They send video |
+| **Mini** | Radxa Zero 3W, as today | YOLOX-S, a second model | No change. A Jetson would cost 4.2 min (-19 %) |
+| **Nano, Micro** | None | None | No change. They send video |
 
 1. **Our model does not run on the Hailo or Rockchip boards of the parts list.** Those boards are good; they need another kind of model.
 2. **One Jetson for three products.** The Orin NX has the same socket: if a measurement asks for more, only the module changes.
-3. **On Plus and Pro, Ave gets its own small board**, a XIAO ESP32-S3 as on the Micro. Today Ave shares the computer with the AI: if that computer hangs or overheats, Ave stops too. This matters more than which board sees.
+3. **On Plus and Pro, Ave gets its own small board**, a XIAO ESP32-S3 as on the Mini. Today Ave shares the computer with the AI: if that computer hangs or overheats, Ave stops too. This matters more than which board sees. Both boards talk by a plain serial port: 115200 baud, 3.3 V, three wires (TX, RX, GND), 1 k in series in each signal wire. Not by USB, because through it the computer could feed, restart or reconfigure Ave ([details](../firmware/README.md)).
 
 ## Does D-FINE compile?
 
@@ -66,13 +66,13 @@ Calculated with `hardware/calc/calc.py` and the masses of 25 December. 20 % of t
 
 | | Change | Mass | Power | Hover |
 |---|---|---|---|---|
-| Micro, 993 g | Jetson at 15 W instead of the Radxa | +113 g | +15 W | 22.1 -> 17.9 min (**-19 %**) |
+| Mini, 993 g | Jetson at 15 W instead of the Radxa | +113 g | +15 W | 22.1 -> 17.9 min (**-19 %**) |
 | | Jetson at 7 W | +113 g | +7 W | 22.1 -> 18.5 min (-16 %) |
 | Plus, 2,572 g | Jetson at 15 W instead of Pi and Hailo, and a board for Ave | +49 g | +9 W | 25.4 -> 24.2 min (**-5 %**) |
 | Pro, 9,160 g | The same | +49 g | +9 W | 44.3 -> 43.6 min (**-2 %**) |
 | | Jetson at 25 W | +49 g | +20 W | 44.3 -> 43.1 min (-3 %) |
 
-The Jetson counts as 18 W in 15 W mode, with its carrier, disk and conversion. In the Micro most of the cost is mass, so a lower power mode does not save it.
+The Jetson counts as 18 W in 15 W mode, with its carrier, disk and conversion. In the Mini most of the cost is mass, so a lower power mode does not save it.
 
 ## The other way: change the model
 
@@ -80,7 +80,7 @@ YOLOX-S has the same free licence (Apache-2.0) and runs on every board here. In 
 
 We choose the Jetson because D-FINE-S, the next model, is better (its authors give 48.5 AP, against 40.5 for YOLOX-S), because it needs no conversion to 8 bits, and because the same file runs on our computers and on the drone. If the price of the Jetson stops a sale, this is the plan B, and it costs training one more model.
 
-## The Micro
+## The Mini
 
 It looks forward with one camera, so YOLOX-S at 5 frames per second should fit its Radxa. That needs: training YOLOX-S with the same pictures, converting it, and writing the place kept in `oroneta_vision/engine.py`. Until then its video can be watched by a person or by a Jetson on the ground. A second source outside China is still needed for this board.
 
@@ -106,6 +106,8 @@ power -> autopilot and Ave fly, without waiting for anybody
 It stores no picture, and writes no place in its log.
 
 ### Install
+
+Free the serial port first: no login console on it. The name of the port goes in `vision.conf`.
 
 ```sh
 sudo useradd --system --groups video,render,dialout oroneta-vision
@@ -137,10 +139,10 @@ An older version, another signature or a changed file does not enter. Models tha
 | Tested here | How |
 |---|---|
 | The whole service, from start to camera failure, heat and a frozen program | As a real program, on a Mac, on its processor, with a pretend camera, Ave, sensor and systemd |
-| The talk with Ave | With the real Ave and its pretend autopilot, by UDP. By USB, with a pretend port |
+| The talk with Ave | With the real Ave and its pretend autopilot, by UDP. By serial, with a pretend port |
 | Signed updates and the way back | With real keys, changed files and other keys |
 | Processors that are missing or fail in silence | Pretend ones |
 
-Next, on an Orin Nano developer kit: D-FINE with TensorRT, its speed and heat; the service under a real systemd; a real camera and the time of its frames; an ESP32 by USB. Then a day of work in the sun, inside the closed body. The temperatures 80 and 92 C are our choice: check them against NVIDIA's thermal guide.
+Next, on an Orin Nano developer kit: D-FINE with TensorRT, its speed and heat; the service under a real systemd; a real camera and the time of its frames; an ESP32 by the serial port. Then a day of work in the sun, inside the closed body. The temperatures 80 and 92 C are our choice: check them against NVIDIA's thermal guide.
 
 A camera on a gimbal (the ZR10 of the Pro) is not supported yet: the poses are those of the aircraft, so only fixed cameras give a right place.

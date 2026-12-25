@@ -81,12 +81,12 @@ Mass and speed are targets from [`spec/fleet.json`](../../spec/fleet.json).
 | Model | Mass | Test today | To sell with a class mark | In the port |
 |---|---|---|---|---|
 | **Nano** QN020 | 160 g | Inside an empty building | If it is **only for indoors**, it is outside [Regulation 2019/945](https://eur-lex.europa.eu/eli/reg_del/2019/945/2025-05-01) and needs none | Indoors: owner's permission and workplace safety. Outdoors: specific |
-| **Mini** QN035 | 245 g | Open A1, while under 250 g **and under 19 m/s** | C0 or C1 | Specific. Lowest ground risk while it weighs 250 g or less |
-| **Micro** QN050 | 780 g target; **1,018 g in the first [parts list](../../hardware/qn050/BOM.csv)** | Open A3, open country | C1 needs under 900 g and 19 m/s, so it does not fit. **C6 does** | Specific, SORA |
+| **Micro** QN035 | 245 g | Open A1, while under 250 g **and under 19 m/s** | C0 or C1 | Specific. Lowest ground risk while it weighs 250 g or less |
+| **Mini** QN050 | 780 g target; **1,018 g in the first [parts list](../../hardware/qn050/BOM.csv)** | Open A3, open country | C1 needs under 900 g and 19 m/s, so it does not fit. **C6 does** | Specific, SORA |
 | **Plus** QN100 | 2.3 kg | Open A3 | C2 (under 4 kg) and C6 | Specific, SORA |
 | **Pro** QN210 | 9.5 kg | Open A3, with more space | C6 (under 25 kg) | Specific, SORA. One step more ground risk, for its size |
 
-**The Mini has 5 g to spare.** One heavier antenna and it loses its best advantage: up to 250 g and 25 m/s, SORA gives it the lowest ground risk however many people live below, except over crowds.
+**The Micro has 5 g to spare.** One heavier antenna and it loses its best advantage: up to 250 g and 25 m/s, SORA gives it the lowest ground risk however many people live below, except over crowds.
 
 **Home-built means for our own use.** The A1 and A3 rows above stop applying to a drone that we sell without a class mark.
 
@@ -96,8 +96,8 @@ This is **our calculation**, not an answer from AESA. Tables from [SORA 2.5](htt
 
 | | Ground risk at start | After measures | SAIL in quiet air (ARC-b) | SAIL in ordinary air (ARC-c) |
 |---|---|---|---|---|
-| Mini | 1 | 1 | II | IV |
-| Micro | 4 | 3, flying when few people are out | II | IV |
+| Micro | 1 | 1 | II | IV |
+| Mini | 4 | 3, flying when few people are out | II | IV |
 | Plus | 4 | 3, the same | II | IV |
 | Pro | 5 | 3, the same plus a proven parachute | II | IV |
 
@@ -108,12 +108,12 @@ This is **our calculation**, not an answer from AESA. Tables from [SORA 2.5](htt
 | Part | Why |
 |---|---|
 | **Direct remote identification**: the drone broadcasts who it is | Mandatory in the specific category below 120 m since 2024 ([UAS.SPEC.050](https://eur-lex.europa.eu/eli/reg_impl/2019/947/2025-05-01)). In our design, every outdoor drone has a separate module for it |
-| **Flight termination**, independent of the autopilot | Required for C6 ([2019/945, part 17](https://eur-lex.europa.eu/eli/reg_del/2019/945/2025-05-01)), and useful in a SORA. Our design has it on Plus and Pro. **Micro needs it too if we want its C6 mark** |
+| **Flight termination**, independent of the autopilot | Required for C6 ([2019/945, part 17](https://eur-lex.europa.eu/eli/reg_del/2019/945/2025-05-01)), and useful in a SORA. Our design has it on Plus and Pro. **Mini needs it too if we want its C6 mark** |
 | **Programmable limits** that the drone cannot cross | Required for C6. Matches our safety rule 7 |
 
 ### What is coming
 
-EASA has proposed ([Opinion 06/2026](https://www.easa.europa.eu/en/document-library/opinions/opinion-no-062026), [summary](https://www.unmannedairspace.info/uncategorized/easa-proposes-wide-range-of-amended-rules-to-tighten-security-of-drone-operations-in-the-eu/)) lowering the limit for registration and remote identification from 250 g to **100 g**, and blocking take-off if no operator number is loaded. It is a proposal. Design for it now: it touches Nano and Mini.
+EASA has proposed ([Opinion 06/2026](https://www.easa.europa.eu/en/document-library/opinions/opinion-no-062026), [summary](https://www.unmannedairspace.info/uncategorized/easa-proposes-wide-range-of-amended-rules-to-tighten-security-of-drone-operations-in-the-eu/)) lowering the limit for registration and remote identification from 250 g to **100 g**, and blocking take-off if no operator number is loaded. It is a proposal. Design for it now: it touches Nano and Micro.
 
 ## Operator, pilots, insurance
 
@@ -237,7 +237,7 @@ Costs and times are **estimates**, except AESA's six months. We have no quotes y
 | 2 | Register as operator, pass A1/A3 | Each pilot | 1 week | €0-100 |
 | 3 | Liability insurance | Management | 1 week | €300-1,500 a year |
 | 4 | Remote identification on every outdoor drone | Hardware | 2 weeks | €50-150 each |
-| 5 | Fly a Micro in sight, below 120 m, over 150 m from built-up or industrial areas, after checking the official map ([ENAIRE Drones](https://drones.enaire.es)) | Flight | 4 weeks | See the [roadmap](../business/roadmap.md) |
+| 5 | Fly a Mini in sight, below 120 m, over 150 m from built-up or industrial areas, after checking the official map ([ENAIRE Drones](https://drones.enaire.es)) | Flight | 4 weeks | See the [roadmap](../business/roadmap.md) |
 | 6 | Three drones with **three pilots**, one each. First ask AESA whether a shared order changes anything | Flight | 4 weeks | See the roadmap |
 | 7 | Nano inside an empty building | Flight | 2 weeks | Rent |
 
@@ -261,7 +261,7 @@ Costs and times are **estimates**, except AESA's six months. We have no quotes y
 | 16 | Our own block of ARIS message types (see [Trino](../../spec/TRINO.md)) | Radio | Weeks | €0 |
 | 17 | CE for radio and cybersecurity: Pluma, Centinela, drones | Laboratory | 3-6 months | €20,000-60,000 |
 | 18 | CE for the Nest as a machine | Hardware, consultant | 3 months | €5,000-20,000 |
-| 19 | C6 mark for Micro and Plus | Hardware, notified body | 6-12 months | €40,000-120,000 |
+| 19 | C6 mark for Mini and Plus | Hardware, notified body | 6-12 months | €40,000-120,000 |
 | 20 | Process for updates and flaw reports | Software | 2 months | Own work |
 
 ## Other countries
@@ -294,7 +294,7 @@ The ways out, as [updated in July 2026](https://docs.fcc.gov/public/attachments/
 
 1. Record the country of manufacture of every part, and of the software in it.
 2. For the flight controller, radio, cameras, on-board computer, battery and motors, name a second source outside China.
-   **Today the Micro's [draft list](../../hardware/qn050/BOM.csv) names iFlight motors, a MicoAir autopilot, an InfiRay thermal camera and a Radxa computer.** To our knowledge all four are Chinese brands. Country of manufacture is still to be confirmed with each supplier.
+   **Today the Mini's [draft list](../../hardware/qn050/BOM.csv) names iFlight motors, a MicoAir autopilot, an InfiRay thermal camera and a Radxa computer.** To our knowledge all four are Chinese brands. Country of manufacture is still to be confirmed with each supplier.
 3. Never let one part block a country: put radio, camera and computer on swappable boards.
 4. Keep customer data in the customer's region.
 

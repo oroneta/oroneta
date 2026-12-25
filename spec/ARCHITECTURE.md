@@ -55,7 +55,21 @@ ARIS moves tens of bytes per message, and the law limits how long each node may 
 
 In code and data the layer ids are `troncal` (backbone) and `bandada` (flock). Regions are a setting: the product is international, and Europe is the first profile.
 
-Centinelas, Plus and Pro carry two radios. Nano, Mini and Micro carry one, on the flock layer. A Plus or a Pro can repeat orders to the small ones where no tower reaches.
+Centinelas, Plus and Pro carry two radios. Nano, Micro and Mini carry one, on the flock layer. A Plus or a Pro can repeat orders to the small ones where no tower reaches.
+
+## Two computers on board
+
+In the Mini, the Plus and the Pro, **Ave runs on a small board of its own** (ESP32-S3), and the cameras and the AI on another computer.
+
+| | Ave's board | Computer of the cameras |
+|---|---|---|
+| Does | Radio, orders, limits, way home | Looks, and reports what it sees |
+| Connected to | Pluma, autopilot | Cameras, video radio |
+| Supply | The rail of the autopilot | A rail of its own |
+| Between them | Three wires: a serial port. No power and no USB | The same |
+
+If the computer of the cameras hangs, gets hot, restarts or has no power, **the drone goes on obeying and comes home**. It only says that it does not see. The other way, Ave takes nothing from it but alerts and its state: [the lines](../firmware/README.md#the-camera-program).
+In the Nano and the Micro, Ave and a simple camera share one ESP32-S3.
 
 ## Safety rules that are not negotiable
 
@@ -67,7 +81,7 @@ Centinelas, Plus and Pro carry two radios. Nano, Mini and Micro carry one, on th
 6. The battery kept for the way back cannot be spent on a mission.
 7. Geographic limits are checked on board, as well as in the server.
 8. Every outdoor drone broadcasts its remote identification with a separate module.
-9. Micro, Plus and Pro carry a way to end the flight that does not depend on the autopilot.
+9. Mini, Plus and Pro carry a way to end the flight that does not depend on the autopilot.
 10. The server enforces how many drones one pilot may have in the air (`maxDronesPerPilot`, a site setting). The authorisation decides the number.
 
 ## Licences

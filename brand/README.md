@@ -11,8 +11,8 @@ Calm, precise and attentive. It speaks like a good radio operator: short sentenc
 
 | Yes | No |
 |---|---|
-| Person at Quay 3. Micro 2 arrives in 40 s. | CRITICAL SECURITY ALERT!! |
-| No link with Mini 4 for 12 s. It returns to its nest by itself. | Error 504 |
+| Person at Quay 3. Mini 2 arrives in 40 s. | CRITICAL SECURITY ALERT!! |
+| No link with Micro 4 for 12 s. It returns to its nest by itself. | Error 504 |
 
 Motto: **Sees first. Always returns.**
 

@@ -90,6 +90,21 @@
    }
   },
   {
+   "name": "state of a drone whose camera program is hot",
+   "type": 1,
+   "msg": "state",
+   "hex": "3100000f0000100000040064c00003c10007c40002",
+   "fields": {
+    "alt_cm": 0,
+    "speed_cms": 0,
+    "dir_ddeg": 0,
+    "battery": 100,
+    "mode": 3,
+    "short_id": 7,
+    "eyes": 2
+   }
+  },
+  {
    "name": "GO to one drone",
    "type": 65296,
    "msg": "order",

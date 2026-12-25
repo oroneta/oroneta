@@ -18,7 +18,7 @@ def frame(kind, p=b""):
 
 
 class Module:
-    def __init__(self, mac=b"\x02\x00\x00\x00\x00\x07", radios=1, version="2.4.0", silent=()):
+    def __init__(self, mac=b"\x02\x00\x00\x00\x00\x07", radios=1, version="2.4.2", silent=()):
         self.mac, self.radios, self.version, self.silent = mac, radios, version, silent
         self.saved, self.new, self.next, self.given = {}, {}, {}, []
         self.stop = False

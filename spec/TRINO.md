@@ -47,12 +47,14 @@ Chosen with the simulator: [the numbers](../radio/RESULTS.md). Nothing here has 
 | 193 | `short_id` | 1-65534 |
 | 194 | `last_order` | id of the last order accepted, always 4 bytes, unsigned |
 | 195 | `no_fly` | version of the no-fly zones on board, 1-65535. Only in the nest (`mode` 0) |
+| 196 | `eyes` | the camera program: 0 does not see, 1 sees, 2 sees but slower because it is hot, 3 is not looking (starting or on standby) |
 
 * ARIS Data writes signed numbers in as few bytes as possible. `short_id` 40000 takes 3 bytes, because in 2 it would be negative.
 * `last_order` is read as unsigned: keep the low 32 bits.
 * A drone that does not know where it is leaves out `position`. One that has not accepted any order leaves out `last_order`.
 * A drone in its nest that has no no-fly zones on board leaves out `no_fly`. The server compares it with its own version: a drone that is missing it or has another one must not take off until it is loaded again.
 * `altitude` can be negative.
+* Only a drone with a camera program says `eyes`, and then always: one that never started is a 0. **It is only information.** No order is refused and no flight changes because of it.
 
 ## ORDER
 

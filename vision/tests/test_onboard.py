@@ -104,7 +104,7 @@ def test_the_mount_of_the_camera():
     assert math.degrees(math.asin(-tilted[2])) == pytest.approx(-20)
 
 
-def test_ave_on_its_own_board_by_usb():
+def test_ave_on_its_own_board_by_serial():
     board, port = pty.openpty()
     ave = Ave(Serial(os.ttyname(port)))
     ave.send("eyes starting -1 -1\n")
@@ -297,7 +297,7 @@ def test_pack_real_models(tmp_path, keys):
 # --- Settings
 def test_example_settings():
     a = options(["--conf", str(VISION / "deploy/vision.example.conf")])
-    assert (a.short_id, a.engine, a.mount) == (7, "tensorrt", [0, -20, 0])
+    assert (a.short_id, a.engine, a.mount, a.ave_serial, a.ave_baud) == (7, "tensorrt", [0, -20, 0], "/dev/ttyTHS1", 115200)
 
 
 def test_nothing_of_the_flight_waits_for_the_eyes():

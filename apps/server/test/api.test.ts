@@ -64,7 +64,7 @@ test("the snapshot has the whole port", async () => {
 });
 
 test("orders, routes and incidents through the API", async () => {
-  const pos = r.app.world.frame.toLatLon({ x: -620, y: -560 }), body = { op: "GO", to: { drones: ["micro-5"] }, pos };
+  const pos = r.app.world.frame.toLatLon({ x: -620, y: -560 }), body = { op: "GO", to: { drones: ["mini-5"] }, pos };
   const p = await call("POST", "/api/rehearse", { role: "viewer", body }); assert.equal(p.json.ok, true);
   const o = await call("POST", "/api/orders", { role: "operator", body }); assert.equal(o.status, 200); assert.equal(o.json.by, "operator@test.example");
   await r.app.advance(5000);
@@ -174,16 +174,16 @@ test("gateway: a real Centinela signs in with its token, and orders and states g
     const c = await ws(g.port, "/api/centinela", { authorization: `Bearer ${secret}` });
     assert.ok(typeof c !== "number");
     assert.ok(await wait(() => c.got.length > 0)); assert.equal(c.got[0].t, "standing");
-    const d = g.app.world.byId.get("micro-5")!, [lat, lon] = g.app.world.frame.toLatLon(g.app.world.pad(d));
+    const d = g.app.world.byId.get("mini-5")!, [lat, lon] = g.app.world.frame.toLatLon(g.app.world.pad(d));
     const rx = (type: number, b: Uint8Array, auth = true) => c.ws.send(JSON.stringify({ t: "rx", type, hex: toHex(b), hops: 1, snr: 9, layer: "bandada", ms: 20, at: Date.now(), auth }));
-    const state = encodeState({ shortId: d.shortId, mode: "nest", battery: 97, lat, lon, alt: 0, speed: 0, direction: 0, noFly: g.app.world.noFlyVersion }), old = encodeState({ shortId: d.shortId, mode: "nest", battery: 96, lat, lon, alt: 0, speed: 0, direction: 0 }), battery = () => g.app.bandada.drones().find((x) => x.id === "micro-5")!.battery;
+    const state = encodeState({ shortId: d.shortId, mode: "nest", battery: 97, lat, lon, alt: 0, speed: 0, direction: 0, noFly: g.app.world.noFlyVersion }), old = encodeState({ shortId: d.shortId, mode: "nest", battery: 96, lat, lon, alt: 0, speed: 0, direction: 0 }), battery = () => g.app.bandada.drones().find((x) => x.id === "mini-5")!.battery;
     c.ws.send("rubbish"); rx(TYPE.state, state, false); await new Promise((x) => setTimeout(x, 100)); assert.equal(battery(), 0, "not authenticated: ignored");
     rx(TYPE.state, old); assert.ok(await wait(() => battery() === 96));
-    const without = await call("POST", "/api/orders", { on: g, token: t, body: { op: "GO", to: { drones: ["micro-5"] }, pos: g.app.world.frame.toLatLon({ x: -620, y: -560 }) } });
+    const without = await call("POST", "/api/orders", { on: g, token: t, body: { op: "GO", to: { drones: ["mini-5"] }, pos: g.app.world.frame.toLatLon({ x: -620, y: -560 }) } });
     assert.ok(without.status >= 400); assert.match(without.json.error, /no no-fly zones on board/);
     rx(TYPE.state, state); assert.ok(await wait(() => battery() === 97));
     c.got.length = 0;
-    const o = await call("POST", "/api/orders", { on: g, token: t, body: { op: "GO", to: { drones: ["micro-5"] }, pos: g.app.world.frame.toLatLon({ x: -620, y: -560 }) } });
+    const o = await call("POST", "/api/orders", { on: g, token: t, body: { op: "GO", to: { drones: ["mini-5"] }, pos: g.app.world.frame.toLatLon({ x: -620, y: -560 }) } });
     assert.equal(o.status, 200, JSON.stringify(o.json));
     /* First its reserved way home, then the route, because the way out has corners. The order waits until its radio has everything: a drone never takes off without a way home. */
     const sentOf = (type: number) => c.got.filter((m) => m.t === "tx" && m.type === type), homes = async (from: number) => { for (let n = from; ; n++) { assert.ok(await wait(() => sentOf(TYPE.home).length > n)); const m = sentOf(TYPE.home)[n], h = decodeHomePart(fromHex(m.hex)); assert.equal(h.shortId, d.shortId); assert.equal(sentOf(TYPE.order).length + sentOf(TYPE.route).length, 0); c.ws.send(JSON.stringify({ t: "done", tag: m.tag, ok: true })); if (h.part + 1 === h.parts) return h.wayId; } };
@@ -208,13 +208,13 @@ test("gateway: a real Centinela signs in with its token, and orders and states g
   } finally { await g.stop(); }
 });
 test("moving by steps over HTTP: who may, what is checked, and what a refusal carries", async () => {
-  const at = () => r.app.bandada.drones().find((d) => d.id === "micro-5")!, post = (p: string, body: unknown, role: Role = "operator") => call("POST", `/api/drones/micro-5/${p}`, { token: token[role], body });
-  for (const [m, p] of [["GET", "steps"], ["POST", "step"], ["POST", "give-back"]] as const) { assert.equal((await call(m, `/api/drones/micro-5/${p}`)).status, 401); assert.equal((await call(m, `/api/drones/micro-5/${p}`, { token: token.viewer, ...(m === "POST" ? { body: { move: "up" } } : {}) })).status, 403); }
+  const at = () => r.app.bandada.drones().find((d) => d.id === "mini-5")!, post = (p: string, body: unknown, role: Role = "operator") => call("POST", `/api/drones/mini-5/${p}`, { token: token[role], body });
+  for (const [m, p] of [["GET", "steps"], ["POST", "step"], ["POST", "give-back"]] as const) { assert.equal((await call(m, `/api/drones/mini-5/${p}`)).status, 401); assert.equal((await call(m, `/api/drones/mini-5/${p}`, { token: token.viewer, ...(m === "POST" ? { body: { move: "up" } } : {}) })).status, 403); }
   assert.equal((await post("step", { move: "jump" })).status, 400); assert.equal((await post("step", { move: "up", size: 7 })).status, 400); assert.equal((await post("step", { move: "up", speed: 9 })).status, 400);
-  assert.equal((await call("GET", "/api/drones/micro-5/steps?size=8", { token: token.operator })).status, 400);
-  await call("POST", "/api/orders", { token: token.operator, body: { op: "GO", to: { drones: ["micro-5"] }, pos: r.app.world.frame.toLatLon({ x: -900, y: -300 }), ttlS: 300 } });
+  assert.equal((await call("GET", "/api/drones/mini-5/steps?size=8", { token: token.operator })).status, 400);
+  await call("POST", "/api/orders", { token: token.operator, body: { op: "GO", to: { drones: ["mini-5"] }, pos: r.app.world.frame.toLatLon({ x: -900, y: -300 }), ttlS: 300 } });
   for (let s = 0; s < 400 && !(at().mode === "hold" && at().speed < 0.5); s++) await r.app.advance(1000);
-  const all = await call("GET", "/api/drones/micro-5/steps?size=10&degrees=15", { token: token.operator }); assert.equal(all.status, 200); assert.equal(Object.keys(all.json).length, 8); assert.equal(at().manual, undefined, "to ask changes nothing");
+  const all = await call("GET", "/api/drones/mini-5/steps?size=10&degrees=15", { token: token.operator }); assert.equal(all.status, 200); assert.equal(Object.keys(all.json).length, 8); assert.equal(at().manual, undefined, "to ask changes nothing");
   const move = (["forward", "back", "left", "right"] as const).find((m) => all.json[m].ok)!, o = await post("step", { move, size: 10 }); assert.equal(o.status, 200, JSON.stringify(o.json)); assert.deepEqual(o.json.step, { move, size: 10 }); assert.equal(at().manual!.busy, true);
   const no = await post("step", { move }); assert.equal(no.status, 409); assert.match(no.json.error, /One step at a time/);
   assert.equal((await post("give-back", {})).status, 200); assert.equal(at().manual, undefined);

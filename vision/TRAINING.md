@@ -111,7 +111,7 @@ Also needed, all of them:
 
 - On the 240 COCO pictures of [BENCHMARK.md](BENCHMARK.md), at most 2 false alarms. The old model gives 28.
 - At the port that was not in training, at most 10 points below the others.
-- At least 5 frames per second for one view on the target board. The Micro needs its own model, YOLOX-S, trained with the same pictures: `run.py` does not do it yet ([why](COMPUTERS.md#the-micro)).
+- At least 5 frames per second for one view on the target board. The Mini needs its own model, YOLOX-S, trained with the same pictures: `run.py` does not do it yet ([why](COMPUTERS.md#the-mini)).
 - The list of origins and licences is complete, and a lawyer has read it.
 
 If the test has fewer than 40 real fires, the percentages are not published: with so few, one fire more or less changes them by over 2 points.

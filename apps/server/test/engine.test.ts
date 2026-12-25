@@ -36,7 +36,7 @@ test("orders, rehearsals, decisions and events, with the messages of the server"
     b.app.close();
     await e.advance(120_000); e.tick();
     assert.equal(e.snapshot().now, T0 + 120_000);
-    const go = { op: "GO" as const, to: { drones: ["micro-5"] }, pos: e.app.world.frame.toLatLon({ x: -620, y: -560 }) };
+    const go = { op: "GO" as const, to: { drones: ["mini-5"] }, pos: e.app.world.frame.toLatLon({ x: -620, y: -560 }) };
     assert.equal(e.rehearse(go).ok, true);
     const o = e.order(go); assert.equal(o.by, "visitor");
     for (let i = 0; i < 200 && o.status !== "done"; i++) await e.advance(1000);
@@ -46,7 +46,7 @@ test("orders, rehearsals, decisions and events, with the messages of the server"
     const open = () => e.snapshot().incidents.find((i) => i.state === "verifying" || i.state === "new");
     for (let i = 0; i < 120 && !open(); i++) await e.advance(1000);
     e.verify(open()!.id); assert.equal(e.decide(open()!.id, "dismissed", "A test").decidedBy, "visitor");
-    const r = e.addRoute({ name: "Mine", loop: true, drones: ["micro-3"], points: [{ pos: go.pos, alt: 48, holdS: 0 }, { pos: e.app.world.frame.toLatLon({ x: -950, y: -430 }), alt: 48, holdS: 0 }] });
+    const r = e.addRoute({ name: "Mine", loop: true, drones: ["mini-3"], points: [{ pos: go.pos, alt: 48, holdS: 0 }, { pos: e.app.world.frame.toLatLon({ x: -950, y: -430 }), alt: 48, holdS: 0 }] });
     e.removeRoute(r.id); e.trigger("reset");
     for (const t of ["tick", "order", "incident", "route", "log", "hops", "coverage", "events", "snapshot"] as const) assert.ok(got.some((m) => m.t === t), t);
     const log = e.log(); for (let i = 1; i < log.length; i++) assert.equal(log[i]!.prev, log[i - 1]!.hash);

@@ -5,9 +5,9 @@
     provision.py serial QN050                      a unit leaves the workbench: gives it the next serial number
     provision.py init spec/port-llevant.json --no-fly no-fly.txt      a new site: creates its keys, here and only here
     provision.py unit CN-01 --serial 2601-0001 --port /dev/ttyUSB0    first the Centinelas, then the drones, one by one by cable
-    provision.py unit micro-1 --serial 2601-0007 --port /dev/ttyUSB0 --dry-run      the same with a pretend module: changes nothing
+    provision.py unit mini-1 --serial 2601-0007 --port /dev/ttyUSB0 --dry-run      the same with a pretend module: changes nothing
     provision.py conf                              writes the configuration of every drone again
-    provision.py rekey --lost micro-1 --port /dev/ttyUSB0             a unit is lost, sold or in repair: new keys for the rest
+    provision.py rekey --lost mini-1 --port /dev/ttyUSB0             a unit is lost, sold or in repair: new keys for the rest
     provision.py list
 
 The radio is configured with `arisr`, the public command of ARIS, as another program. The keys go to it in its environment, as ARIS asks:
@@ -23,6 +23,9 @@ TOWER = "CENTINELA"
 REGIONS = {"EU868": 14, "EU433": 10, "US915": 20, "AU915": 20, "AS923": 13, "IN865": 20, "KR920": 10, "EU869": 27}
 POWER_DBM = 14
 HELLO_S = 30
+EYES = ("QN050", "QN100", "QN210")                      # they carry a computer with the camera program
+RADIO_FIRMWARE = (2, 4, 2)                              # of the ARIS module. Why not an older one: https://github.com/aris-radio/documentation/blob/main/src/status.md
+RADIO_FAULTS = "older ones can hold back orders, report as delivered what was not, or use a counter twice"
 
 
 class Stop(Exception):
@@ -224,7 +227,7 @@ def ave_conf(folder, site, spec, unit, units):
     out += ["",
             "# From spec/fleet.json: targets, not measured. return_ms is half of the cruise speed, for the wind", f"cruise_ms = {m['cruise_ms']}", f"max_ms = {m['max_ms']}", f"return_ms = {m['cruise_ms'] / 2:g}",
             f"flight_min = {m['flight_min']}", "reserve_pct = 25", f"signals = {('light' in m['sensors']) + 2 * ('speaker' in m['sensors'])}", "",
-            f"repeat_orders = {'yes' if unit.get('repeats') else 'no'}", f"gnss = {'no' if indoor else 'yes'}"]
+            f"repeat_orders = {'yes' if unit.get('repeats') else 'no'}", f"gnss = {'no' if indoor else 'yes'}", f"eyes = {'yes' if m['code'] in EYES else 'no'}"]
     if indoor:
         out.append(f"start = {at(pad)}")
     return "\n".join(out) + "\n"
@@ -314,8 +317,12 @@ def unit(a, store):
     both = tower or FLEET[model]["radios"] == 2
     r, before = Radio(a.arisr, a.port), None
     before = r.info()
-    if both and (int(before["radios"]) < 2 or tuple(map(int, re.findall(r"\d+", before["version"])[:2])) < (2, 4)):
-        raise Stop(f"{model} needs a module with two radios and firmware 2.4 or later. This one: {before['radios']}, {before['version']}")
+    if tuple(map(int, re.findall(r"\d+", before["version"])[:3])) < RADIO_FIRMWARE:
+        raise Stop(f"this module has the firmware {before['version']}, with known faults. Load {'.'.join(map(str, RADIO_FIRMWARE))} or later: {RADIO_FAULTS}")
+    if both and int(before["radios"]) < 2:
+        raise Stop(f"{model} needs a module with two radios. This one: {before['radios']}")
+    if int(before["mac"][:2], 16) & 1:
+        raise Stop(f"{before['mac']} is the address of a group, not of a module: the others would refuse all that it says")
     if any(x.get("address") == before["mac"] and x is not u and not x.get("out") for x in store.units):
         raise Stop(f"that module is already in another unit: {before['mac']}")
     if before["state"] != "unprovisioned" and not a.replace:
@@ -447,7 +454,7 @@ def main(argv=None):
     c.add_argument("file", help="the site, as spec/port-llevant.json"), c.add_argument("--no-fly", metavar="FILE", help="what `pnpm no-fly` prints")
     c.add_argument("--region", choices=REGIONS, help="instead of those of the site"), c.add_argument("--region-backbone", choices=REGIONS)
     c = command("unit", unit, "settings and keys for one module, by cable")
-    c.add_argument("name", help="as in the site: micro-1, CN-01"), c.add_argument("--serial", required=True), c.add_argument("--port"), c.add_argument("--site")
+    c.add_argument("name", help="as in the site: mini-1, CN-01"), c.add_argument("--serial", required=True), c.add_argument("--port"), c.add_argument("--site")
     c.add_argument("--antenna-dbi", type=int, default=0, choices=range(0, 13), metavar="0-12", help="gain of its antenna: the radio lowers its power by the same")
     c.add_argument("--repeats", action="store_true", help="it repeats orders for others, and they obey it. As few as possible")
     c.add_argument("--replace", action="store_true", help="also if the module already has a network"), c.add_argument("--yes", action="store_true")

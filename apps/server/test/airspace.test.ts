@@ -89,7 +89,7 @@ test("no path crosses a no-fly zone, an obstacle or the limit", () => {
 });
 
 test("a target inside a no-fly zone has no path, and says why", () => {
-  const a = book.get(w.byId.get("micro-1")!), c = { x: -360, y: -465 };
+  const a = book.get(w.byId.get("mini-1")!), c = { x: -360, y: -465 };
   assert.match(a.blocked(c)!, /Fuel tanks/);
   assert.equal(a.path(a.gate, c), null);
   assert.ok(a.nearestFree(c));

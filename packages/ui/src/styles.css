@@ -534,3 +534,5 @@ p.secret{display:flex;align-items:center;gap:10px;background:var(--bg);border:1p
 .models small{white-space:nowrap}@media (max-width:1439px){.models img{width:58px}.models button{gap:8px;padding-inline:12px}}
 @media (max-width:759px){.models img{width:44px}.models button{gap:6px;padding:10px 8px}
   .sidenav ul{overflow-x:auto;scrollbar-width:none}.sidenav li{flex:1 0 54px}.sidenav a{font-size:12px}}
+/* A name among figures: in the narrow card it takes two lines instead of pushing the others out. */
+.drone-card .fig.word{min-width:0;flex:0 1 auto}.drone-card .fig.word b{display:block;font-size:15px;font-weight:500;line-height:1.2;letter-spacing:0;white-space:normal;padding-top:3px}

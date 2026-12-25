@@ -20,6 +20,8 @@ const MOVES: { move: StepMove; icon: IconName; at: string; key?: string }[] = [
 const PHASES: StepPhase[] = ["sent", "accepted", "moving", "there"];
 /** Close enough to see 5 metres. */
 const CLOSE_K = 4;
+/** The server takes no step from a position older than STEP.oldMs. The pad says so a second earlier, so that nobody presses in vain. */
+const WAIT_S = 7;
 
 /** The ring behind the moves: the nose of the drone is always up, so north goes round. */
 const Dial = ({ heading }: { heading: number }) => (
@@ -36,7 +38,7 @@ export function StepPad({ id }: { id: string }) {
   const order = useStore((s) => s.snap!.orders.find((o) => o.id === last?.id)), pad = useRef<HTMLDivElement>(null), lock = useRef(false);
   const phase = last ? stepPhase(order, d?.speed ?? 0) : null;
   const waiting = sending || !!d?.manual?.busy || (!!last && !last.hold && !!phase && phase !== "there" && phase !== "failed");
-  const heard = d?.link.lastHeard ?? 0, age = Math.max(0, Math.round((now - heard) / 1000));
+  const heard = d?.link.lastHeard ?? 0, age = Math.max(0, Math.round((now - heard) / 1000)), old = !waiting && age >= WAIT_S;
 
   useEffect(() => { pad.current?.focus({ preventScroll: true }); const p = useStore.getState().snap?.drones.find((x) => x.id === id)?.pos; if (p) theMap.current?.show([p], CLOSE_K); }, [id]);
   useEffect(() => { if (d) theMap.current?.reveal(d.pos); }, [d?.pos[0], d?.pos[1]]);
@@ -47,20 +49,22 @@ export function StepPad({ id }: { id: string }) {
     api.steps(id, size).then((c) => { if (!dead) setChecks(c); }, () => { if (!dead) setChecks(null); });
     return () => { dead = true; };
   }, [id, size, heard, waiting, stale]);
-  const check = on && !waiting ? checks?.[on] : undefined;
+  // What was refused for its old position is over when it speaks again.
+  useEffect(() => { setNo((n) => (n?.move ? null : n)); }, [heard]);
+  const check = on && !waiting && !old ? checks?.[on] : undefined;
   useEffect(() => { useStore.setState((s) => (s.stepping?.drone === id ? { stepping: { drone: id, show: check && on ? { ...check, move: on, from: checks!.turn_left.pos } : null } } : {})); }, [id, check, on, checks]);
   useEffect(() => { if (phase === "failed") setNo({ why: order?.replies.at(-1)?.result ?? w.noAnswer }); }, [phase, order]);
 
   const go = useCallback(async (move: StepMove, metresOf: Size) => {
     // One at a time, also for two quick clicks before the first answer.
-    if (lock.current || waiting || !canAct) return;
+    if (lock.current || waiting || old || !canAct) return;
     const c = checks?.[move];
     if (c && !c.ok && metresOf === size) return setNo({ why: c.reason ?? "", move, fits: c.fits });
     lock.current = true; setSending(true); setNo(null); setLast(null);
     try { const o = await api.step(id, { move, size: metresOf }); setLast({ id: o.id }); }
     catch (e) { setNo({ why: (e as Error).message, move, fits: e instanceof ApiError ? e.fits : undefined }); }
     lock.current = false; setSending(false);
-  }, [checks, waiting, canAct, id, size]);
+  }, [checks, waiting, old, canAct, id, size]);
   const order_ = async (op: "HOLD" | "RETURN") => {
     try {
       const o: Order = await api.order({ op, to: { drones: [id] } });
@@ -90,10 +94,10 @@ export function StepPad({ id }: { id: string }) {
       <div className="step-eye">{pic.ok ? <Picture kind="drone" id={id} fps={12} /> : <p className="picture-note">{pic.why}</p>}</div>
       <p className="step-facts"><span>{t.ops.altitudeNow} <b>{metres(d.alt)}</b></span><Charge d={d} /><span className={age > 8 ? "old" : ""}>{age < 2 ? w.fresh : w.age(duration(age))}</span></p>
       <div className="step-size"><span id="step-size">{w.size}</span><div className="tabs" role="group" aria-labelledby="step-size">{([5, 10, 25] as const).map((s) => <button key={s} type="button" aria-pressed={s === size} onClick={() => { setSize(s); setNo(null); setChecks(null); }}>{s} m</button>)}</div></div>
-      <div ref={pad} className={`pad ${waiting ? "waiting" : ""}`} role="group" tabIndex={0} aria-label={w.pad} onKeyDown={key} onPointerLeave={() => setOn(null)}>
+      <div ref={pad} className={`pad ${waiting || old ? "waiting" : ""}`} role="group" tabIndex={0} aria-label={w.pad} onKeyDown={key} onPointerLeave={() => setOn(null)}>
         <Dial heading={d.manual?.heading ?? d.heading} />
         {MOVES.map((m) => {
-          const c = checks?.[m.move], off = waiting || !canAct;
+          const c = checks?.[m.move], off = waiting || old || !canAct;
           return <button key={m.move} type="button" className={`${m.at} ${c && !c.ok ? "unfit" : ""}`} style={{ gridArea: m.at }} aria-disabled={off || (c && !c.ok) || undefined} aria-label={`${w.move[m.move]}, ${w.by(m.move, size)}${c && !c.ok ? `. ${c.reason ?? ""}` : ""}`} title={`${w.move[m.move]}, ${w.by(m.move, size)}`}
             onPointerEnter={() => { setOn(m.move); setNo(null); }} onFocus={() => { setOn(m.move); setNo(null); }} onBlur={() => setOn((o) => (o === m.move ? null : o))} onClick={() => void go(m.move, size)}><Icon name={m.icon} size={22} /><small aria-hidden="true">{w.move[m.move]}</small></button>;
         })}
@@ -102,7 +106,7 @@ export function StepPad({ id }: { id: string }) {
       {last && !last.hold && phase !== "failed" && <ol className="step-phases" aria-hidden="true">{PHASES.map((p, i) => <li key={p} className={i < PHASES.indexOf(phase as StepPhase) ? "done" : p === phase ? "now" : ""}>{w.phase[p as Exclude<StepPhase, "failed">]}</li>)}</ol>}
       <div className="step-said">
         <p role="status" className={last && !last.hold ? "sr" : "quiet"}>{say}</p>
-        {refused?.why ? <p className="bad-text" role="alert">{refused.why}{refused.fits && refused.move && refused.fits < size && <button type="button" disabled={waiting || !canAct} onClick={() => void go(refused.move!, refused.fits!)}>{w.smaller(w.move[refused.move], refused.fits)}</button>}</p>
+        {old ? <p className="quiet" role="status">{w.nextReport(d.name)}</p> : refused?.why ? <p className="bad-text" role="alert">{refused.why}{refused.fits && refused.move && refused.fits < size && <button type="button" disabled={waiting || !canAct} onClick={() => void go(refused.move!, refused.fits!)}>{w.smaller(w.move[refused.move], refused.fits)}</button>}</p>
           : <p className="quiet">{d.manual ? w.until(duration(left > 60 ? Math.ceil(left / 60) * 60 : left)) : !last && !sending ? w.before : ""}</p>}
       </div>
       <footer className="actions"><button type="button" disabled={!canAct} onClick={() => void order_("RETURN")}><Icon name="back" size={16} />{w.back}</button><button type="button" className="primary" disabled={!canAct || !d.manual} onClick={() => void give()}>{w.give}</button></footer>

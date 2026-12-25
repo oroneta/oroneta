@@ -15,8 +15,8 @@ export const DRONE_GLYPH: Record<ModelCode, { path: string; px: number }> = {
   QN060: { px: 29, path: four(16.5, 16, 5.5) + arms(6.5, 7.5, 12.5, 12) + "M0 -21C3.5 -21 4.5 -16 5.5 -11C7 -5 14 -4 22 2C14 1 7.5 4 5 11C3.5 16 2.5 19 0 19C-2.5 19 -3.5 16 -5 11C-7.5 4 -14 1 -22 2C-14 -4 -7 -5 -5.5 -11C-4.5 -16 -3.5 -21 0 -21Z" },
   // The ball in the middle is the 360 camera.
   QN100: { px: 31, path: four(16, 16, 6.5) + arms(6, 6, 11.5, 11.5) + c(0, 0, 8) + c(0, 0, 2.6) },
-  // Long booms and a wide body.
-  QN210: { px: 40, path: four(17, 15, 6) + "M-17 -9V9M17 -9V9M-17 0H-7M17 0H7M-5 -12H5L7 -6V9L4 13H-4L-7 9V-6Z" + c(0, -4, 2.6) },
+  // A long body with a flat nose and two fins, on four arms in a cross.
+  QN210: { px: 40, path: four(17, 13.5, 6) + arms(4.4, 5, 12.3, 9.8) + "M-2.6 -13H2.6L4.4 -6V7L2.6 13H-2.6L-4.4 7V-6Z" + "M3.4 9L5 14M-3.4 9L-5 14" + c(0, -7, 1.7) },
 };
 export const NOSE = "M0 -23L3 -18H-3Z";
 /** The swallow of the logo, centred on 0,0 and pointing to +x, one unit long. */

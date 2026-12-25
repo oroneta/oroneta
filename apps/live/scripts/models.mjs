@@ -14,7 +14,7 @@ const MODELS = {
 const LOOKED_AT = { PLUMA: ["8986f755efe85c84"] };
 /* The model, the picture and the figures of one drone are three files that change at different moments. The page shows them side by side, so they
    go together or the build stops. Look at the drone on the page, compare it with its figures, and then write its new mark here. */
-const TOGETHER = { QN020: ["97ea528ddf3ffae7"], QN035: ["77af60925cadbad0"], QN060: ["b933819584b7ddc9"], QN100: ["667394b8b27c907c"], QN210: ["a8689f69d299958f"] };
+const TOGETHER = { QN020: ["97ea528ddf3ffae7"], QN035: ["77af60925cadbad0"], QN060: ["6d3eff1038f1b0c0"], QN100: ["667394b8b27c907c"], QN210: ["f988dfc221d30637"] };
 
 const apart = [];
 const sha = (...parts) => { const h = createHash("sha256"); for (const x of parts) h.update(x); return h.digest("hex").slice(0, 16); };

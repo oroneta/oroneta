@@ -85,6 +85,8 @@ try {
     await run(`${pad(move)}.focus()`); await wait(400); await shot("step-preview");
     const sent = () => run(`[...document.querySelectorAll("#order select option")].filter((o) => o.textContent.startsWith("Yours")).length`), before = await sent();
     const [name, code] = { Forward: ["ArrowUp", 38], Back: ["ArrowDown", 40], Left: ["ArrowLeft", 37], Right: ["ArrowRight", 39] }[move];
+    // While its position is old the arrows wait: a press then would do nothing.
+    await until("the step can go", `${pad(move)}.getAttribute("aria-disabled") !== "true"`, 20);
     await key(name, code); for (let i = 0; i < 6; i++) await key(name, code, { autoRepeat: true });
     await send("Input.dispatchKeyEvent", { type: "keyUp", key: name, code: name, windowsVirtualKeyCode: code }, page);
     await until("the arrows wait and Hold does not", `document.querySelector(".pad.waiting") && !document.querySelector(".pad .hold").disabled`, 5); await shot("step-moving");

@@ -77,7 +77,7 @@ export const en = {
     move: { forward: "Forward", back: "Back", left: "Left", right: "Right", up: "Up", down: "Down", turn_left: "Turn left", turn_right: "Turn right" } as Record<StepMove, string>,
     by: (m: StepMove, size: number) => (m.startsWith("turn") ? "45°" : m === "up" || m === "down" ? "5 m" : `${size} m`),
     hold: "Hold", back: "Return", give: "Give back to Oroneta", given: (d: string) => `Oroneta has ${d} again.`,
-    age: (s: string) => `Position ${s} old`, fresh: "Position just now",
+    age: (s: string) => `Position ${s} old`, fresh: "Position just now", nextReport: (d: string) => `Waiting for ${d} to say where it is. Then you can move it.`,
     phase: { sent: "Sent", accepted: "Accepted", moving: "Moving", there: "There" }, sending: "Sending…", onWay: "A step is on its way", noAnswer: "The drone did not answer. Try again.", holding: "Holding its place", smaller: (m: string, s: number) => `${m} ${s} m`,
     before: "Choose a direction. The first step takes the drone out of its patrol.", until: (d: string) => `Back to Oroneta in ${d} without a step.`,
     ended: (d: string, why: string) => `Oroneta has ${d} again. ${why}`, other: (who: string) => `${who} is moving this drone by steps.`, mine: "You are moving this drone by steps.", ahead: "Forward",

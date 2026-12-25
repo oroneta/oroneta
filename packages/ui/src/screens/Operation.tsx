@@ -249,7 +249,7 @@ export function DroneFigures({ d }: { d: Drone }) {
     <div className="figs">
       <Fig label={c.battery} unit="%" tone={known && d.battery < 20 ? "bad" : known && d.battery < 35 ? "warn" : ""}>{known ? Math.round(d.battery) : "–"}</Fig>
       <Fig label={c.left} unit="min" tone={known && out && d.spareMin <= 0 ? "bad" : ""}>{known ? Math.max(0, Math.floor(d.spareMin)) : "–"}</Fig>
-      {out && home ? <Fig label={c.home}>{duration(home.s)}</Fig> : <Fig label={t.ops.nest}>{nodeName(snap, d.homeNest).replace(/^Nest /, "")}</Fig>}
+      {out && home ? <Fig label={c.home}>{duration(home.s)}</Fig> : <Fig label={t.ops.nest} tone="word">{nodeName(snap, d.homeNest).replace(/^Nest /, "")}</Fig>}
       <Fig label={c.signal} unit="dB" title={c.snr}>{d.link.via ? Math.round(d.link.snr) : "–"}</Fig>
     </div>
   );

@@ -6,7 +6,7 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
 export type PartId = "battery" | "motors" | "computer" | "radio" | "eye";
 export type PartTone = "ok" | "on" | "warn" | "bad" | "idle";
 /** Newer models name each unit ("battery_cells"); the older ones only the material ("body_battery"). */
-const PART: [RegExp, PartId][] = [[/^(body_)?battery/, "battery"], [/^(body_motor|motor_\d)/, "motors"], [/^computer_/, "computer"], [/^(body_rubber|radio_|antenna_)/, "radio"], [/^(body_lens|camera_|thermal_)/, "eye"]];
+const PART: [RegExp, PartId][] = [[/^(body_)?battery/, "battery"], [/^(body_motor|motor_\d)/, "motors"], [/^computer_/, "computer"], [/^(body_rubber|radio_|antenna_)/, "radio"], [/^(body_lens|camera_|thermal_|eye_|gimbal_lens)/, "eye"]];
 const OLD_COMPUTER = /^body_(pcb|chip)/;
 const TONE: Record<PartTone, number> = { ok: 0x01b574, on: 0x8f7dff, warn: 0xffb547, bad: 0xf5535a, idle: 0x5c6478 };
 /** Edges only: what faces you is clear, what turns away shines. */

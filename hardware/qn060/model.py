@@ -69,7 +69,7 @@ low, hi = cut(-1.0), cut(1.0); skin = out-inn; quad = lambda f: [f(sx, sy) for s
 # ---------------------------------------------------------------- arm and leg: one blade of 4 mm carbon. s along the arm from its root, z up
 r0 = np.array([26.8, 38.6]); m0 = np.array([MX, MY]); L = float(np.linalg.norm(m0-r0)); u = (m0-r0)/L; ang = math.degrees(math.atan2(u[1], u[0])); sf = float((np.array([FX, FY])-r0)@u)
 put = lambda m: m.rotate((0, 0, ang)).translate((r0[0], r0[1], 0))
-zb = lambda s: 2.2+6.2*sm((s-10)/(L-36)); zl = lambda s: zb(s)-12.5+3.5*sm((s-46)/40); SE = L-9.6
+zb = lambda s: 2.2+6.2*sm((s-10)/(L-36)); zl = lambda s: zb(s)-13.5+3.5*sm((s-46)/40); SE = L-9.6
 PLZ, PUZ = -12.4, 11.0; PLT, PUT = 1.0, .8        # carbon plates: lower edge, thickness
 s_ = [14, 22, 30, 40, 50, 60, 70, 80, SE]; up_ = [(-2.4, PUZ+PUT), (6, PUZ+PUT), (6, 6.0), (9, 3.0)]+[(s, zb(s)) for s in s_]; dn = [(s, zl(s)) for s in s_]
 prof2 = up_+[p for p in dn if p[0] > sf+7][::-1]+[(sf+4.6, -16), (sf+3.0, -30), (sf+2.4, -35), (sf-2.4, -35), (sf-3.4, -30), (sf-5.2, -16)]+[p for p in dn if p[0] < sf-8][::-1]+[(9, -9.6), (6, -9.6), (6, PLZ), (-2.4, PLZ)]

@@ -1,31 +1,45 @@
-QN210 Pro. Automatic check, 2026-12-24 22:49
-GLB: 2.57 MB
-Valid solids: 183/183
-Interferences over 1 mm3: 0 (pairs tested: 424)
+QN210 Pro. Automatic check, 2026-12-25 23:33
+Note: 2087 mm3 of crumbs taken from canopy_front
+Closed solids: 190/190
+Interferences over 1 mm3: 0 (pairs tested: 368)
 Smallest gap between propeller tips: 36.6 mm
-Smallest gap from a full propeller disc to the body: 23.0 mm (mount_screw_1)
-Different printed parts: 21
-   arm_clamp x4: [57.2, 57.2, 25.0] mm, 21.9 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=0.4 mm, overhang>45deg=6.8 cm2
-   motor_mount x4: [67.9, 86.4, 34.5] mm, 49.9 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=3.42 mm, overhang>45deg=20.7 cm2
-   leg_socket_a x2: [48.5, 51.5, 59.8] mm, 18.1 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=3.42 mm, overhang>45deg=1.5 cm2
-   leg_foot_a x2: [34.5, 39.7, 42.8] mm, 11.8 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=2.44 mm, overhang>45deg=0.2 cm2
-   leg_socket_b x2: [48.5, 51.5, 59.8] mm, 18.1 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=3.94 mm, overhang>45deg=1.5 cm2
-   leg_foot_b x2: [34.5, 39.7, 42.8] mm, 11.8 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=2.44 mm, overhang>45deg=0.2 cm2
-   wing_root_b x2: [73.5, 15.2, 33.0] mm, 1.9 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=0.72 mm, overhang>45deg=4.6 cm2
-   wing_root_a x2: [73.5, 15.2, 33.0] mm, 1.9 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=0.66 mm, overhang>45deg=4.7 cm2
-   canopy_rear x1: [225.0, 129.0, 80.1] mm, 81.3 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=1.72 mm, overhang>45deg=139.1 cm2
-   canopy_middle x1: [222.9, 136.5, 167.0] mm, 303.0 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=1.79 mm, overhang>45deg=167.4 cm2
-   canopy_front x1: [181.9, 132.0, 82.5] mm, 80.5 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=1.21 mm, overhang>45deg=134.5 cm2
-   logo_inlay x1: [118.0, 79.2, 13.4] mm, 1.5 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=0.58 mm, overhang>45deg=23.8 cm2
-   belly_rear x1: [225.0, 133.8, 83.0] mm, 106.3 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=1.66 mm, overhang>45deg=164.8 cm2
-   belly_middle x1: [222.9, 137.7, 83.2] mm, 110.4 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=1.79 mm, overhang>45deg=239.8 cm2
-   belly_front x1: [181.9, 136.3, 82.8] mm, 111.0 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=1.72 mm, overhang>45deg=147.9 cm2
-   waist_rear x1: [221.0, 128.0, 24.8] mm, 28.3 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=1.81 mm, overhang>45deg=0.4 cm2
-   waist_middle x1: [222.9, 135.4, 24.8] mm, 21.6 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=1.67 mm, overhang>45deg=0.3 cm2
-   waist_front x1: [175.9, 130.9, 24.8] mm, 19.7 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=1.83 mm, overhang>45deg=0.7 cm2
-   mask x1: [116.5, 64.4, 3.5] mm, 23.7 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=3.5 mm, overhang>45deg=0.0 cm2
-   tail_left x1: [223.5, 149.9, 20.0] mm, 49.6 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=4.39 mm, overhang>45deg=0.0 cm2
-   tail_right x1: [223.5, 149.9, 20.0] mm, 49.6 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=4.39 mm, overhang>45deg=0.0 cm2
-Mass of the modelled parts: 8800 g. Centre of gravity: x=-3.3 y=-0.0 z=-7.9 mm
+Smallest gap from a full propeller disc to the body: 18.4 mm (fin_top_left)
+Different printed parts: 34
+   node_a x2: [61.8, 59.7, 41.1] mm, 21.1 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=0.81 mm, overhang>45deg=8.4 cm2
+   shoulder_front_a x1: [127.3, 67.2, 56.3] mm, 13.2 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=1.1 mm, overhang>45deg=80.4 cm2
+   arm_ring x4: [44.2, 33.8, 39.9] mm, 3.9 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=4.98 mm, overhang>45deg=4.8 cm2
+   sleeve_a x2: [122.0, 153.0, 50.4] mm, 18.3 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=0.89 mm, overhang>45deg=146.6 cm2
+   nacelle_front_a x1: [109.5, 144.2, 53.9] mm, 68.7 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=1.68 mm, overhang>45deg=26.8 cm2
+   leg_a x2: [112.3, 208.7, 107.9] mm, 23.6 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=0.7 mm, overhang>45deg=179.7 cm2
+   shoe x4: [27.0, 27.0, 19.0] mm, 5.8 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=2.7 mm, overhang>45deg=1.6 cm2
+   node_b x2: [61.8, 59.7, 41.1] mm, 21.1 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=0.81 mm, overhang>45deg=8.4 cm2
+   shoulder_front_b x1: [127.3, 67.2, 56.3] mm, 13.2 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=1.09 mm, overhang>45deg=80.4 cm2
+   sleeve_b x2: [122.0, 153.0, 50.4] mm, 18.3 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=0.89 mm, overhang>45deg=146.6 cm2
+   nacelle_front_b x1: [109.5, 144.2, 53.9] mm, 68.7 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=1.68 mm, overhang>45deg=26.8 cm2
+   leg_b x2: [112.3, 208.7, 107.9] mm, 23.6 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=0.7 mm, overhang>45deg=199.8 cm2
+   shoulder_rear_b x1: [127.3, 64.3, 56.5] mm, 12.9 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=1.09 mm, overhang>45deg=78.6 cm2
+   nacelle_rear_b x1: [109.5, 144.2, 53.9] mm, 68.7 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=1.68 mm, overhang>45deg=26.8 cm2
+   shoulder_rear_a x1: [127.3, 64.3, 56.5] mm, 12.9 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=1.09 mm, overhang>45deg=78.6 cm2
+   nacelle_rear_a x1: [109.5, 144.2, 53.9] mm, 68.7 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=1.68 mm, overhang>45deg=26.8 cm2
+   canopy_front x1: [244.5, 180.9, 66.2] mm, 68.5 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=1.23 mm, overhang>45deg=396.1 cm2
+   canopy_rear x1: [215.2, 179.5, 65.7] mm, 55.8 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=1.18 mm, overhang>45deg=238.8 cm2
+   nose_glass x1: [183.0, 134.6, 63.7] mm, 23.6 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=1.22 mm, overhang>45deg=87.8 cm2
+   face x1: [46.2, 97.7, 22.2] mm, 25.7 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=1.45 mm, overhang>45deg=23.8 cm2
+   belly_front x1: [134.7, 176.5, 68.2] mm, 43.1 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=1.11 mm, overhang>45deg=111.8 cm2
+   belly_rear x1: [181.0, 179.3, 67.7] mm, 56.2 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=1.13 mm, overhang>45deg=145.9 cm2
+   battery_tray x1: [215.2, 182.0, 67.7] mm, 90.1 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=1.29 mm, overhang>45deg=20.6 cm2
+   chute_lid x1: [72.6, 77.2, 11.0] mm, 10.1 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=2.1 mm, overhang>45deg=45.1 cm2
+   chute_saddle_front x1: [34.0, 96.0, 48.0] mm, 7.6 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=3.68 mm, overhang>45deg=13.7 cm2
+   chute_saddle_rear x1: [32.9, 81.2, 15.9] mm, 4.1 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=3.68 mm, overhang>45deg=3.9 cm2
+   gnss_mast x1: [32.0, 32.0, 45.9] mm, 5.7 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=1.01 mm, overhang>45deg=7.1 cm2
+   eye_top_ring x1: [31.3, 32.3, 14.0] mm, 3.3 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=4.07 mm, overhang>45deg=4.6 cm2
+   eye_low_ring x1: [34.0, 34.0, 19.0] mm, 8.2 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=4.4 mm, overhang>45deg=0.0 cm2
+   lidar_plate x1: [79.9, 81.7, 16.1] mm, 11.7 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=0.06 mm, overhang>45deg=62.1 cm2
+   fin_top_left x1: [115.6, 92.0, 33.3] mm, 15.7 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=1.52 mm, overhang>45deg=60.0 cm2
+   fin_low_left x1: [69.0, 72.0, 21.5] mm, 6.6 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=1.35 mm, overhang>45deg=34.0 cm2
+   fin_top_right x1: [115.6, 92.0, 33.3] mm, 15.7 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=1.59 mm, overhang>45deg=59.3 cm2
+   fin_low_right x1: [69.0, 72.0, 21.5] mm, 6.6 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=1.36 mm, overhang>45deg=33.9 cm2
+Mass of the modelled parts: 8265 g. Centre of gravity: x=-0.3 y=0.8 z=-11.2 mm
+Take-off mass (modelled + BOM): 8416 g. Parts cost estimate: 8394 EUR
+GLB: 2.91 MB, 100 nodes
 RESULT: PASS
-Take-off mass (modelled + BOM): 9160 g. Parts cost estimate: 7344 EUR

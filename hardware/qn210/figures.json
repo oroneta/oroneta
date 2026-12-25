@@ -1,0 +1,94 @@
+{
+ "mass_g": 8416.3,
+ "cda_cm2": 815,
+ "drag_shares_cm2": {
+  "body": 106,
+  "arms": 400,
+  "motors": 81,
+  "legs": 113,
+  "gimbal": 57,
+  "lidar": 42,
+  "tail": 16
+ },
+ "top_cm2": 1551,
+ "side_cm2": 941,
+ "times_min": {
+  "as drawn": {
+   "hover": 46.9,
+   "cruise_14": 52.9
+  },
+  "with 5 % more mass": {
+   "hover": 44.0,
+   "cruise_14": 50.2
+  }
+ },
+ "avionics_w": 59.0,
+ "times_os0_min": {
+  "mass_g": 8598,
+  "hover": 45.1,
+  "cruise_14": 51.1
+ },
+ "heat": {
+  "watt": 61,
+  "skin_m2": 0.245,
+  "dark_both_fans": 53,
+  "dark_one_fan": 59,
+  "dark_no_fan": 72,
+  "light_both_fans": 50,
+  "light_one_fan": 55,
+  "light_no_fan": 69
+ },
+ "switch_plate": {
+  "watt_at_60A": 6.6,
+  "k_per_w": 7.3,
+  "hover_current_a": 21.4,
+  "rise_at_60A": 48,
+  "rise_in_hover": 6.2
+ },
+ "view": {
+  "sphere_hidden_pc": 0.5,
+  "lidar_hidden_pc": 5.0
+ },
+ "nest_gap_mm": {
+  "0": 24.5,
+  "0.5": 24.5,
+  "0.9": 24.5
+ },
+ "parachute": {
+  "margin_kg": 1.58,
+  "margin_with_5pc_kg": 1.16,
+  "descent_ms": 3.4,
+  "descent_with_5pc_ms": 3.6,
+  "energy_j": 50,
+  "energy_with_5pc_j": 57
+ },
+ "arm": {
+  "tube": "30x27",
+  "first_hz": 69.7,
+  "stress_mpa": 19,
+  "bend_mm": 0.7,
+  "old_tube_25x22_hz": 52.5,
+  "propeller_hover_hz": 45.6,
+  "propeller_normal_hz": 55.9,
+  "propeller_full_hz": 76.0,
+  "propeller_need_hz": 64.3,
+  "propeller_blades_low_hz": 81.6
+ },
+ "size_mm": {
+  "whole_without_propellers": [
+   638,
+   797,
+   321
+  ],
+  "body": [
+   535,
+   182,
+   274
+  ],
+  "one_arm": [
+   422,
+   96,
+   300
+  ]
+ }
+}

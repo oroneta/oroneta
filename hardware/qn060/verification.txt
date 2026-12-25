@@ -1,4 +1,4 @@
-QN060 Mini. Automatic check, 2026-12-25 12:26
+QN060 Mini. Automatic check, 2026-12-25 23:39
 Note: light_guide_left has 2 separate pieces
 Note: light_guide_right has 2 separate pieces
 Note: eye_block has 2 separate pieces
@@ -16,18 +16,18 @@ Different printed parts: 20
    tip_left x1: [45.6, 65.0, 59.6] mm, 5.6 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=0.75 mm, overhang>45deg=18.9 cm2
    tip_right x1: [45.6, 65.0, 59.6] mm, 5.6 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=0.75 mm, overhang>45deg=18.9 cm2
    root_a x2: [18.9, 18.9, 22.4] mm, 3.2 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=0.72 mm, overhang>45deg=0.4 cm2
-   cover_a x2: [45.5, 45.2, 20.9] mm, 1.4 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=0.51 mm, overhang>45deg=5.7 cm2
-   pod_a x2: [42.6, 42.4, 18.4] mm, 3.8 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=0.35 mm, overhang>45deg=2.7 cm2
+   cover_a x2: [45.5, 45.2, 20.7] mm, 1.4 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=0.52 mm, overhang>45deg=5.5 cm2
+   pod_a x2: [42.6, 42.4, 18.4] mm, 3.7 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=0.35 mm, overhang>45deg=2.7 cm2
    pod_cap x4: [27.2, 27.2, 5.0] mm, 0.7 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=0.27 mm, overhang>45deg=5.0 cm2
    shoe x4: [12.4, 12.4, 9.4] mm, 0.9 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=1.51 mm, overhang>45deg=0.1 cm2
    root_b x2: [18.9, 18.9, 22.4] mm, 3.2 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=0.72 mm, overhang>45deg=0.4 cm2
-   cover_b x2: [45.5, 45.2, 20.9] mm, 1.4 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=0.51 mm, overhang>45deg=5.7 cm2
-   pod_b x2: [42.6, 42.4, 18.4] mm, 3.8 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=0.35 mm, overhang>45deg=2.7 cm2
+   cover_b x2: [45.5, 45.2, 20.7] mm, 1.4 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=0.53 mm, overhang>45deg=5.5 cm2
+   pod_b x2: [42.6, 42.4, 18.4] mm, 3.7 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=0.35 mm, overhang>45deg=2.7 cm2
    tray_front x1: [39.2, 60.8, 1.2] mm, 1.3 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=1.2 mm, overhang>45deg=0.0 cm2
    tray_rear x1: [40.2, 60.8, 1.2] mm, 1.5 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=1.2 mm, overhang>45deg=0.0 cm2
    tail_top x1: [56.2, 54.1, 12.7] mm, 2.7 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=0.4 mm, overhang>45deg=8.4 cm2
    tail_low x1: [56.9, 54.8, 14.9] mm, 3.1 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=0.46 mm, overhang>45deg=6.9 cm2
-Mass of the modelled parts: 919 g. Centre of gravity: x=3.2 y=0.5 z=3.2 mm
-Take-off mass (modelled + BOM): 988 g. Parts cost estimate: 972 EUR
+Mass of the modelled parts: 920 g. Centre of gravity: x=3.2 y=0.5 z=3.2 mm
+Take-off mass (modelled + BOM): 989 g. Parts cost estimate: 972 EUR
 GLB: 2.69 MB, 79 nodes
 RESULT: PASS

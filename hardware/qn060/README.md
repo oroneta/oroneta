@@ -9,7 +9,7 @@ Shaped like an eagle ray, it arrives first and confirms: camera, thermal camera,
 | | |
 |---|---|
 | Propeller | 6 inch |
-| Mass, ready to fly | 988 g |
+| Mass, ready to fly | 989 g |
 | Hover, keeping 20 % | 24 min, cautious figure ([method](../CALCULATIONS.md)) |
 | Wind limit proposed | 12 m/s |
 | Thrust to weight | 3.5 |

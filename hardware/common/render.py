@@ -42,6 +42,22 @@ def smooth(img, n, m, t):
                 w = np.where(g, np.clip((r(n)*n).sum(-1), 0, 1)**64, 0)*math.exp(-(dx*dx+dy*dy)/5); q = r(img); w = w*np.exp(-np.abs(q-img).sum(-1)*(1.2 if st == 1 else 3)); s += q*w[..., None]; k += w
         img = s/k[..., None]
     return img
+def ball_dirs(rng, n, k, of):
+    """Direction k of `of` on the unit sphere for n pixels: a Fibonacci spread turned by a random angle per pixel, much less grain than free random ones"""
+    if k == 0 or not hasattr(ball_dirs, "s") or len(ball_dirs.s[0]) != n: ball_dirs.s = (rng.random(n), rng.random(n))
+    a, b = ball_dirs.s; z = 1-2*((k+a) % of)/of; ph = 2*math.pi*(b+k*.61803398875); r = np.sqrt(np.maximum(0, 1-z*z)); return np.column_stack([r*np.cos(ph), r*np.sin(ph), z])
+def smooth_light(E, n, m, t):
+    """Diffuse light without the colour of the material: joined over the same wall only by direction and depth"""
+    E = E.astype(np.float32); hit = m >= 0
+    for st in (1, 2, 4, 6):
+        s, k = E.copy(), np.ones(E.shape[:2], np.float32)
+        for dy in (-2, -1, 0, 1, 2):
+            for dx in (-2, -1, 0, 1, 2):
+                if not (dx or dy): continue
+                r = lambda a: np.roll(a, (dy*st, dx*st), (0, 1)); g = (r(m) == m) & hit & (np.abs(r(t)-t) < .012); q = r(E)
+                w = np.where(g, np.clip((r(n)*n).sum(-1), 0, 1)**128, 0)*math.exp(-(dx*dx+dy*dy)/6)*np.exp(-np.abs(q-E).sum(-1)*(.3 if st == 1 else .9)); s += q*w[..., None]; k += w
+        E = s/k[..., None]
+    return E
 class Scene:
     def __init__(self, V, N, F, M, mats):
         self.ext = V.max(0)-V.min(0); self.c = (V.min(0)+V.max(0))/2
@@ -62,7 +78,7 @@ class Scene:
         L = np.linalg.norm(self.ext); dist = L*2.6; fov = half/dist
         X, Y = np.meshgrid((np.arange(w)+.5)/w*2-1, 1-(np.arange(h)+.5)/h*2); X = X.ravel(); Y = Y.ravel()
         img = np.clip(1-np.sqrt(X**2+Y**2)*0.56, 0, 1)[:, None]*(BACK if BACK is not None else np.array([.30, .30, .36]) if STUDIO else np.array([.085, .080, .125])) + np.array([.012, .011, .020])
-        eye = cen - f*dist; gN = np.zeros((h*w, 3), np.float32); gM = np.full(h*w, -1, np.int16); gT = np.zeros(h*w, np.float32)
+        eye = cen - f*dist; gN = np.zeros((h*w, 3), np.float32); gM = np.full(h*w, -1, np.int16); gT = np.zeros(h*w, np.float32); gE = np.zeros((h*w, 3), np.float32); gB = np.zeros((h*w, 3), np.float32)
         key = norm(np.array([0.45, 0.55, 1.0])) if el >= 0 else norm(np.array([0.5, 0.5, -0.9]))
         for s in range(0, h*w, 300000):
             sl = slice(s, min(s+300000, h*w))
@@ -81,13 +97,13 @@ class Scene:
             m = self.M[t]; base, met, ro = self.rgb[m], self.met[m][:, None], self.ro[m][:, None]
             q = p+gn*(L*2e-5+0.01); ix = np.arange(sl.start, sl.stop)[hit]; gN[ix] = n; gM[ix] = m; gT[ix] = (p@f)/L
             amb = np.zeros_like(p)
-            for _ in range(spp):
-                l = norm(n+norm(self.rng.normal(size=p.shape))*0.999)
+            for i_ in range(4*spp):
+                l = norm(n+ball_dirs(self.rng, len(p), i_, 4*spp)*0.999)
                 amb += (~self.rt.intersects_any(q, l))[:, None]*np.minimum(sky(l), 1.3)
-            amb = amb/spp + 0.03
+            amb = amb/(4*spp) + 0.03
             sh = np.zeros(len(p))
-            for _ in range(3): sh += ~self.rt.intersects_any(q, norm(key+self.rng.normal(size=p.shape)*0.07))
-            nl = np.clip((n*key).sum(1), 0, 1)*sh/3
+            for _ in range(6): sh += ~self.rt.intersects_any(q, norm(key+self.rng.normal(size=p.shape)*0.07))
+            nl = np.clip((n*key).sum(1), 0, 1)*sh/6
             nh = np.clip((n*norm(key-d)).sum(1), 0, 1)[:, None]; a2 = np.maximum(ro, .08)**4
             Dg = a2/np.maximum(math.pi*(nh*nh*(a2-1)+1)**2, 1e-6)
             fr = (1-np.clip(-(n*d).sum(1), 0, 1))[:, None]**5
@@ -97,8 +113,8 @@ class Scene:
                 rd = norm(d-2*(d*n).sum(1)[:, None]*n + self.rng.normal(size=d.shape)*ro**2*0.45)
                 refl = refl + np.where((~self.rt.intersects_any(q, rd))[:, None], sky(rd), 0.05)
             refl = refl/(5 if STUDIO else 1)
-            img[np.arange(sl.start, sl.stop)[hit]] = base*(1-met)*(amb*(1.1 if STUDIO else 0.62)+nl[:, None]*np.array([1.0, .97, .93])) + Fs*refl*0.85 + Fs*Dg*nl[:, None]*0.35
-        img = smooth(img.reshape(h, w, 3), gN.reshape(h, w, 3), gM.reshape(h, w), gT.reshape(h, w)); img = np.clip(img/(1+img*0.18), 0, 1)**(1/2.2)
+            gE[ix] = amb*(1.1 if STUDIO else 0.62)+nl[:, None]*np.array([1.0, .97, .93]); gB[ix] = base*(1-met); img[ix] = Fs*refl*0.85 + Fs*Dg*nl[:, None]*0.35
+        a_ = (gN.reshape(h, w, 3), gM.reshape(h, w), gT.reshape(h, w)); img = smooth(img.reshape(h, w, 3), *a_)+gB.reshape(h, w, 3)*smooth_light(gE.reshape(h, w, 3), *a_); img = np.clip(img/(1+img*0.18), 0, 1)**(1/2.2)
         if CLEAR:
             on = (gM >= 0).astype(np.float32).reshape(H, ss, W, ss); al = on.mean((1, 3)); c = (img.reshape(H, ss, W, ss, 3)*on[..., None]).sum((1, 3))/np.maximum(on.sum((1, 3)), 1)[..., None]
             Image.fromarray((np.dstack([c, al])*255).astype(np.uint8)).save(path, optimize=True); return

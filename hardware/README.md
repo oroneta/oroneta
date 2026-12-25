@@ -1,6 +1,6 @@
 # Hardware
 
-Five drones, one tower and one landing pad. They share a radio and a program. The Mini shows the new look of the family: light shell, dark glass, one violet line of light, and the antennas hidden in the wing tips. The others follow.
+Five drones, one tower and one landing pad. They share a radio and a program. The Mini and the Pro show the new look of the family: dark glass, one violet line of light, and antennas hidden in wing tips and fins. The others follow.
 
 > **Nothing has been built or flown.** This is a design checked by computer. Masses and times are calculated.
 
@@ -10,15 +10,15 @@ Five drones, one tower and one landing pad. They share a radio and a program. Th
 | Code | [QN020](qn020/README.md) | [QN035](qn035/README.md) | [QN060](qn060/README.md) | [QN100](qn100/README.md) | [QN210](qn210/README.md) |
 | Propeller | 2 in | 3.5 in | 6 in | 10 in | 21 in |
 | For | Indoors: holds, warehouses, containers | Fast first look between obstacles | Rounds and alarm checks | 360 perimeter patrol | Long watch, zoom and radio link from above |
-| Mass | 174 g | 243 g | 988 g | 2572 g | 9160 g |
-| Hover, 20 % kept | 5 min | 11 min | 24 min | 21 min | 42 min |
+| Mass | 174 g | 243 g | 989 g | 2572 g | 8416 g |
+| Hover, 20 % kept | 5 min | 11 min | 24 min | 21 min | 46 min |
 | Wind limit proposed | 3 m/s | 8 m/s | 12 m/s | 12 m/s | 14 m/s |
 | ARIS radios | 1 | 1 | 2 | 2 | 2 |
 | Sees | camera, tof, optical flow | camera, gnss | camera, thermal, gnss, light | camera360, thermal, gnss rtk, light, speaker | camera360, zoom, thermal, lidar, gnss rtk, light, speaker, parachute |
 | Ends the flight without the autopilot | no | no | yes | yes | yes, with parachute |
 | Remote identification | place kept | yes | yes | yes | yes |
 | Nest | XS | S | S | M | L |
-| Parts, one unit | 284 EUR | 394 EUR | 972 EUR | 1924 EUR | 7344 EUR |
+| Parts, one unit | 284 EUR | 394 EUR | 972 EUR | 1924 EUR | 8394 EUR |
 | Computer check | PASS | PASS | PASS | PASS | PASS |
 
 Masses, times and prices are calculated or estimated on 2026-12-24. Nothing is measured.
@@ -53,7 +53,7 @@ One product takes from 2 to 10 minutes.
 ## What is missing
 
 * Boards: Pluma Duo and the Nest controller are not designed. Halt, its switch and the charge board are being designed in `boards`. None has been built.
-* A path for the heat from the battery of the Plus and Pro to the outside. It would shorten the charge in summer.
+* A path for the heat from the battery of the Plus to the outside. It would shorten the charge in summer.
 * A camera that looks down for Micro and Mini, so that they land on their own.
 * A parachute for the Plus.
 * Every measurement.

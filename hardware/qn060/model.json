@@ -143,12 +143,12 @@
    "size": [
     45.5,
     45.2,
-    20.9
+    20.7
    ],
    "watertight": true,
    "fits": true,
-   "wall_p3": 0.51,
-   "overhang_cm2": 5.7,
+   "wall_p3": 0.52,
+   "overhang_cm2": 5.5,
    "mass": 1.4,
    "mat": "shell",
    "note": "ASA, 0.8 mm: slides over the blade from the motor side"
@@ -164,7 +164,7 @@
    "fits": true,
    "wall_p3": 0.35,
    "overhang_cm2": 2.7,
-   "mass": 3.8,
+   "mass": 3.7,
    "mat": "pa_cf",
    "note": "PA6-CF, 4 walls, 60 % infill"
   },
@@ -218,12 +218,12 @@
    "size": [
     45.5,
     45.2,
-    20.9
+    20.7
    ],
    "watertight": true,
    "fits": true,
-   "wall_p3": 0.51,
-   "overhang_cm2": 5.7,
+   "wall_p3": 0.53,
+   "overhang_cm2": 5.5,
    "mass": 1.4,
    "mat": "shell",
    "note": "ASA, 0.8 mm: slides over the blade from the motor side"
@@ -239,7 +239,7 @@
    "fits": true,
    "wall_p3": 0.35,
    "overhang_cm2": 2.7,
-   "mass": 3.8,
+   "mass": 3.7,
    "mat": "pa_cf",
    "note": "PA6-CF, 4 walls, 60 % infill"
   },
@@ -309,10 +309,10 @@
   0.5,
   3.2
  ],
- "mass_cad": 919.1,
+ "mass_cad": 920.1,
  "ok": true,
  "cost_eur": 972,
- "mass_total": 988.2,
+ "mass_total": 989.1,
  "glb_mb": 2.69,
  "parts": [
   {
@@ -334,7 +334,7 @@
    "pn": "belly",
    "kind": "printed",
    "mat": "graphite",
-   "mass": 31.41
+   "mass": 31.4
   },
   {
    "name": "light_guide_left",
@@ -411,7 +411,7 @@
    "pn": "blade",
    "kind": "cut",
    "mat": "carbon",
-   "mass": 8.47
+   "mass": 8.84
   },
   {
    "name": "root_1",
@@ -425,14 +425,14 @@
    "pn": "cover_a",
    "kind": "printed",
    "mat": "shell",
-   "mass": 1.44
+   "mass": 1.41
   },
   {
    "name": "pod_1",
    "pn": "pod_a",
    "kind": "printed",
    "mat": "pa_cf",
-   "mass": 3.85
+   "mass": 3.75
   },
   {
    "name": "cap_1",
@@ -481,7 +481,7 @@
    "pn": "blade",
    "kind": "cut",
    "mat": "carbon",
-   "mass": 8.47
+   "mass": 8.84
   },
   {
    "name": "root_2",
@@ -495,14 +495,14 @@
    "pn": "cover_b",
    "kind": "printed",
    "mat": "shell",
-   "mass": 1.44
+   "mass": 1.41
   },
   {
    "name": "pod_2",
    "pn": "pod_b",
    "kind": "printed",
    "mat": "pa_cf",
-   "mass": 3.85
+   "mass": 3.75
   },
   {
    "name": "cap_2",
@@ -551,7 +551,7 @@
    "pn": "blade",
    "kind": "cut",
    "mat": "carbon",
-   "mass": 8.47
+   "mass": 8.84
   },
   {
    "name": "root_3",
@@ -565,14 +565,14 @@
    "pn": "cover_b",
    "kind": "printed",
    "mat": "shell",
-   "mass": 1.44
+   "mass": 1.41
   },
   {
    "name": "pod_3",
    "pn": "pod_b",
    "kind": "printed",
    "mat": "pa_cf",
-   "mass": 3.85
+   "mass": 3.75
   },
   {
    "name": "cap_3",
@@ -621,7 +621,7 @@
    "pn": "blade",
    "kind": "cut",
    "mat": "carbon",
-   "mass": 8.47
+   "mass": 8.84
   },
   {
    "name": "root_4",
@@ -635,14 +635,14 @@
    "pn": "cover_a",
    "kind": "printed",
    "mat": "shell",
-   "mass": 1.44
+   "mass": 1.41
   },
   {
    "name": "pod_4",
    "pn": "pod_a",
    "kind": "printed",
    "mat": "pa_cf",
-   "mass": 3.85
+   "mass": 3.75
   },
   {
    "name": "cap_4",

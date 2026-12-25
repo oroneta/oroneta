@@ -180,13 +180,13 @@ It takes the current of the four feet to the battery, keeps the cells equal and 
 | | Nano | Micro | Mini | Plus | Pro |
 |---|---|---|---|---|---|
 | Space, x, y, z | 14 x 10 x 3 mm | 18 x 12 x 3 mm | 32 x 20 x 5 mm | 20 x 35 x 6 mm | 22 x 45 x 10 mm |
-| Where | Over Pluma | Over the battery | Under the autopilot board | Upper plate, between autopilot and GNSS | Upper plate, between autopilot and parachute |
+| Where | Over Pluma | Over the battery | Under the autopilot board | Upper plate, between autopilot and GNSS | On the plate, right side, behind the first fan |
 | Mass, with foot wires | 2 g | 3 g | 8 g | 12 g | 25 g |
 | Cells | 3S LiHV | 4S LiHV | 6S | 6S2P | 2 x 6S in series |
 | Full voltage | 13.05 V | 17.4 V | 25.2 V | 25.2 V | 2 x 25.2 V |
 | Charging current | 1.1 A | 1.7 A | 7.5 A | 13.5 A | 22 A |
 | From 20 to 90 %, shade, 20 C | 28 min | 28 min | 34 min | 37 min | 47 min |
-| The same at 35 C | 28 min | 28 min | 48 min | 53 min | 97 min |
+| The same at 35 C | 28 min | 28 min | 48 min | 53 min | 65 min |
 | Full current up to, zero at (pack) | 40, 45 C | 40, 45 C | 50, 60 C | 50, 60 C | 40, 45 C |
 | Balancing current, each cell | 30 mA | 30 mA | 40 mA | 40 mA | 90 mA |
 | Resistor | 1.0 k | 2.2 k | 4.7 k | 10 k | 22 k |
@@ -213,7 +213,7 @@ It takes the current of the four feet to the battery, keeps the cells equal and 
 | Pro | The same, and a gimbal with 10x zoom | All around and far | Ethernet for the gimbal |
 | Centinela | One 360 camera, looking down | All around, except about 15 degrees behind its own mast | PoE |
 
-The Pro's gimbal rail: 40 x 40 mm, 4 x M3, up to 900 g. The lidar below: 30 x 30 mm, 4 x M2.5.
+The Pro's gimbal sits under the chin on its own upper plate: 4 x M2.5 at 60 mm across and 22.8 mm along, from the drawing in the maker's manual of the SIYI ZR10. The second figure is measured on the drawing: check it on the part. The lidar hangs on a printed wedge under the tail. The computer reads it by Ethernet and sends distances to the autopilot by MAVLink: support in ArduPilot is not confirmed.
 
 ## Power
 

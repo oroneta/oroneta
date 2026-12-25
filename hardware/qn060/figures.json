@@ -1,0 +1,63 @@
+{
+ "mass_g": 988.2,
+ "cda_cm2": 74.4,
+ "wash_pc": 1.94,
+ "wash_factor": 0.934,
+ "top_cm2": 345,
+ "side_cm2": 107,
+ "wind": {
+  "8": {
+   "push_n": 0.29,
+   "roll_deg": 1.7,
+   "wing_presses_pc": 1.2
+  },
+  "12": {
+   "push_n": 0.69,
+   "roll_deg": 3.8,
+   "wing_presses_pc": 6.1
+  },
+  "15": {
+   "push_n": 1.16,
+   "roll_deg": 5.9,
+   "wing_presses_pc": 14.9
+  }
+ },
+ "gust_vertical_pc": {
+  "3": 2.3,
+  "5": 6.4,
+  "8": 16.4,
+  "12": 36.9
+ },
+ "heat": {
+  "watt": 32.4,
+  "light_closed": 97,
+  "light_hover_with_fan": 70,
+  "light_cruise": 59,
+  "dark_closed": 103,
+  "dark_hover_with_fan": 76,
+  "dark_cruise": 64
+ },
+ "low_battery": {
+  "25 C": {
+   "watt": 481,
+   "thrust_to_weight": 1.9,
+   "climb_ms": 15.3
+  },
+  "0 C": {
+   "watt": 301,
+   "thrust_to_weight": 1.39,
+   "climb_ms": 6.1
+  },
+  "-10 C": {
+   "watt": 209,
+   "thrust_to_weight": 1.09,
+   "climb_ms": 1.3
+  }
+ },
+ "antennas": {
+  "tilt_from_vertical_deg": 45.4,
+  "loss_db": 3.1,
+  "apart_mm": 282,
+  "free_space_between_db": 20.2
+ }
+}

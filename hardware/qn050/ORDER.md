@@ -1,4 +1,4 @@
-# Order for one Micro (QN050)
+# Order for one Mini (QN050)
 
 **Nothing of this has been built.** Order **one** set. Do not order ten before the first one has passed gate 4 of [PRODUCTION.md](../PRODUCTION.md).
 

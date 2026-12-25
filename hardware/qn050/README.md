@@ -1,20 +1,22 @@
-# Micro (QN050)
+> **Replaced by the [QN060](../qn060/README.md). Not for new work.**
+
+# Mini (QN050)
 
 It arrives first and confirms: camera, thermal camera, light, and a computer that detects on board. It can end its flight without the autopilot.
 
 > **Nothing has been built or flown.** This is a design checked by computer. Masses and times are calculated.
 
-![Micro](render/three_quarter.png)
+![Mini](render/three_quarter.png)
 
 | | |
 |---|---|
 | Propeller | 5 inch |
 | Mass, ready to fly | 1053 g |
-| Hover, keeping 20 % | 20 min |
+| Hover, keeping 20 % | 17 min, cautious figure ([method](../CALCULATIONS.md)) |
 | Wind limit proposed | 12 m/s |
-| Thrust to weight | 3.0 |
+| Thrust to weight | 2.7 |
 | Nest | S |
-| ARIS radios | 1 |
+| ARIS radios | 2 |
 | Parts, one unit | about 901 EUR |
 | Computer check | PASS |
 
@@ -114,8 +116,10 @@ Torque and glue: [PRODUCTION.md](../PRODUCTION.md). Plugs and sizes: [INTERFACES
 | Halt | Own receiver, own 1S cell, switch | Nothing else, but one signal through an opto-coupler |
 | Motors 1 to 4 | Pads M1 to M4 | 3 wires each |
 | Pluma TX, RX | Ave (XIAO) serial 1 | 115200, 3.3 V |
-| Ave TX, RX | Autopilot serial 1 | MAVLink, 115200 |
-| Computer | Ave by USB; own 5 V 3 A supply | Not from the autopilot |
+| Ave D4, D5 | Autopilot serial 1 | MAVLink, 921600 |
+| Computer UART TX, RX, GND | Ave D7, D6, GND | 115200, 1 k in series in each signal. No power wire, no USB |
+| Charge board PA9 | Ave D8 | One wire for both directions, 9600, 1 k in series, and GND |
+| Computer | Own 5 V 3 A supply | Not from the autopilot |
 | Video module | Computer, USB | 5 V 0.5 A |
 | GNSS and compass | Autopilot serial 3 and I2C |  |
 | Flow sensor MTF-01P | Autopilot serial 2 |  |

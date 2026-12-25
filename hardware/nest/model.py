@@ -9,7 +9,7 @@ from oro import *
 # fx, fy: half spacing of the feet. cap: capture radius. dome: radius of the foot contact. amps, volts: charging limits. tag: visual tag side
 SIZES = {
     "XS": dict(fx=31.0, fy=79.8, cap=26, dome=3.1, tag=70, tongue=84, amps=2, volts=13.05, drones=("qn020/web/QN020",), supply=("DC supply 15 V 40 W", 300, 18), cable=60, fan=60),
-    "S": dict(fx=50.0, fy=62.0, cap=36, dome=4.2, tag=110, tongue=140, amps=8, volts=25.2, drones=("qn035/web/QN035", "qn050/web/QN050"), supply=("DC supply 28 V 320 W, outdoor, with ventilation or on a heat sink", 1500, 95), cable=110, fan=40),
+    "S": dict(fx=50.0, fy=62.0, cap=36, dome=4.2, tag=110, tongue=140, amps=8, volts=25.2, drones=("qn035/web/QN035", "qn060/web/QN060"), supply=("DC supply 28 V 320 W, outdoor, with ventilation or on a heat sink", 1500, 95), cable=110, fan=40),
     "M": dict(fx=105.1, fy=130.0, cap=70, dome=6.2, tag=150, tongue=166, amps=15, volts=25.2, drones=("qn100/web/QN100",), supply=("DC supply 28 V 600 W, outdoor, with ventilation or on a heat sink", 2500, 170), cable=260, fan=92),
     "L": dict(fx=165.0, fy=190.0, cap=95, dome=9.0, tag=220, tongue=240, amps=22, volts=50.4, drones=("qn210/web/QN210",), supply=("DC supply 54 V 1500 W, outdoor, with ventilation or on a heat sink", 4500, 420), cable=700, fan=120),
 }

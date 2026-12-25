@@ -1,4 +1,4 @@
-QN035 Mini. Automatic check, 2026-12-24 22:44
+QN035 Micro. Automatic check, 2026-12-24 22:44
 GLB: 1.97 MB
 Valid solids: 86/86
 Interferences over 1 mm3: 0 (pairs tested: 126)

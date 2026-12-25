@@ -12,16 +12,16 @@ Do not pass a gate because of a date. Each one needs a signed record.
 |---|---|---|
 | **0. Paper** | Nothing | A second engineer reviews models, wiring and calculations. The checks in each `verification.txt` say PASS |
 | **1. Loose parts** | One printed set and one cut plate per model | Everything fits by hand. Real mass is within 5 % of the table, or the table is corrected |
-| **2. Bench** | One Mini, without propellers | Autopilot, radio, identification and pilot link work together for one hour |
+| **2. Bench** | One Micro, without propellers | Autopilot, radio, identification and pilot link work together for one hour |
 | **3. Motor stand** | One motor of each type | Thrust, amps and temperature are written in `CALCULATIONS.md` as *measured* |
-| **4. Tethered** | Mini, then Micro | Ten hovers of 2 minutes, no alarm, vibration inside the limits of ArduPilot |
+| **4. Tethered** | Micro, then Mini | Ten hovers of 2 minutes, no alarm, vibration inside the limits of ArduPilot |
 | **5. Free flight, in sight** | The same | 10 hours and 50 landings. Each failsafe tested. Legal permission in hand |
-| **6. Halt** | Micro, Plus, Pro | 50 cuts on the bench and one real cut over soft ground, with a sacrificed airframe |
+| **6. Halt** | Mini, Plus, Pro | 50 cuts on the bench and one real cut over soft ground, with a sacrificed airframe |
 | **7. Prototype 3** | Three equal aircraft | Built from these pages by a person who did not design them. Every doubt corrects the page |
 | **8. Batch of 5** | One model | 100 hours in total, no unexplained fault |
 | **9. Batch of 20** | One model | Radio and EMC tests by a laboratory, legal declarations, ARIS verification if it is to carry the seal |
 
-Start with the **Mini**: it is cheap, light and proves the radio, Ave and the Nest. Then the Micro. The Pro comes last.
+Start with the **Micro**: it is cheap, light and proves the radio, Ave and the Nest. Then the Mini. The Pro comes last.
 
 ## Tools
 
@@ -72,12 +72,12 @@ Three things that are not the same:
 
 | | What | Example | Secret |
 |---|---|---|---|
-| **Marking plate** (what QN001 answered to the command `DIC`) | Model with revision, `ARIS v3`, band, maker, serial | `QN050 rev A`, `S/N 2601-0007` | No |
+| **Marking plate** (what QN001 answered to the command `DIC`) | Model with revision, `ARIS v3`, band, maker, serial | `QN060 rev A`, `S/N 2601-0007` | No |
 | **ARIS address** | Unique address of its radio | written in the database, not on the plate | No |
 | **Keys** | Site key of the ARIS network, and the signing keys of Halt | never written | **Yes** |
 
 **Serial number**: year and week, a dash, and four digits that never repeat inside a model: `2601-0007`. The same number goes in the plate, the box, the autopilot parameters, the remote identification and the database.
-`tools/provision/provision.py serial QN050 --rev A` gives the next number and records it. The week is the ISO one. The count goes on from one year to the next. A Centinela is `CENTINELA`.
+`tools/provision/provision.py serial QN060 --rev A` gives the next number and records it. The week is the ISO one. The count goes on from one year to the next. A Centinela is `CENTINELA`.
 
 ### Keys: at the installation, not at the factory
 
@@ -112,7 +112,7 @@ One sheet per unit. Without all the values, it does not leave.
 
 | Test | Value | Passes when |
 |---|---|---|
-| Mass, ready to fly | g | Within 5 % of the table. **Mini: under 250 g on a checked scale** |
+| Mass, ready to fly | g | Within 5 % of the table. **Micro: under 250 g on a checked scale** |
 | Centre of gravity | mm | Within 5 mm of the drawing |
 | Resistance between battery + and - without battery | ohm | No short |
 | Current at rest | A | Within 20 % of the first good unit |
@@ -122,7 +122,7 @@ One sheet per unit. Without all the values, it does not leave.
 | Remote identification | - | A telephone reads the right serial |
 | Halt: 5 cuts, and 1 with the autopilot disconnected | ms | Under 200 each |
 | Compass, with motors at half power | degrees | Error under 10 |
-| Water: 10 l/min for 5 min, from above. Micro and larger | - | Dry inside. This is not an IP certificate |
+| Water: 10 l/min for 5 min, from above. Mini and larger | - | Dry inside. This is not an IP certificate |
 | Tethered flight, 3 min | m/s2 | Vibration under 30, no clipping |
 | Temperatures after it | C | Motors under 80, ESC under 90 |
 | Firmware, parameters and photographs | version | Saved with the serial number |
@@ -146,8 +146,8 @@ Parts at the price of one unit, calculated from the `BOM.csv` files. Work is an 
 | | Parts | Printing | Work by hand |
 |---|---|---|---|
 | Nano | 284 EUR | 6 h | 3 h |
-| Mini | 394 EUR | 9 h | 3 h |
-| Micro | 901 EUR | 16 h | 6 h |
+| Micro | 394 EUR | 9 h | 3 h |
+| Mini | 972 EUR | 15 h | 7 h |
 | Plus | 1924 EUR | 55 h | 12 h |
 | Pro | 7344 EUR | 130 h | 20 h |
 | Centinela | 2565 EUR | 45 h | 14 h, and 1 day to install |
@@ -166,5 +166,5 @@ Tests, spoiled parts, tax and transport are not included. Add 30 % for the first
 
 * Charge with a person present, on a surface that does not burn, until a type of battery has 50 cycles without trouble.
 * Store at 3.8 V per cell. Take out of use at 80 % of the capacity, or if it is swollen or has been hit.
-* The packs of the Micro and the Plus are built of welded cells. Order them from a pack maker with transport tests UN 38.3. Do not solder on cells.
+* The packs of the Mini and the Plus are built of welded cells. Order them from a pack maker with transport tests UN 38.3. Do not solder on cells.
 * The Pro carries 977 Wh in two packs of 488 Wh. Both go as dangerous goods: ask the carrier first.

@@ -9,7 +9,7 @@ Where a drone lands and charges. Four cones catch the four feet and lead each on
 | Size | For | Foot may miss by | Mass | Parts, one unit | Check |
 |---|---|---|---|---|---|
 | XS | Nano | 22 mm | 1.3 kg | 186 EUR | PASS |
-| S | Mini, Micro | 31 mm | 3.0 kg | 309 EUR | PASS |
+| S | Micro, Mini | 31 mm | 3.0 kg | 309 EUR | PASS |
 | M | Plus | 63 mm | 5.9 kg | 485 EUR | PASS |
 | L | Pro | 85 mm | 11.1 kg | 911 EUR | PASS |
 
@@ -18,13 +18,13 @@ One script makes the four sizes: `python nest/model.py M all`. Change a number i
 ## Look before you make it
 
 * **It centres only if the foot slides.** The slope is 25 degrees, so the friction must be under 0.47. Test it wet, dirty and with salt. PTFE tape on the slope helps.
-* The drone must land within the distance of the table. GNSS alone does not do that: it needs the visual tag, and Mini and Micro cannot see it yet.
+* The drone must land within the distance of the table. GNSS alone does not do that: it needs the visual tag, and Micro and Mini cannot see it yet.
 * The contacts are dead until the controller recognises the drone. The controller is not designed yet.
 * It has no roof. In a storm the drone does not stay on it. Ice and sand are not solved.
 * Size L charges at 50.4 V and 22 A: electrical safety review.
 * **It needs shade at noon in a hot place.** In full sun a night-blue drone gets so warm that it hardly charges. Times for shade and sun are in [CALCULATIONS.md](../CALCULATIONS.md).
 * Do not put it in a closed cabinet without a fan. The supply also needs air.
-* Springs of the contacts: softer than a quarter of the drone's weight. In size S that is 0.6 N because of the Mini, and it must carry the 7.5 A of the Micro. Not tried.
+* Springs of the contacts: softer than a quarter of the drone's weight. In size S that is 0.6 N because of the Micro, and it must carry the 7.5 A of the Mini. Not tried.
 * The tag in the pictures is only a drawing. Print the real `tag36h11` from the [AprilTag](https://github.com/AprilRobotics/apriltag-imgs) project, matt, one number per Nest.
 
 ## Do the drones fit?
@@ -33,7 +33,7 @@ The computer lowered each drone's model into the cones, centred and moved to twe
 
 * Docking QN020: smallest gap body to nest 10 mm centred, 15 mm at half capture, 19 mm at 90 % capture: OK
 * Docking QN035: smallest gap body to nest 7 mm centred, 5 mm at half capture, 9 mm at 90 % capture: OK
-* Docking QN050: smallest gap body to nest 11 mm centred, 10 mm at half capture, 16 mm at 90 % capture: OK
+* Docking QN060: smallest gap body to nest 13 mm centred, 21 mm at half capture, 26 mm at 90 % capture: OK
 * Docking QN100: smallest gap body to nest 39 mm centred, 49 mm at half capture, 29 mm at 90 % capture: OK
 * Docking QN210: smallest gap body to nest 15 mm centred, 15 mm at half capture, 15 mm at 90 % capture: OK
 

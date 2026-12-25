@@ -10,9 +10,9 @@ The smallest one, for holds, warehouses and containers. Its propellers turn insi
 |---|---|
 | Propeller | 2 inch |
 | Mass, ready to fly | 174 g |
-| Hover, keeping 20 % | 6 min |
+| Hover, keeping 20 % | 5 min, cautious figure ([method](../CALCULATIONS.md)) |
 | Wind limit proposed | 3 m/s |
-| Thrust to weight | 2.5 |
+| Thrust to weight | 2.2 |
 | Nest | XS |
 | ARIS radios | 1 |
 | Parts, one unit | about 284 EUR |

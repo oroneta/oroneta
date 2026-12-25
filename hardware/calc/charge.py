@@ -17,14 +17,14 @@ P50 = dict(cut=4.2, taper=(50, 60), src="MAKER data sheet v1.1, Molicel INR-2170
 LIHV = dict(cut=4.35, taper=(40, 45), src="SHOP: 1C to 5C. No data sheet found. Temperature limits ASSUMED")
 PACK = {
  "QN020": dict(LIHV, name="Nano", nest="XS", s=3, ah=0.55, rh=.020, c=46, ain=.004, aout=.020, plan=.008, now=1.0, c_rate=2.0, cycles=(150, 300)),
- "QN035": dict(LIHV, name="Mini", nest="S", s=4, ah=0.85, rh=.013, c=73, ain=.006, aout=.018, plan=.006, now=1.0, c_rate=2.0, cycles=(150, 300)),
- "QN050": dict(P50, name="Micro", nest="S", s=6, ah=5.0, rh=.016, c=446, ain=.018, aout=.045, plan=.017, now=1.0, c_rate=1.5, cycles=(500, 1000)),
+ "QN035": dict(LIHV, name="Micro", nest="S", s=4, ah=0.85, rh=.013, c=73, ain=.006, aout=.018, plan=.006, now=1.0, c_rate=2.0, cycles=(150, 300)),
+ "QN060": dict(P50, name="Mini", nest="S", s=6, ah=5.0, rh=.016, c=446, ain=.024, aout=.069, plan=.028, now=1.0, c_rate=1.5, cycles=(500, 1000)),
  "QN100": dict(P50, name="Plus", nest="M", s=6, ah=10.0, rh=.008, c=895, ain=.045, aout=.11, plan=.040, now=1.0, c_rate=1.35, cycles=(500, 1000)),
  "QN210": dict(cut=4.2, taper=(40, 45), src="MAKER page of the series says 2C and over 1,200 cycles, but gives no charge figure for this pack; a sister pack says 300 cycles. No data sheet found. 1C and the temperature limits ASSUMED",
                name="Pro", nest="L", s=12, ah=22.0, rh=.003, c=3600, ain=.115, aout=.35, plan=.100, now=12/22, c_rate=1.0, cycles=(300, 1200)),
 }
 H_IN, H_OPEN, H_STILL, H_FAN, H_FLY = 10.0, 20.0, 8.0, 20.0, 40.0   # W/m2K ASSUMED: inside with radiation, inside with air moving through the openings, outside in still air, with a fan below, in flight
-OPEN = ("Nano", "Mini", "Micro")                              # shells where moving air reaches the pack. Plus and Pro have a few slots but no planned way out for the air, so we count none (ASSUMED)
+OPEN = ("Nano", "Micro", "Mini")                              # shells where moving air reaches the pack. Plus and Pro have a few slots but no planned way out for the air, so we count none (ASSUMED)
 DARK, PEARL = 800*0.9, 800*0.35                               # W/m2 taken from the sun at noon in summer by a night-blue and by a pearl back (ASSUMED)
 R_CONTACT = 0.020                                              # ohm of one foot, worn and dirty (ASSUMED)
 EFF = 0.88                                                     # mains to battery, with the losses of cable and contacts (ASSUMED)
@@ -92,7 +92,7 @@ def section(R):
               "A stronger charger does not help in summer. It only adds heat.", "**In full sun a night-blue drone hardly charges.** A Nest needs shade at noon in a hot country. A pearl back helps a lot: the owner must decide between colour and shade.",
               "The Plus stays at 13.5 A because of its charge board: 90 C is the limit of the design, calculated beside a pack at 50 C. 15 A would save about 3 min.",
               "The fan of the Nest is counted as little help for the Plus and Pro: their shells have a few slots, but no planned path for the air past the battery. With such a path they would charge faster in summer. Not designed.",
-              "Any temperature over 60 C in the table means that the drone lands already too hot, before charging. The Micro and the Plus need a rest or a shorter flight on such a day.",
+              "Any temperature over 60 C in the table means that the drone lands already too hot, before charging. The Mini and the Plus need a rest or a shorter flight on such a day.",
               "The charge current falls from full at 50 C to zero at 60 C (P50B), and from 40 to 45 C for the other packs. The maker of the P50B stops at 70 C."]: w("- "+t)
     w("\n### Contacts and mains\n\n| | "+" | ".join(X[c]["p"]["name"] for c in C)+" |\n|---|"+"---|"*len(C))
     row("Current in each foot, two feet on each side", lambda x: f"{x['foot']:.2g} A"); row("Current if one foot fails", lambda x: f"{x['amps']:.3g} A"); row("Heat in a foot, 20 mohm", lambda x: f"{x['foot_w']:.2f} W ({x['foot_w1']:.2f} W if the other one fails)")

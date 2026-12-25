@@ -1,9 +1,9 @@
-"""QN035 Mini: 3.5 inch, under 250 g. Printed frame, two thin shells, forked tail with the antennas."""
+"""QN035 Micro: 3.5 inch, under 250 g. Printed frame, two thin shells, forked tail with the antennas."""
 import os, sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "common"))
 from oro import *
 
-A = Assembly("QN035", "Mini", "qn035")
+A = Assembly("QN035", "Micro", "qn035")
 D = "2026-12-24"; CN = "China (unverified)"
 A.buy("motor", "T-Motor F1404 KV2900", 4, 9.34, 16, "https://www.ligpower.com/product/f1404-kv3800-fpv-motor.html", "mass, size and thrust table from maker; price 16.90 USD for the KV3800", origin=CN)
 A.buy("propeller", "HQProp T3.5x2x3, 2 CW + 2 CCW", 4, 1.7, 0.8, "https://www.hqprop.com", "estimate, not checked", origin=CN)
@@ -11,7 +11,7 @@ A.buy("aio", "MicoAir743v2-AIO-35A: ArduPilot autopilot (target MicoAir743v2, 4.
 A.buy("battery", "GNB 850 mAh 4S LiHV 15.2 V 60C, XT30, 73x32x18 mm", 1, 73.0, 22, "https://pyrodrone.com/products/gaoneng-gnb-850mah-4s-15-2v-60c-120c-xt30", "73 g +/- 2 g from shop, "+D, origin=CN)
 A.buy("pluma", "Pluma ARIS-compatible radio, 868 MHz, 30x30x6 mm", 1, 5.0, 25, "hardware/pluma (own design)", "target, board not built", origin="made by us")
 A.buy("ant868", "868 MHz quarter-wave whip, 82 mm, U.FL lead", 1, 2.0, 4, "generic", "estimate; measure match with a VNA")
-A.buy("ave", "Seeed XIAO ESP32S3 Sense with OV3660 camera (Ave and 2.4 GHz video)", 1, 6.0, 15, "https://www.seeedstudio.com/XIAO-ESP32S3-Sense-p-5639.html", "size from shop; mass is an estimate", note="plugs into two 7-pin sockets: this is the replaceable video module of the Mini", origin=CN, alt="own board; the chip maker is also Chinese")
+A.buy("ave", "Seeed XIAO ESP32S3 Sense with OV3660 camera (Ave and 2.4 GHz video)", 1, 6.0, 15, "https://www.seeedstudio.com/XIAO-ESP32S3-Sense-p-5639.html", "size from shop; mass is an estimate", note="plugs into two 7-pin sockets: this is the replaceable video module of the Micro", origin=CN, alt="own board; the chip maker is also Chinese")
 A.buy("antwifi", "2.4 GHz video antenna, U.FL lead", 1, 1.0, 3, "generic", "estimate")
 A.buy("gnss", "HGLRC M100-5883 GNSS and compass", 1, 7.7, 20, "https://www.racedayquads.com/products/hglrc-m100-5883-gps-module-10th-gen", "mass and size from shop, "+D, origin=CN, alt="u-blox MAX-M10S on our own carrier, Switzerland (https://www.u-blox.com)")
 A.buy("rid", "Dronetag BS direct remote ID", 1, 2.0, 85, "https://newbeedrone.com/products/dronetag-bs", "1 g without antennas, from shop", origin="Czechia (unverified)", alt="already non-Chinese")
@@ -22,7 +22,7 @@ A.buy("wiring", "Wires, XT30, 220 uF 35 V capacitor, strap", 1, 11.0, 6, "generi
 
 R = 44.45; MX, MY = 50.0, 70.0; T = 3.0
 MOT = [(MX, -MY, 1), (-MX, MY, 1), (MX, MY, -1), (-MX, -MY, -1)]
-FX, FY = 50.0, 62.0                       # nest S foot pattern, same as the Micro
+FX, FY = 50.0, 62.0                       # nest S foot pattern, same as the Mini
 OUT = [(-84, 6.5, 11), (-56, 20.6, 24.8), (-5, 22.6, 26.6), (40, 21.8, 26.3), (68, 13, 14)]
 BEL = [(-84, 6.5, 5), (-56, 18.6, 11.5), (-5, 22.4, 15), (40, 21.2, 14.8), (68, 13, 11)]
 W = 1.0

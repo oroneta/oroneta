@@ -22,6 +22,13 @@ MATERIALS = {
     "back":     ((0.016, 0.018, 0.050), 0.10, 0.38, 1.07),  # ASA, night-blue back
     "belly":    ((0.70, 0.70, 0.75), 0.0, 0.50, 1.07),      # ASA, pearl belly
     "throat":   ((0.095, 0.030, 0.88), 0.0, 0.42, 1.07),      # ASA, Oroneta violet throat
+    "night":    ((0.012, 0.015, 0.046), 0.05, 0.56, 1.07),  # ASA, night blue, matt
+    "graphite": ((0.040, 0.042, 0.050), 0.05, 0.60, 1.07),  # ASA, graphite, matt
+    "visor":    ((0.004, 0.004, 0.010), 0.25, 0.05, 1.20),  # clear polycarbonate over a black inside: looks like dark glass
+    "shell":    ((0.012, 0.015, 0.046), 0.05, 0.56, 1.07),  # ASA, matt: night blue or pearl, see FINISH
+    "code":     ((0.93, 0.93, 0.97), 0.0, 0.45, 1.07),      # stencil code, contrast to the shell
+    "blade":    ((0.21, 0.22, 0.24), 0.0, 0.45, 1.2),
+    "violet_light": ((0.17, 0.05, 1.0), 0.0, 0.40, 1.07),
     "logo":     ((0.93, 0.93, 0.97), 0.0, 0.35, 1.07),
     "tpu":      ((0.018, 0.018, 0.022), 0.0, 0.85, 1.21),
     "pa_cf":    ((0.030, 0.030, 0.036), 0.05, 0.62, 1.10),     # PA6-CF / PA12-CF
@@ -41,12 +48,18 @@ MATERIALS = {
     "battery":  ((0.05, 0.04, 0.10), 0.0, 0.55, 2.5),
     "lens":     ((0.004, 0.004, 0.012), 0.3, 0.05, 2.5),
     "glass":    ((0.06, 0.07, 0.10), 0.2, 0.05, 1.2),
+    "clear":    ((0.55, 0.60, 0.70), 0.0, 0.03, 1.20),   # clear window: left out of renders, see-through in the web model
     "light":    ((0.98, 0.97, 0.88), 0.0, 0.25, 1.2),
     "light_green":((0.10, 0.85, 0.45), 0.0, 0.3, 1.2),
     "light_red":((0.95, 0.15, 0.20), 0.0, 0.3, 1.2),
     "rubber":   ((0.012, 0.012, 0.012), 0.0, 0.9, 1.2),
     "galv":     ((0.60, 0.62, 0.64), 0.7, 0.5, 7.85),
 }
+
+FINISH = {"dark": {"shell": (0.012, 0.015, 0.046), "code": (0.80, 0.80, 0.86)}, "light": {"shell": (0.56, 0.57, 0.60), "code": (0.012, 0.013, 0.022)}}
+def finish(name):
+    for k, rgb in FINISH[name].items(): MATERIALS[k] = (rgb, *MATERIALS[k][1:])
+if os.environ.get("FINISH"): finish(os.environ["FINISH"])
 
 # ---------------------------------------------------------------- outlines
 LOGO_D = [
@@ -479,6 +492,7 @@ class Assembly:
         sc = trimesh.Scene(); mats = {}
         for k, (rgb, met, ro, _) in MATERIALS.items():
             mats[k] = trimesh.visual.material.PBRMaterial(name=k, baseColorFactor=[*[int(255*c) for c in rgb], 255], metallicFactor=met, roughnessFactor=ro)
+        mats["clear"].alphaMode = "BLEND"; mats["clear"].baseColorFactor = [140, 155, 180, 45]
         Rm = np.array([[0, 1, 0, 0], [0, 0, 1, 0], [1, 0, 0, 0], [0, 0, 0, 1]], float)
         merged = {}
         for p in self.parts:
@@ -490,6 +504,9 @@ class Assembly:
                 m.visual = trimesh.visual.TextureVisuals(material=mats[p.mat])
                 T = np.eye(4); T[:3, 3] = o/1000
                 sc.add_geometry(m, node_name=p.name, geom_name=p.name, transform=Rm @ T)
+            elif p.pn.startswith("proptip"):                 # painted tips turn with their propeller
+                i = int(p.name.split("_")[-1])-1; m = trimesh.Trimesh((v-np.array(self.discs[i][:3]))/1000, f, process=False); _ = m.vertex_normals
+                m.visual = trimesh.visual.TextureVisuals(material=mats[p.mat]); sc.add_geometry(m, node_name=p.name, geom_name=p.name, parent_node_name=f"propeller_{i+1}")
             else: merged.setdefault(p.mat, []).append((v/1000, f))
         for k, L in merged.items():
             off = 0; V = []; F = []
@@ -507,7 +524,7 @@ class Assembly:
     def mesh_for_render(self, tol=0.12, ang=0.11, hide=()):
         V, N, F, M = [], [], [], []; off = 0; keys = list(MATERIALS)
         for p in self.parts:
-            if p.pn in hide or p.name in hide: continue
+            if p.pn in hide or p.name in hide or p.mat == "clear": continue
             if p.kind == "printed": BRepTools.Clean_s(p.shape.wrapped)      # do not reuse a coarser cached mesh
             v, f = self.tess(p.shape, tol, ang)
             if not len(f): continue

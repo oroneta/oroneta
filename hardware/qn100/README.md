@@ -10,9 +10,9 @@ The patrol drone. Two fisheye cameras, above and below, see all around it at onc
 |---|---|
 | Propeller | 10 inch |
 | Mass, ready to fly | 2572 g |
-| Hover, keeping 20 % | 25 min |
+| Hover, keeping 20 % | 21 min, cautious figure ([method](../CALCULATIONS.md)) |
 | Wind limit proposed | 12 m/s |
-| Thrust to weight | 3.5 |
+| Thrust to weight | 3.1 |
 | Nest | M |
 | ARIS radios | 2 |
 | Parts, one unit | about 1924 EUR |
@@ -125,8 +125,11 @@ Torque and glue: [PRODUCTION.md](../PRODUCTION.md). Plugs and sizes: [INTERFACES
 | Battery 6S2P | Halt switch, then ESC | 12 AWG, XT60 |
 | ESC | Autopilot outputs 1 to 4 | DShot, telemetry to a serial port |
 | Power board | 5.2 V autopilot, 5.2 V computer, 12 V lights | Two separate 5.2 V rails |
-| Pluma Duo TX, RX | Computer serial (Ave) | 115200, 3.3 V |
-| Computer | Autopilot TELEM2 | MAVLink, 921600 |
+| Pluma Duo TX, RX | Ave D1, D0 | 115200, 3.3 V |
+| Ave (XIAO ESP32S3, its own chip) | 5 V from the autopilot's 5.2 V | 0.2 A. It must go on if the computer stops |
+| Ave D4, D5 | Autopilot TELEM2 | MAVLink, 921600 |
+| Computer UART TX, RX, GND | Ave D7, D6, GND | 115200, 1 k in series in each signal. No power wire, no USB |
+| Charge board PA9 | Ave D8 | One wire for both directions, 9600, 1 k in series, and GND |
 | Two fisheyes | Computer, CAM0 and CAM1 | MIPI, shielded |
 | Thermal | Computer, USB 2.0 |  |
 | Video module | Computer, USB 3 | Keep 40 mm from the GNSS: USB 3 makes noise |

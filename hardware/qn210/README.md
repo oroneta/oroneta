@@ -10,7 +10,7 @@ The long watch. Zoom gimbal, two fisheyes, scanning lidar, parachute, and two AR
 |---|---|
 | Propeller | 21 inch |
 | Mass, ready to fly | 9160 g |
-| Hover, keeping 20 % | 44 min |
+| Hover, keeping 20 % | 42 min, cautious figure ([method](../CALCULATIONS.md)) |
 | Wind limit proposed | 14 m/s |
 | Thrust to weight | 2.5 |
 | Nest | L |
@@ -138,8 +138,11 @@ Torque and glue: [PRODUCTION.md](../PRODUCTION.md). Plugs and sizes: [INTERFACES
 | Two batteries 6S in series | XT90S, Halt switch, distribution | 10 AWG, 12S |
 | Four ESC | Autopilot outputs 1 to 4 | 12 AWG per arm |
 | Power board | 5.2 V twice, 12 V | Autopilot with a second supply |
-| Pluma Duo | Computer serial (Ave) | 115200, 3.3 V |
-| Computer | Autopilot TELEM2 | MAVLink, 921600 |
+| Pluma Duo TX, RX | Ave D1, D0 | 115200, 3.3 V |
+| Ave (XIAO ESP32S3, its own chip) | 5 V from the autopilot's 5.2 V | 0.2 A. It must go on if the computer stops |
+| Ave D4, D5 | Autopilot TELEM2 | MAVLink, 921600 |
+| Computer UART TX, RX, GND | Ave D7, D6, GND | 115200, 1 k in series in each signal. No power wire, no USB |
+| Charge board PA9 | Ave D8 | One wire for both directions, 9600, 1 k in series, and GND |
 | Gimbal ZR10 | Computer by Ethernet; autopilot by serial | 12 V |
 | Lidar SF45/B | Autopilot serial | 115200 |
 | GNSS RTK | Autopilot CAN1 | DroneCAN |

@@ -11,6 +11,7 @@ import numpy as np
 HW = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RHO, G = 1.225, 9.81                       # sea level, 15 C
 RESERVE = 0.20
+BENCH = {"formula": 1.20, "table": 1.05}   # the cautious step, see "Method": hover power of the formula x 1.20, of a maker's table x 1.05
 AGE = 0.95                                 # ASSUMED usable share of the rated energy
 
 # Pro: thrust (g) and electric power (W) of one MN6007 II KV160 with P21x6.3 at 12S. MAKER table
@@ -18,15 +19,16 @@ PRO = np.array([[1444, 126], [1760, 161], [2006, 199], [2125, 215], [2249, 233],
 
 # wh: battery energy. tmax: static thrust of one motor, g, with the source. fm: figure of merit, eta: motor and ESC.
 # k: factor on disc area for ducts. cda: drag area m2 ASSUMED from the CAD frontal area. ma: prop turns at 100 g used only for rpm via ct.
+FIG = json.load(open(os.path.join(HW, "qn060", "figures.json")))     # drag area and wash of the QN060, from qn060/figures.py
 DR = {
  "QN020": dict(name="Nano", dir="qn020", n_in=2.0, blades=5, wh=6.3, tmax=190, tsrc="MAKER 230 g with a 2.2 in propeller at 12 V, cut to 190 g for the smaller propeller (ASSUMED)", fm=0.50, eta=0.65, duct=0.85, avi=6.0, cda=0.0065, ct=0.20, cruise=3, vmax=8, para=False),
- "QN035": dict(name="Mini", dir="qn035", n_in=3.5, blades=3, wh=12.9, tmax=320, tsrc="MAKER 350 g at 16.7 V, cut to 320 g for a loaded battery (ASSUMED)", fm=0.55, eta=0.72, duct=1.0, avi=5.0, cda=0.0055, ct=0.14, cruise=9, vmax=18, para=False),
- "QN050": dict(name="Micro", dir="qn050", n_in=5.0, blades=3, wh=108.0, tmax=1300, tsrc="bench tests of similar 2207 motors, about 1350 g, cut to 1300 g (ASSUMED)", fm=0.55, eta=0.75, duct=1.0, avi=14.0, cda=0.013, ct=0.16, cruise=12, vmax=25, para=False),
+ "QN035": dict(name="Micro", dir="qn035", n_in=3.5, blades=3, wh=12.9, tmax=320, tsrc="MAKER 350 g at 16.7 V, cut to 320 g for a loaded battery (ASSUMED)", fm=0.55, eta=0.72, duct=1.0, avi=5.0, cda=0.0055, ct=0.14, cruise=9, vmax=18, para=False),
+ "QN060": dict(name="Mini", dir="qn060", n_in=6.0, blades=3, wh=108.0, tmax=1300, tsrc="bench tests of similar 2207 motors, about 1350 g, cut to 1300 g (ASSUMED)", fm=0.583, eta=0.75, duct=FIG["wash_factor"], avi=15.0, cda=FIG["cda_cm2"]/1e4, ct=0.13, cruise=12, vmax=25, para=False),
  "QN100": dict(name="Plus", dir="qn100", n_in=10.0, blades=3, wh=216.0, tmax=2900, tsrc="MAKER 3.3 kg class at full 6S, cut to 2900 g (ASSUMED)", fm=0.62, eta=0.80, duct=1.0, avi=25.0, cda=0.033, ct=0.14, cruise=12, vmax=20, para=False),
  "QN210": dict(name="Pro", dir="qn210", n_in=21.0, blades=2, wh=976.8, tmax=5838, tsrc="MAKER table at 12S", fm=None, eta=None, duct=1.0, avi=45.0, cda=0.085, ct=0.10, cruise=14, vmax=20, para=True),
 }
 # battery: continuous current (A) and voltage under load (V). Cells: 60 A for the P50B (MAKER); packs: a cautious share of the printed C rate (ASSUMED)
-BATT = {"QN020": (16, 10.6), "QN035": (42, 14.2), "QN050": (60, 20.4), "QN100": (120, 20.4), "QN210": (150, 42.0)}
+BATT = {"QN020": (16, 10.6), "QN035": (42, 14.2), "QN060": (60, 20.4), "QN100": (120, 20.4), "QN210": (150, 42.0)}
 # arms: E (Pa), I (m4), c (m), free length (m), mass at the tip (kg), mass per metre (kg/m), strength allowed (Pa)
 def tube_I(D, d): return math.pi*(D**4-d**4)/64
 def rect_I(b, h): return b*h**3/12
@@ -37,7 +39,7 @@ def t_beam(b1, h1, b2, h2):
 mm = 1e-3
 ARM = {
  "QN035": dict(E=4.5e9, s=60e6, L=62*mm, mat="PA6-CF printed, moist, E 4.5 GPa", geo=t_beam(15*mm, 3*mm, 4.8*mm, 4.5*mm), mpl=0.080, tip=0.0125),
- "QN050": dict(E=50e9, s=350e6, L=88*mm, mat="woven carbon plate 4 mm, E 50 GPa", geo=(rect_I(20*mm, 4*mm), 2*mm), mpl=0.13, tip=0.043),
+ "QN060": dict(E=50e9, s=350e6, L=96*mm, mat="woven carbon plate 4 mm standing on edge, E 50 GPa", geo=(rect_I(4*mm, 12.5*mm), 6.25*mm), mpl=0.12, tip=0.045),
  "QN100": dict(E=60e9, s=300e6, L=166*mm, mat="woven tube 16x14, E 60 GPa", geo=(tube_I(16*mm, 14*mm), 8*mm), mpl=0.075, tip=0.115),
  "QN210": dict(E=60e9, s=300e6, L=348*mm, mat="woven tube 25x22, E 60 GPa, joint taken as rigid", geo=(tube_I(25*mm, 22*mm), 12.5*mm), mpl=0.172, tip=0.26),
 }
@@ -52,8 +54,8 @@ def drone(code):
     d = DR[code]; info = json.load(open(os.path.join(HW, d["dir"], "model.json")))
     m = info["mass_total"]/1000; W = m*G; D = d["n_in"]*0.0254; A = math.pi*D*D/4
     T = W/4; r = dict(code=code, d=d, m=m, info=info)
-    if d["fm"]: hov = 4*T*math.sqrt(T/(2*RHO*A))*d["duct"]/(d["fm"]*d["eta"])
-    else: hov = 4*float(np.interp(m*1000/4, PRO[:, 0], PRO[:, 1]))
+    if d["fm"]: hov = 4*T*math.sqrt(T/(2*RHO*A))*d["duct"]/(d["fm"]*d["eta"])*BENCH["formula"]
+    else: hov = 4*float(np.interp(m*1000/4, PRO[:, 0], PRO[:, 1]))*BENCH["table"]
     r["hover"] = hov; r["gw"] = m*1000/hov; r["twr_m"] = 4*d["tmax"]/(m*1000)
     amax, volt = BATT[code]; r["pmax"] = amax*volt; r["amax"] = amax
     r["twr_b"] = ((amax*volt-d["avi"])/hov)**(2/3)                   # thrust grows with power^(2/3)
@@ -109,7 +111,7 @@ def link(f_mhz, eirp_dbm, grx, sens, h1, h2, extra):
 def main():
     R = [drone(c) for c in DR]; M = mast(); PL, PW, H1, H2 = centinela_power()
     fleet_path = os.path.join(os.path.dirname(HW), "spec", "fleet.json"); fl = json.load(open(fleet_path)); FM = {x["code"]: x for x in fl["models"]}
-    tgt = {"QN020": (160, 6, 3), "QN035": (245, 15, 7), "QN050": (780, 20, 10), "QN100": (2300, 32, 12), "QN210": (9500, 45, 14)}   # first targets
+    tgt = {"QN020": (160, 6, 3), "QN035": (245, 15, 7), "QN060": (780, 30, 10), "QN100": (2300, 32, 12), "QN210": (9500, 45, 14)}   # first targets
     o = []; w = o.append
     w("# Calculations\n\n**Everything here is calculated. No Oroneta aircraft has been built or flown.** This file is written by `calc/calc.py`; do not edit it by hand.\n")
     w("Masses come from the CAD volumes and the bills of materials. Motor data marked *maker* come from data sheets. The rest are assumptions, listed at the end.\n\n## Drones\n")
@@ -138,21 +140,23 @@ def main():
     w("## Coverage of one tower\n"); [w("- "+x) for x in cover()]
     w("\n## Method\n")
     [w("- "+x) for x in ["Hover power: momentum theory, P = T * sqrt(T / (2 * rho * A)) / (figure of merit * motor and ESC efficiency). For the Pro, the maker's thrust table instead.",
+      "Cautious step, the same rule for every model: the formula's hover power is multiplied by 1.20, because two makers' tables of similar motors (EMAX ECOIII 2207 with a 5 inch propeller, 3.84 g/W at 350 g; EMAX 2807 with 7 inch, 5.07 g/W at 340 g) give 10 to 20 % less thrust for each watt than the formula. The Pro uses its own motor's table, so only 1.05 is added, for parts under the propellers (ASSUMED). A thrust stand will replace both.",
       "Usable energy: rated energy x 0.95 x 0.80. The last 20 % is never planned.", "Cruise: induced power after Glauert, 30 % of the hover shaft power taken as blade drag, body drag added. Expect errors of 20 %.",
       "Speed it can hold: tilt of at most 35 degrees and 75 % of the maximum thrust. Proposed wind limit: half of it, and never more than the ceiling in the script.", "Thrust to weight: the smaller of two limits, what the motors can give and what the battery can feed (current limit x voltage under load, thrust grows with power to the 2/3). Set the same current limit in the autopilot.", "Air at sea level and 15 C. Cold batteries, heat, height and rain make every time shorter.",
       "Arm mode: cantilever with the motor at the tip. A real joint is softer, so the real value is lower."]]
     w("\n### Assumptions per drone\n\n| | Motor thrust | Figure of merit | Motor and ESC | Drag area |\n|---|---|---|---|---|")
     for r in R: d = r["d"]; w(f"| {d['name']} | {d['tsrc']} | {d['fm'] or 'in the table'} | {d['eta'] or 'in the table'} | {d['cda']} m2 |")
-    w("\nThe Nano also counts a power factor of 0.85 for its ducts.\n\n## How to replace these numbers\n\n1. Weigh every part and the whole aircraft.\n2. Run one motor and propeller on a thrust stand: thrust, volts, amps, rpm.\n3. Tap each arm and read the frequency with the autopilot's accelerometer.\n4. Fly a hover until 20 % and note the time.\n5. Write the measured value beside the calculated one, and say *measured*.")
+    w(f"\nThe Nano also counts a power factor of 0.85 for its ducts. The QN060 counts {FIG["wash_factor"]} because less of its body stands under the propellers than in its predecessor ({FIG["wash_pc"]} % of the thrust lost, not 6.3 %).\n\n## How to replace these numbers\n\n1. Weigh every part and the whole aircraft.\n2. Run one motor and propeller on a thrust stand: thrust, volts, amps, rpm.\n3. Tap each arm and read the frequency with the autopilot's accelerometer.\n4. Fly a hover until 20 % and note the time.\n5. Write the measured value beside the calculated one, and say *measured*.")
     open(os.path.join(HW, "CALCULATIONS.md"), "w").write("\n".join(o)+"\n"); print("\n".join(o))
     if "--fleet" in sys.argv:
         fl["_"] = "Single source of the range. Masses, times and wind limits are CALCULATED by hardware/calc/calc.py. Nothing is measured and nothing has flown. Speeds are design targets. charge_min_20_90: charge from 20 to 90 % in shade at 20 C with the fan on, flights without a pause; _hot: the same at 35 C. In full sun it can be much longer."
         for r in R:
-            x = FM[r["code"]]; x["mass_g"] = int(round(r["m"]*1000)); x["flight_min"] = int(r["t_hover"]); x["wind_ms"] = int(min(r["wind"], WMAX[r["code"]]))
+            x = FM[r["code"]]
+            x["mass_g"] = int(round(r["m"]*1000)); x["flight_min"] = int(r["t_hover"]); x["wind_ms"] = int(min(r["wind"], WMAX[r["code"]]))
             x["battery_wh"] = r["d"]["wh"]; x["thrust_to_weight"] = round(r["twr"], 1); x["cruise_min"] = int(r["t_cruise"]); x["cost_parts_eur"] = r["info"]["cost_eur"]; x["figures"] = "calculated"; x.update(charge.fleet(X[r["code"]]))
         json.dump(fl, open(fleet_path, "w"), indent=1, ensure_ascii=False); open(fleet_path, "a").write("\n")
 
-WMAX = {"QN020": 3, "QN035": 8, "QN050": 12, "QN100": 12, "QN210": 14}      # ceiling: more is not claimed before a wind test
+WMAX = {"QN020": 3, "QN035": 8, "QN060": 12, "QN100": 12, "QN210": 14}      # ceiling: more is not claimed before a wind test
 
 def notes(R, tgt):
     out = []
@@ -162,7 +166,7 @@ def notes(R, tgt):
         s += " Heavier than the target: the target changes." if m > m0*1.01 else " Mass is inside the target."
         s += " Shorter than the target: the target changes." if int(t) < t0 else " Time is inside the target."
         if c == "QN035": s += f" It stays under 250 g with a margin of {250-m:.0f} g. Weigh the first one before saying so in public."
-        if c == "QN050": s += " The mass is the price of a 108 Wh battery, a thermal camera, a computer and an independent flight termination."
+        if c == "QN060": s += " The mass is the price of a 108 Wh battery, a thermal camera, a computer and an independent flight termination."
         out.append(s)
     return out
 def arm_notes(R):
@@ -174,7 +178,7 @@ def arm_notes(R):
         else: out.append(f"**{r['d']['name']}**: the first mode ({r['f1']:.0f} Hz) is outside the range of propeller speeds ({r['fp']:.0f} to {r['fmax']:.0f} Hz).")
     return out
 def chute(R):
-    P = R[-1]["m"]; pl = R[3]["m"]; out = []
+    P = R[-1]["m"]; pl = next(r["m"] for r in R if r["code"] == "QN100"); out = []
     out.append(f"**Pro**: {P:.1f} kg. The DRS-10 class is made for 5 to 10 kg, so there are {10-P:.1f} kg left. A heavier payload needs the DRS-15 (10 to 15 kg), with the same listed size and mass. The minimum height to open must come from its maker.")
     S = 2*pl*G/(RHO*1.0*5.5**2); e = .5*pl*5.5**2
     out.append(f"**Plus**: {pl:.2f} kg. A canopy of about {S:.2f} m2 (Cd 1.0) would bring it down at 5.5 m/s, about {e:.0f} J. With its launcher it would weigh 150 to 200 g (estimate) and cost about {100*(1-(pl/(pl+.175))**1.5):.0f} % of the flight time.")

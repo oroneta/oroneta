@@ -1,9 +1,9 @@
-"""QN050 Micro: 5 inch patrol quadcopter. One carbon plate, two printed shells, forked tail that holds the antennas."""
+"""QN050 Mini: 5 inch patrol quadcopter. One carbon plate, two printed shells, forked tail that holds the antennas."""
 import os, sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "common"))
 from oro import *
 
-A = Assembly("QN050", "Micro", "qn050")
+A = Assembly("QN050", "Mini", "qn050")
 D = "2026-12-24"
 A.buy("motor", "iFlight XING-E Pro 2207 1800KV", 4, 33.8, 15.6, "https://www.rotorama.com/product/iflight-xing-e-pro-2207-1800kv", "mass and price from shop, "+D, origin='China (unverified)')
 A.buy("propeller", "HQProp 5x4.3x3 V2S, 2 CW + 2 CCW", 4, 4.3, 0.9, "https://www.hqprop.com", "estimate, not checked", origin='China (unverified)')
@@ -21,7 +21,7 @@ A.buy("gnss", "HGLRC M100-5883 GNSS and compass", 1, 7.7, 20, "https://www.raced
 A.buy("flow", "MicoAir MTF-01P optical flow and 12 m lidar", 1, 8.0, 32, "https://www.rotorama.com/product/micoair-mtf-01p-optical-flow-a-range-sensor", "mass and price from shop, "+D, origin='China (unverified)', alt='ARK Flow, USA (https://arkelectron.com)')
 A.buy("rid", "Dronetag BS direct remote ID", 1, 2.0, 85, "https://newbeedrone.com/products/dronetag-bs", "1 g without antennas, from shop", origin='Czechia (unverified)', alt='already non-Chinese')
 A.buy("video", "Video radio module, replaceable, in a USB 2.0 bay of 35x25x8 mm. First version: 2.4 GHz Wi-Fi USB module limited to 100 mW EIRP", 1, 5.0, 14, "https://www.mediatek.com/products/broadband-wifi/mt7601u", "estimate; exact module to choose")
-A.buy("halt", "Halt: flight termination independent of the autopilot. Own controller, own receiver and own 1S 150 mAh cell", 1, 14.0, 38, "hardware/INTERFACES.md (own design)", "target, board not designed", origin="made by us", alt="ABZ Innovation FTS, 750 USD, too large for the Micro (https://measur.ca/products/abz-innovation-flight-termination-system)")
+A.buy("halt", "Halt: flight termination independent of the autopilot. Own controller, own receiver and own 1S 150 mAh cell", 1, 14.0, 38, "hardware/INTERFACES.md (own design)", "target, board not designed", origin="made by us", alt="ABZ Innovation FTS, 750 USD, too large for the Mini (https://measur.ca/products/abz-innovation-flight-termination-system)")
 A.buy("halt_switch", "Solid-state battery switch 2x 40 V MOSFET, 60 A, driven only by Halt", 1, 8.0, 12, "hardware/INTERFACES.md (own design)", "target, board not designed", origin="made by us")
 A.buy("rc", "ELRS 2.4 GHz receiver for the safety pilot", 1, 1.0, 14, "https://www.expresslrs.org", "estimate; compatible with ArduPilot over CRSF", origin="unknown")
 A.buy("led", "White 3 W LEDs (2), green strobe, red and green side lights, driver", 1, 9.0, 12, "generic", "estimate")

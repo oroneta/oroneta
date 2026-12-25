@@ -6,42 +6,42 @@ Masses come from the CAD volumes and the bills of materials. Motor data marked *
 
 ## Drones
 
-| | Nano QN020 | Mini QN035 | Micro QN050 | Plus QN100 | Pro QN210 |
+| | Nano QN020 | Micro QN035 | Mini QN060 | Plus QN100 | Pro QN210 |
 |---|---|---|---|---|---|
-| Take-off mass | **174 g** | **243 g** | **1053 g** | **2572 g** | **9160 g** |
+| Take-off mass | **174 g** | **243 g** | **988 g** | **2572 g** | **9160 g** |
 | First target | 160 g | 245 g | 780 g | 2300 g | 9500 g |
 | Battery | 6 Wh | 13 Wh | 108 Wh | 216 Wh | 977 Wh |
-| Thrust to weight | 2.5 | 5.3 | 3.0 | 3.5 | 2.5 |
+| Thrust to weight | 2.2 | 5.3 | 3.5 | 3.1 | 2.5 |
 | Limited by | battery | motors | battery | battery | motors |
-| Battery current in hover | 4 A | 3 A | 11 A | 18 A | 23 A |
+| Battery current in hover | 5 A | 3 A | 9 A | 21 A | 24 A |
 | Battery current limit | 16 A | 42 A | 60 A | 120 A | 150 A |
-| Hover power, motors | 41 W | 38 W | 228 W | 363 W | 960 W |
-| Hover efficiency | 4.2 g/W | 6.4 g/W | 4.6 g/W | 7.1 g/W | 9.5 g/W |
-| Electronics | 6 W | 5 W | 14 W | 25 W | 45 W |
-| Hover time, 20 % kept | **6 min** | **13 min** | **20 min** | **25 min** | **44 min** |
-| Cruise time, 20 % kept | 6 min at 3 m/s | 14 min at 9 m/s | 21 min at 12 m/s | 28 min at 12 m/s | 50 min at 14 m/s |
-| First target | 6 min | 15 min | 20 min | 32 min | 45 min |
-| Distance in cruise, still air | 1.1 km | 8.0 km | 15.7 km | 20.2 km | 42.6 km |
-| Steady speed it can hold | 17 m/s | 22 m/s | 30 m/s | 30 m/s | 35 m/s |
+| Hover power, motors | 49 W | 45 W | 183 W | 435 W | 1008 W |
+| Hover efficiency | 3.5 g/W | 5.4 g/W | 5.4 g/W | 5.9 g/W | 9.1 g/W |
+| Electronics | 6 W | 5 W | 15 W | 25 W | 45 W |
+| Hover time, 20 % kept | **5 min** | **11 min** | **24 min** | **21 min** | **42 min** |
+| Cruise time, 20 % kept | 5 min at 3 m/s | 12 min at 9 m/s | 29 min at 12 m/s | 23 min at 12 m/s | 48 min at 14 m/s |
+| First target | 6 min | 15 min | 30 min | 32 min | 45 min |
+| Distance in cruise, still air | 0.9 km | 6.8 km | 21.3 km | 17.1 km | 40.6 km |
+| Steady speed it can hold | 17 m/s | 22 m/s | 39 m/s | 30 m/s | 35 m/s |
 | Wind limit proposed | 3 m/s | 8 m/s | 12 m/s | 12 m/s | 14 m/s |
-| Propeller speed at hover | 30640 rpm | 14155 rpm | 13501 rpm | 5640 rpm | 2856 rpm |
-| Centre of gravity from the centre | -3 mm in x | -5 mm in x | -5 mm in x | -4 mm in x | -3 mm in x |
-| Gap between propeller tips | 11 mm | 11 mm | 13 mm | 14 mm | 37 mm |
-| Parts cost, one unit | 284 EUR | 394 EUR | 901 EUR | 1924 EUR | 7344 EUR |
+| Propeller speed at hover | 30640 rpm | 14155 rpm | 10078 rpm | 5640 rpm | 2856 rpm |
+| Centre of gravity from the centre | -3 mm in x | -5 mm in x | +3 mm in x | -4 mm in x | -3 mm in x |
+| Gap between propeller tips | 11 mm | 11 mm | 38 mm | 14 mm | 37 mm |
+| Parts cost, one unit | 284 EUR | 394 EUR | 972 EUR | 1924 EUR | 7344 EUR |
 
 **Honest reading**
 
-- **Nano**: 174 g against a first target of 160 g, 6 min of hover against 6 min. Heavier than the target: the target changes. Time is inside the target.
-- **Mini**: 243 g against a first target of 245 g, 13 min of hover against 15 min. Mass is inside the target. Shorter than the target: the target changes. It stays under 250 g with a margin of 7 g. Weigh the first one before saying so in public.
-- **Micro**: 1053 g against a first target of 780 g, 20 min of hover against 20 min. Heavier than the target: the target changes. Time is inside the target. The mass is the price of a 108 Wh battery, a thermal camera, a computer and an independent flight termination.
-- **Plus**: 2572 g against a first target of 2300 g, 25 min of hover against 32 min. Heavier than the target: the target changes. Shorter than the target: the target changes.
-- **Pro**: 9160 g against a first target of 9500 g, 44 min of hover against 45 min. Mass is inside the target. Shorter than the target: the target changes.
+- **Nano**: 174 g against a first target of 160 g, 5 min of hover against 6 min. Heavier than the target: the target changes. Shorter than the target: the target changes.
+- **Micro**: 243 g against a first target of 245 g, 11 min of hover against 15 min. Mass is inside the target. Shorter than the target: the target changes. It stays under 250 g with a margin of 7 g. Weigh the first one before saying so in public.
+- **Mini**: 988 g against a first target of 780 g, 24 min of hover against 30 min. Heavier than the target: the target changes. Shorter than the target: the target changes. The mass is the price of a 108 Wh battery, a thermal camera, a computer and an independent flight termination.
+- **Plus**: 2572 g against a first target of 2300 g, 21 min of hover against 32 min. Heavier than the target: the target changes. Shorter than the target: the target changes.
+- **Pro**: 9160 g against a first target of 9500 g, 42 min of hover against 45 min. Mass is inside the target. Shorter than the target: the target changes.
 
 ## Charging on the Nest
 
 From 20 % to 90 %. Above 90 % the charge is slow and wears the cells. **Nothing is measured.** The heat figures can be wrong by 30 % or more: a thermometer in the first pack decides.
 
-| | Nano | Mini | Micro | Plus | Pro |
+| | Nano | Micro | Mini | Plus | Pro |
 |---|---|---|---|---|---|
 | Charge chosen | 2C, **1.1 A** | 2C, **1.7 A** | 1.5C, **7.5 A** | 1.35C, **13.5 A** | 1C, **22 A** |
 | First design | 0.55 A | 0.85 A | 5 A | 10 A | 12 A |
@@ -49,33 +49,33 @@ From 20 % to 90 %. Above 90 % the charge is slow and wears the cells. **Nothing 
 | 20 to 90 %, cells alone, first design | 47 min | 47 min | 47 min | 47 min | 79 min |
 | 20 to 90 %, cells alone | 28 min | 28 min | 34 min | 37 min | 47 min |
 | 20 to 99 %, cells alone | 58 min | 58 min | 64 min | 67 min | 76 min |
-| Hover from 90 to 20 % | 5 min | 12 min | 17 min | 22 min | 38 min |
+| Hover from 90 to 20 % | 4 min | 10 min | 21 min | 18 min | 37 min |
 
 The cells are not the limit: heat is. A pack comes back warm from the flight and must cool while it charges. Below, flight and charge follow each other without a pause, for hours. In brackets, the highest temperature of the pack.
 
-| Place | Nano | Mini | Micro | Plus | Pro |
+| Place | Nano | Micro | Mini | Plus | Pro |
 |---|---|---|---|---|---|
-| 20 C, shade, fan | 28 min (26 C) | 28 min (23 C) | 34 min (50 C) | 37 min (49 C) | 47 min (37 C) |
-| 20 C, shade, no fan | 28 min (28 C) | 28 min (24 C) | 42 min (55 C) | 38 min (52 C) | 47 min (39 C) |
-| 35 C, shade, fan | 28 min (41 C) | 28 min (38 C) | 48 min (62 C) | 53 min (60 C) | 97 min (47 C) |
-| 35 C, shade, no fan | 31 min (43 C) | 28 min (39 C) | 71 min (64 C) | 59 min (61 C) | 108 min (47 C) |
-| 35 C, sun, fan, pearl back | 47 min (46 C) | 33 min (41 C) | 57 min (64 C) | 64 min (62 C) | 144 min (48 C) |
-| 35 C, sun, fan, night-blue back | does not finish (52 C) | does not finish (47 C) | 87 min (68 C) | 96 min (65 C) | does not finish (51 C) |
-| 35 C, sun, no fan, night-blue back | does not finish (71 C) | does not finish (65 C) | does not finish (76 C) | does not finish (73 C) | does not finish (61 C) |
+| 20 C, shade, fan | 28 min (28 C) | 28 min (24 C) | 34 min (37 C) | 39 min (55 C) | 47 min (38 C) |
+| 20 C, shade, no fan | 28 min (30 C) | 28 min (25 C) | 34 min (46 C) | 43 min (57 C) | 47 min (40 C) |
+| 35 C, shade, fan | 29 min (43 C) | 28 min (39 C) | 35 min (52 C) | 60 min (65 C) | 100 min (47 C) |
+| 35 C, shade, no fan | 34 min (44 C) | 28 min (40 C) | 45 min (53 C) | 68 min (66 C) | 112 min (48 C) |
+| 35 C, sun, fan, pearl back | 50 min (47 C) | 35 min (42 C) | 41 min (55 C) | 72 min (67 C) | 148 min (49 C) |
+| 35 C, sun, fan, night-blue back | does not finish (54 C) | does not finish (47 C) | 66 min (59 C) | 106 min (70 C) | does not finish (52 C) |
+| 35 C, sun, no fan, night-blue back | does not finish (71 C) | does not finish (65 C) | does not finish (72 C) | does not finish (79 C) | does not finish (61 C) |
 
 **Honest reading**
 
-- In mild weather and shade the Plus needs about **37 min** and the Pro **47 min**. In summer at 35 C, in shade, 53 and 97 min, if they fly without a pause.
+- In mild weather and shade the Plus needs about **39 min** and the Pro **47 min**. In summer at 35 C, in shade, 60 and 100 min, if they fly without a pause.
 - A stronger charger does not help in summer. It only adds heat.
 - **In full sun a night-blue drone hardly charges.** A Nest needs shade at noon in a hot country. A pearl back helps a lot: the owner must decide between colour and shade.
 - The Plus stays at 13.5 A because of its charge board: 90 C is the limit of the design, calculated beside a pack at 50 C. 15 A would save about 3 min.
 - The fan of the Nest is counted as little help for the Plus and Pro: their shells have a few slots, but no planned path for the air past the battery. With such a path they would charge faster in summer. Not designed.
-- Any temperature over 60 C in the table means that the drone lands already too hot, before charging. The Micro and the Plus need a rest or a shorter flight on such a day.
+- Any temperature over 60 C in the table means that the drone lands already too hot, before charging. The Mini and the Plus need a rest or a shorter flight on such a day.
 - The charge current falls from full at 50 C to zero at 60 C (P50B), and from 40 to 45 C for the other packs. The maker of the P50B stops at 70 C.
 
 ### Contacts and mains
 
-| | Nano | Mini | Micro | Plus | Pro |
+| | Nano | Micro | Mini | Plus | Pro |
 |---|---|---|---|---|---|
 | Current in each foot, two feet on each side | 0.55 A | 0.85 A | 3.8 A | 6.8 A | 11 A |
 | Current if one foot fails | 1.1 A | 1.7 A | 7.5 A | 13.5 A | 22 A |
@@ -89,21 +89,21 @@ If somebody puts the Nest inside a closed cabinet, the air must take the heat ou
 
 ### How long the batteries last
 
-| | Nano | Mini | Micro | Plus | Pro |
+| | Nano | Micro | Mini | Plus | Pro |
 |---|---|---|---|---|---|
 | Full cycles until 80 % | 150 to 300 | 150 to 300 | 500 to 1000 | 500 to 1000 | 300 to 1200 |
 | Flights of 90 to 20 % | 210 to 430 | 210 to 430 | 710 to 1430 | 710 to 1430 | 430 to 1710 |
-| Hours of flight | 19 to 38 h | 42 to 86 h | 210 to 424 h | 263 to 530 h | 278 to 1105 h |
+| Hours of flight | 16 to 32 h | 36 to 73 h | 258 to 519 h | 222 to 446 h | 265 to 1055 h |
 
-The P50B sheet shows about 90 % left after 500 cycles at 1C and nearly the same at 3C, with a gentle discharge, and 80 to 84 % with a hard one. The line is drawn on by us. A Plus that flies day and night makes about 24 flights a day: its battery is worn in **29 to 58 days**. The figures of the other packs are guesses or the seller's words.
+The P50B sheet shows about 90 % left after 500 cycles at 1C and nearly the same at 3C, with a gentle discharge, and 80 to 84 % with a hard one. The line is drawn on by us. A Plus that flies day and night makes about 25 flights a day: its battery is worn in **29 to 58 days**. The figures of the other packs are guesses or the seller's words.
 
 The balancer of the charge board works only at 4.20 V in each cell. A drone that always stops at 90 % is never balanced: charge it to 100 % once a day, at a quiet hour.
 
 Sources and assumptions:
 
 - Nano: SHOP: 1C to 5C. No data sheet found. Temperature limits ASSUMED.
-- Mini: SHOP: 1C to 5C. No data sheet found. Temperature limits ASSUMED.
-- Micro: MAKER data sheet v1.1, Molicel INR-21700-P50B: standard 1C (5 A), maximum 5C (25 A), 70 C cut-off, ambient -20 to 60 C, 12.8 mohm DC.
+- Micro: SHOP: 1C to 5C. No data sheet found. Temperature limits ASSUMED.
+- Mini: MAKER data sheet v1.1, Molicel INR-21700-P50B: standard 1C (5 A), maximum 5C (25 A), 70 C cut-off, ambient -20 to 60 C, 12.8 mohm DC.
 - Plus: MAKER data sheet v1.1, Molicel INR-21700-P50B: standard 1C (5 A), maximum 5C (25 A), 70 C cut-off, ambient -20 to 60 C, 12.8 mohm DC.
 - Pro: MAKER page of the series says 2C and over 1,200 cycles, but gives no charge figure for this pack; a sister pack says 300 cycles. No data sheet found. 1C and the temperature limits ASSUMED.
 - Heat resistance of each pack, surfaces and heat transfer (10, 20, 8, 20 and 40 W/m2K) are ASSUMED, in `calc/charge.py`. Mains to battery: 88 % (ASSUMED).
@@ -115,16 +115,16 @@ One motor at full thrust, arm fixed at the body. Safety factor against the allow
 
 | | Material | Stress | Safety factor | Tip moves | First bending mode | Propeller turns at hover | Blades pass at hover |
 |---|---|---|---|---|---|---|---|
-| Mini | PA6-CF printed, moist, E 4.5 GPa | 3 MPa | 17.7 | 0.2 mm | 170 Hz | 236 Hz (up to 541) | 708 Hz |
-| Micro | woven carbon plate 4 mm, E 50 GPa | 21 MPa | 16.6 | 0.5 mm | 114 Hz | 225 Hz (up to 392) | 675 Hz |
-| Plus | woven tube 16x14, E 60 GPa | 28 MPa | 10.6 | 0.5 mm | 106 Hz | 94 Hz (up to 177) | 282 Hz |
+| Micro | PA6-CF printed, moist, E 4.5 GPa | 3 MPa | 17.7 | 0.2 mm | 170 Hz | 236 Hz (up to 541) | 708 Hz |
+| Mini | woven carbon plate 4 mm standing on edge, E 50 GPa | 12 MPa | 29.8 | 0.1 mm | 242 Hz | 168 Hz (up to 315) | 504 Hz |
+| Plus | woven tube 16x14, E 60 GPa | 28 MPa | 10.6 | 0.5 mm | 106 Hz | 94 Hz (up to 167) | 282 Hz |
 | Pro | woven tube 25x22, E 60 GPa, joint taken as rigid | 32 MPa | 9.2 | 1.7 mm | 55 Hz | 48 Hz (up to 76) | 95 Hz |
 
 The Nano has no free arm: the ducts, beams and deck form one closed frame.
 
-- **Mini**: the first mode (170 Hz) is outside the range of propeller speeds (236 to 541 Hz).
-- **Micro**: the first mode (114 Hz) is outside the range of propeller speeds (225 to 392 Hz).
-- **Plus**: the first mode (106 Hz) falls inside the range of propeller speeds (94 to 177 Hz). It can shake at some throttle. Balance the propellers, use the harmonic notch filter of ArduPilot, and tap-test the arm before the first flight.
+- **Micro**: the first mode (170 Hz) is outside the range of propeller speeds (236 to 541 Hz).
+- **Mini**: the first mode (242 Hz) falls inside the range of propeller speeds (168 to 315 Hz). It can shake at some throttle. Balance the propellers, use the harmonic notch filter of ArduPilot, and tap-test the arm before the first flight.
+- **Plus**: the first mode (106 Hz) falls inside the range of propeller speeds (94 to 167 Hz). It can shake at some throttle. Balance the propellers, use the harmonic notch filter of ArduPilot, and tap-test the arm before the first flight.
 - **Pro**: the first mode (55 Hz) falls inside the range of propeller speeds (48 to 76 Hz). It can shake at some throttle. Balance the propellers, use the harmonic notch filter of ArduPilot, and tap-test the arm before the first flight.
 
 ## Parachute
@@ -183,6 +183,7 @@ The 256 Wh battery keeps the tower alive about **7 h** without the lamp, or 5 h 
 ## Method
 
 - Hover power: momentum theory, P = T * sqrt(T / (2 * rho * A)) / (figure of merit * motor and ESC efficiency). For the Pro, the maker's thrust table instead.
+- Cautious step, the same rule for every model: the formula's hover power is multiplied by 1.20, because two makers' tables of similar motors (EMAX ECOIII 2207 with a 5 inch propeller, 3.84 g/W at 350 g; EMAX 2807 with 7 inch, 5.07 g/W at 340 g) give 10 to 20 % less thrust for each watt than the formula. The Pro uses its own motor's table, so only 1.05 is added, for parts under the propellers (ASSUMED). A thrust stand will replace both.
 - Usable energy: rated energy x 0.95 x 0.80. The last 20 % is never planned.
 - Cruise: induced power after Glauert, 30 % of the hover shaft power taken as blade drag, body drag added. Expect errors of 20 %.
 - Speed it can hold: tilt of at most 35 degrees and 75 % of the maximum thrust. Proposed wind limit: half of it, and never more than the ceiling in the script.
@@ -195,12 +196,12 @@ The 256 Wh battery keeps the tower alive about **7 h** without the lamp, or 5 h 
 | | Motor thrust | Figure of merit | Motor and ESC | Drag area |
 |---|---|---|---|---|
 | Nano | MAKER 230 g with a 2.2 in propeller at 12 V, cut to 190 g for the smaller propeller (ASSUMED) | 0.5 | 0.65 | 0.0065 m2 |
-| Mini | MAKER 350 g at 16.7 V, cut to 320 g for a loaded battery (ASSUMED) | 0.55 | 0.72 | 0.0055 m2 |
-| Micro | bench tests of similar 2207 motors, about 1350 g, cut to 1300 g (ASSUMED) | 0.55 | 0.75 | 0.013 m2 |
+| Micro | MAKER 350 g at 16.7 V, cut to 320 g for a loaded battery (ASSUMED) | 0.55 | 0.72 | 0.0055 m2 |
+| Mini | bench tests of similar 2207 motors, about 1350 g, cut to 1300 g (ASSUMED) | 0.583 | 0.75 | 0.00744 m2 |
 | Plus | MAKER 3.3 kg class at full 6S, cut to 2900 g (ASSUMED) | 0.62 | 0.8 | 0.033 m2 |
 | Pro | MAKER table at 12S | in the table | in the table | 0.085 m2 |
 
-The Nano also counts a power factor of 0.85 for its ducts.
+The Nano also counts a power factor of 0.85 for its ducts. The QN060 counts 0.934 because less of its body stands under the propellers than in its predecessor (1.94 % of the thrust lost, not 6.3 %).
 
 ## How to replace these numbers
 

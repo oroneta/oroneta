@@ -1,7 +1,7 @@
 """Artwork of the marking plates for PROTOTYPES: the place of the ARIS Alliance seal is left empty on purpose.
 python hardware/marking/make.py [serial] [band]   writes one SVG per model, 1 unit = 1 mm."""
 import os, sys
-SIZES = {"QN020": (27, 18), "QN035": (28, 18), "QN050": (36, 22), "QN100": (44, 28), "QN210": (56, 34), "CENTINELA": (72, 44)}
+SIZES = {"QN020": (27, 18), "QN035": (28, 18), "QN060": (36, 22), "QN100": (44, 28), "QN210": (56, 34), "CENTINELA": (72, 44)}
 serial = sys.argv[1] if len(sys.argv) > 1 else "0000"; band = sys.argv[2] if len(sys.argv) > 2 else "868 MHz"
 here = os.path.dirname(os.path.abspath(__file__))
 for m, (w, h) in SIZES.items():

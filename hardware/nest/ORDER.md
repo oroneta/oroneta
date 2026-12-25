@@ -2,7 +2,7 @@
 
 **Nothing of this has been built.** Order **one** set. Do not order ten before the first one has passed gate 4 of [PRODUCTION.md](../PRODUCTION.md).
 
-Choose the size of your drone: XS Nano, S Mini and Micro, M Plus, L Pro. **Order the printed parts, the deck and the frame first**: centring can be tested without electricity.
+Choose the size of your drone: XS Nano, S Micro and Mini, M Plus, L Pro. **Order the printed parts, the deck and the frame first**: centring can be tested without electricity.
 
 ## Size XS, about 186 EUR
 

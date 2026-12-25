@@ -1,4 +1,4 @@
-# Order for one Mini (QN035)
+# Order for one Micro (QN035)
 
 **Nothing of this has been built.** Order **one** set. Do not order ten before the first one has passed gate 4 of [PRODUCTION.md](../PRODUCTION.md).
 
@@ -44,7 +44,7 @@ Tell the print service: *units are millimetres; parts are already turned; layers
 | 1 | MicoAir743v2-AIO-35A: ArduPilot autopilot (target MicoAir743v2, 4.6.0+) and 4 ESC in one board | 82 EUR | [shop or maker](https://micoair.com/flightcontroller_micoair743v2_aio_35a/) | China (unverified) |
 | 1 | GNB 850 mAh 4S LiHV 15.2 V 60C, XT30, 73x32x18 mm | 22 EUR | [shop or maker](https://pyrodrone.com/products/gaoneng-gnb-850mah-4s-15-2v-60c-120c-xt30) | China (unverified) |
 | 1 | 868 MHz quarter-wave whip, 82 mm, U.FL lead | 4 EUR | any | unknown |
-| 1 | Seeed XIAO ESP32S3 Sense with OV3660 camera (Ave and 2.4 GHz video) (plugs into two 7-pin sockets: this is the replaceable video module of the Mini) | 15 EUR | [shop or maker](https://www.seeedstudio.com/XIAO-ESP32S3-Sense-p-5639.html) | China (unverified) |
+| 1 | Seeed XIAO ESP32S3 Sense with OV3660 camera (Ave and 2.4 GHz video) (plugs into two 7-pin sockets: this is the replaceable video module of the Micro) | 15 EUR | [shop or maker](https://www.seeedstudio.com/XIAO-ESP32S3-Sense-p-5639.html) | China (unverified) |
 | 1 | 2.4 GHz video antenna, U.FL lead | 3 EUR | any | unknown |
 | 1 | HGLRC M100-5883 GNSS and compass | 20 EUR | [shop or maker](https://www.racedayquads.com/products/hglrc-m100-5883-gps-module-10th-gen) | China (unverified) |
 | 1 | Dronetag BS direct remote ID | 85 EUR | [shop or maker](https://newbeedrone.com/products/dronetag-bs) | Czechia (unverified) |

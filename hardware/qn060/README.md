@@ -1,6 +1,6 @@
 # Mini (QN060)
 
-The new Mini, shaped like an eagle ray. It arrives first and confirms: camera, thermal camera, light, and a computer that detects on board. The body fills the free space between the propellers and leaves their air alone, so it flies longer than the QN050 with the same battery. It carries two ARIS radios, with one antenna inside each wing tip.
+Shaped like an eagle ray, it arrives first and confirms: camera, thermal camera, light, and a computer that detects on board. The body fills the free space between the propellers and leaves their air alone, so it flies far with a small battery. It carries two ARIS radios, with one antenna inside each wing tip.
 
 > **Nothing has been built or flown.** This is a design checked by computer. Masses and times are calculated.
 

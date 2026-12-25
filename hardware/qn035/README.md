@@ -1,16 +1,16 @@
-# Mini (QN035)
+# Micro (QN035)
 
 A cheap and light pair of eyes, under 250 g. One printed frame with ribs, two thin shells.
 
 > **Nothing has been built or flown.** This is a design checked by computer. Masses and times are calculated.
 
-![Mini](render/three_quarter.png)
+![Micro](render/three_quarter.png)
 
 | | |
 |---|---|
 | Propeller | 3.5 inch |
 | Mass, ready to fly | 243 g |
-| Hover, keeping 20 % | 13 min |
+| Hover, keeping 20 % | 11 min, cautious figure ([method](../CALCULATIONS.md)) |
 | Wind limit proposed | 8 m/s |
 | Thrust to weight | 5.3 |
 | Nest | S |

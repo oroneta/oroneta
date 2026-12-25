@@ -14,7 +14,7 @@ aio,"MicoAir743v2-AIO-35A: ArduPilot autopilot (target MicoAir743v2, 4.6.0+) and
 battery,"GNB 850 mAh 4S LiHV 15.2 V 60C, XT30, 73x32x18 mm",1,73.0,22,https://pyrodrone.com/products/gaoneng-gnb-850mah-4s-15-2v-60c-120c-xt30,"73 g +/- 2 g from shop, 2026-12-24",China (unverified),
 pluma,"Pluma ARIS-compatible radio, 868 MHz, 30x30x6 mm",1,5.0,25,hardware/pluma (own design),"target, board not built",made by us,
 ant868,"868 MHz quarter-wave whip, 82 mm, U.FL lead",1,2.0,4,generic,estimate; measure match with a VNA,unknown,
-ave,Seeed XIAO ESP32S3 Sense with OV3660 camera (Ave and 2.4 GHz video) (plugs into two 7-pin sockets: this is the replaceable video module of the Mini),1,6.0,15,https://www.seeedstudio.com/XIAO-ESP32S3-Sense-p-5639.html,size from shop; mass is an estimate,China (unverified),own board; the chip maker is also Chinese
+ave,Seeed XIAO ESP32S3 Sense with OV3660 camera (Ave and 2.4 GHz video) (plugs into two 7-pin sockets: this is the replaceable video module of the Micro),1,6.0,15,https://www.seeedstudio.com/XIAO-ESP32S3-Sense-p-5639.html,size from shop; mass is an estimate,China (unverified),own board; the chip maker is also Chinese
 antwifi,"2.4 GHz video antenna, U.FL lead",1,1.0,3,generic,estimate,unknown,
 gnss,HGLRC M100-5883 GNSS and compass,1,7.7,20,https://www.racedayquads.com/products/hglrc-m100-5883-gps-module-10th-gen,"mass and size from shop, 2026-12-24",China (unverified),"u-blox MAX-M10S on our own carrier, Switzerland (https://www.u-blox.com)"
 rid,Dronetag BS direct remote ID,1,2.0,85,https://newbeedrone.com/products/dronetag-bs,"1 g without antennas, from shop",Czechia (unverified),already non-Chinese

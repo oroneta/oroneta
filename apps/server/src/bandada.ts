@@ -806,7 +806,12 @@ export class Bandada {
     this.searches = 0;
     const first = { verify: 0, relay: 1, patrol: 2 };
     if (this.online()) for (const d of [...this.duties.values()].sort((a, b) => first[a.kind] - first[b.kind])) this.work(d);
-    for (const r of this.routes) this.kept.see(r.id, this.there(r), now);
+    for (const r of this.routes) {
+      const was = this.kept.behind(r.id, now) !== null;
+      this.kept.see(r.id, this.there(r), now, r.everyMin);
+      const is = this.kept.behind(r.id, now) !== null;
+      if (is !== was) this.hooks.log(ENGINE, is ? "Patrol not kept" : "Patrol kept again", { patrol: r.name, ...(is ? { why: this.shortOf(r) || "Not known" } : {}) });
+    }
     const nests = this.nests(), key = JSON.stringify(nests);
     if (key !== this.nestKey) { this.nestKey = key; this.hooks.push({ t: "nests", data: nests }); }
     const events = this.field.active?.() ?? [], ev = events.join();
@@ -1093,7 +1098,29 @@ export class Bandada {
   routeList(): Route[] { return this.routes; }
   /** On its patrol, and heard not long ago. On its way there does not count. */
   private there(r: Route): boolean { return this.dutyCrew(r.id).some((id) => { const k = this.known.get(id)!; return k.job?.phase === "on" && this.now - k.at < HEARD_MS && (k.state?.mode === "route" || k.state?.mode === "hold"); }); }
-  patrols(): PatrolWatch[] { return this.kept.list(this.routes, this.now); }
+  patrols(): PatrolWatch[] {
+    return this.kept.list(this.routes, this.now).map((w) => {
+      const b = this.kept.behind(w.routeId, this.now), r = this.routes.find((x) => x.id === w.routeId)!;
+      if (!b) return w;
+      const min = (t: number) => Math.max(1, Math.floor((this.now - t) / 60_000)), why = this.shortOf(r);
+      const what = r.everyMin
+        ? `${b.late ? `Rounds every ${r.everyMin} min cannot be kept now.` : `Not all the rounds of the last hour were kept.`} ${w.lastAt ? `Last round ${min(w.lastAt)} min ago.` : "No round yet."}`
+        : b.late && w.emptySince ? `Nobody there for ${min(w.emptySince)} min.` : "It had gaps in the last hour.";
+      return { ...w, warning: { since: b.since, late: b.late, text: `${r.name}: ${what}${why ? ` ${why}` : ""}` } };
+    });
+  }
+  /** What the drones that can fly this patrol are doing, when they are not on it. */
+  private shortOf(r: Route): string {
+    if (this.now < this.pausedUntil) return "Patrols are paused.";
+    const may = [...this.known.values()].filter((k) => this.mayFly(k, r)), n = { charging: 0, checking: 0, hand: 0, other: 0 };
+    for (const k of may) {
+      const duty = k.job?.duty ?? "";
+      if (k.manual) n.hand++; else if (duty.startsWith("V:")) n.checking++; else if (duty.startsWith("P:") && duty !== `P:${r.id}`) n.other++;
+      else if (!k.job && (k.state?.mode === "return" || k.state?.mode === "landing" || (k.state?.mode === "nest" && k.state.battery < READY_PCT))) n.charging++;
+    }
+    const parts = [[n.charging, "charging or on the way to charge"], [n.checking, "checking an incident"], [n.other, "on another patrol"], [n.hand, "under a direct order"]].filter(([x]) => x).map(([x, t]) => `${x} ${t}`);
+    return parts.length ? `Of its ${may.length} drones: ${parts.join(", ")}.` : "";
+  }
   dutyCrew(routeId: string): string[] { return this.duties.get(`P:${routeId}`)?.crew ?? []; }
   site(): Site { const f = this.world.file; return { id: f.id, name: f.name, fictional: true, centre: f.centre, zones: f.zones, sentinels: this.sentinels, nests: this.nests(), maxAltM: f.maxAltM, maxDronesPerPilot: f.maxDronesPerPilot, maxDronesNote: f.maxDronesNote, pilotsOnDuty: f.pilotsOnDuty, remoteAccess: this.field.remoteAccess?.() ?? true, timeZone: f.timeZone, radioRegions: f.radioRegions }; }
   snapshot(speed: number): Snapshot {

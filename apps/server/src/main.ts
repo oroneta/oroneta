@@ -30,7 +30,7 @@ const users = [
   { email: "operator@llevant.example", name: "Control room", role: "operator" as const, password: secret("ORONETA_OPERATOR_PASSWORD", 15) },
   { email: "viewer@llevant.example", name: "Harbour office", role: "viewer" as const, password: secret("ORONETA_VIEWER_PASSWORD", 15) },
 ];
-const sealKey = secret("ORONETA_SEAL_KEY", 32);
+const sealKey = secret("ORONETA_SEAL_KEY", 32), totpKey = secret("ORONETA_TOTP_KEY", 32);
 /* Real Centinelas: ORONETA_CENTINELAS={"CN-01":"token", ...}. Without it, the simulator. */
 const centinelas = env.ORONETA_CENTINELAS ? (JSON.parse(env.ORONETA_CENTINELAS) as Record<string, string>) : undefined;
 if (centinelas && Object.values(centinelas).some((t) => typeof t !== "string" || t.length < 24)) throw new Error("Every Centinela needs a token of 24 characters or more");
@@ -38,9 +38,11 @@ if (made.length) { mkdirSync(dirname(envFile), { recursive: true }); appendFileS
 
 const host = env.ORONETA_HOST ?? "127.0.0.1";
 const r = await serve({
-  host, port: number("ORONETA_PORT", 4100, 0, 65535), db, sealKey, radio, users, speed: number("ORONETA_SPEED", 1, 0.1, 50), seed: number("ORONETA_SEED", 7, 0, 2 ** 31),
+  host, port: number("ORONETA_PORT", 4100, 0, 65535), db, sealKey, totpKey,
+  ...(env.ORONETA_REMOTE_PORT ? { remotePort: number("ORONETA_REMOTE_PORT", 0, 1, 65535) } : {}), remoteSessionHours: number("ORONETA_REMOTE_SESSION_HOURS", 8, 0.1, 24), remoteIdleMin: number("ORONETA_REMOTE_IDLE_MIN", 30, 1, 480), radio, users, speed: number("ORONETA_SPEED", 1, 0.1, 50), seed: number("ORONETA_SEED", 7, 0, 2 ** 31),
   sessionHours: number("ORONETA_SESSION_HOURS", 12, 0.1, 720), origins: (env.ORONETA_ORIGINS ?? "").split(",").map((x) => x.trim()).filter(Boolean), dist: env.ORONETA_DIST ?? here("../../mirador/dist"), ...(centinelas ? { centinelas } : {}),
 });
 console.log(`Oroneta is listening on http://${host}:${r.port} (radio: ${r.app.field.radio().engine})`);
+if (r.remotePort) console.log(`The door for the remote proxy is on http://127.0.0.1:${r.remotePort}`);
 if (made.length) console.log(`First start: the demo passwords are in ${envFile}. Users: ${users.map((u) => u.email).join(", ")}`);
 for (const sig of ["SIGINT", "SIGTERM"] as const) process.once(sig, () => { void r.stop().then(() => process.exit(0)); });

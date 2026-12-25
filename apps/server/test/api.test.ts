@@ -44,7 +44,7 @@ const ws = (port: number, path: string, headers: Record<string, string> = {}): P
 const wait = async (what: () => boolean) => { for (let i = 0; i < 100 && !what(); i++) await new Promise((x) => setTimeout(x, 20)); return what(); };
 
 test("health is public; everything else needs a session", async () => {
-  assert.deepEqual((await call("GET", "/api/health")).json, { ok: true, radio: "model" });
+  assert.deepEqual((await call("GET", "/api/health")).json, { ok: true, radio: "model", remote: false });
   for (const [m, p] of [["GET", "/api/snapshot"], ["POST", "/api/rehearse"], ["POST", "/api/orders"], ["POST", "/api/routes"], ["DELETE", "/api/routes/RT-01"], ["POST", "/api/incidents/I-0001/decision"], ["POST", "/api/incidents/I-0001/verify"], ["GET", "/api/log"], ["GET", "/api/log/verify"], ["POST", "/api/sim"]] as const) {
     const a = await call(m, p); assert.equal(a.status, 401, p); assert.equal(typeof a.json.error, "string");
     assert.equal((await call(m, p, { token: "x".repeat(43) })).status, 401, p);
@@ -118,9 +118,9 @@ test("too many wrong passwords and it waits", async () => {
 test("sessions expire, and neither passwords nor tokens are stored as they are", () => {
   const s = new Store(":memory:", "k");
   s.addUser({ email: "A@b.example", name: "A", role: "viewer" }, "correct horse");
-  const t = s.login("a@B.example", "correct horse", 1000, 5000)!;
+  const t = s.login("a@B.example", "correct horse", 1000, 5000); assert.ok("token" in t);
   assert.ok(s.session(t.token, 5999)); assert.equal(s.session(t.token, 6000), null);
-  assert.equal(s.login("a@b.example", "correct hors", 1000), null);
+  assert.deepEqual(s.login("a@b.example", "correct hors", 1000), { refused: "password" });
   const dump = JSON.stringify([s.db.prepare("SELECT * FROM users").all(), s.db.prepare("SELECT * FROM sessions").all()]);
   assert.ok(!dump.includes("correct horse") && !dump.includes(t.token));
   s.close();

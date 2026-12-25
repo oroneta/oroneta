@@ -1,6 +1,7 @@
 /** SQLite: users, sessions, incidents, routes and the black box. */
 import { createHash, createHmac, randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
 import { canonical, entryText } from "./chain.ts";
+import { Box, clean, match, newSecret, recoveryCodes } from "./second.ts";
 import { DatabaseSync } from "node:sqlite";
 import type { SavedLease } from "./corridors.ts";
 import type { SavedOrder } from "./dispatch.ts";
@@ -9,6 +10,12 @@ import type { Incident, LogEntry, Role, Route } from "@oroneta/contract";
 /** removed: a route of the site file that somebody has deleted. leases: the lines that each drone has in the air. */
 export interface Docs { incident: Incident; route: Route; removed: { id: string }; order: SavedOrder; leases: { id: string; list: SavedLease[] } }
 export interface User { email: string; name: string; role: Role }
+/** Where a request comes from. remote: through the door for people outside. */
+export interface From { ip: string; remote: boolean }
+/** id: the hash of its token. */
+export interface Session extends User, From { id: string; expires: number }
+export interface Ended extends From { id: string; email: string; why: "time" | "idle" }
+export type Refusal = "password" | "code" | "not enrolled";
 const ZERO = "0".repeat(64);
 const SCRYPT = { N: 16384, r: 8, p: 1 } as const;
 const sha = (s: string) => createHash("sha256").update(s).digest("hex");
@@ -23,17 +30,23 @@ export class Store {
   private head: { seq: number; hash: string };
 
   /** sealKey signs the last entry, so that cutting the end of the log shows too. */
-  constructor(path: string, sealKey: string) {
+  private readonly box: Box | null;
+  constructor(path: string, sealKey: string, totpKey?: string) {
     this.db = new DatabaseSync(path);
     this.sealKey = sealKey;
+    this.box = totpKey ? new Box(totpKey) : null;
     this.db.exec(`PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL;
       CREATE TABLE IF NOT EXISTS users(email TEXT PRIMARY KEY, name TEXT NOT NULL, role TEXT NOT NULL, salt BLOB NOT NULL, hash BLOB NOT NULL) STRICT;
       CREATE TABLE IF NOT EXISTS sessions(token TEXT PRIMARY KEY, email TEXT NOT NULL REFERENCES users(email) ON DELETE CASCADE, expires INTEGER NOT NULL) STRICT;
+      CREATE TABLE IF NOT EXISTS second(email TEXT PRIMARY KEY REFERENCES users(email) ON DELETE CASCADE, secret BLOB NOT NULL, ready INTEGER NOT NULL, last INTEGER NOT NULL, recovery TEXT NOT NULL) STRICT;
       CREATE TABLE IF NOT EXISTS docs(kind TEXT NOT NULL, id TEXT NOT NULL, body TEXT NOT NULL, PRIMARY KEY(kind,id)) STRICT;
       CREATE TABLE IF NOT EXISTS log(seq INTEGER PRIMARY KEY, at INTEGER NOT NULL, actor TEXT NOT NULL, action TEXT NOT NULL, detail TEXT NOT NULL, prev TEXT NOT NULL, hash TEXT NOT NULL) STRICT;
       CREATE TABLE IF NOT EXISTS seal(one INTEGER PRIMARY KEY CHECK(one=1), seq INTEGER NOT NULL, mac TEXT NOT NULL) STRICT;
       CREATE TRIGGER IF NOT EXISTS log_no_update BEFORE UPDATE ON log BEGIN SELECT RAISE(ABORT,'the log is append-only'); END;
       CREATE TRIGGER IF NOT EXISTS log_no_delete BEFORE DELETE ON log BEGIN SELECT RAISE(ABORT,'the log is append-only'); END;`);
+    /* Databases from before the remote access. */
+    const has = new Set((this.db.prepare("PRAGMA table_info(sessions)").all() as { name: string }[]).map((c) => c.name));
+    for (const [c, type] of [["remote", "INTEGER NOT NULL DEFAULT 0"], ["ip", "TEXT NOT NULL DEFAULT ''"], ["seen", "INTEGER NOT NULL DEFAULT 0"]] as const) if (!has.has(c)) this.db.exec(`ALTER TABLE sessions ADD COLUMN ${c} ${type}`);
     const last = this.db.prepare("SELECT seq, hash FROM log ORDER BY seq DESC LIMIT 1").get() as { seq: number; hash: string } | undefined;
     this.head = last ? { seq: last.seq, hash: last.hash } : { seq: 0, hash: ZERO };
   }
@@ -47,18 +60,75 @@ export class Store {
     this.db.prepare("INSERT INTO users(email,name,role,salt,hash) VALUES(?,?,?,?,?)").run(u.email.toLowerCase(), u.name, u.role, salt, hashPassword(password, salt));
   }
   /** Takes the same time whether the user exists or not. */
-  login(email: string, password: string, ttlMs: number, now = Date.now()): { token: string; user: User } | null {
+  private right(email: string, password: string): User | null {
     const row = this.db.prepare("SELECT email,name,role,salt,hash FROM users WHERE email=?").get(email.toLowerCase()) as (User & { salt: Uint8Array; hash: Uint8Array }) | undefined;
     const got = hashPassword(password, row ? Buffer.from(row.salt) : this.dummySalt);
-    if (!row || !timingSafeEqual(got, Buffer.from(row.hash))) return null;
-    const token = randomBytes(32).toString("base64url");
-    this.db.prepare("DELETE FROM sessions WHERE expires<?").run(now);
-    this.db.prepare("INSERT INTO sessions(token,email,expires) VALUES(?,?,?)").run(sha(token), row.email, Math.round(now + ttlMs));
-    return { token, user: { email: row.email, name: row.name, role: row.role } };
+    return row && timingSafeEqual(got, Buffer.from(row.hash)) ? { email: row.email, name: row.name, role: row.role } : null;
   }
-  session(token: string, now = Date.now()): (User & { expires: number }) | null {
-    const row = this.db.prepare("SELECT u.email,u.name,u.role,s.expires FROM sessions s JOIN users u ON u.email=s.email WHERE s.token=? AND s.expires>?").get(sha(token), now) as (User & { expires: number }) | undefined;
-    return row ? { email: row.email, name: row.name, role: row.role, expires: row.expires } : null;
+  known(email: string): string | null { return (this.db.prepare("SELECT email FROM users WHERE email=?").get(email.toLowerCase()) as { email: string } | undefined)?.email ?? null; }
+  checkPassword(email: string, password: string): boolean { return this.right(email, password) !== null; }
+  /** From outside it also needs a code, and says why not only to the black box. recoveryLeft: a recovery code was used. */
+  login(email: string, password: string, ttlMs: number, now = Date.now(), from: From = { ip: "", remote: false }, code = ""): { token: string; user: User; expires: number; recoveryLeft?: number } | { refused: Refusal } {
+    const user = this.right(email, password);
+    if (!user) return { refused: "password" };
+    let recoveryLeft: number | undefined;
+    if (from.remote) { const r = this.useCode(user.email, code, now); if (typeof r === "string") return { refused: r }; recoveryLeft = r.recoveryLeft; }
+    const token = randomBytes(32).toString("base64url"), expires = Math.round(now + ttlMs);
+    this.db.prepare("INSERT INTO sessions(token,email,expires,remote,ip,seen) VALUES(?,?,?,?,?,?)").run(sha(token), user.email, expires, Number(from.remote), from.ip, now);
+    return { token, user, expires, ...(recoveryLeft === undefined ? {} : { recoveryLeft }) };
+  }
+  session(token: string, now = Date.now()): Session | null { return this.sessionById(sha(token), now); }
+  sessionById(id: string, now = Date.now()): Session | null {
+    const row = this.db.prepare("SELECT u.email,u.name,u.role,s.expires,s.remote,s.ip FROM sessions s JOIN users u ON u.email=s.email WHERE s.token=? AND s.expires>?").get(id, now) as (User & { expires: number; remote: number; ip: string }) | undefined;
+    return row ? { id, email: row.email, name: row.name, role: row.role, expires: row.expires, remote: row.remote === 1, ip: row.ip } : null;
+  }
+  /** Somebody did something with it. */
+  active(id: string, now = Date.now()): void { this.db.prepare("UPDATE sessions SET seen=? WHERE token=?").run(now, id); }
+  end(id: string): void { this.db.prepare("DELETE FROM sessions WHERE token=?").run(id); }
+  endAll(email: string): number { return Number(this.db.prepare("DELETE FROM sessions WHERE email=?").run(email).changes); }
+  /** Ends the sessions that are over, and the ones from outside that nobody uses. */
+  sweep(idleMs: number, now = Date.now()): Ended[] {
+    const over = this.db.prepare("SELECT token AS id,email,ip,remote,expires FROM sessions WHERE expires<=? OR (remote=1 AND seen<=?)").all(now, now - idleMs) as { id: string; email: string; ip: string; remote: number; expires: number }[];
+    for (const s of over) this.end(s.id);
+    return over.map((s) => ({ id: s.id, email: s.email, ip: s.ip, remote: s.remote === 1, why: s.expires <= now ? "time" : "idle" }));
+  }
+
+  /* ---- second factor ---- */
+
+  get canEnrol(): boolean { return this.box !== null; }
+  private second(email: string) { return this.db.prepare("SELECT secret,ready,last,recovery FROM second WHERE email=?").get(email) as { secret: Uint8Array; ready: number; last: number; recovery: string } | undefined; }
+  /** A new secret, that counts only after confirm(). null: this person has one already, and an administrator has to reset it. */
+  enrol(email: string): Buffer | null {
+    if (!this.box) throw new Error("There is no key for the second factor");
+    if (this.second(email)?.ready) return null;
+    const secret = newSecret();
+    this.db.prepare("INSERT INTO second(email,secret,ready,last,recovery) VALUES(?,?,0,0,'[]') ON CONFLICT(email) DO UPDATE SET secret=excluded.secret").run(email, this.box.close(email, secret));
+    return secret;
+  }
+  /** The first code proves that the app has the secret. Gives the recovery codes: here they are kept only as hashes. */
+  confirm(email: string, code: string, now = Date.now()): string[] | null {
+    const s = this.second(email), secret = s && !s.ready && this.box ? this.box.open(email, s.secret) : null, used = secret ? match(secret, clean(code), 0, now) : null;
+    if (used === null) return null;
+    const codes = recoveryCodes();
+    this.db.prepare("UPDATE second SET ready=1,last=?,recovery=? WHERE email=?").run(used, JSON.stringify(codes.map((c) => this.box!.recovery(email, clean(c)))), email);
+    return codes;
+  }
+  private useCode(email: string, typed: string, now: number): { recoveryLeft?: number } | Refusal {
+    const s = this.second(email), code = clean(typed), secret = s?.ready && this.box ? this.box.open(email, s.secret) : null;
+    if (!s || !secret) return "not enrolled";
+    const used = match(secret, code, s.last, now);
+    if (used !== null) { this.db.prepare("UPDATE second SET last=? WHERE email=?").run(used, email); return {}; }
+    const left = JSON.parse(s.recovery) as string[], n = code.length === 10 ? left.indexOf(this.box!.recovery(email, code)) : -1;
+    if (n < 0) return "code";
+    left.splice(n, 1);
+    this.db.prepare("UPDATE second SET recovery=? WHERE email=?").run(JSON.stringify(left), email);
+    return { recoveryLeft: left.length };
+  }
+  /** Takes the second factor away and ends every session of that person. */
+  reset(email: string): boolean { const had = this.db.prepare("DELETE FROM second WHERE email=?").run(email).changes > 0; this.endAll(email); return had; }
+  people(now = Date.now()): (User & { secondFactor: boolean; recoveryLeft: number; sessions: number })[] {
+    return (this.db.prepare("SELECT u.email,u.name,u.role,COALESCE(t.ready,0) AS ready,COALESCE(t.recovery,'[]') AS recovery,(SELECT COUNT(*) FROM sessions s WHERE s.email=u.email AND s.expires>?) AS sessions FROM users u LEFT JOIN second t ON t.email=u.email ORDER BY u.email").all(now) as unknown as (User & { ready: number; recovery: string; sessions: number })[])
+      .map((r) => ({ email: r.email, name: r.name, role: r.role, secondFactor: r.ready === 1, recoveryLeft: (JSON.parse(r.recovery) as string[]).length, sessions: r.sessions }));
   }
 
   /* ---- documents ---- */

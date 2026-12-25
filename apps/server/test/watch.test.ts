@@ -30,3 +30,25 @@ test("a drone on its way to a patrol does not count, and Mirador gets the figure
     assert.ok(of().filter((w) => w.kind === "continuous").every((w) => w.emptySince), "sent home: nobody is there");
   } finally { b.app.close(); }
 });
+test("a round that is late gives a warning, and it goes an hour after the last miss", () => {
+  const w = new PatrolLog(), go = (a: number, b: number) => { for (let m = a; m <= b; m++) w.see("RT-04", false, T + m * MIN, 20); };
+  go(0, 30); assert.equal(w.behind("RT-04", T + 30 * MIN), null);
+  go(31, 31); assert.deepEqual(w.behind("RT-04", T + 31 * MIN), { since: T + 31 * MIN, late: true });
+  for (let r = 40; r <= 120; r += 20) { w.round("RT-04", T + r * MIN); go(r, r + 19); if (r === 40) assert.deepEqual(w.behind("RT-04", T + 59 * MIN), { since: T + 31 * MIN, late: false }); }
+  assert.equal(w.behind("RT-04", T + 139 * MIN), null);
+  const q = new PatrolLog(); for (let s = 0; s <= 300; s++) q.see("RT-03", s > 60, T + s * 1000); assert.equal(q.behind("RT-03", T + 300_000), null);
+  for (let s = 301; s <= 500; s++) q.see("RT-03", false, T + s * 1000); assert.equal(q.behind("RT-03", T + 500_000)!.late, true);
+});
+test("when the drones of a patrol cannot fly, the operator reads which one, since when and why; the others are not mentioned", async () => {
+  const b = await bench();
+  try {
+    const k = b.app.bandada, warned = () => k.patrols().filter((w) => w.warning);
+    await b.run(2400); assert.deepEqual(warned(), [], "on a quiet day there is none");
+    for (const x of k.known.values()) if (x.model.code === "QN210") x.restUntil = Infinity;
+    assert.ok(await b.until(() => warned().length > 0, 3600));
+    assert.deepEqual(warned().map((w) => w.routeId), ["RT-05"]); assert.match(warned()[0]!.warning!.text, /^High watch: Rounds every 30 min cannot be kept now\. Last round 4\d min ago\./);
+    assert.ok(b.log.some((e) => e.action === "Patrol not kept")); assert.ok(k.snapshot(1).patrols!.some((w) => w.warning));
+    for (const x of k.known.values()) x.restUntil = 0;
+    assert.ok(await b.until(() => warned().length === 0, 3 * 3600)); assert.ok(b.log.some((e) => e.action === "Patrol kept again"));
+  } finally { b.app.close(); }
+});

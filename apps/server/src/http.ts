@@ -1,7 +1,13 @@
-/** REST, WebSocket and the files of Mirador. Every endpoint says which role it needs. */
+/**
+ * REST, WebSocket and the files of Mirador. Every endpoint says which role it needs.
+ * Two doors, and both listen on this machine. The usual one is for the site. The remote one is for a proxy that people outside go through:
+ * whatever arrives there is remote, also if the proxy forgets to say who it is, and then it is refused.
+ */
 import { createReadStream, existsSync, statSync } from "node:fs";
+import { randomBytes } from "node:crypto";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import { extname, join, normalize, sep } from "node:path";
+import { isIP } from "node:net";
 import type { Duplex } from "node:stream";
 import type { Live, OrderRequest, Role, Route, StepRequest, SimEvent } from "@oroneta/contract";
 import { WebSocketServer, type WebSocket } from "ws";
@@ -9,7 +15,8 @@ import { z } from "zod";
 import type { App } from "./app.ts";
 import { Refused } from "./bandada.ts";
 import type { Gateway } from "./gateway.ts";
-import { Limiter, type Store, type User } from "./store.ts";
+import { address, base32 } from "./second.ts";
+import { type From, Limiter, type Session, type Store } from "./store.ts";
 
 const RANK: Record<Role, number> = { viewer: 0, operator: 1, admin: 2 };
 const MAX_BODY = 64 * 1024, MAX_BUFFER = 4 * 1024 * 1024;
@@ -28,7 +35,8 @@ const RouteBody = z.strictObject({
   name: z.string().trim().min(1).max(60), points: z.array(z.strictObject({ pos: Pos, alt: z.number().min(1).max(120), holdS: z.number().min(0).max(255) })).min(1).max(96),
   loop: z.boolean(), drones: z.array(DroneId).max(200), everyMin: z.number().min(5).max(1440).optional(), unpredictable: z.boolean().optional(), models: z.array(z.enum(["QN020", "QN035", "QN050", "QN100", "QN210"])).max(5).optional(),
 });
-const Login = z.strictObject({ email: z.string().min(3).max(200), password: z.string().min(1).max(200) });
+const Login = z.strictObject({ email: z.string().min(3).max(200), password: z.string().min(1).max(200), code: z.string().max(40).optional() });
+const Password = z.strictObject({ password: z.string().min(1).max(200) }), Code = z.strictObject({ code: z.string().min(1).max(40) });
 const Decision = z.strictObject({ state: z.enum(["confirmed", "dismissed"]), note: z.string().trim().max(500).optional() });
 const Sim = z.strictObject({ event: z.enum(["intruder", "fire", "vessel_dark", "man_overboard", "sentinel_down", "internet_down", "site_link_down", "gnss_jam", "low_battery", "strong_wind", "reset"]) });
 
@@ -40,36 +48,72 @@ export function isLocal(ip: string): boolean {
   return a === "::1" || /^(127|10)\./.test(a) || /^192\.168\./.test(a) || /^172\.(1[6-9]|2\d|3[01])\./.test(a) || /^169\.254\./.test(a) || /^f[cd][0-9a-f]{2}:/i.test(a) || /^fe80:/i.test(a);
 }
 
-export interface HttpOptions { app: App; store: Store; speed: number; sessionHours: number; origins: string[]; dist: string; gateway?: Gateway; log(actor: string, action: string, detail: Record<string, unknown>): void }
-class Bad extends Error { readonly status: number; constructor(status: number, message: string) { super(message); this.status = status; } }
+export interface Remote { sessionHours: number; idleMin: number }
+export interface HttpOptions { app: App; store: Store; speed: number; sessionHours: number; remote: Remote; origins: string[]; dist: string; gateway?: Gateway; log(actor: string, action: string, detail: Record<string, unknown>): void }
+class Bad extends Error { readonly status: number; readonly more: Record<string, unknown>; constructor(status: number, message: string, more: Record<string, unknown> = {}) { super(message); this.status = status; this.more = more; } }
+/** Requests that the panel makes by itself. They do not mean that somebody is there. */
+const BY_ITSELF = /^(GET \/api\/(snapshot|session|drones\/[^/]+\/steps)|POST \/api\/live-ticket)$/;
+const TICKET_MS = 10_000, WAIT = "Too many attempts. Wait 15 minutes and try again.";
 
 export class Http {
   readonly server: Server;
-  private readonly live = new Map<WebSocket, { user: User; expires: number; local: boolean }>();
+  /** The door for people outside. It does nothing until somebody makes it listen. */
+  readonly outside: Server;
+  private readonly live = new Map<WebSocket, { session: Session; from: From }>();
+  private readonly tickets = new Map<string, { session: string; until: number }>();
+  private sweptAt = 0; private closing = false;
   private readonly o: HttpOptions;
   private readonly perAccount = new Limiter(5, 15 * 60_000);
   private readonly perAddress = new Limiter(30, 15 * 60_000);
+  /** Only from outside, over all addresses. The control room has its own count, so nobody outside can lock it out. */
+  private readonly perAccountRemote = new Limiter(10, 15 * 60_000);
+  private readonly requests = new Limiter(600, 60_000);
   private readonly wss = new WebSocketServer({ noServer: true, maxPayload: 16 * 1024 });
 
   constructor(o: HttpOptions) {
     this.o = o;
-    this.server = createServer((req, res) => { this.handle(req, res).catch((e) => { console.error(e); if (!res.headersSent) this.json(res, 500, { error: "Something failed here. It has been noted." }); else res.end(); }); });
-    this.server.requestTimeout = 15_000;
-    this.server.on("upgrade", (req, socket, head) => this.upgrade(req, socket, head));
+    const door = (remote: boolean): Server => {
+      const d = createServer((req, res) => { this.handle(req, res, remote).catch((e) => { console.error(e); if (!res.headersSent) this.json(res, 500, { error: "Something failed here. It has been noted." }); else res.end(); }); });
+      d.requestTimeout = 15_000;
+      if (remote) d.maxConnections = 200;
+      /* Nothing that somebody sends may stop the server. */
+      d.on("upgrade", (req, socket, head) => { socket.on("error", () => {}); try { this.upgrade(req, socket, head, remote); } catch (e) { console.error(e); socket.destroy(); } });
+      return d;
+    };
+    this.server = door(false); this.outside = door(true);
   }
 
+  /** Who it is, or a text that says why this request does not come in. */
+  private from(req: IncomingMessage, remote: boolean): From | string {
+    const h = req.headers, said = h["x-oroneta-remote"], socket = req.socket.remoteAddress ?? "";
+    if (remote) return typeof said === "string" && isIP(said) ? { ip: said, remote: true } : "The proxy did not say who this is.";
+    /* A proxy for people outside that points here by mistake has to fail where everybody sees it. */
+    if (said !== undefined || h["x-forwarded-for"] !== undefined || h.forwarded !== undefined) return "This door is only for the site.";
+    return { ip: socket, remote: !isLocal(socket) };
+  }
+  private url(req: IncomingMessage): URL | null { try { return new URL(req.url ?? "/", "http://local"); } catch { return null; } }
   private json(res: ServerResponse, status: number, body?: unknown): void {
     res.writeHead(status, { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "x-content-type-options": "nosniff" });
     res.end(body === undefined ? undefined : JSON.stringify(body));
   }
   private bearer(req: IncomingMessage): string { const h = req.headers.authorization ?? ""; return h.startsWith("Bearer ") ? h.slice(7).trim() : ""; }
-  private need(req: IncomingMessage, role: Role): User {
+  /** A session works only where it was opened: on site, or from outside at the same address. */
+  private fits(s: Session | null, from: From): s is Session { return s !== null && s.remote === from.remote && (!from.remote || s.ip === from.ip); }
+  private need(req: IncomingMessage, role: Role, from: From): Session {
     const token = this.bearer(req), user = token ? this.o.store.session(token) : null;
-    if (!user) throw new Bad(401, "Sign in to continue.");
-    if (RANK[user.role] < RANK[role]) throw new Bad(403, "Your account can look, but not give orders.");
+    if (!this.fits(user, from)) throw new Bad(401, "Sign in to continue.");
+    if (RANK[user.role] < RANK[role]) throw new Bad(403, role === "admin" ? "Only an administrator can do this." : "Your account can look, but not give orders.");
+    if (user.remote && !BY_ITSELF.test(`${req.method} ${(this.url(req)?.pathname ?? "")}`)) this.o.store.active(user.id);
     return user;
   }
-  private reachable(req: IncomingMessage): boolean { return isLocal(req.socket.remoteAddress ?? "") || (this.o.app.field.remoteAccess?.() ?? true); }
+  private onSite(from: From): void { if (from.remote) throw new Bad(403, "This can only be done at the site."); }
+  /** Counts tries of a password or a code. */
+  private guard(from: From, email: string): { fail(): void; good(): void } {
+    const who = email.toLowerCase(), ip = `${from.remote ? "remote" : "site"}|${from.ip}`, account = `${ip}|${who}`;
+    if (this.perAccount.blocked(account) || this.perAddress.blocked(ip) || (from.remote && this.perAccountRemote.blocked(who))) throw new Bad(429, WAIT, from.remote ? { code: true } : {});
+    return { fail: () => { this.perAccount.hit(account); this.perAddress.hit(ip); if (from.remote) this.perAccountRemote.hit(who); }, good: () => { this.perAccount.clear(account); } };
+  }
+  private reachable(from: From): boolean { return !from.remote || (this.o.app.field.remoteAccess?.() ?? true); }
   private async body<T>(req: IncomingMessage, shape: z.ZodType<T>): Promise<T> {
     if (!/^application\/json\b/i.test(req.headers["content-type"] ?? "")) throw new Bad(415, "Send the data as JSON.");
     const parts: Buffer[] = [];
@@ -82,60 +126,111 @@ export class Http {
     return r.data;
   }
 
-  private async handle(req: IncomingMessage, res: ServerResponse): Promise<void> {
-    const url = new URL(req.url ?? "/", "http://local"), path = url.pathname;
-    if (!this.reachable(req)) return this.json(res, 503, { error: "The site has no internet. It works on its own network." });
+  private async handle(req: IncomingMessage, res: ServerResponse, remote: boolean): Promise<void> {
+    const url = this.url(req), from = this.from(req, remote);
+    if (!url) return this.json(res, 400, { error: "Address not valid." });
+    if (typeof from === "string") return this.json(res, 400, { error: from });
+    const path = url.pathname;
+    if (from.remote) { if (this.requests.blocked(from.ip)) return this.json(res, 429, { error: "Too many requests. Wait a minute." }); this.requests.hit(from.ip); }
+    if (!this.reachable(from)) return this.json(res, 503, { error: "The site has no internet. It works on its own network." });
     if (path !== "/api" && !path.startsWith("/api/")) { this.file(req, res, path); return; }
-    try { await this.api(req, res, url, path); } catch (e) {
-      if (e instanceof Bad || e instanceof Refused) this.json(res, e.status, { error: e.message, ...(e instanceof Refused && e.fits ? { fits: e.fits } : {}) }); else throw e;
+    try { await this.api(req, res, url, path, from); } catch (e) {
+      if (e instanceof Bad || e instanceof Refused) this.json(res, e.status, { error: e.message, ...(e instanceof Bad ? e.more : e.fits ? { fits: e.fits } : {}) }); else throw e;
     }
   }
-  private async api(req: IncomingMessage, res: ServerResponse, url: URL, path: string): Promise<void> {
+  private async api(req: IncomingMessage, res: ServerResponse, url: URL, path: string, from: From): Promise<void> {
     const { app, store } = this.o, b = app.bandada, key = `${req.method} ${path}`;
-    if (key === "GET /api/health") return this.json(res, 200, { ok: true, radio: app.field.radio().engine });
+    if (key === "GET /api/health") return this.json(res, 200, { ok: true, radio: app.field.radio().engine, remote: from.remote });
     if (key === "POST /api/session") {
-      const { email, password } = await this.body(req, Login), ip = req.socket.remoteAddress ?? "?", account = `${ip}|${email.toLowerCase()}`;
-      if (this.perAccount.blocked(account) || this.perAddress.blocked(ip)) throw new Bad(429, "Too many attempts. Wait 15 minutes and try again.");
-      const s = store.login(email, password, this.o.sessionHours * 3600_000);
-      if (!s) { this.perAccount.hit(account); this.perAddress.hit(ip); this.o.log("server", "Sign-in refused", { ip }); throw new Bad(401, "The email or the password is not right."); }
-      this.perAccount.clear(account);
-      this.o.log(s.user.email, "Signed in", { ip });
-      return this.json(res, 200, s);
+      const { email, password, code } = await this.body(req, Login), guard = this.guard(from, email), hours = from.remote ? this.o.remote.sessionHours : this.o.sessionHours;
+      const s = store.login(email, password, hours * 3600_000, Date.now(), from, code);
+      if ("refused" in s) {
+        guard.fail();
+        const account = store.known(email);
+        this.o.log("server", "Sign-in refused", { ...from, why: s.refused, ...(account ? { account } : {}) });
+        /* From outside there is one answer for everything, so nobody can find out which part was right. */
+        throw from.remote ? new Bad(401, "The email, the password or the code is not right.", { code: true }) : new Bad(401, "The email or the password is not right.");
+      }
+      guard.good();
+      this.o.log(s.user.email, "Signed in", { ...from, ...(s.recoveryLeft === undefined ? {} : { recoveryCodesLeft: s.recoveryLeft }) });
+      return this.json(res, 200, { ...s, remote: from.remote, ...(from.remote ? { idleMin: this.o.remote.idleMin } : {}) });
     }
-    if (key === "GET /api/snapshot") { this.need(req, "viewer"); return this.json(res, 200, b.snapshot(this.o.speed)); }
-    if (key === "POST /api/rehearse") { this.need(req, "viewer"); return this.json(res, 200, b.rehearse((await this.body(req, Order)) as OrderRequest)); }
-    if (key === "POST /api/orders") { const u = this.need(req, "operator"); return this.json(res, 200, b.order((await this.body(req, Order)) as OrderRequest, u.email)); }
+    if (key === "GET /api/session") {
+      const u = this.need(req, "viewer", from), p = store.people().find((x) => x.email === u.email)!;
+      return this.json(res, 200, { user: { email: u.email, name: u.name, role: u.role }, expires: u.expires, remote: u.remote, secondFactor: p.secondFactor, recoveryLeft: p.recoveryLeft, ...(u.remote ? { idleMin: this.o.remote.idleMin } : {}) });
+    }
+    if (key === "DELETE /api/session") { const u = this.need(req, "viewer", from); store.end(u.id); this.o.log(u.email, "Signed out", { ...from }); this.dropEnded(); return this.json(res, 204); }
+    if (key === "POST /api/session/active") { this.need(req, "viewer", from); return this.json(res, 204); }
+    if (key === "POST /api/live-ticket") {
+      const u = this.need(req, "viewer", from), ticket = randomBytes(24).toString("base64url"), now = Date.now();
+      for (const [t, x] of this.tickets) if (x.until < now) this.tickets.delete(t);
+      this.tickets.set(ticket, { session: u.id, until: now + TICKET_MS });
+      return this.json(res, 200, { ticket });
+    }
+    if (key === "POST /api/totp") {
+      const u = this.need(req, "viewer", from); this.onSite(from);
+      if (!store.canEnrol) throw new Bad(409, "This server has no key for the second factor.");
+      await this.again(req, u, from);
+      const secret = store.enrol(u.email);
+      if (!secret) throw new Bad(409, "You already have a second factor. An administrator can reset it.");
+      return this.json(res, 200, { secret: base32(secret), uri: address(u.email, app.bandada.site().name, secret) });
+    }
+    if (key === "POST /api/totp/confirm") {
+      const u = this.need(req, "viewer", from); this.onSite(from);
+      const { code } = await this.body(req, Code), guard = this.guard(from, u.email), recovery = store.confirm(u.email, code);
+      if (!recovery) { guard.fail(); throw new Bad(400, "That code is not right. Check that the clock of the phone is right and try the next one."); }
+      guard.good();
+      this.o.log(u.email, "Second factor ready", { ...from });
+      return this.json(res, 200, { recovery });
+    }
+    if (key === "GET /api/users") { this.need(req, "admin", from); return this.json(res, 200, store.people()); }
+    const person = /^DELETE \/api\/users\/([^/]{1,300})\/(totp|sessions)$/.exec(key);
+    if (person) {
+      const u = this.need(req, "admin", from);
+      let named: string;
+      try { named = decodeURIComponent(person[1]!); } catch { throw new Bad(400, "Address not valid."); }
+      if (person[2] === "totp") { this.onSite(from); await this.again(req, u, from); }
+      const email = store.known(named);
+      if (!email) throw new Bad(404, "There is no account with that email.");
+      if (person[2] === "totp") { store.reset(email); this.o.log(u.email, "Second factor reset", { ...from, account: email }); }
+      else this.o.log(u.email, "Sessions ended", { ...from, account: email, sessions: store.endAll(email) });
+      this.dropEnded();
+      return this.json(res, 204);
+    }
+    if (key === "GET /api/snapshot") { this.need(req, "viewer", from); return this.json(res, 200, b.snapshot(this.o.speed)); }
+    if (key === "POST /api/rehearse") { this.need(req, "viewer", from); return this.json(res, 200, b.rehearse((await this.body(req, Order)) as OrderRequest)); }
+    if (key === "POST /api/orders") { const u = this.need(req, "operator", from); return this.json(res, 200, b.order((await this.body(req, Order)) as OrderRequest, u.email)); }
     const move = /^(GET|POST) \/api\/drones\/([\w-]{1,40})\/(steps|step|give-back)$/.exec(key), did = move && `${move[1]} ${move[3]}`;
     if (did === "GET steps") {
-      const u = this.need(req, "operator"), n = (k: string, or: number) => Number(url.searchParams.get(k) ?? or), size = Size.safeParse(n("size", 10)), degrees = Degrees.safeParse(n("degrees", 45));
+      const u = this.need(req, "operator", from), n = (k: string, or: number) => Number(url.searchParams.get(k) ?? or), size = Size.safeParse(n("size", 10)), degrees = Degrees.safeParse(n("degrees", 45));
       if (!size.success) throw new Bad(400, "Check size: 5, 10 or 25.");
       if (!degrees.success) throw new Bad(400, "Check degrees: 15 or 45.");
       return this.json(res, 200, b.steps(move![2]!, u.email, size.data, degrees.data));
     }
-    if (did === "POST step") { const u = this.need(req, "operator"); return this.json(res, 200, b.step(move![2]!, (await this.body(req, Step)) as StepRequest, u.email)); }
-    if (did === "POST give-back") { const u = this.need(req, "operator"); b.giveBack(move![2]!, u.email); return this.json(res, 200, {}); }
+    if (did === "POST step") { const u = this.need(req, "operator", from); return this.json(res, 200, b.step(move![2]!, (await this.body(req, Step)) as StepRequest, u.email)); }
+    if (did === "POST give-back") { const u = this.need(req, "operator", from); b.giveBack(move![2]!, u.email); return this.json(res, 200, {}); }
     if (key === "POST /api/routes") {
-      const u = this.need(req, "operator"), r = b.addRoute((await this.body(req, RouteBody)) as Omit<Route, "id">, u.email);
+      const u = this.need(req, "operator", from), r = b.addRoute((await this.body(req, RouteBody)) as Omit<Route, "id">, u.email);
       store.put("route", r);
       return this.json(res, 200, r);
     }
     const route = /^DELETE \/api\/routes\/([\w-]{1,40})$/.exec(key);
-    if (route) { const u = this.need(req, "operator"); b.removeRoute(route[1]!, u.email); store.remove("route", route[1]!); store.put("removed", { id: route[1]! }); this.push({ t: "snapshot", data: b.snapshot(this.o.speed) }); return this.json(res, 204); }
+    if (route) { const u = this.need(req, "operator", from); b.removeRoute(route[1]!, u.email); store.remove("route", route[1]!); store.put("removed", { id: route[1]! }); this.push({ t: "snapshot", data: b.snapshot(this.o.speed) }); return this.json(res, 204); }
     const incident = /^POST \/api\/incidents\/([\w-]{1,40})\/(decision|verify)$/.exec(key);
     if (incident) {
-      const u = this.need(req, "operator");
+      const u = this.need(req, "operator", from);
       if (incident[2] === "verify") return this.json(res, 200, b.verify(incident[1]!, u.email));
       const d = await this.body(req, Decision);
       return this.json(res, 200, b.decide(incident[1]!, d.state, d.note, u.email));
     }
     if (key === "GET /api/log") {
-      this.need(req, "viewer");
+      this.need(req, "viewer", from);
       const n = (k: string, or: number, max: number) => { const v = url.searchParams.get(k); if (v === null) return or; const x = Number(v); if (!Number.isInteger(x) || x < 0) throw new Bad(400, `Check ${k}: it must be a whole number.`); return Math.min(x, max); };
       return this.json(res, 200, store.log(n("after", 0, Number.MAX_SAFE_INTEGER), Math.max(1, n("limit", 200, 1000))));
     }
-    if (key === "GET /api/log/verify") { this.need(req, "viewer"); return this.json(res, 200, store.verifyLog()); }
-    if (key === "POST /api/sim") {
-      const u = this.need(req, "operator"), { event } = await this.body(req, Sim);
+    if (key === "GET /api/log/verify") { this.need(req, "viewer", from); return this.json(res, 200, store.verifyLog()); }
+    if (key === "POST /api/sim" && !from.remote) {
+      const u = this.need(req, "operator", from), { event } = await this.body(req, Sim);
       if (!app.field.trigger) throw new Bad(409, "These are real drones: there is nothing to simulate.");
       this.o.log(u.email, "Simulator event", { event });
       if (event === "reset") b.closeAll(u.email, "Simulator reset");
@@ -164,21 +259,22 @@ export class Http {
   /* ---- live ---- */
 
   /** Browsers always send Origin. It must be our own address, one from the settings, or this same machine when we only listen here. */
-  private originOk(req: IncomingMessage): boolean {
+  private originOk(req: IncomingMessage, from: From): boolean {
     const origin = req.headers.origin;
     if (!origin || this.o.origins.includes(origin)) return true;
     let u: URL;
     try { u = new URL(origin); } catch { return false; }
     if (u.host === req.headers.host) return true;
     const at = this.server.address();
-    return typeof at === "object" && at !== null && ["127.0.0.1", "::1"].includes(at.address) && ["localhost", "127.0.0.1", "[::1]"].includes(u.hostname);
+    return !from.remote && typeof at === "object" && at !== null && ["127.0.0.1", "::1"].includes(at.address) && ["localhost", "127.0.0.1", "[::1]"].includes(u.hostname);
   }
-  private upgrade(req: IncomingMessage, socket: Duplex, head: Buffer): void {
+  private upgrade(req: IncomingMessage, socket: Duplex, head: Buffer, remote: boolean): void {
     const refuse = (s: string) => { socket.end(`HTTP/1.1 ${s}\r\nConnection: close\r\nContent-Length: 0\r\n\r\n`); };
-    socket.on("error", () => {});
-    if (!this.reachable(req)) return refuse("503 Service Unavailable");
-    const url = new URL(req.url ?? "/", "http://local");
-    if (url.pathname === "/api/centinela") {
+    const url = this.url(req), from = this.from(req, remote), store = this.o.store;
+    if (!url || typeof from === "string") return refuse("400 Bad Request");
+    if (from.remote) { if (this.requests.blocked(from.ip)) return refuse("429 Too Many Requests"); this.requests.hit(from.ip); }
+    if (!this.reachable(from)) return refuse("503 Service Unavailable");
+    if (url.pathname === "/api/centinela" && !remote) {
       const g = this.o.gateway, id = g?.who(this.bearer(req));
       if (!g) return refuse("404 Not Found");
       if (!id) return refuse("401 Unauthorized");
@@ -186,25 +282,49 @@ export class Http {
       return;
     }
     if (url.pathname !== "/api/live") return refuse("404 Not Found");
-    if (!this.originOk(req)) return refuse("403 Forbidden");
-    const user = this.o.store.session(url.searchParams.get("token") ?? "");
-    if (!user) return refuse("401 Unauthorized");
+    if (!this.originOk(req, from)) return refuse("403 Forbidden");
+    /* A ticket works once, for a few seconds. The token in the address is only for the site: addresses end up in logs. */
+    const given = url.searchParams.get("ticket"), ticket = given ? this.tickets.get(given) : undefined;
+    if (given) this.tickets.delete(given);
+    const session = ticket ? (ticket.until >= Date.now() ? store.sessionById(ticket.session) : null) : from.remote ? null : store.session(url.searchParams.get("token") ?? "");
+    if (!this.fits(session, from)) return refuse("401 Unauthorized");
+    if (from.remote && [...this.live.values()].filter((x) => x.from.remote && x.from.ip === from.ip).length >= 10) return refuse("429 Too Many Requests");
     this.wss.handleUpgrade(req, socket, head, (ws) => {
       ws.on("error", () => {});
-      ws.on("close", () => this.live.delete(ws));
+      ws.on("close", () => { this.live.delete(ws); if (!this.closing) this.o.log(session.email, "Live view closed", { ...from }); });
       ws.send(JSON.stringify({ t: "snapshot", data: this.o.app.bandada.snapshot(this.o.speed) } satisfies Live));
-      this.live.set(ws, { user, expires: user.expires, local: isLocal(req.socket.remoteAddress ?? "") });
+      this.live.set(ws, { session, from });
+      this.o.log(session.email, "Live view opened", { ...from });
     });
+  }
+  /** The password once more, before something that an open screen must not be enough for. */
+  private async again(req: IncomingMessage, u: Session, from: From): Promise<void> {
+    const { password } = await this.body(req, Password), guard = this.guard(from, u.email);
+    if (!this.o.store.checkPassword(u.email, password)) { guard.fail(); this.o.log("server", "Password refused", { ...from, account: u.email }); throw new Bad(403, "The password is not right."); }
+    guard.good();
+  }
+  /** Closes the live views whose session is no longer there. */
+  private dropEnded(now = Date.now()): void { for (const [ws, x] of this.live) if (!this.o.store.sessionById(x.session.id, now)) ws.close(4401, "The session has ended"); }
+  /** Ends sessions by time and by disuse, and says so. */
+  sweep(now = Date.now()): void {
+    this.sweptAt = now;
+    const over = this.o.store.sweep(this.o.remote.idleMin * 60_000, now);
+    for (const e of over) this.o.log(e.email, "Session ended", { ip: e.ip, remote: e.remote, why: e.why });
+    this.dropEnded(now);
   }
   push(m: Live): void {
     if (!this.live.size) return;
-    const text = JSON.stringify(m), outside = this.o.app.field.remoteAccess?.() ?? true;
+    const text = JSON.stringify(m), outside = this.o.app.field.remoteAccess?.() ?? true, now = Date.now();
     for (const [ws, s] of this.live) {
-      if (s.expires < Date.now()) { ws.close(4401, "The session has ended"); continue; }
-      if (ws.bufferedAmount > MAX_BUFFER || (!outside && !s.local)) { ws.terminate(); continue; }
+      if (s.session.expires < now) { ws.close(4401, "The session has ended"); continue; }
+      if (ws.bufferedAmount > MAX_BUFFER || (!outside && s.from.remote)) { ws.terminate(); continue; }
       if (ws.readyState === 1) ws.send(text);
     }
   }
-  tick(): void { const a = this.o.app, b = a.bandada; if (this.live.size) this.push({ t: "tick", now: a.now, drones: b.drones(), vessels: a.field.vessels(), radio: a.field.radio(), windMs: a.field.windMs(), patrols: b.patrols() }); }
-  close(): Promise<void> { for (const ws of this.wss.clients) ws.terminate(); this.server.closeAllConnections(); return new Promise((r) => this.server.close(() => r())); }
+  tick(): void { if (Date.now() - this.sweptAt > 5000) this.sweep(); const a = this.o.app, b = a.bandada; if (this.live.size) this.push({ t: "tick", now: a.now, drones: b.drones(), vessels: a.field.vessels(), radio: a.field.radio(), windMs: a.field.windMs(), patrols: b.patrols() }); }
+  async close(): Promise<void> {
+    this.closing = true;
+    for (const ws of this.wss.clients) ws.terminate();
+    for (const d of [this.server, this.outside]) { d.closeAllConnections(); if (d.listening) await new Promise<void>((r) => d.close(() => r())); }
+  }
 }

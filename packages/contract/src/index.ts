@@ -90,13 +90,15 @@ export interface PatrolWatch { routeId: string; kind: "continuous" | "rounds"; p
   /** Since when nobody is there. Absent: somebody is there now. Only for continuous. */
   emptySince?: number;
   /** Only for rounds. */
-  done?: number; due?: number; lastAt?: number }
+  done?: number; due?: number; lastAt?: number;
+  /** This patrol is not kept as planned. text: ready to show. late: at this moment; false: it was, within the last hour. Absent: it is kept. */
+  warning?: { since: number; late: boolean; text: string } }
 export interface LogEntry { seq: number; at: number; actor: string; action: string; detail: Record<string, unknown>; prev: string; hash: string }
 export interface RadioHop { from: string; to: string; layer: "bandada" | "troncal"; at: number; ok: boolean; kind: "order" | "reply" | "status" | "alert" | "beacon" }
 export interface RadioStats { engine: "aris" | "model"; delivered: number; lost: number; p50Ms: number; p95Ms: number; airtimePct: { bandada: number; troncal: number } }
 export interface Snapshot { now: number; simulated: true; speed: number; windMs: number; site: Site; models: DroneModel[]; drones: Drone[]; vessels: Vessel[]; routes: Route[]; incidents: Incident[]; orders: Order[]; radio: RadioStats; coverage?: Coverage; events?: SimEvent[]; patrols?: PatrolWatch[] }
 
-/** WebSocket /api/live?token=. First "snapshot", then changes. */
+/** WebSocket /api/live?ticket= (from POST /api/live-ticket). ?token= still works, but only at the site. First "snapshot", then changes. */
 export type Live =
   | { t: "snapshot"; data: Snapshot }
   | { t: "tick"; now: number; drones: Drone[]; vessels: Vessel[]; radio: RadioStats; windMs: number; patrols?: PatrolWatch[] }
@@ -111,7 +113,17 @@ export type SimEvent = "intruder" | "fire" | "vessel_dark" | "man_overboard" | "
 export interface Rehearsal { ok: boolean; perDrone: { drone: string; ok: boolean; reasons: string[]; distanceM: number; etaS: number; batteryUse: number; batteryLeft: number; path: LatLon[] }[] }
 
 /* REST. JSON, Authorization: Bearer <token>. Errors: { error: string } in English, ready to show.
- * POST /api/session {email,password}      -> { token, user: { email, name, role } }
+ * GET  /api/health                        -> { ok, radio, remote }. remote: true through the door for people outside. Then the sign-in asks for a code
+ * POST /api/session {email,password,code?} -> SignedIn, or 401 { error, code?: true }. From outside, code is needed: 6 digits, or a recovery code. One answer for everything that is wrong
+ * GET  /api/session                       -> SessionInfo
+ * POST /api/session/active                -> 204. From outside: somebody is using the panel. At most once a minute
+ * DELETE /api/session                     -> 204. Sign out
+ * POST /api/live-ticket                   -> { ticket }. For one connection, 10 s
+ * POST /api/totp {password}               -> { secret, uri }. Starts the second factor. Only at the site. uri: for a QR code
+ * POST /api/totp/confirm {code}           -> { recovery: string[] }. Only at the site. Shown once
+ * GET  /api/users                         -> Person[]        (admin)
+ * DELETE /api/users/:email/totp {password} -> 204            (admin, only at the site, with the password of the administrator). Ends their sessions too
+ * DELETE /api/users/:email/sessions       -> 204             (admin)
  * GET  /api/snapshot                      -> Snapshot
  * POST /api/rehearse OrderRequest         -> Rehearsal
  * GET  /api/drones/:id/steps?size=10&degrees=45 -> Record<StepMove, StepCheck>. Sends nothing, logs nothing
@@ -125,5 +137,7 @@ export interface Rehearsal { ok: boolean; perDrone: { drone: string; ok: boolean
  * GET  /api/log?after=seq&limit=          -> LogEntry[]
  * GET  /api/log/verify                    -> { ok, entries, brokenAt? }
  * POST /api/sim {event: SimEvent}         -> 204             (operator)
- * GET  /api/health                        -> { ok, radio: "aris"|"model" }
  */
+export interface SignedIn { token: string; user: { email: string; name: string; role: Role }; expires: number; remote: boolean; /** From outside: minutes without use until it ends. */ idleMin?: number; /** A recovery code was used, and this many are left. */ recoveryLeft?: number }
+export interface SessionInfo { user: SignedIn["user"]; expires: number; remote: boolean; secondFactor: boolean; recoveryLeft: number; idleMin?: number }
+export interface Person { email: string; name: string; role: Role; secondFactor: boolean; recoveryLeft: number; sessions: number }

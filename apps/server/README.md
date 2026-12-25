@@ -30,7 +30,7 @@ The server knows only what the radio brings. A drone moves when the bytes arrive
 | `cielo.ts`, `ave.ts` | The simulated port and each simulated drone |
 | `radio.ts`, `aris.ts` | The air: simple model, or the real ARIS code in another process |
 | `gateway.ts` | Real Centinelas instead of the simulator, by WebSocket. The messages are at the top of the file |
-| `store.ts` | Users, sessions and the black box |
+| `store.ts`, `second.ts` | Users, sessions, the second factor and the black box |
 | `engine.ts` | The engine alone, for a browser: `@oroneta/server/engine`. Nothing of Node can be reached from it |
 | `node.ts` | What the engine needs from Node: the files of `spec/` and the ARIS process |
 
@@ -95,6 +95,9 @@ The fishing dock and the warehouse kept every round in all of them.
 
 **What was really kept** is in the snapshot and in each tick, as `patrols`: percent, minutes measured, and since when a line is empty. A drone on its way does not count.
 
+**When a patrol cannot be kept,** `patrols` has a `warning` with a text ready to show: which one, since when, and what its drones are doing. The black box has it too.
+A round counts as missed after one and a half intervals, the quays after 3 minutes with nobody. The warning stays for an hour after the last miss.
+
 **When a Centinela fails.** Without the site network, it repeats nearby the orders that it hears on the backbone radio.
 If it goes down and leaves an area without radio, a Plus or a Pro goes there and repeats. Only single orders fit through a relay. A patrol does not, nor a flight with corners on its way.
 
@@ -104,6 +107,18 @@ Hold and return always pass. `POST .../give-back` ends it, and so do 3 minutes w
 In simulation with 18 drones, from the click until it moves, median: 7 s for the first step out of a patrol, because it stops first, and 1 s for the next ones.
 
 **Two devices see it, but with the same kind of sensor.** After 3 minutes Oroneta proposes to confirm, says that it is not sure, and a person decides. Before, the check had no end and used up the charged drones.
+
+**People outside the site** come through a second door, `ORONETA_REMOTE_PORT`, for the proxy of [remote access](../../docs/REMOTE-ACCESS.md). It listens only on 127.0.0.1, and without the setting it is closed.
+
+* The proxy says which device it is, in `X-Oroneta-Remote`. Without that, the door refuses. The usual door refuses anything that comes through a proxy for outside (`X-Oroneta-Remote`, `X-Forwarded-For`, `Forwarded`): a proxy for the site network has to remove those headers.
+* Everybody needs a second factor there, also to look: a code from an app (TOTP), used once, or one of 10 recovery codes.
+* It is set up and reset only at the site. An administrator resets it with their own password, and the sessions of that person end.
+* A session is only for that device. It ends after 30 minutes without use, and after 8 hours.
+* 5 tries for each account and device, 10 for each account over all devices, in 15 minutes. The site has its own count. 600 requests a minute for each device.
+* Secrets are encrypted in the database with `ORONETA_TOTP_KEY`, which is not in it. If that key is lost, everybody sets up the second factor again.
+* Sign-ins, refusals, live views and the end of each session are in the black box, with the address.
+
+**Missing:** adding people, and changing a password or a role. The Docker setup does not carry this door.
 
 **After a restart** the server still has the incidents without a decision, the orders on their way and the routes.
 

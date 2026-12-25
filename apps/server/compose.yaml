@@ -2,7 +2,7 @@ name: oroneta
 services:
   server:
     build: { context: ../.., dockerfile: apps/server/Dockerfile }
-    # Only this machine. For the site network, put a reverse proxy with TLS in front.
+    # Only this machine. For the site network, put a reverse proxy with TLS in front, without X-Forwarded-For. This does not carry the remote door.
     ports: ["127.0.0.1:4100:4100"]
     volumes:
       - data:/data

@@ -45,7 +45,7 @@ class Copter:
     """Reads what the autopilot says, on its own: it does not trust the reader of Ave."""
 
     def __init__(self):
-        self.buf, self.mode, self.armed, self.lat, self.lon, self.alt, self.battery = bytearray(), None, False, 0, 0, 0.0, None
+        self.buf, self.mode, self.armed, self.lat, self.lon, self.alt, self.battery, self.amps = bytearray(), None, False, 0, 0, 0.0, None, 0.0
         self.reached, self.trail, self.said, self.seq = [], [], [], 0
         self.boot, self.unix, self.params, self.fence, self.fence_ok, self.first = 0.0, 0, {}, [], None, None      # boot: its clock, in seconds
 
@@ -79,7 +79,7 @@ class Copter:
                 log(f"ArduCopter  {MODES.get(mode, mode)}, {'armed' if armed else 'disarmed'}, {self.alt:.1f} m, {self.away():.0f} m from its nest")
             self.mode, self.armed = mode, armed
         elif mid == 1:
-            self.battery = struct.unpack("b", p[30:31])[0]
+            self.battery, self.amps = struct.unpack("b", p[30:31])[0], struct.unpack("<h", p[16:18])[0] / 100
         elif mid == 2:
             unix, boot = struct.unpack("<QI", p[:12])
             self.unix = unix / 1e6
@@ -478,13 +478,18 @@ def ave_dies(r):
 
 
 def last_barrier(r):
-    """The levels of a Micro, from 730 m, with 12 m/s against: Ave stops, ArduPilot does not notice, and the battery is all there is"""
+    """The levels of a Mini, from 730 m, with 12 m/s against: Ave stops, ArduPilot does not notice, and the battery is all there is"""
     o = r.go(51000, 54000, 24)
     r.answer(o, 0, 5, "GO")
     r.answer(o, 1, 200, "arrival")
-    m, x = FLEET["QN050"], battery_levels("QN050", 90)
-    full = CAPACITY / 300 * m["flight_min"] * 75                                                # the battery that would give this simulated drone the time of a Micro
+    m, x, full = FLEET["QN050"], battery_levels("QN050", 90), 5000                               # mAh. The drone is that of mini.json: the simulator's own one is not strong enough for this wind
     low, critical = full * x["low"] / 100, full * x["critical"] / 100
+    amps = []
+    for _ in range(20):
+        r.run(1)
+        amps.append(r.copter.amps)
+    still = sum(amps) / len(amps)
+    log(f"holding still it takes {still:.1f} A: {full * 0.8 / still * 60 / 1000:.0f} min to 20 %. fleet.json says {m['flight_min']}")
     for name, value in (("FS_GCS_ENABLE", 0), ("RTL_SPEED_MS", home_speed(m)), ("SIM_WIND_DIR", 219), ("SIM_WIND_SPD", m["wind_ms"]), ("BATT_LOW_MAH", low), ("BATT_CRT_MAH", critical)):
         r.copter.set_param(name, value)
     r.run(15)                                                                                   # the wind takes a few seconds to come
@@ -499,7 +504,9 @@ def last_barrier(r):
     r.run(60, lambda: r.copter.mode == 6)
     r.copter.trail.clear()
     start, modes = r.copter.battery * capacity / 100, set()
-    r.run(400, lambda: modes.add(r.copter.mode) or not r.copter.armed)
+    amps.clear()
+    r.run(400, lambda: modes.add(r.copter.mode) or amps.append(r.copter.amps) or not r.copter.armed)
+    log(f"most current on the way home: {max(amps):.1f} A")
     left = r.copter.battery * capacity / 100
     log(f"it came home with {start:.0f} mAh, and lands with {left:.0f}, {r.copter.away():.1f} m from its nest. {(start - left) / full * 100:.0f} % of the battery; the calculation says {x['low'] - 1} % from {x['reach_m']} m")
     assert r.copter.away() < 5, "it did not get home"
@@ -619,12 +626,14 @@ def container(binary):
     start = "cp /arducopter ac && chmod 700 ac && sleep 7200"
     subprocess.run(["docker", "run", "-d", "--rm", "--pull", "never", "--platform", "linux/amd64", "--name", CONTAINER, "--network", "none", "--memory", "1500m", "--cap-drop", "ALL", "--security-opt", "no-new-privileges",
                     "--read-only", "--tmpfs", "/run/sitl:uid=1000,exec", "--user", "1000", "-w", "/run/sitl", "-v", f"{pathlib.Path(binary).resolve()}:/arducopter:ro", "-v", f"{here.with_name('copter.parm')}:/copter.parm:ro", "-v", f"{here.with_name('sitl.parm')}:/sitl.parm:ro",
+                    "-v", f"{here.with_name('mini.json')}:/mini.json:ro", "-v", f"{here.with_name('mini.parm')}:/mini.parm:ro",
                     IMAGE, "bash", "-c", start], check=True, stdout=subprocess.DEVNULL)
     time.sleep(3)
 
 
 def simulator(i):
-    subprocess.run(["docker", "exec", "-d", CONTAINER, "bash", "-c", f"mkdir {i}; cd {i}; exec ../ac --model + --speedup 1 --defaults /copter.parm,/sitl.parm --home {LAT / 1e7},{LON / 1e7},5,0 -I{i} >log 2>&1"], check=True)
+    mini = i == list(GROUPS).index("level")
+    subprocess.run(["docker", "exec", "-d", CONTAINER, "bash", "-c", f"mkdir {i}; cd {i}; cp /mini.json .; exec ../ac --model +{':mini.json' if mini else ''} --speedup 1 --defaults /copter.parm,/sitl.parm{',/mini.parm' if micro else ''} --home {LAT / 1e7},{LON / 1e7},5,0 -I{i} >log 2>&1"], check=True)
     time.sleep(5)
 
 

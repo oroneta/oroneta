@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: MIT */
 #include "ave.h"
 #include <math.h>
+#include <stdio.h>
 #include <string.h>
 
 #define DUE(a, t)      ((int32_t)((a)->now - (t)) >= 0)
@@ -175,6 +176,49 @@ bool ave_alert_line(ave_t *a, const char *l)
     if (!ave_number(&l, 0, 0, 255, &cls) || !ave_number(&l, 0, 0, 255, &conf) || !ave_number(&l, 7, -900000000, 900000000, &lat) || !ave_number(&l, 7, -1800000000, 1800000000, &lon) ||
         !ave_number(&l, 0, 0, 255, &sensor) || !ave_number(&l, 0, 0, 65535, &error) || (*l && *l != '\n')) return false;
     return ave_alert(a, (uint8_t)cls, (uint8_t)conf, (int32_t)lat, (int32_t)lon, (uint8_t)sensor, (uint16_t)error);
+}
+
+/* ---- the camera program ---- */
+
+#define EYES_LOST_MS 3000u
+#define POSE_OLD_MS  1000u
+
+bool ave_eyes_line(ave_t *a, const char *l)
+{
+    static const struct { const char *word; uint8_t eyes; } states[] = { { "starting ", TRINO_NOT_LOOKING }, { "ready ", TRINO_SEES }, { "standby ", TRINO_NOT_LOOKING }, { "hot ", TRINO_SEES_SLOWLY }, { "fault ", TRINO_BLIND } };
+    int64_t fps, celsius;
+    if (strncmp(l, "eyes ", 5)) return false;
+    l += 5;
+    for (size_t i = 0; i < sizeof states / sizeof *states; i++) {
+        size_t n = strlen(states[i].word);
+        if (strncmp(l, states[i].word, n)) continue;
+        l += n;
+        if (!ave_number(&l, 1, -10, 10000, &fps) || !ave_number(&l, 0, -60, 200, &celsius) || (*l && *l != '\n')) return false;
+        a->eyes_spoke = true;
+        a->eyes_said = states[i].eyes;
+        a->eyes_at = a->now;
+        return true;
+    }
+    return false;
+}
+
+bool ave_eyes_here(const ave_t *a) { return a->eyes_spoke && SINCE(a, a->eyes_at) < EYES_LOST_MS; }
+trino_eyes_t ave_eyes(const ave_t *a) { return ave_eyes_here(a) ? (trino_eyes_t)a->eyes_said : TRINO_BLIND; }
+
+/* Where the drone is and how it leans, for the camera program: "pose T_MS LAT LON ALT_M YAW PITCH ROLL ARMED".
+ * Nothing at all is better than an old place: it would put an alert where there is nobody */
+static void say_pose(ave_t *a, float roll, float pitch, float yaw)
+{
+    if (!a->ops->pose || !a->has_pos || SINCE(a, a->pos_at) > POSE_OLD_MS || (a->cfg.gnss && (a->fix < 3 || SINCE(a, a->fix_at) > 3000))) return;
+    if (!isfinite(roll) || !isfinite(pitch) || !isfinite(yaw)) return;
+    char t[128];
+    const float s = (float)SINCE(a, a->pos_at) / 1000.f, deg = 57.29578f;
+    const ave_place_t p = ave_offset(a->pos, (float)a->north_cms / 100.f * s, (float)a->east_cms / 100.f * s);
+    float y = fmodf(yaw * deg + 360.f, 360.f);
+    if (y >= 359.95f) y = 0;                        /* it would be written 360.0 */
+    snprintf(t, sizeof t, "pose %lu %.7f %.7f %.1f %.1f %.1f %.1f %d", (unsigned long)a->now, p.lat / 1e7, p.lon / 1e7, (double)((float)a->alt_mm / 1000.f - (float)a->down_cms / 100.f * s),
+             (double)y, (double)(pitch * deg), (double)(roll * deg), a->armed);
+    a->ops->pose(a->ctx, t);
 }
 
 /* ---- goals ---- */
@@ -670,8 +714,20 @@ static void on_aris(void *ctx, uint8_t type, const uint8_t *p, size_t len)
             trino_beacon_t b;                                           /* one with GNSS has a better clock */
             if (trino_beacon_decode(&b, m.data, m.len) == TRINO_OK) ave_set_time(a, b.time, a->now);
         }
-    } else if (type == ARIS_READY) a->has_mac = false;                  /* it restarted: ask again */
-    else if (type == ARIS_IS_INFO && aris_info(p, len, &info)) {
+    } else if (type == ARIS_READY) {
+        /* It restarted, or a radio that was missing appeared: the same report. After a restart its queue is lost and its handles begin again,
+         * so an old one could be confirmed by the RESULT of another message. Ask who it is, and say again what was not confirmed */
+        a->has_mac = false;
+        a->info_at = a->now;
+        a->asking = -1;
+        for (int i = 0; i < AVE_QUEUE; i++) {
+            ave_out_t *o = &a->out[i];
+            if (!o->used || !o->sent) continue;
+            o->sent = false;
+            o->at = a->now;
+            if (++o->tries > 5) o->used = false;
+        }
+    } else if (type == ARIS_IS_INFO && aris_info(p, len, &info)) {
         a->has_mac = info.state == 0;
         memcpy(a->mac, info.mac, 6);
     } else if (type == ARIS_IS_PEERS) {
@@ -732,6 +788,8 @@ static size_t state_frame(ave_t *a, uint8_t *out, size_t cap)
                         .last_order = a->last_order };
     s.has_no_fly = s.mode == TRINO_IN_NEST && a->cfg.no_fly_version;    /* it is loaded on the ground: in flight it does not change */
     s.no_fly = a->cfg.no_fly_version;
+    s.has_eyes = a->cfg.eyes;
+    s.eyes = (uint8_t)ave_eyes(a);
     size_t n = trino_state_encode(&s, b, sizeof b);
     return n ? aris_send_typed(0, ARIS_ALL, false, TRINO_STATE, b, n, out, cap) : 0;
 }
@@ -753,7 +811,7 @@ static void radio(ave_t *a)
         if (SINCE(a, a->state_last) > 1000 && (int32_t)(a->state_at - soon) > 0) a->state_at = soon;
     }
     for (int i = 0; i < AVE_QUEUE; i++) if (a->out[i].used && a->out[i].sent && DUE(a, a->out[i].at)) sent_or_not(a, &a->out[i], false);
-    if (a->asking >= 0) return;
+    if (a->asking >= 0 || !a->has_mac) return;                          /* without a radio or a network it would refuse, and the message would be lost */
     int k = -1;
     for (int i = 0; i < AVE_QUEUE; i++) {
         const ave_out_t *o = &a->out[i];
@@ -817,12 +875,16 @@ static void on_mav(void *ctx, const mav_msg_t *m)
         a->pos = p;
         a->alt_mm = mav_i32(m, 16);
         a->speed_cms = (uint16_t)v;
+        a->north_cms = vx;
+        a->east_cms = vy;
+        a->down_cms = (int16_t)mav_u16(m, 24);
         if (v > 50) a->course_cdeg = (uint16_t)((w < 0 ? w + 360.f : w) * 100.f);
         a->has_pos = true;
         a->pos_at = a->now;
         if (!a->armed) { a->home = p; a->has_home = true; }
         break;
     }
+    case MAV_ATTITUDE: say_pose(a, mav_f32(m, 4), mav_f32(m, 8), mav_f32(m, 12)); break;
     case MAV_HOME_POSITION:
         if (!a_place((ave_place_t){ mav_i32(m, 0), mav_i32(m, 4) })) break;
         a->home = (ave_place_t){ mav_i32(m, 0), mav_i32(m, 4) };
@@ -859,6 +921,7 @@ static void ask_autopilot(ave_t *a)
     if (!ap_ok(a) || !DUE(a, a->ask_at)) return;
     a->ask_at = a->now + (pos_ok(a) ? 30000 : 5000);
     for (size_t i = 0; i < sizeof want / sizeof *want; i++) command(a, MAV_CMD_SET_MESSAGE_INTERVAL, want[i].id, (float)want[i].us, 0, 0, 0, 0);
+    if (a->ops->pose) command(a, MAV_CMD_SET_MESSAGE_INTERVAL, MAV_ATTITUDE, 100000, 0, 0, 0, 0);
     if (a->armed) command(a, MAV_CMD_REQUEST_MESSAGE, MAV_HOME_POSITION, 0, 0, 0, 0, 0);
     if (!a->cfg.gnss && !a->armed && !pos_ok(a)) mav_out(a, b, mav_set_origin(&a->tx, a->cfg.start.lat, a->cfg.start.lon, 0, b));
 }

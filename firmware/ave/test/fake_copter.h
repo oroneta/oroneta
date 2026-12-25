@@ -138,6 +138,13 @@ static void copter_step(copter_t *c, uint32_t dt)
         le(p + 16, (uint32_t)(int32_t)(c->alt * 1000), 4); le(p + 20, (uint16_t)(int16_t)(c->vn * 100), 2); le(p + 22, (uint16_t)(int16_t)(c->ve * 100), 2);
         copter_out(c, MAV_GLOBAL_POSITION_INT, p, 28);
     }
+    if (before / 100 != c->now / 100) {
+        uint8_t p[28] = { 0 };
+        float lean[3] = { 0.1f, -0.05f, -1.5707963f };                  /* roll, pitch, yaw: to the west */
+        le(p, c->now, 4);
+        memcpy(p + 4, lean, 12);
+        copter_out(c, MAV_ATTITUDE, p, 28);
+    }
     if (before / 1000 != c->now / 1000) {
         uint8_t h[9] = { c->mode, 0, 0, 0, 2, 3, (uint8_t)(c->armed ? 0x81 : 1), 4, 3 }, s2[31] = { 0 }, t[12] = { 0 }, g[30] = { 0 };
         copter_out(c, MAV_HEARTBEAT, h, 9);

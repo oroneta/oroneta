@@ -1,0 +1,57 @@
+# The door of the panel for devices of the private network. It listens only on the tunnel address.
+# OP_BIND: that address. OP_ADDRESS: what people write in the browser. OP_UPSTREAM: the remote listener of the server, only on this machine.
+{
+	admin off
+	persist_config off
+	skip_install_trust
+	auto_https disable_redirects
+	default_sni {$OP_ADDRESS:10.77.0.1}
+	servers {
+		protocols h1 h2
+		max_header_size 16KB
+		timeouts {
+			read_header 10s
+			read_body 15s
+			idle 2m
+		}
+	}
+	# No addresses with their query, no headers: a session ticket must not end in a log. Who did what is in the black box of the server
+	log default {
+		format filter {
+			wrap console
+			fields {
+				request>uri delete
+				request>headers delete
+			}
+		}
+	}
+}
+
+https://{$OP_ADDRESS:10.77.0.1} {
+	bind {$OP_BIND:10.77.0.1}
+	tls internal {
+		protocols tls1.3
+	}
+	# Not for people outside: the Centinelas have their own way in, and nobody plays with the simulator from outside
+	@closed path /api/centinela /api/centinela/* /api/sim /api/sim/*
+	handle @closed {
+		respond 404
+	}
+	handle {
+		request_body {
+			max_size 64KB
+		}
+		reverse_proxy {$OP_UPSTREAM:127.0.0.1:4101} {
+			# Written here always, over whatever the device sends
+			header_up X-Oroneta-Remote {remote_host}
+			header_up -X-Forwarded-For
+			header_up -X-Forwarded-Host
+			header_up -X-Forwarded-Proto
+			header_up -Forwarded
+		}
+	}
+	handle_errors {
+		respond "The panel does not answer. On site it may still work." 502
+	}
+	header -Server
+}

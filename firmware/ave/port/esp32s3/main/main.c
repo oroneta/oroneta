@@ -1,12 +1,16 @@
 /* SPDX-License-Identifier: MIT */
 /**
- * Ave on an ESP32-S3: UART1 to the ARIS module, UART2 to the autopilot, USB to configure it.
+ * Ave on an ESP32-S3: UART1 to the ARIS module, UART2 to the autopilot, UART0 to the camera computer, USB to configure it.
  *
  * The configuration is the same text as on a computer, kept in flash. Over USB, a line each:
  *   conf          begins; then the lines of the file; then a line with only a dot. It is checked, saved, and Ave restarts
  *   show          prints it
  *   time SECONDS  the time of day (Unix): the nest gives it to a drone without GNSS
  * It never changes with the drone armed.
+ *
+ * The camera computer has a port of its own, 115200 and 3.3 V, and only three things pass there: `alert ...` and `eyes ...` come in, `pose ...` goes out,
+ * as in port/host/main.c. It is never on the USB: from there it could change the configuration, restart this board or feed it.
+ * Whatever it does, or if it has no power, the radio, the orders and the way home go on.
  */
 #include "../../../core/ave.h"
 #include "driver/gpio.h"
@@ -26,6 +30,8 @@
 
 #define ARIS_UART UART_NUM_1
 #define MAV_UART  UART_NUM_2
+#define EYES_UART UART_NUM_0
+#define EYES_BYTES 512                  /* at most in each turn: a computer gone mad cannot keep us here */
 #define TEXT_MAX  3900                  /* a string of NVS cannot be longer than 4000 */
 
 static const char *TAG = "ave";
@@ -47,7 +53,32 @@ static void w_signal(void *c, uint8_t bits, uint8_t message)
     (void)message;                      /* the recorded messages of the speaker: when there is a board with one */
     if (CONFIG_AVE_LIGHT_PIN >= 0) gpio_set_level(CONFIG_AVE_LIGHT_PIN, bits & 1);
 }
-static const ave_ops_t ops = { w_aris, w_mav, w_random, w_signal, w_log };
+/* 0.8 KB a second in a port of 11: its buffer never fills, listens somebody or not */
+static void w_pose(void *c, const char *t)
+{
+    (void)c;
+    char b[132];
+    int n = snprintf(b, sizeof b, "%s\n", t);
+    if (ave.cfg.eyes && CONFIG_AVE_EYES_TX >= 0 && n > 0 && n < (int)sizeof b) uart_write_bytes(EYES_UART, b, (size_t)n);
+}
+
+static void hear_eyes(uint8_t *b)
+{
+    static char l[128];
+    static size_t n;
+    static bool cut;
+    int k = uart_read_bytes(EYES_UART, b, EYES_BYTES, 0);
+    for (int i = 0; i < k; i++) {
+        if (b[i] == '\n' || b[i] == '\r') {
+            l[n] = 0;
+            if (n && !cut && !ave_alert_line(&ave, l)) ave_eyes_line(&ave, l);          /* what is neither is thrown away, without an answer */
+            n = 0;
+            cut = false;
+        } else if (n < sizeof l - 1) l[n++] = (char)b[i];
+        else cut = true;
+    }
+}
+static const ave_ops_t ops = { w_aris, w_mav, w_random, w_signal, w_log, w_pose };
 
 static void open_uart(uart_port_t u, int baud, int tx, int rx)
 {
@@ -121,6 +152,7 @@ void app_main(void)
     ESP_ERROR_CHECK(usb_serial_jtag_driver_install(&usb));
     open_uart(ARIS_UART, 115200, CONFIG_AVE_ARIS_TX, CONFIG_AVE_ARIS_RX);
     open_uart(MAV_UART, CONFIG_AVE_MAV_BAUD, CONFIG_AVE_MAV_TX, CONFIG_AVE_MAV_RX);
+    if (CONFIG_AVE_EYES_TX >= 0) open_uart(EYES_UART, 115200, CONFIG_AVE_EYES_TX, CONFIG_AVE_EYES_RX);
     if (CONFIG_AVE_LIGHT_PIN >= 0) gpio_set_direction(CONFIG_AVE_LIGHT_PIN, GPIO_MODE_OUTPUT);
 
     running = load() && ave_conf(&cfg, text) == 0 && ave_init(&ave, &cfg, &ops, NULL, now_ms());
@@ -132,6 +164,7 @@ void app_main(void)
         esp_task_wdt_reset();
         while ((n = uart_read_bytes(ARIS_UART, b, sizeof b, 0)) > 0) if (running) ave_aris_rx(&ave, b, (size_t)n, now_ms());
         for (int k = 0; k < 8 && (n = uart_read_bytes(MAV_UART, b, sizeof b, 0)) > 0; k++) if (running) ave_mav_rx(&ave, b, (size_t)n, now_ms());
+        if (running && CONFIG_AVE_EYES_TX >= 0) hear_eyes(b);
         if (running) ave_tick(&ave, now_ms());
         n = usb_serial_jtag_read_bytes(b, 64, 0);
         for (int i = 0; i < n; i++) {

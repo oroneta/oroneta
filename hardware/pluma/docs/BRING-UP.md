@@ -9,11 +9,11 @@ Board 1 goes without its radio module until step 4.
 3. **First supply.** 5.0 V, limit 100 mA. Expect less than 60 mA, and 3.25 to 3.35 V on the 3V3 pad. More current, or a hot part: switch off.
    * Turn the polarity round for a second: no current.
 4. **Solder the radio** on board 1. Repeat steps 2 and 3. **Fit the 50 ohm load** and leave it on.
-5. **Firmware.** Take `arisr-stm32f411-*.hex` from the [ARIS releases](https://github.com/aris-radio/firmware-stm32f4xx/releases).
+5. **Firmware.** Take `arisr-stm32f411-*.hex`, **version 2.4.2 or later**, from the [ARIS releases](https://github.com/aris-radio/firmware-stm32f4xx/releases). Older ones have [known faults](https://github.com/aris-radio/documentation/blob/main/src/status.md).
    * By SWD: 3V3, DIO, CLK, RST and GND on the underside. 3V3 only tells the ST-Link the voltage: power the board from J1.
    * Or by serial: bridge the two BOOT pads, touch the RESET pads for a moment, load with STM32CubeProgrammer over UART, take the bridge off and reset.
    * `ST` flashes twice a second: it works and has no network yet.
-6. **Talk.** Adapter to J1: TX to RX, RX to TX, GND. `arisr info` answers, and each board has a different address.
+6. **Talk.** Adapter to J1: TX to RX, RX to TX, GND. `arisr info` answers with the version 2.4.2 or later, and each board has a different address.
 7. **Network.** Lowest power first:
    ```
    arisr keygen

@@ -3,6 +3,8 @@
 > [!IMPORTANT]
 > **All of this is simulated.** The code of the nodes is the real one of ARIS; the air is a model. Nothing was measured on a real radio, and nothing has flown.
 
+Run on 25 December 2026 with `lib-protoarisr-c` at `2c6c58f`, the library of the ARIS firmware 2.4.2. With the one before, of 2.4.0, the answers were the same.
+
 ## The answer
 
 **Yes, up to 100 drones over a port of 2.5 × 1.5 km with six Centinelas, but only with these settings:**
@@ -10,22 +12,22 @@
 | Setting | Value | If not |
 |---|---|---|
 | Forwarding (`relay`) | Nobody, towers included | If only the towers forward, orders to one drone take 18 s and 7 out of 10 are lost |
-| State | To all, every 5 s | To a single tower, a dead tower hides a drone for up to 154 s |
-| Peer table of the ARIS module | 128 nodes | With the 64 of today's module, 100 drones **collapse**: 17 % of the states arrive |
+| State | To all, every 5 s | To a single tower, a dead tower hides a drone for up to 121 s |
+| Peer table of the ARIS module | 128 nodes | With the 64 of the F411 module, 100 drones **collapse**: 17 % of the states arrive |
 | HELLO | Every 30 s | Every 15 s fills the backbone and takes from the towers what they need for orders. Every 60 s is lighter, but routes take 3 minutes to notice a dead tower |
-| A tower that has spent its allowance | It says so, and the server sends the order through another | In a busy hour, 100 drones lose 26 % of the orders to one (15 s HELLO, no second tower) |
+| A tower that has spent its allowance | It says so, and the server sends the order through another | In a busy hour, 100 drones lose 26 % of the orders to one (15 s HELLO, no second tower; run with the library of 2.4.0) |
 | BEACON of each tower | Every 10 s | Every 5 s it takes a tower to 0.9 %, its limit |
 | Replies to an order for all | To all, spread over 3 s | To a single tower, 27 % are lost |
-| Distance between towers | About 900 m, or 550 m among tall containers | At exponent 3.5, six towers lose 43 % of the states |
+| Distance between towers | About 900 m, or 550 m among tall containers | At exponent 3.5, six towers lose 42 % of the states |
 
 With them:
 
 | Drones | States that arrive | Orders to all (3 copies) | p50 / p95 | Orders to one, first try | p50 / p95 | Flock channel in use | Busiest drone (law: 1 %) |
 |---|---|---|---|---|---|---|---|
-| 10 | 99.8 % | 100 % | 42 / 92 ms | 99.7 % | 17 / 311 ms | 7 % | 0.46 % |
-| 30 | 99.3 % | 100 % | 42 / 117 ms | 98.6 % | 17 / 162 ms | 16 % | 0.49 % |
-| 60 | 98.8 % | 100 % | 42 / 125 ms | 99.7 % | 17 / 280 ms | 31 % | 0.55 % |
-| 100 | 97.4 % | 100 % | 48 / 173 ms | 98.1 % | 17 / 728 ms | 53 % | 0.63 % |
+| 10 | 99.8 % | 100 % | 42 / 92 ms | 99.4 % | 17 / 368 ms | 7 % | 0.46 % |
+| 30 | 99.4 % | 100 % | 42 / 117 ms | 98.9 % | 17 / 266 ms | 16 % | 0.48 % |
+| 60 | 98.7 % | 100 % | 42 / 133 ms | 99.2 % | 17 / 279 ms | 31 % | 0.55 % |
+| 100 | 97.6 % | 99.97 % | 54 / 188 ms | 96.9 % | 27 / 541 ms | 53 % | 0.63 % |
 
 100 % means that none was lost in these runs, about 40 orders in each of three. It does not mean never.
 How much each node transmits, against the law, is in [its own section](#the-law-1--of-each-hour).
@@ -38,16 +40,34 @@ Two hours from power on. In the second one, 4 times more orders for one drone (o
 
 | | Worst drone, flock | Worst tower, flock | Worst drone, backbone | Worst tower, backbone | Orders to all | Orders to one, first try | p95 |
 |---|---|---|---|---|---|---|---|
-| 18 drones, normal | 0.47 % | 0.50 % | 0.8 % | 2.2 % | 100 % | 99.2 % | 0.2 s |
-| 18 drones, busy, one tower dead | 0.53 % | 1.00 % | 0.8 % | 3.7 % | 100 % | 98.8 % | 1.8 s |
-| 60 drones, normal | 0.55 % | 0.58 % | 1.5 % | 3.0 % | 100 % | 99.2 % | 0.3 s |
-| 60 drones, busy, one tower dead | 0.59 % | 1.00 % | 1.5 % | 4.4 % | 99.96 % | 98.1 % | 5.4 s |
-| 100 drones, normal | 0.63 % | 0.71 % | 2.4 % | 3.8 % | 100 % | 98.6 % | 0.5 s |
-| 100 drones, busy, one tower dead | 0.68 % | 1.00 % | 2.4 % | 5.3 % | 99.96 % | 95.3 % | 10.4 s |
+| 18 drones, normal | 0.46 % | 0.49 % | 0.8 % | 2.2 % | 100 % | 98.9 % | 0.2 s |
+| 18 drones, busy, one tower dead | 0.53 % | 1.00 % | 0.8 % | 3.6 % | 100 % | 98.9 % | 0.5 s |
+| 60 drones, normal | 0.54 % | 0.60 % | 1.6 % | 2.9 % | 100 % | 99.1 % | 0.3 s |
+| 60 drones, busy, one tower dead | 0.59 % | 1.00 % | 1.6 % | 4.5 % | 99.96 % | 98.1 % | 4.9 s |
+| 100 drones, normal | 0.64 % | 0.72 % | 2.4 % | 3.7 % | 99.99 % | 98.3 % | 0.5 s |
+| 100 drones, busy, one tower dead | 0.68 % | 1.00 % | 2.4 % | 5.2 % | 99.93 % | 95.8 % | 8.6 s |
 
-* **No node passes the limit.** ARIS counts its own airtime and waits when it has none left: at most 10 % of the hour in one go, and 90 % spread over it.
-* **But in a busy hour the towers reach it,** with any size of swarm. There is no margin left, and orders wait: 10 s is a lot for a HOLD.
+* **No node passes the limit, if its module does not restart.** ARIS counts its own airtime and waits when it has none left: at most 10 % of the hour in one go, and 90 % spread over it.
+* **But in a busy hour the towers reach it,** with any size of swarm. There is no margin left, and orders wait: 9 s is a lot for a HOLD.
 * An hour that starts now can look worse. A node that has just started may send its first 10 % at once: 2 minutes later that is up to 3.9 % of *those* 2 minutes, and still 0.13 % of an hour. `stats` of `aris-air` gives `hour_pct`, which is the one to compare with the law.
+
+### A module that restarts forgets what it spent
+
+It has again a tenth of its hour to spend at once. The same busy hour, and every module restarts in it:
+
+| | Worst drone, flock | Worst tower, flock |
+|---|---|---|
+| 18 drones, 1 restart | 0.54 % | **1.005 %** |
+| 18 drones, 6 restarts | 0.56 % | **1.10 %** |
+| 100 drones, 1 restart | 0.72 % | **1.03 %** |
+| 100 drones, 6 restarts | 0.75 % | **1.50 %** |
+
+* **Drones stay inside the law** also with a restart every 10 minutes, as when a battery is changed.
+* **A tower does not, in a busy hour.** One restart is enough. In a normal hour it has room: 0.72 %, and a restart adds 0.1 % at most (calculated).
+* So nothing of ours restarts a module: Ave and the Centinela never send it a configuration, only the installer does. And closing the port leaves its lines still, because in many USB boards they are wired to the reset.
+* Whoever restarts a tower by hand in a busy hour should know it. [Asked of ARIS](../docs/ARIS-REQUESTS.md#9-airtime-that-survives-a-restart).
+
+### In a busy hour
 
 What to do about it: do not send the same order from a tower that is at its limit, keep orders for all for what matters, and ask ARIS for [a reserve for urgent messages](../docs/ARIS-REQUESTS.md).
 
@@ -55,11 +75,11 @@ What to do about it: do not send the same order from a tower that is at its limi
 
 | Period | 10 drones | 30 | 60 | 100 | Busiest drone |
 |---|---|---|---|---|---|
-| 1 s | 46.1 % | 45.8 % | 42.7 % | 34.9 % | 0.90-0.90 %, at its limit |
-| 2 s | 93.0 % | 91.1 % | 84.1 % | 67.7 % | 0.90-0.92 %, at its limit |
-| **3 s** | 99.5 % | 99.1 % | 98.2 % | 96.1 % | 0.68-0.85 % |
-| **5 s** | 99.8 % | 99.3 % | 98.8 % | 97.4 % | 0.46-0.63 % |
-| 10 s | 99.9 % | 99.5 % | 99.1 % | 98.3 % | 0.30-0.47 % |
+| 1 s | 46.0 % | 46.0 % | 42.8 % | 34.8 % | 0.90 %, at its limit |
+| 2 s | 93.3 % | 90.9 % | 84.0 % | 68.5 % | 0.90-0.92 %, at its limit |
+| **3 s** | 99.6 % | 99.0 % | 98.0 % | 96.0 % | 0.69-0.85 % |
+| **5 s** | 99.8 % | 99.4 % | 98.7 % | 97.6 % | 0.46-0.63 % |
+| 10 s | 99.9 % | 99.5 % | 99.1 % | 98.5 % | 0.29-0.47 % |
 
 Two seconds cannot be sustained, whatever the size of the swarm: the limit is the 1 % of each drone. ARIS stops at 0.9 % and the rest waits.
 Three seconds is the least. **Five leaves room** for replies, alerts and HELLOs.
@@ -71,11 +91,11 @@ For something smoother on the screen, the server has to draw the drone between t
 
 | | States | Orders to one | p50 | Longest silence of a drone |
 |---|---|---|---|---|
-| **State to all, nobody forwards** | 97 % | 98 % | 17 ms | 20 s |
-| State to the best tower, nobody forwards | 90 % | 100 % | 17 ms | 90 s |
-| State to the best tower, towers forward | 77 % | 31 % | 18 s | 130 s |
-| The same, and Plus and Pro too | 63 % | 31 % | 21 s | 780 s |
-| The same, and everybody | 43 % | 43 % | 18 s | 763 s |
+| **State to all, nobody forwards** | 98 % | 97 % | 27 ms | 20 s |
+| State to the best tower, nobody forwards | 90 % | 100 % | 17 ms | 110 s |
+| State to the best tower, towers forward | 77 % | 33 % | 17 s | 156 s |
+| The same, and Plus and Pro too | 65 % | 32 % | 18 s | 783 s |
+| The same, and everybody | 37 % | 44 % | 31 s | 962 s |
 
 The mesh of ARIS is made for few messages. Here each relay pays for the others until its 1 % runs out.
 With 30 drones it already happens: 38 % of the orders to one arrive when only the towers forward.
@@ -89,10 +109,10 @@ One of the six, the middle one, switched off in the middle of the run:
 
 | | States | Orders to all | First silence, p95 | Longest |
 |---|---|---|---|---|
-| 30 drones, state to all | 99.0 % | 100 % | 5 s | 10 s |
-| 30 drones, state to one tower | 86.2 % | 100 % | 103 s | 129 s |
-| 100 drones, state to all | 96.5 % | 99.91 % | 8 s | 20 s |
-| 100 drones, state to one tower | 85.7 % | 99.87 % | 109 s | 154 s |
+| 30 drones, state to all | 99.1 % | 100 % | 5 s | 6 s |
+| 30 drones, state to one tower | 85.9 % | 100 % | 98 s | 121 s |
+| 100 drones, state to all | 96.6 % | 99.96 % | 7 s | 15 s |
+| 100 drones, state to one tower | 84.9 % | 99.90 % | 108 s | 120 s |
 
 With the state to all, the operator hardly notices. The neighbours were already listening.
 
@@ -102,7 +122,7 @@ Each tower says BEACON every 10 s. This is the longest that any drone heard **no
 
 | 10 drones | 30 | 60 | 100 | 100, with one tower dead |
 |---|---|---|---|---|
-| 11 s | 20 s | 20 s | 21 s | 40 s |
+| 11 s | 11 s | 20 s | 21 s | 39 s |
 
 So Ave waits **30 s** before it counts the link as lost. With all the towers alive it never happened. With one dead it did, and the drone waits where it is and then goes on.
 
@@ -112,15 +132,15 @@ The order enters through one tower, crosses the backbone by LoRa, and the others
 
 | Drones | Orders to all | p50 / p95 | Backbone in use |
 |---|---|---|---|
-| 10 | 100 % | 180 / 358 ms | 13 % |
-| 30 | 100 % | 175 / 375 ms | 19 % |
-| 60 | 100 % | 214 / 570 ms | 34 % |
-| 100 | 100 % | 0.3 / 1.3 s | 64 % |
+| 10 | 100 % | 166 / 328 ms | 13 % |
+| 30 | 100 % | 172 / 332 ms | 19 % |
+| 60 | 100 % | 225 / 677 ms | 33 % |
+| 100 | 100 % | 0.3 / 1.0 s | 64 % |
 
 **What this does not cover:** the way back. The backbone cannot carry the state of everybody. Calculated: 100 states of some 100 bytes on air take about 17 s of LoRa SF7.
 A tower without internet keeps the last state of each drone and sends only alerts and replies over the backbone. The screen must show those drones as *not seen lately*.
 
-At 100 drones the backbone is 59 % full **even without orders**: they are the HELLOs of the 20 Plus and Pro and the 6 towers. It is the first thing that will break.
+At 100 drones the backbone is 57 % full **even without orders**: they are the HELLOs of the 20 Plus and Pro and the 6 towers. It is the first thing that will break.
 
 ## How obstructed the port is
 
@@ -129,9 +149,9 @@ At 100 drones the backbone is 59 % full **even without orders**: they are the HE
 | Exponent | Calculated range at 14 dBm | States, 6 towers | States, 12 towers | Orders to all, 6 | Orders to all, 12 |
 |---|---|---|---|---|---|
 | 2.7 | 2200 m | 99.4 % | 99.7 % | 100 % | 100 % |
-| 3.0 | 1020 m | 99.3 % | 99.6 % | 100 % | 100 % |
-| 3.3 | 540 m | 91.9 % | 99.7 % | 99.05 % | 100 % |
-| 3.5 | 380 m | 56.8 % | 97.8 % | 84.67 % | 99.89 % |
+| 3.0 | 1020 m | 99.4 % | 99.7 % | 100 % | 100 % |
+| 3.3 | 540 m | 91.9 % | 99.6 % | 98.58 % | 100 % |
+| 3.5 | 380 m | 58.3 % | 97.8 % | 84.81 % | 99.97 % |
 
 This is the number that decides how many towers a client needs, and the one that we know least. **Measure it on the site, with two modules, before giving a price.**
 
@@ -141,9 +161,9 @@ State every 10 s, table of 240:
 
 | Drones | States | Orders to all | Orders to one | Flock channel | Backbone |
 |---|---|---|---|---|---|
-| 100 | 98.4 % | 100 % | 98.1 % | 39 % | 52 % |
-| 150 | 96.8 % | 99.95 % | 98.3 % | 61 % | 91 % |
-| 200 | 94.2 % | 99.23 % | 95.6 % | 80 % | 99 % |
+| 100 | 98.5 % | 100 % | 99.4 % | 39 % | 53 % |
+| 150 | 96.9 % | 100 % | 98.1 % | 60 % | 90 % |
+| 200 | 94.0 % | 99.35 % | 93.3 % | 79 % | 99 % |
 
 **With one channel, the architecture as it is does not hold more than about 150 drones in one place.** Orders still arrive at 200, but the backbone is full.
 
@@ -155,7 +175,7 @@ What to change to go further, in this order:
 
 ## What to ask of ARIS and of Pluma
 
-* `ARISR_MAX_PEERS` of 128 in the module. Today it is 64 in the F411 and 24 in the F103. Each node takes 80 bytes of RAM.
+* `ARISR_MAX_PEERS` of 128 in every module. The ARIS firmware for the RAK4631 and the Heltec V3 already has it. The F411, that of Pluma, still has 64, and the F103 24. Each node takes 80 bytes of RAM.
 * So a Pluma with an STM32F103 is not enough for a swarm. An F411 has to be checked with a table of 128: calculated, not compiled here.
 
 ## How it was done

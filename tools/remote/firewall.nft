@@ -1,0 +1,20 @@
+#!/usr/sbin/nft -f
+# For the site computer, Linux. The internet can only knock at WireGuard. The private network can only reach the panel.
+# OUTSIDE is the network card that goes to the router. Change it before loading. Not tried on a real machine yet.
+define OUTSIDE = eth0
+table inet oroneta {
+	chain input {
+		type filter hook input priority 0; policy accept;
+		iifname "oroneta" tcp dport 443 accept
+		iifname "oroneta" drop
+		iifname $OUTSIDE udp dport 51820 accept
+		iifname $OUTSIDE ct state established,related accept
+		iifname $OUTSIDE ip saddr { 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16 } accept
+		iifname $OUTSIDE drop
+	}
+	chain forward {
+		type filter hook forward priority 0; policy accept;
+		iifname "oroneta" drop
+		oifname "oroneta" drop
+	}
+}

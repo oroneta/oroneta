@@ -75,6 +75,7 @@ static bool value(ave_cfg_t *c, const char *k, size_t n, const char **p)
     if (word(k, n, "finish_without_link")) return yes_no(p, &c->finish);
     if (word(k, n, "repeat_orders")) return yes_no(p, &c->repeat);
     if (word(k, n, "gnss")) return yes_no(p, &c->gnss);
+    if (word(k, n, "eyes")) return yes_no(p, &c->eyes);
     if (word(k, n, "start")) return place(p, &c->start);
     if (word(k, n, "no_fly_version")) { if (!ave_number(p, 0, 1, 65535, &v)) return false; c->no_fly_version = (uint16_t)v; return true; }
     if (word(k, n, "no_fly")) {             /* one zone per line, with all its points */

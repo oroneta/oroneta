@@ -43,8 +43,10 @@ typedef enum {
 
 typedef enum { TRINO_IN_NEST, TRINO_TAKING_OFF, TRINO_EN_ROUTE, TRINO_HOLDING, TRINO_OBSERVING, TRINO_RETURNING, TRINO_LANDING, TRINO_NO_LINK, TRINO_FAULT } trino_mode_t;
 
+typedef enum { TRINO_BLIND, TRINO_SEES, TRINO_SEES_SLOWLY, TRINO_NOT_LOOKING } trino_eyes_t;
+
 typedef struct {
-    bool     has_position, has_altitude, has_speed, has_direction, has_battery, has_mode, has_order, has_no_fly;
+    bool     has_position, has_altitude, has_speed, has_direction, has_battery, has_mode, has_order, has_no_fly, has_eyes;
     int32_t  lat_e7, lon_e7, alt_cm;
     uint32_t speed_cms;
     uint16_t dir_ddeg;                      /* tenths of a degree, 0-3599 */
@@ -52,6 +54,7 @@ typedef struct {
     uint16_t short_id;                      /* always there: a state without it is malformed */
     uint32_t last_order;
     uint16_t no_fly;                        /* version of the no-fly zones on board, 1-65535 */
+    uint8_t  eyes;                          /* trino_eyes_t: only those that have a camera program */
 } trino_state_t;
 
 typedef enum { TRINO_GO = 1, TRINO_HOLD, TRINO_RETURN, TRINO_LAND, TRINO_ORBIT, TRINO_FLY_ROUTE, TRINO_LOOK, TRINO_SIGNAL } trino_op_t;

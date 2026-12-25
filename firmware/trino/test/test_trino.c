@@ -21,7 +21,7 @@
 static bool same_state(const trino_state_t *a, const trino_state_t *b)
 {
     return F(has_position) && F(has_altitude) && F(has_speed) && F(has_direction) && F(has_battery) && F(has_mode) && F(has_order) && F(lat_e7) && F(lon_e7) &&
-           F(alt_cm) && F(speed_cms) && F(dir_ddeg) && F(battery) && F(mode) && F(short_id) && F(last_order) && F(has_no_fly) && F(no_fly);
+           F(alt_cm) && F(speed_cms) && F(dir_ddeg) && F(battery) && F(mode) && F(short_id) && F(last_order) && F(has_no_fly) && F(no_fly) && F(has_eyes) && F(eyes);
 }
 static bool same_order(const trino_order_t *a, const trino_order_t *b)
 {
@@ -156,6 +156,32 @@ static void test_host_noise(void)
     CHECK(got == 1);
 }
 
+/* The module restarts in the middle of a frame. READY and the answers that come behind must not be lost with it */
+static void test_host_cut(void)
+{
+    static aris_rx_t r;
+    static uint8_t b[ARIS_RX_MAX + 8], next[64], p[ARIS_RX_MAX];
+    static const uint8_t ok = 0;
+    for (size_t j = 0; j < sizeof p; j++) p[j] = j % 3 ? (uint8_t)xs() : 0xA5;
+    size_t m = aris_frame(ARIS_READY, &ok, 1, next, sizeof next);
+    size_t n = aris_frame(ARIS_IS_PEERS, p, 3712, b, sizeof b);
+    for (size_t cut = 1; cut < n; cut += cut < 40 ? 1 : 97) {
+        aris_rx_init(&r, on_frame, NULL);
+        got = 0;
+        aris_rx(&r, b, cut, 1000);
+        aris_rx_idle(&r, 1300);
+        CHECK(got == 0);
+        aris_rx(&r, next, m, 1301);                                     /* after a silence: at once */
+        CHECK(got >= 1 && got_type == ARIS_READY && got_len == 1);
+        aris_rx_init(&r, on_frame, NULL);
+        got = 0;
+        aris_rx(&r, b, cut, 1000);
+        aris_rx(&r, next, m, 1200);                                     /* without a silence: at the next one */
+        aris_rx_idle(&r, 1501);
+        CHECK(got >= 1 && got_type == ARIS_READY && r.n == 0);
+    }
+}
+
 static void test_host_reports(void)
 {
     aris_msg_t m;
@@ -178,6 +204,7 @@ int main(void)
     RUN(test_fuzz);
     RUN(test_host_frame);
     RUN(test_host_noise);
+    RUN(test_host_cut);
     RUN(test_host_reports);
     DONE();
 }

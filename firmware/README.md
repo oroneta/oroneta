@@ -83,12 +83,32 @@ The no-fly zones and the list are part of the [configuration](ave/drone.example.
 
 * It has only flown in a simulator: [what ArduPilot did](SITL.md).
 * **Load the fence and the zones in ArduPilot too.** Ave does not do it. They are the barrier for when Ave fails.
-* **Set the battery alarm of ArduPilot** at what it takes to come home from the furthest place. If Ave stops in flight, the drone holds until that alarm.
+* **Load the ArduPilot parameters that `tools/provision` writes for each drone.** With them, if Ave stops, it comes home after 10 s. Its [battery levels](SITL.md#battery-levels) are the last barrier, and are not enough from every place.
 * **The [reserved way home](../spec/HOME.md) has only been simulated.** Outside it, when a drone is more than 25 m off its line or when Ave stops, it comes home [at a height of its own](../spec/HOME.md#off-the-reserved-way). That makes a crossing less likely. It does not rule it out.
 * Going down is still diagonal.
 * The fence cannot cross the 180° meridian.
 * Set the clock from GNSS. With a clock more than 5 s slow, a drone only obeys HOLD and RETURN.
-* Mount the camera so that its program talks to Ave by `--alerts PORT`: one line for each alert, in UDP, only from the same computer.
+* Mount the camera so that its program talks to Ave: [how](#the-camera-program).
+
+### The camera program
+
+A program of its own finds people, boats and fire. It reports to Ave, and **never changes the flight**. If it hangs, everything else goes on.
+
+| Line | From, to | What |
+|---|---|---|
+| `alert CLASS CONFIDENCE LAT LON SENSOR ERROR_M` | Camera, Ave | Something was seen. Goes by radio as [ALERT](../spec/TRINO.md) |
+| `eyes STATE FPS TEMP_C` | Camera, Ave | Every second. `starting`, `ready`, `standby`, `hot` or `fault`. -1 is unknown |
+| `pose T_MS LAT LON ALT_M YAW PITCH ROLL ARMED` | Ave, camera | 10 times a second: where the drone is and how it leans, at the time `T_MS` of Ave's clock |
+
+* With `eyes = yes` in its configuration, the drone says in its state if it sees. **3 s of silence, and it says that it does not.** That is also what it says if the program never started.
+* No position, or one older than 1 s: no `pose`. An alert in the wrong place is worse than none.
+* On a computer: UDP, only on that machine, with `--alerts PORT` and `--pose PORT`. On an ESP32-S3: the same lines, each with its line end, by a serial port of its own, 115200 baud and 3.3 V. **Never by USB**: that port is to configure Ave, and it would also feed it.
+* Angles in degrees: yaw from the true north, pitch up and roll to the right are positive. Height above the take-off point.
+
+### If the radio module restarts
+
+It says READY, also when a radio that was missing appears. Ave and the Centinela then ask who it is, and say again what nobody had confirmed. An order can arrive twice, and is obeyed once: it has a number.
+A frame cut in half costs at most 0.3 s. Neither of them uses the monitor of the module.
 
 ### ArduPilot SITL
 
@@ -97,13 +117,23 @@ What it tries, what happened and what it needs: **[SITL.md](SITL.md)**.
 
 ### ESP32-S3
 
-It **builds** with ESP-IDF 5.0 (247 KB). It has never run on a board.
+It **builds** with ESP-IDF 5.0 (249 KB). It has never run on a board.
 
 ```bash
 cd ave/port/esp32s3 && idf.py -B ../../../build/esp32s3 build
 ```
 
-The pins are in `idf.py menuconfig`, menu *Ave*. The configuration goes in by USB: `conf`, the lines of the file, and a line with only a dot. `show` prints it.
+**In the Mini, the Plus and the Pro, Ave runs alone on this board**, never on the computer of the cameras. If that computer hangs, gets hot, restarts or has no power, radio, orders and way home go on.
+
+| Port | XIAO ESP32S3 | Goes to |
+|---|---|---|
+| Radio, 115200 | D0 sends, D1 receives | Pluma or Pluma Duo |
+| Autopilot, 921600 | D4 sends, D5 receives | TELEM2 |
+| Camera computer, 115200 | D6 sends, D7 receives, 1 k in each wire | A serial port of 3.3 V. Three wires: no power |
+| USB | | Only to install. Not connected in flight |
+
+It takes its 5 V from the rail of the autopilot, not from that of the computer. The resistors stop a computer without power from being fed through its pins.
+Other pins: `idf.py menuconfig`, menu *Ave*. The configuration goes in by USB: `conf`, the lines of the file, and a line with only a dot. `show` prints it.
 
 ## Centinela
 

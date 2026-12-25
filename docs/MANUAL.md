@@ -7,8 +7,8 @@ For whoever installs and operates a site. **Draft for prototypes: nothing here h
 | Model | Name | For | Radios | Weight | Hover, 20 % of battery kept | Nest |
 |---|---|---|---|---|---|---|
 | QN020 | Nano | Indoors | 1 | 174 g | 6 min | XS |
-| QN035 | Mini | A fast first look | 1 | 244 g | 13 min | S |
-| QN050 | Micro | Rounds and alarm checks | 1 | 1053 g | 20 min | S |
+| QN035 | Micro | A fast first look | 1 | 244 g | 13 min | S |
+| QN050 | Mini | Rounds and alarm checks | 1 | 1053 g | 20 min | S |
 | QN100 | Plus | 360° patrol. Can repeat orders | 2 | 2574 g | 25 min | M |
 | QN210 | Pro | Long watch. Can repeat orders | 2 | 8942 g | 45 min | L |
 | Centinela | - | The tower. Joins the drones to the site's network | 2 | - | - | - |
@@ -19,6 +19,7 @@ The plate on each unit says model, revision, band, maker and serial number. The 
 ## The radio
 
 Orders, position and alerts go by ARIS radio, protocol version 3. Video goes by another link.
+The radio module needs the ARIS firmware 2.4.2 or later. The installer refuses an older one.
 
 | Network | Who is in it | Profile |
 |---|---|---|
@@ -53,7 +54,7 @@ From the [public table of ARIS](https://github.com/aris-radio/documentation/blob
 
 | | Figure | |
 |---|---|---|
-| Radio of a Nano, Mini or Micro, receiving | 41 mA at 5 V | Calculated |
+| Radio of a Nano, Micro or Mini, receiving | 41 mA at 5 V | Calculated |
 | The same, transmitting at 20 dBm | 151 mA at 5 V | Calculated. The installer sets 14 dBm or less, which needs less |
 | Radio with two modules (Plus, Pro, Centinela) | Unknown | To be measured |
 | A whole drone | Its battery in the times of the first table | Calculated |
@@ -69,15 +70,15 @@ A new unit has no key, and does nothing by radio. It joins by cable, at the site
 | 2. The site, once. It creates the keys | `./provision.py init ../../spec/port-llevant.json --no-fly no-fly.txt` |
 | 3. Rehearse, with a pretend module | `./provision.py unit CN-01 --serial 2601-0001 --dry-run` |
 | 4. First the Centinelas | `./provision.py unit CN-01 --serial 2601-0001 --port /dev/ttyUSB0` |
-| 5. Then the drones, one by one | `./provision.py unit micro-1 --serial 2601-0007 --port /dev/ttyUSB0` |
-| 6. Load the file of each drone in Ave | `private/SITE/conf/micro-1.conf` |
-| 7. In ArduPilot: `private/SITE/conf/micro-1.parm`, the fence and the zones | [Why, and the other parameters](../firmware/SITL.md#parameters) |
+| 5. Then the drones, one by one | `./provision.py unit mini-1 --serial 2601-0007 --port /dev/ttyUSB0` |
+| 6. Load the file of each drone in Ave | `private/SITE/conf/mini-1.conf` |
+| 7. In ArduPilot: `private/SITE/conf/mini-1.parm`, the fence and the zones | [Why, and the other parameters](../firmware/SITL.md#parameters) |
 | 8. Check each unit | One signed message, cut the power, and another one |
 
 * After adding a Centinela, load the files again in every drone. A drone obeys only the Centinelas of its list.
 * `--repeats`: a Plus or a Pro that repeats orders for others. As few as possible.
 * **The keys** are in `private/`, on that computer. The program never shows them. Keep a copy in a safe place: without it, every unit has to be set by cable again.
-* There are two keys, one for each network. A lost Nano, Mini or Micro does not give away the backbone.
+* There are two keys, one for each network. A lost Nano, Micro or Mini does not give away the backbone.
 
 ## Leave a network
 
@@ -85,7 +86,7 @@ A unit that has the key can listen and speak until the key changes. So to leave 
 
 | When | Do |
 |---|---|
-| Lost, stolen or sold | **The same day:** `./provision.py rekey --lost micro-1 --port /dev/ttyUSB0`, with the module of any other unit. If the lost one is a Plus, a Pro or a Centinela, with that of a Centinela |
+| Lost, stolen or sold | **The same day:** `./provision.py rekey --lost mini-1 --port /dev/ttyUSB0`, with the module of any other unit. If the lost one is a Plus, a Pro or a Centinela, with that of a Centinela |
 | Some unit does not answer | The key has not changed. Switch it on and repeat. Or `--leave-out`: that one will need the cable |
 | Goes to repair | The same. It comes back as a new unit, and `--replace` writes over its old network |
 | Before giving it to anybody | Erase its radio module. See the next section |

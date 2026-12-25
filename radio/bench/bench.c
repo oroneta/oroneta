@@ -35,9 +35,10 @@ static struct {
     float loss;
     int busy;               /* the second half has this many times more orders for one drone, and half as many times more for all */
     bool boot;              /* nodes keep the allowance they are born with: the worst hour for the law */
+    int restarts;           /* every module restarts this many times in the second half, and forgets the airtime that it spent */
     int kill;               /* tower to switch off in the middle, -1 none */
     unsigned seed;
-} o = { 6, 30, 5000, 30, 600, 3, 3000, 27, 10000, 'b', '0', 'a', true, true, false, 'u', 3.f, 1, false, -1, 1 };
+} o = { 6, 30, 5000, 30, 600, 3, 3000, 27, 10000, 'b', '0', 'a', true, true, false, 'u', 3.f, 1, false, 0, -1, 1 };
 
 /* Airtime of each node every 10 s, for the worst hour of the law: any 60 minutes in a row, counting from power on */
 #define SLOTS 1500
@@ -229,7 +230,7 @@ static void new_order(uint32_t now, int dest)
 
 int main(int argc, char **argv)
 {
-    for (int c; (c = getopt(argc, argv, "n:t:p:H:T:c:w:l:e:m:r:i:a:u:q:L:k:s:b:Bo:")) != -1;) switch (c) {
+    for (int c; (c = getopt(argc, argv, "n:t:p:H:T:c:w:l:e:m:r:i:a:u:q:L:k:s:b:Bo:R:")) != -1;) switch (c) {
         case 'n': o.n = atoi(optarg); break;
         case 't': o.towers = atoi(optarg) == 12 ? 12 : 6; break;
         case 'p': o.period_ms = (int)(atof(optarg) * 1000); break;
@@ -248,6 +249,7 @@ int main(int argc, char **argv)
         case 'b': o.busy = atoi(optarg); break;
         case 'o': o.other = atoi(optarg); break;
         case 'B': o.boot = true; break;
+        case 'R': o.restarts = atoi(optarg); break;
         case 'k': o.kill = atoi(optarg); break;
         case 's': o.seed = (unsigned)atoi(optarg); break;
         default: fprintf(stderr, "see bench/run.py\n"); return 2;
@@ -290,6 +292,12 @@ int main(int argc, char **argv)
         const uint32_t many = now > WARMUP + (uint32_t)o.secs * 500 ? (uint32_t)o.busy : 1;
         if (now % 1000 < 5) fly(1000);
         if (t_kill && now >= t_kill && air_on(o.kill)) air_power(o.kill, false);
+        if (o.restarts && now >= WARMUP + (uint32_t)o.secs * 500 && now < end) {
+            /* spread over the half: each one at its own time */
+            const uint32_t every = (uint32_t)o.secs * 500 / (uint32_t)o.restarts;
+            for (int i = 0; i < air_count(); i++)
+                if ((now + (uint32_t)i * 7919u) / every != (now - 5 + (uint32_t)i * 7919u) / every && air_on(i)) { air_power(i, false); air_power(i, true); }
+        }
         if (now < end) {
             for (int i = 0; i < TOWERS && now > 20000; i++) if (now >= next_beacon[i]) {
                 const uint8_t b[6] = { 1 };

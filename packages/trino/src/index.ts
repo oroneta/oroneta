@@ -19,6 +19,8 @@ export const MODES = ["nest", "takeoff", "route", "hold", "observe", "return", "
 export const OPS = ["GO", "HOLD", "RETURN", "LAND", "ORBIT", "ROUTE", "LOOK", "SIGNAL"] as const;
 export const CLASSES = ["person", "vehicle", "vessel", "fire", "smoke", "intrusion", "object_in_water", "hotspot", "tamper", "interference"] as const;
 export const SENSORS = ["camera", "thermal", "camera360", "radio", "other"] as const;
+export const EYES = ["blind", "ok", "slow", "off"] as const;
+export type TrinoEyes = (typeof EYES)[number];
 export type TrinoMode = (typeof MODES)[number];
 export type TrinoOp = (typeof OPS)[number];
 export type TrinoClass = (typeof CLASSES)[number];
@@ -27,7 +29,8 @@ export type TrinoSensor = (typeof SENSORS)[number];
 export const RESULT = { accepted: 0, done: 1, expired: 2, repeated: 3, outOfBounds: 4, lowBattery: 5, unsupported: 6, noTime: 7, malformed: 8, noRoute: 9 } as const;
 
 export interface State { shortId: number; mode: TrinoMode; battery: number; lat?: number; lon?: number; alt: number; speed: number; direction: number; lastOrder?: number;
-  /** Version of the no-fly zones on board. Only said in the nest; missing there: it has none. */ noFly?: number }
+  /** Version of the no-fly zones on board. Only said in the nest; missing there: it has none. */ noFly?: number;
+  /** What its camera program says. blind: it does not see. slow: it sees, but slower, because it is hot. off: not looking, starting or waiting. Missing: no camera program, or an older Ave. */ eyes?: TrinoEyes }
 export interface OrderHead { id: number; issuedAt: number; ttlS: number; dest: "all" | "one" | "group"; target: number }
 /** GO, ORBIT and ROUTE: `wayId` names the HOME that goes with the order. Without it the message is that of Trino v1 before HOME. */
 export type OrderBody =
@@ -96,7 +99,7 @@ function sized(value: number, n: number): number[] {
   for (let i = 0; i < n; i++) { out.unshift(Number(big & 0xffn)); big >>= 8n; }
   return out;
 }
-const Q = { battery: 4, speed: 15, direction: 16, position: 48, altitude: 49, mode: 192, shortId: 193, lastOrder: 194, noFly: 195 } as const;
+const Q = { battery: 4, speed: 15, direction: 16, position: 48, altitude: 49, mode: 192, shortId: 193, lastOrder: 194, noFly: 195, eyes: 196 } as const;
 
 export function encodeState(s: State): Uint8Array {
   const out: number[] = [];
@@ -111,6 +114,7 @@ export function encodeState(s: State): Uint8Array {
   put(Q.shortId, minimal(int(s.shortId, 1, 65534, "short id")));
   if (s.lastOrder !== undefined) put(Q.lastOrder, sized(int(s.lastOrder, 0, 0xffffffff, "order"), 4));
   if (s.noFly !== undefined) put(Q.noFly, minimal(int(s.noFly, 1, 65535, "no-fly version")));
+  if (s.eyes !== undefined) put(Q.eyes, [EYES.indexOf(s.eyes)]);
   return Uint8Array.from(out);
 }
 
@@ -138,11 +142,12 @@ export function decodeState(b: Uint8Array): State {
   const name = MODES[mode ?? -1];
   if (!name) throw new TrinoError("unknown mode");
   if (battery === undefined || battery < 0 || battery > 100) throw new TrinoError("battery is missing");
-  const lastOrder = got.get(Q.lastOrder), noFly = got.get(Q.noFly);
+  const lastOrder = got.get(Q.lastOrder), noFly = got.get(Q.noFly), eyes = got.get(Q.eyes);
   if (noFly !== undefined && (noFly < 1 || noFly > 65535)) throw new TrinoError("impossible no-fly version");
+  if (eyes !== undefined && !EYES[eyes]) throw new TrinoError("impossible eyes");
   return {
     shortId, mode: name, battery, alt: (got.get(Q.altitude) ?? 0) / 100, speed: (got.get(Q.speed) ?? 0) / 100, direction: (got.get(Q.direction) ?? 0) / 10,
-    ...(pos ?? {}), ...(lastOrder === undefined ? {} : { lastOrder }), ...(noFly === undefined ? {} : { noFly }),
+    ...(pos ?? {}), ...(lastOrder === undefined ? {} : { lastOrder }), ...(noFly === undefined ? {} : { noFly }), ...(eyes === undefined ? {} : { eyes: EYES[eyes]! }),
   };
 }
 

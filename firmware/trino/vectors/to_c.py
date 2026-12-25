@@ -4,7 +4,7 @@
 import json, sys
 
 NAMES = {"class": "cls", "alert_id": "id", "ttl_s": "validity_s", "data": "data"}
-PLACE = {"lat_e7": "has_position", "alt_cm": "has_altitude", "speed_cms": "has_speed", "dir_ddeg": "has_direction", "battery": "has_battery", "mode": "has_mode", "last_order": "has_order", "no_fly": "has_no_fly"}
+PLACE = {"lat_e7": "has_position", "alt_cm": "has_altitude", "speed_cms": "has_speed", "dir_ddeg": "has_direction", "battery": "has_battery", "mode": "has_mode", "last_order": "has_order", "no_fly": "has_no_fly", "eyes": "has_eyes"}
 
 
 def init(msg, f):

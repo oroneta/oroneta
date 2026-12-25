@@ -73,7 +73,10 @@ static void cable(void)
 }
 static uint32_t w_rnd(void *c) { (void)c; return xs(); }
 static void w_signal(void *c, uint8_t bits, uint8_t m) { (void)c; signal_bits = bits; signal_msg = m; }
-static const ave_ops_t OPS = { w_aris, w_mav, w_rnd, w_signal, NULL };
+static char pose_line[160];
+static int poses;
+static void w_pose(void *c, const char *l) { (void)c; poses++; snprintf(pose_line, sizeof pose_line, "%s", l); }
+static const ave_ops_t OPS = { w_aris, w_mav, w_rnd, w_signal, NULL, w_pose };
 
 static void tell(uint8_t net, const uint8_t from[6], const uint8_t to[6], bool auth, uint16_t type, const uint8_t *d, size_t n)
 {
@@ -973,6 +976,94 @@ static void test_repeater(void)
     for (int i = 0; i < nS; i++) CHECK(S[i].type != TRINO_ORDER);
 }
 
+/* READY comes after a restart, which forgets the queue, and also when a radio that was missing appears */
+static void test_module_restarts(void)
+{
+    const uint8_t ok = 0, none = 2;
+    world(); start(); fly();
+    nS = 0;
+    lose_acks = true;                                                   /* its RESULT is still to come */
+    trino_order_t o = order(TRINO_HOLD);
+    send(&o);
+    run(1200);
+    int before = count_replies(o.id, -1);
+    lose_acks = false;
+    nW = 0; next_handle = 0;                                            /* the module restarts: the RESULT is lost and the handles begin again */
+    to_ave(ARIS_READY, &ok, 1);
+    CHECK(!A.has_mac);
+    run(4000);
+    CHECK(A.has_mac && before >= 1 && count_replies(o.id, -1) == before + 1);
+    for (int i = 0; i < AVE_QUEUE; i++) CHECK(!A.out[i].used);
+    /* twice in a row, with nothing lost: no harm */
+    to_ave(ARIS_READY, &ok, 1); to_ave(ARIS_READY, &ok, 1);
+    run(3000);
+    CHECK(A.has_mac && try_order(order(TRINO_HOLD)) == TRINO_ACCEPTED);
+    /* without a radio an alert waits, and goes out when the radio appears */
+    module_dead = true;
+    to_ave(ARIS_READY, &none, 1);
+    nS = 0;
+    CHECK(ave_alert_line(&A, "alert 3 88 39.45 -0.32 1 5"));
+    run(20000);
+    EQ(nS, 0);
+    module_dead = false;
+    to_ave(ARIS_READY, &ok, 1);
+    run(3000);
+    int alerts = 0;
+    for (int i = 0; i < nS; i++) alerts += S[i].type == TRINO_ALERT;
+    CHECK(alerts == 1);
+    /* restarts without end do not fill the queue */
+    lose_acks = true;
+    ave_alert_line(&A, "alert 3 88 39.45 -0.32 1 5");
+    for (int i = 0; i < 12; i++) { run(400); nW = 0; to_ave(ARIS_READY, &ok, 1); }
+    CHECK(!A.out[0].used);
+}
+
+/* The camera program: it gets the pose, and the state says if it sees. The flight does not notice it */
+static trino_state_t last_state(void)
+{
+    trino_state_t s = { .short_id = 0 };
+    nS = 0;
+    run(6000);
+    for (int i = 0; i < nS; i++) if (S[i].type == TRINO_STATE) EQ(trino_state_decode(&s, S[i].data, S[i].len), TRINO_OK);
+    EQ(s.short_id, 7);
+    return s;
+}
+static void test_eyes(void)
+{
+    world(); start(); fly();
+    CHECK(!last_state().has_eyes);                                      /* one without a camera program says nothing */
+    world(); base.eyes = true; start(); fly();
+    trino_state_t s = last_state();
+    CHECK(s.has_eyes && s.eyes == TRINO_BLIND);                         /* it never started */
+    static const struct { const char *line; int eyes; } lines[] = { { "eyes ready 5.0 61", TRINO_SEES }, { "eyes hot 2.5 92\n", TRINO_SEES_SLOWLY }, { "eyes starting -1 -1", TRINO_NOT_LOOKING }, { "eyes standby 0 -20", TRINO_NOT_LOOKING }, { "eyes fault 0 40", TRINO_BLIND } };
+    for (size_t k = 0; k < sizeof lines / sizeof *lines; k++) { CHECK(ave_eyes_line(&A, lines[k].line)); EQ(ave_eyes(&A), lines[k].eyes); CHECK(ave_eyes_here(&A)); }
+    static const char *const wrong[] = { "", "eyes", "eyes ", "eyes ready", "eyes ready 5", "eyes ready 5 61 7", "eyes readyish 5 61", "eyes ready x 61", "alert 1 2", "Eyes ready 5 61" };
+    for (size_t k = 0; k < sizeof wrong / sizeof *wrong; k++) CHECK(!ave_eyes_line(&A, wrong[k]));
+    ave_eyes_line(&A, "eyes ready 5.0 61");
+    run(2900); EQ(ave_eyes(&A), TRINO_SEES);
+    run(200);  EQ(ave_eyes(&A), TRINO_BLIND);                           /* silence, whatever it said last */
+    EQ(ave_mode(&A), TRINO_HOLDING);
+    /* the pose: 10 a second, of now, leaning as the autopilot says */
+    poses = 0; run(2000);
+    CHECK(poses >= 18 && poses <= 22);
+    unsigned long t; double lat, lon, alt, yaw, pitch, roll; int armed;
+    EQ(sscanf(pose_line, "pose %lu %lf %lf %lf %lf %lf %lf %d", &t, &lat, &lon, &alt, &yaw, &pitch, &roll, &armed), 8);
+    CHECK(now - (uint32_t)t <= 100 && fabs(lat - C.pos.lat / 1e7) < 2e-6 && fabs(lon - C.pos.lon / 1e7) < 2e-6 && fabs(alt - (double)C.alt) < 0.2);
+    CHECK(fabs(yaw - 270) < 0.11 && fabs(pitch + 2.9) < 0.11 && fabs(roll - 5.7) < 0.11 && armed == 1);
+    /* moving: at the place of now, not that of the last message */
+    trino_order_t o = go(at(400, 200), 30);
+    send(&o); run(9000);
+    CHECK(A.speed_cms > 500);
+    for (int i = 0; i < 20; i++) {
+        run(50);
+        CHECK(sscanf(pose_line, "pose %lu %lf %lf", &t, &lat, &lon) == 3);
+        if (now == (uint32_t)t) CHECK(ave_distance((ave_place_t){ (int32_t)lround(lat * 1e7), (int32_t)lround(lon * 1e7) }, C.pos) < 0.8f);
+    }
+    /* without a fix, nothing */
+    C.fix = 1; run(4000); poses = 0; run(2000); EQ(poses, 0);
+    CHECK(C.alt > 1);
+}
+
 /* The way home of another drone goes on too, before its order */
 static void test_repeater_way(void)
 {
@@ -1073,7 +1164,7 @@ static void test_conf(void)
     CHECK(c.n_fence == 3 && c.fence[0].lat == 394500000 && c.fence[0].lon == -3200000 && c.zones[0].radius_m == 20 && c.zones[0].at.lon == -3190000);
     CHECK(ave_init(&A, &c, &OPS, NULL, 0));
     static const char *const wrong[] = { "id = 0", "id = 70000", "id", "idd = 7", "id = 7 8", "tower = 01:00:00:00:00:01", "tower = 02:00", "fence = 91, 0", "fence = 1", "gnss = maybe",
-                                         "landing = 1, 2", "reserve_pct = 5", "max_ms = 1e3", "state_s = 0.5", "id = -7", "id = 99999999999999999999" };
+                                         "landing = 1, 2", "eyes = maybe", "reserve_pct = 5", "max_ms = 1e3", "state_s = 0.5", "id = -7", "id = 99999999999999999999" };
     for (size_t i = 0; i < sizeof wrong / sizeof *wrong; i++) EQ(ave_conf(&c, wrong[i]), 1);
     EQ(ave_conf(&c, "id = 7\n\nx = 1\n"), 3);
     for (int i = 0; i < 100000; i++) {                                  /* any text */
@@ -1145,6 +1236,8 @@ int main(void)
     RUN(test_state);
     RUN(test_queue);
     RUN(test_alerts);
+    RUN(test_module_restarts);
+    RUN(test_eyes);
     RUN(test_repeater);
     RUN(test_repeater_way);
     RUN(test_no_fly_orders);

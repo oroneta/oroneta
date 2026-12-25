@@ -7,7 +7,7 @@ static bool place_ok(int32_t lat, int32_t lon) { return lat >= -900000000 && lat
 
 /* ---- State: ARIS Data ---- */
 
-enum { Q_BATTERY = 4, Q_SPEED = 15, Q_DIRECTION = 16, Q_POSITION = 48, Q_ALTITUDE = 49, Q_MODE = 192, Q_SHORT_ID, Q_LAST_ORDER, Q_NO_FLY };
+enum { Q_BATTERY = 4, Q_SPEED = 15, Q_DIRECTION = 16, Q_POSITION = 48, Q_ALTITUDE = 49, Q_MODE = 192, Q_SHORT_ID, Q_LAST_ORDER, Q_NO_FLY, Q_EYES };
 
 /* One quantity on channel 0. size 0: as few bytes as it needs, in two's complement */
 static size_t put_q(uint8_t *out, size_t cap, size_t at, uint8_t code, int64_t v, unsigned size)
@@ -26,7 +26,7 @@ size_t trino_state_encode(const trino_state_t *s, uint8_t *out, size_t cap)
 {
     size_t n = 1;                           /* next byte + 1, so that 0 means that something did not fit */
     if (s->short_id < 1 || s->short_id > 65534 || (s->has_mode && s->mode > TRINO_FAULT) || (s->has_battery && s->battery > 100) ||
-        (s->has_direction && s->dir_ddeg > 3599) || (s->has_no_fly && !s->no_fly) || (s->has_position && !place_ok(s->lat_e7, s->lon_e7))) return 0;
+        (s->has_direction && s->dir_ddeg > 3599) || (s->has_no_fly && !s->no_fly) || (s->has_eyes && s->eyes > TRINO_NOT_LOOKING) || (s->has_position && !place_ok(s->lat_e7, s->lon_e7))) return 0;
     if (s->has_position)  n = put_q(out, cap, n, Q_POSITION, (int64_t)((uint64_t)(uint32_t)s->lat_e7 << 32 | (uint32_t)s->lon_e7), 8);
     if (s->has_altitude)  n = put_q(out, cap, n, Q_ALTITUDE, s->alt_cm, 0);
     if (s->has_speed)     n = put_q(out, cap, n, Q_SPEED, s->speed_cms, 0);
@@ -36,6 +36,7 @@ size_t trino_state_encode(const trino_state_t *s, uint8_t *out, size_t cap)
     n = put_q(out, cap, n, Q_SHORT_ID, s->short_id, 0);
     if (s->has_order)     n = put_q(out, cap, n, Q_LAST_ORDER, (int64_t)s->last_order, 4);
     if (s->has_no_fly)    n = put_q(out, cap, n, Q_NO_FLY, s->no_fly, 0);
+    if (s->has_eyes)      n = put_q(out, cap, n, Q_EYES, s->eyes, 0);
     return n ? n - 1 : 0;
 }
 
@@ -95,6 +96,11 @@ trino_err_t trino_state_decode(trino_state_t *s, const uint8_t *in, size_t len)
         case Q_LAST_ORDER:
             s->last_order = (uint32_t)u;
             s->has_order = true;
+            break;
+        case Q_EYES:
+            if (v < 0 || v > TRINO_NOT_LOOKING) return TRINO_ERR_MALFORMED;
+            s->eyes = (uint8_t)v;
+            s->has_eyes = true;
             break;
         case Q_NO_FLY:
             v = size == 2 ? v & 0xFFFF : v;

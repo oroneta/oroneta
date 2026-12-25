@@ -1,19 +1,27 @@
 menu "Ave"
     config AVE_ARIS_TX
         int "Pin: TX to the ARIS module"
-        default 17
+        default 1
+        help
+            The pins by default are those of a Seeed XIAO ESP32S3: D0 and D1 the radio, D4 and D5 the autopilot, D6 and D7 the camera computer.
     config AVE_ARIS_RX
         int "Pin: RX from the ARIS module"
-        default 18
+        default 2
     config AVE_MAV_TX
         int "Pin: TX to the autopilot"
-        default 15
+        default 5
     config AVE_MAV_RX
         int "Pin: RX from the autopilot"
-        default 16
+        default 6
     config AVE_MAV_BAUD
         int "Speed of the autopilot port"
         default 921600
+    config AVE_EYES_TX
+        int "Pin: TX to the camera computer, -1 if there is none"
+        default 43
+    config AVE_EYES_RX
+        int "Pin: RX from the camera computer"
+        default 44
     config AVE_LIGHT_PIN
         int "Pin: light, -1 if there is none"
         default -1

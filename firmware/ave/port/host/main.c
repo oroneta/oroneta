@@ -12,6 +12,11 @@
  * 127.0.0.1, one per datagram:
  *
  *   alert CLASS CONFIDENCE LATITUDE LONGITUDE SENSOR ERROR_M        (as in ALERT of TRINO.md; 65535: only the direction is known)
+ *   eyes STATE FPS TEMP_C                                           (every second. STATE: starting, ready, standby, hot or fault. -1: unknown)
+ *
+ * With --pose PORT Ave tells it where the drone is, 10 times a second, to 127.0.0.1. Nobody listening changes nothing:
+ *
+ *   pose T_MS LAT LON ALT_M YAW PITCH ROLL ARMED                    (ALT above take-off, YAW from the true north, PITCH up and ROLL right side down are +)
  */
 #define _DEFAULT_SOURCE
 #define _DARWIN_C_SOURCE
@@ -74,7 +79,7 @@ static int open_port(port_t *p)
             if (!speed(p->baud) || tcgetattr(fd, &t)) { close(fd); return -1; }
             cfmakeraw(&t);
             t.c_cflag |= CLOCAL | CREAD;
-            t.c_cflag &= ~(tcflag_t)(CSTOPB | PARENB);
+            t.c_cflag &= ~(tcflag_t)(CSTOPB | PARENB | HUPCL);                  /* HUPCL: closing would restart many USB modules, and they forget the airtime that they spent */
             cfsetispeed(&t, speed(p->baud));
             cfsetospeed(&t, speed(p->baud));
             if (tcsetattr(fd, TCSANOW, &t)) { close(fd); return -1; }
@@ -120,13 +125,23 @@ static uint32_t w_random(void *c)
 static void w_signal(void *c, uint8_t bits, uint8_t m) { (void)c; printf("signal light=%d speaker=%d message=%d\n", bits & 1, bits >> 1 & 1, m); fflush(stdout); }
 static void w_log(void *c, const char *t) { (void)c; fprintf(stderr, "ave: %s\n", t); }
 
-static void on_line(ave_t *a, const char *l) { if (!ave_alert_line(a, l)) fprintf(stderr, "not an alert: %s\n", l); }
+static int pose_fd = -1;
+static struct sockaddr_in pose_to;
+static void w_pose(void *c, const char *t) { (void)c; if (pose_fd >= 0) sendto(pose_fd, t, strlen(t), 0, (struct sockaddr *)&pose_to, sizeof pose_to); }
+
+/* What is not understood is not written: it can be anything, and as much as the other side wants */
+static void on_line(ave_t *a, const char *l)
+{
+    static uint32_t bad, said;
+    if (ave_alert_line(a, l) || ave_eyes_line(a, l)) return;
+    if (!bad++ || now_ms() - said > 10000) { said = now_ms(); fprintf(stderr, "not understood: %u lines of the camera program so far\n", (unsigned)bad); }
+}
 
 int main(int argc, char **argv)
 {
     static ave_t a;
     static char text[16384], line[256];
-    static const ave_ops_t ops = { w_aris, w_mav, w_random, w_signal, w_log };
+    static ave_ops_t ops = { w_aris, w_mav, w_random, w_signal, w_log, NULL };
     const char *conf = NULL;
     port_t eyes = { .fd = -1 };
     char eyes_where[32];
@@ -141,9 +156,16 @@ int main(int argc, char **argv)
         else if (!strcmp(argv[i], "--mav")) mav.where = argv[i + 1];
         else if (!strcmp(argv[i], "--baud")) mav.baud = atoi(argv[i + 1]);
         else if (!strcmp(argv[i], "--alerts") && atoi(argv[i + 1]) > 0) { snprintf(eyes_where, sizeof eyes_where, "udp:%d", atoi(argv[i + 1])); eyes.where = eyes_where; }
+        else if (!strcmp(argv[i], "--pose") && atoi(argv[i + 1]) > 0 && atoi(argv[i + 1]) < 65536) {
+            pose_to.sin_family = AF_INET;
+            pose_to.sin_port = htons((uint16_t)atoi(argv[i + 1]));
+            pose_to.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+            if ((pose_fd = socket(AF_INET, SOCK_DGRAM, 0)) >= 0) fcntl(pose_fd, F_SETFL, O_NONBLOCK);
+            ops.pose = w_pose;
+        }
         else conf = NULL, argc = 0;
     }
-    if (!conf || (!check && (!aris.where || !mav.where || argc % 2 == 0))) { fprintf(stderr, "usage: ave --conf FILE --aris PORT --mav PORT [--baud N] [--alerts UDP_PORT]\n       ave --check FILE\nPORT: a serial device, udp:PORT or tcp:HOST:PORT\n"); return 2; }
+    if (!conf || (!check && (!aris.where || !mav.where || argc % 2 == 0))) { fprintf(stderr, "usage: ave --conf FILE --aris PORT --mav PORT [--baud N] [--alerts UDP_PORT] [--pose UDP_PORT]\n       ave --check FILE\nPORT: a serial device, udp:PORT or tcp:HOST:PORT\n"); return 2; }
     FILE *f = fopen(conf, "r");
     size_t n = f ? fread(text, 1, sizeof text - 1, f) : 0;
     if (!f || !feof(f)) { fprintf(stderr, "%s: cannot read it, or it is too long\n", conf); return 1; }

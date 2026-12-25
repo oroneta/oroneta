@@ -220,9 +220,16 @@ class Bridge:
             self._frame(typ, p, now, unix)
 
     def _frame(self, typ, p, now, unix):
-        if typ == 0xC4:                                             # READY: it restarted and forgot everything
-            self.mac, self.asking = None, None
+        if typ == 0xC4:                                             # READY: it restarted, or a radio that was missing appeared. It does not say which
+            self.mac = None
             self.next["info"] = now
+            if self.asking:                                         # not answered: say it again
+                self.asking[0][7] += 1
+                self.queue.appendleft(self.asking[0])
+                self.asking = None
+            old, self.waiting = self.waiting, {}                    # after a restart the handles begin again: the RESULT of another message would confirm these
+            for tag, _ in old.values():
+                self.done(tag, False)                               # the server says it again. An order has a number: nobody obeys it twice
         elif typ == 0x81 and len(p) >= 23:
             self.mac = p[4:10] if p[1] == 0 else None
         elif typ == 0x90 and len(p) >= 2 and self.asking:
@@ -410,7 +417,8 @@ def open_serial(path):
     fd = os.open(path, os.O_RDWR | os.O_NOCTTY | os.O_NONBLOCK)
     tty.setraw(fd)
     a = termios.tcgetattr(fd)
-    a[2] = (a[2] | termios.CLOCAL | termios.CREAD) & ~(termios.CSTOPB | termios.PARENB)
+    # Without HUPCL: when we close, the lines of the port do not move. In many USB boards that would restart the module, and it forgets the airtime that it spent
+    a[2] = (a[2] | termios.CLOCAL | termios.CREAD) & ~(termios.CSTOPB | termios.PARENB | termios.HUPCL)
     a[4] = a[5] = termios.B115200
     termios.tcsetattr(fd, termios.TCSANOW, a)
     return fd

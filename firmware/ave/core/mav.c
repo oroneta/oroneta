@@ -6,7 +6,7 @@ int mav_crc_extra(uint32_t id)
 {
     /* Each value is the CRC of the name and the fields of the message: test/mav_check.py calculates them again */
     static const struct { uint8_t id, x; } t[] = {
-        { MAV_HEARTBEAT, 50 }, { MAV_SYS_STATUS, 124 }, { MAV_SYSTEM_TIME, 137 }, { MAV_GPS_RAW_INT, 24 }, { MAV_GLOBAL_POSITION_INT, 104 },
+        { MAV_HEARTBEAT, 50 }, { MAV_SYS_STATUS, 124 }, { MAV_SYSTEM_TIME, 137 }, { MAV_GPS_RAW_INT, 24 }, { MAV_ATTITUDE, 39 }, { MAV_GLOBAL_POSITION_INT, 104 },
         { MAV_MISSION_REQUEST, 230 }, { MAV_MISSION_CURRENT, 28 }, { MAV_MISSION_COUNT, 221 }, { MAV_MISSION_CLEAR_ALL, 232 },
         { MAV_MISSION_ITEM_REACHED, 11 }, { MAV_MISSION_ACK, 153 }, { MAV_SET_GPS_GLOBAL_ORIGIN, 41 }, { MAV_MISSION_REQUEST_INT, 196 },
         { MAV_MISSION_ITEM_INT, 38 }, { MAV_COMMAND_LONG, 152 }, { MAV_COMMAND_ACK, 143 }, { MAV_SET_POSITION_TARGET_GLOBAL_INT, 5 }, { MAV_HOME_POSITION, 104 } };

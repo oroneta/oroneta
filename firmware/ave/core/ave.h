@@ -52,6 +52,7 @@ typedef struct {
     bool     finish;                                                    /* without link, it finishes the lap or the leg first */
     bool     repeat;                                                    /* Plus, Pro: says on the flock layer the orders heard on the backbone */
     bool     gnss;                                                      /* false: the nest gives position and time (Nano) */
+    bool     eyes;                                                      /* it has a camera program: the state says whether it sees */
     ave_place_t start;                                                  /* of the nest, only without GNSS */
 } ave_cfg_t;
 
@@ -78,6 +79,7 @@ typedef struct {
     uint32_t (*random)(void *ctx);
     void     (*signal)(void *ctx, uint8_t bits, uint8_t message_id);    /* light and speaker. May be NULL */
     void     (*log)(void *ctx, const char *text);                       /* may be NULL */
+    void     (*pose)(void *ctx, const char *line);                      /* may be NULL. It must not wait */
 } ave_ops_t;
 
 typedef enum { AVE_IDLE, AVE_GO, AVE_HOLD, AVE_ORBIT, AVE_ROUTE, AVE_RETURN, AVE_LAND, AVE_OTHER /* somebody else decided: a pilot or the autopilot */ } ave_goal_t;
@@ -107,7 +109,13 @@ typedef struct {
     ave_place_t pos, home;
     int32_t  alt_mm;                                                    /* above the take-off point */
     uint16_t speed_cms, course_cdeg;
+    int16_t  north_cms, east_cms, down_cms;
     bool     gnss_alert;
+
+    /* the camera program */
+    bool     eyes_spoke;
+    uint8_t  eyes_said;                                                 /* trino_eyes_t of its last line */
+    uint32_t eyes_at;
 
     /* clock */
     bool     has_time;
@@ -179,6 +187,11 @@ void ave_set_time(ave_t *a, uint32_t unix_s, uint32_t now);
 bool ave_alert(ave_t *a, uint8_t cls, uint8_t confidence, int32_t lat_e7, int32_t lon_e7, uint8_t sensor, uint16_t error_m);
 /** The same as text: "alert CLASS CONFIDENCE LATITUDE LONGITUDE SENSOR ERROR_M". False if it is not one. */
 bool ave_alert_line(ave_t *a, const char *line);
+/** The camera program says how it is, once a second: "eyes STATE FPS TEMP_C". It goes in the state, and changes nothing else. */
+bool ave_eyes_line(ave_t *a, const char *line);
+/** Whether there has been a line of it in the last 3 s */
+bool ave_eyes_here(const ave_t *a);
+trino_eyes_t ave_eyes(const ave_t *a);
 
 trino_mode_t ave_mode(const ave_t *a);
 /** An order as it arrived. Public for the tests. */

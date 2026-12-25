@@ -34,7 +34,7 @@ class Module:
             if self.dead:
                 continue
             if typ == 0x01:
-                out += frame(0x81, bytes([4, 0, 3, 0]) + ME + bytes(11) + struct.pack(">H", 2048) + b"2.4.0")
+                out += frame(0x81, bytes([4, 0, 3, 0]) + ME + bytes(11) + struct.pack(">H", 2048) + b"2.4.2")
             elif typ == 0x20:
                 out += frame(0xA0, bytes([0, 7, 0, 1, 0xF6, 0xFF, 0x9C, 0, 0]) + DRONE + DRONE + bytes(8))
             elif typ == 0x10:
@@ -306,6 +306,23 @@ class Decisions(unittest.TestCase):
         self.assertEqual(w.b.mac, ME)
         self.assertEqual(len(w.said(1)), 1)
 
+    def test_module_forgets(self):
+        """READY with messages on their way: not answered, it is said again; not confirmed, the server knows, and an old handle confirms nothing."""
+        w = World()
+        w.b.received(typed(0, DRONE, STATE, of(7, 3, 90)), w.now, w.unix)
+        w.tx(to=7, typ=1, data=b"a", reliable=True, tag="confirmed?")
+        w.b.tick(w.now, w.unix)
+        w.b.received(frame(0x90, b"\0\0"), w.now, w.unix)                            # handle 0, and its RESULT does not come
+        w.pending = b""
+        w.tx(to=7, typ=1, data=b"b", reliable=True, tag="answered?")
+        w.b.tick(w.now, w.unix)
+        w.pending, w.module.handle, w.module.sent = b"", -1, []                       # it restarts: the handles begin again
+        w.b.received(frame(0xC4, b"\0") + frame(0xC4, b"\0"), w.now, w.unix)          # twice, as when its second radio appears
+        self.assertEqual(w.got("done"), [{"t": "done", "tag": "confirmed?", "ok": False}])
+        w.run(3)
+        self.assertEqual([m["data"] for m in w.said(1)], [b"b"])
+        self.assertEqual(w.got("done")[1:], [{"t": "done", "tag": "answered?", "ok": True}])
+
     def test_rubbish(self):
         r = random.Random(3)
         w = World()
@@ -328,6 +345,17 @@ class Decisions(unittest.TestCase):
             self.assertEqual(state(bytes.fromhex(v["hex"])), (*(v["fields"].get(k) for k in ("short_id", "mode", "battery")), v["fields"].get("alt_cm", 0) / 100), v["name"])
         self.assertIsNone(state(b""))
         self.assertIsNone(state(of(7, 0, 90)[:-1]))
+
+    def test_frame_cut_in_half(self):
+        """The module restarts in the middle of its answer: READY, that comes behind, must not be lost."""
+        long, ready = frame(0xA0, bytes([0xA5, 1, 2]) * 1237), frame(0xC4, b"\0")
+        for cut in [*range(1, 40), *range(40, len(long), 97)]:
+            f = Frames()
+            self.assertEqual(list(f.feed(long[:cut], 0)), [])
+            self.assertEqual(list(f.feed(ready, 0.31))[-1:], [(0xC4, b"\0")], cut)     # after a silence: at once
+            f = Frames()
+            out = list(f.feed(long[:cut], 0)) + list(f.feed(ready, 0.2)) + list(f.idle(0.51))
+            self.assertEqual(out[-1:], [(0xC4, b"\0")], cut)                          # without one: at the next
 
     def test_frames(self):
         f = Frames()

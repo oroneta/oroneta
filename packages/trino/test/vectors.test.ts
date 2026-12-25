@@ -11,7 +11,7 @@ const dest = ["all", "one", "group"];
 
 /** Our objects in the raw units of the vectors. */
 const read: Record<string, (b: Uint8Array) => F> = {
-  state: (b) => { const s = T.decodeState(b); return { lat_e7: s.lat === undefined ? undefined : e7(s.lat), lon_e7: s.lon === undefined ? undefined : e7(s.lon), alt_cm: Math.round(s.alt * 100), speed_cms: Math.round(s.speed * 100), dir_ddeg: Math.round(s.direction * 10), battery: s.battery, mode: T.MODES.indexOf(s.mode), short_id: s.shortId, last_order: s.lastOrder, no_fly: s.noFly }; },
+  state: (b) => { const s = T.decodeState(b); return { lat_e7: s.lat === undefined ? undefined : e7(s.lat), lon_e7: s.lon === undefined ? undefined : e7(s.lon), alt_cm: Math.round(s.alt * 100), speed_cms: Math.round(s.speed * 100), dir_ddeg: Math.round(s.direction * 10), battery: s.battery, mode: T.MODES.indexOf(s.mode), short_id: s.shortId, last_order: s.lastOrder, no_fly: s.noFly, eyes: s.eyes === undefined ? undefined : T.EYES.indexOf(s.eyes) }; },
   order: (b) => {
     const o = T.decodeOrder(b) as F;
     return { op: T.OPS.indexOf(o.op) + 1, order_id: o.id, dest: dest.indexOf(o.dest), target: o.target, issued_at: o.issuedAt, ttl_s: o.ttlS,
@@ -44,4 +44,9 @@ test("a long route is split into parts of 12", () => {
   const parts = T.encodeRoute(9, pts).map(T.decodeRoutePart);
   assert.deepEqual(parts.map((p) => p.points.length), [12, 12, 6]);
   assert.throws(() => T.encodeRoute(9, Array.from({ length: 97 }, () => pts[0]!)), T.TrinoError);
+});
+
+test("eyes: another value is malformed", () => {
+  const b = T.encodeState({ shortId: 7, mode: "hold", battery: 50, alt: 0, speed: 0, direction: 0, eyes: "off" });
+  assert.equal(T.decodeState(b).eyes, "off"); b[b.length - 1] = 4; assert.throws(() => T.decodeState(b), /eyes/); b[b.length - 1] = 255; assert.throws(() => T.decodeState(b), /eyes/);
 });

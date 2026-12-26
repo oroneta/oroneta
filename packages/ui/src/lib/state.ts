@@ -36,6 +36,8 @@ export function airLimit(s: Snapshot): string | null {
 }
 /** Below this share, a patrol is not being kept as promised. */
 const KEPT_PCT = 95;
+/** Minutes. Before this, the flight of the first drone from its nest weighs too much in the share. Somebody missing is still said, and so is a warning of the server. */
+const FIRST_MIN = 20;
 /** How well a patrol was really kept, in words. */
 export function kept(w: PatrolWatch, now: number): { text: string; more?: string; low: boolean; /** The reason, from the server. */ why?: string } {
   const said = counted(w, now);
@@ -43,10 +45,10 @@ export function kept(w: PatrolWatch, now: number): { text: string; more?: string
   return w.warning ? { text: said.text, ...(w.kind === "rounds" && said.more && { more: said.more }), low: said.low || w.warning.late, why: w.warning.text.replace(/^[^:]+: /, "") } : said;
 }
 function counted(w: PatrolWatch, now: number): { text: string; more?: string; low: boolean } {
-  const p = t.patrol, low = w.windowMin > 0 && w.pct < KEPT_PCT;
+  const p = t.patrol, low = w.windowMin > 0 && w.pct < KEPT_PCT, first = w.windowMin < FIRST_MIN;
   if (w.kind === "rounds") return { text: w.due ? p.rounds(w.done ?? 0, w.due) : p.notDue, ...(w.lastAt && { more: p.last(hourMinute(w.lastAt)) }), low };
   const empty = w.emptySince === undefined ? null : Math.floor((now - w.emptySince) / 60_000);
-  return { text: w.windowMin ? p.share(pct(w.pct), duration(w.windowMin * 60)) : p.started, ...(empty !== null && { more: empty ? p.empty(duration(empty * 60)) : p.emptyNow }), low };
+  return { text: !first ? p.share(pct(w.pct), duration(w.windowMin * 60)) : p.started, ...(empty !== null && { more: empty ? p.empty(duration(empty * 60)) : p.emptyNow }), low: low && !first };
 }
 /** Whether people outside can connect. Losing it does not stop anything at the site. */
 export const remoteAccess = (s: Snapshot) => s.site.remoteAccess !== false && !s.events?.includes("internet_down");

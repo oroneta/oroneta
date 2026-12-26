@@ -81,7 +81,10 @@ describe("patrols", () => {
   const min = 60_000, now = 500 * min;
   it("says how much of the time somebody was there, and since when nobody is", () => {
     expect(kept({ routeId: "R", kind: "continuous", pct: 79, windowMin: 240, emptySince: now - 6.5 * min }, now)).toEqual({ text: "79% of the last 4 h", more: "Nobody there for 6 min", low: true });
-    expect(kept({ routeId: "R", kind: "continuous", pct: 95, windowMin: 12 }, now)).toEqual({ text: "95% of the last 12 min", low: false });
+    expect(kept({ routeId: "R", kind: "continuous", pct: 95, windowMin: 20 }, now)).toEqual({ text: "95% of the last 20 min", low: false });
+    // The first drone is still on its way: a share of two minutes says nothing. Somebody missing is said all the same.
+    expect(kept({ routeId: "R", kind: "continuous", pct: 53, windowMin: 2 }, now)).toEqual({ text: "Just started", low: false });
+    expect(kept({ routeId: "R", kind: "continuous", pct: 53, windowMin: 8, emptySince: now - 4 * min, warning: { since: now, late: true, text: "Quays: Nobody watching for 4 min." } }, now)).toMatchObject({ low: true, why: "Nobody watching for 4 min." });
     expect(kept({ routeId: "R", kind: "continuous", pct: 0, windowMin: 0, emptySince: now }, now)).toEqual({ text: "Just started", more: "Nobody there right now", low: false });
   });
   it("counts rounds", () => {

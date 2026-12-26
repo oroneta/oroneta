@@ -34,7 +34,7 @@ The computer lowered each drone's model into the cones, centred and moved to twe
 * Docking QN020: smallest gap body to nest 10 mm centred, 15 mm at half capture, 19 mm at 90 % capture: OK
 * Docking QN035: smallest gap body to nest 7 mm centred, 5 mm at half capture, 9 mm at 90 % capture: OK
 * Docking QN060: smallest gap body to nest 13 mm centred, 21 mm at half capture, 26 mm at 90 % capture: OK
-* Docking QN100: smallest gap body to nest 39 mm centred, 49 mm at half capture, 29 mm at 90 % capture: OK
+* Docking QN100: smallest gap body to nest 9 mm centred, 9 mm at half capture, 9 mm at 90 % capture: OK
 * Docking QN210: smallest gap body to nest 28 mm centred, 28 mm at half capture, 28 mm at 90 % capture: OK
 
 ## Printed parts (size M)

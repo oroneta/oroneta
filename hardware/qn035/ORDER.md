@@ -29,7 +29,9 @@ Parts cost about **394 EUR** at the price of one unit, without printing service,
 | `stl/mask.stl` | 1 | 2.2 mm |
 | `stl/leg.stl` | 4 | solid |
 
-Tell the print service: *units are millimetres; parts are already turned; layers of 0.2 mm; supports inside the shells are allowed; do not scale; do not glue.* `logo_inlay` goes inside the canopy as a second colour. If the service prints one colour, leave it out and paint the recess.
+Tell the print service: *units are millimetres; parts are already turned; layers of 0.2 mm; supports inside the shells are allowed; do not scale; do not glue.*
+
+`logo_inlay` goes inside the canopy as a second colour. If the service prints one colour, leave it out and paint the recess.
 
 ## 3. Turned feet
 

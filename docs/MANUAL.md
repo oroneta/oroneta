@@ -9,7 +9,7 @@ For whoever installs and operates a site. **Draft for prototypes: nothing here h
 | QN020 | Nano | Indoors | 1 | 174 g | 5 min | XS |
 | QN035 | Micro | A fast first look | 1 | 243 g | 11 min | S |
 | QN060 | Mini | Rounds and alarm checks | 2 | 989 g | 24 min | S |
-| QN100 | Plus | 360° patrol. Can repeat orders | 2 | 2572 g | 21 min | M |
+| QN100 | Plus | 360° patrol. Can repeat orders | 2 | 2923 g | 26 min | M |
 | QN210 | Pro | Long watch. Can repeat orders | 2 | 8416 g | 46 min | L |
 | Centinela | - | The tower. Joins the drones to the site's network | 2 | - | - | - |
 

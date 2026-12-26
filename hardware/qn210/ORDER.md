@@ -57,7 +57,7 @@ Parts cost about **8394 EUR** at the price of one unit, without printing service
 | `stl/nose_glass.stl` | 1 | polished and lacquered |
 | `stl/face.stl` | 1 | holds both eyes |
 
-Tell the print service: *units are millimetres; parts are already turned; layers of 0.2 mm; supports inside the shells are allowed; do not scale; do not glue.* `logo_inlay` goes inside the canopy as a second colour. If the service prints one colour, leave it out and paint the recess.
+Tell the print service: *units are millimetres; parts are already turned; layers of 0.2 mm; supports inside the shells are allowed; do not scale; do not glue.*
 
 ## 3. Carbon workshop
 

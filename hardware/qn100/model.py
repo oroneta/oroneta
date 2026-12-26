@@ -1,26 +1,30 @@
-"""QN100 Plus: 10 inch patrol quadcopter. Carbon tubes between two plates, 360 view from one lens above and one below."""
+"""QN100 Plus. The patrol drone: 18 cells in one flat layer under a shell that follows the circles of the propellers, standing carbon blades as arms,
+slanted carbon legs that end in one piece with their feet, two 360 degree lenses, a camera and a thermal camera under the brow, two fins with the antennas.
+python model.py quick | check | web | all | draft     FINISH=light or dark     PARA=1 adds the parachute pod, an option"""
 import os, sys
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "common"))
-from oro import *
-
-A = Assembly("QN100", "Plus", "qn100")
-D = "2026-12-24"; CN = "China (unverified)"
+os.environ.setdefault("FINISH", "light"); HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [os.path.join(HERE, "..", "common"), HERE]
+import oro, math, re, numpy as np
+from oro import MATERIALS
+from solids import *
+from meshasm import MeshAssembly
+if os.environ["FINISH"] == "dark": MATERIALS["graphite"] = ((.026, .026, .034), 0.0, .50, MATERIALS["graphite"][3])
+MATERIALS["cells"] = ((0.10, 0.09, 0.16), 0.0, 0.40, 2.5); PARA = os.environ.get("PARA") == "1"
+D = "2026-12-25"; CN = "China (unverified)"; DIR = os.path.basename(HERE)
+A = MeshAssembly("QN100", "Plus", DIR)
+# ---------------------------------------------------------------- bought parts
 A.buy("motor", "BrotherHobby Avenger 3110 730KV, 6S", 4, 76.0, 38, "https://rcdrone.top/products/src-162-brotherhobby-avenger-3110-730kv-900kv-motor-cw", "mass and 3.3 kg+ maximum pull from shop; 19 mm bolt circle assumed; price is an estimate", origin=CN)
 A.buy("propeller", "HQProp 10x5x3 glass-fibre nylon, 2 CW + 2 CCW", 4, 17.0, 3.5, "https://www.hqprop.com", "estimate, not checked", origin=CN)
 A.buy("esc", "Holybro Tekko32 F4 4-in-1 50A AM32, 4-6S, 30.5x30.5 mm", 1, 13.8, 80, "https://www.getfpv.com/holybro-tekko32-50a-4-6s-am32-4-in-1-esc-30-5x30-5-f4-mcu.html", "mass, size and 85.99 USD from shop, "+D, origin=CN)
 A.buy("autopilot", "Holybro Pixhawk 6C Mini (ArduPilot)", 1, 39.2, 165, "https://holybro.com/products/pixhawk-6c-mini", "176.99 USD from maker; 53.3x39x16.2 mm and 39.2 g from docs.px4.io", origin=CN, alt="ARK FPV or ARKV6X, USA built (https://arkelectron.com, https://docs.px4.io/main/en/flight_controller/ark_fpv.html)")
 A.buy("power", "Power monitor and 5.2 V 5 A step-down for the computer, 12 V 2 A for lights and speaker", 1, 32.0, 45, "generic", "estimate")
-A.buy("cell", "Molicel INR-21700-P50B 5000 mAh cell (pack 6S2P)", 12, 70.0, 5.0, "https://www.nkon.nl/en/rechargeable/molicel-inr21700-p50b-5000mah-50a.html", "datasheet and shop, "+D, origin="Taiwan (unverified)")
-A.buy("pack", "Pack extras: nickel, 6S battery monitor, NTC, XT60, wrap", 1, 55.0, 30, "generic", "estimate")
+A.buy("cell", "Molicel INR-21700-P50B 5000 mAh cell (pack 6S3P, 324 Wh)", 18, 70.0, 5.0, "https://www.nkon.nl/en/rechargeable/molicel-inr21700-p50b-5000mah-50a.html", "datasheet and shop, "+D, origin="Taiwan (unverified)")
+A.buy("pack", "Pack extras for 18 cells: nickel, 6S battery monitor, NTC, XT90, insulating rings, wrap", 1, 75.0, 38, "generic", "estimate")
 A.buy("radio", "Pluma Duo: two ARIS-compatible radios (backbone and flock) on one 36x36 mm board", 1, 9.0, 45, "hardware/pluma (own design)", "target, board not built", origin="made by us")
 A.buy("ant868", "868 MHz sleeve dipole, flexible, U.FL or SMA lead", 2, 8.0, 9, "generic", "estimate; measure match with a VNA")
-A.buy("computer", "Raspberry Pi 5 8 GB", 1, 46.0, 95, "https://www.raspberrypi.com/products/raspberry-pi-5/", "mass from common knowledge, price is an estimate", origin="UK (unverified)", alt="already non-Chinese")
-A.buy("ai", "Raspberry Pi AI HAT+ 13 TOPS (Hailo-8L)", 1, 34.0, 70, "https://www.raspberrypi.com/products/ai-hat/", "70 USD from maker; 34 g from waveshare.com", origin="UK, accelerator from Israel (unverified)", alt="already non-Chinese")
 A.buy("video", "Video radio module, replaceable, in a USB 3 bay of 60x45x12 mm. First version: 2.4 GHz Wi-Fi limited to 100 mW EIRP", 1, 15.0, 30, "hardware/INTERFACES.md", "estimate; exact module to choose")
 A.buy("antvideo", "2.4 GHz antenna, U.FL lead", 2, 3.0, 4, "generic", "estimate")
 A.buy("fisheye", "Arducam 12.3 MP IMX477 with 220 deg fisheye lens (B0697)", 2, 16.0, 95, "https://www.arducam.com/arducam-12-3mp-hq-220-degree-fisheye-mipi-camera-for-raspberry-pi.html", "220 deg from maker; mass and price are estimates")
 A.buy("thermal", "InfiRay Tiny1-C 256x192 thermal core with USB adapter", 1, 8.0, 250, "https://www.infiray.com/products/tiny1-c-micro-uncooled-ir-camera-sensor-module.html", "core 2.5 g from maker, adapter mass estimated; 266 USD at rcdrone.top", origin=CN, alt="Teledyne FLIR Lepton 3.5 160x120, USA (https://www.flir.com/products/lepton/)")
-A.buy("gnss", "Holybro DroneCAN H-RTK F9P Helical with compass", 1, 61.2, 205, "https://holybro.com/products/dronecan-h-rtk-f9p-helical", "61.2 g, size and 219 USD from maker, "+D, origin=CN+", receiver from Switzerland", alt="ARK RTK GPS, USA (https://arkelectron.com)")
 A.buy("flow", "MicoAir MTF-01P optical flow and 12 m lidar", 1, 8.0, 32, "https://www.rotorama.com/product/micoair-mtf-01p-optical-flow-a-range-sensor", "mass and price from shop, "+D, origin=CN, alt="ARK Flow, USA (https://arkelectron.com)")
 A.buy("speaker", "50 mm 8 ohm 5 W waterproof speaker with class D amplifier", 1, 62.0, 18, "generic", "estimate")
 A.buy("light", "Two 10 W white LEDs on one aluminium core, with driver", 1, 24.0, 18, "generic", "estimate")
@@ -30,187 +34,184 @@ A.buy("halt", "Halt: flight termination independent of the autopilot. Own contro
 A.buy("halt_switch", "Solid-state switch between battery and ESC, 40 V, 120 A, driven only by Halt", 1, 15.0, 22, "hardware/INTERFACES.md (own design)", "target, board not designed", origin="made by us")
 A.buy("rc", "ELRS 2.4 GHz receiver for the safety pilot", 1, 1.0, 14, "https://www.expresslrs.org", "estimate; works with ArduPilot over CRSF")
 A.buy("charge", "Charge board: four foot wires, ideal diode, cell balancer, foot ID resistor (for the Nest)", 1, 12, 22, "hardware/INTERFACES.md (own design)", "target, board not designed", origin="made by us")
-A.buy("wiring", "Wires, XT60, 1000 uF 35 V capacitor, connectors, straps, sleeves", 1, 105.0, 30, "generic", "estimate")
+A.buy("wiring", "Wires, XT90, 1000 uF 35 V capacitor, connectors, straps, sleeves", 1, 105.0, 30, "generic", "estimate")
 A.buy("seal", "EPDM gaskets, coating, pressure vent", 1, 12.0, 12, "generic", "estimate")
-
-R = 127.0; MX, MY = 134.0, 180.0
-Z1, ZT, Z2 = 2.0, 10.0, 18.0               # lower plate top, tube axis, upper plate bottom
-TOP = 20.0
-MOT = [(MX, -MY, 1), (-MX, MY, 1), (MX, MY, -1), (-MX, -MY, -1)]
-u = np.array([0.5, 0.866])
-FY = 130.0; FX = MX-(MY-FY)*u[0]/u[1]       # nest M foot pattern: 105.1 x 130
-OUT = [(-190, 13, 16), (-105, 37, 40), (0, 47.5, 53), (95, 43, 47), (165, 27, 30)]
-BEL = [(-190, 13, 12), (-105, 37, 46), (0, 47.5, 57), (95, 43, 52), (165, 27, 33)]
-NB = 2.9                                   # squarer belly: it holds the battery
-W = 1.6; SPL = 55.0
-col = lambda c, i: [q[i] for q in c]
-wid = lambda x: float(smooth(col(OUT, 0), col(OUT, 1), x))
-def axis_x(y, z, x0, x1, r): return Location((x0, y, z), (0, 90, 0)) * Cylinder(r, x1-x0, align=(Align.CENTER, Align.CENTER, Align.MIN))
-
-def outline(x0, x1, inset=0.0, n=19):
-    xs = np.linspace(x0, x1, n); ws = [wid(x)-inset for x in xs]
-    return make_face([Edge.make_spline([Vector(x, w) for x, w in zip(xs, ws)]), Edge.make_line((x1, ws[-1]), (x1, -ws[-1])),
-                      Edge.make_spline([Vector(x, -w) for x, w in zip(xs[::-1], ws[::-1])]), Edge.make_line((x0, -ws[0]), (x0, ws[0]))])
-
-# --- plates
-quad = [(sx, sy) for sx in (1, -1) for sy in (1, -1)]
-CL = []                                    # clamp screws
-for sx, sy in quad:
-    c = np.array([44.0, 24.1])
-    for a in (-11, 11):
-        for b in (-11.5, 11.5):
-            q = c + u*b + np.array([-u[1], u[0]])*a; CL.append((sx*q[0], sy*q[1]))
-BOSS = [(118, 32), (118, -32), (0, 40.4), (0, -40.4), (-104, 29), (-104, -29)]
-cl_holes = [Location(p) * Circle(1.6) for p in CL]
-low = outline(-182, 140, 2.2) - cl_holes - [Location(p) * Circle(1.7) for p in BOSS]
-low = low - [Location(p) * Circle(1.6) for p in square(30.5)] - [Location((-146, 0)) * SlotOverall(38, 20)] - [Location((-172, s*7.5)) * Circle(1.6) for s in (1, -1)]
-low = low - [Location((x, 0)) * SlotOverall(26, 16) for x in (72, 104)] - [Location((x, s*36)) * Rectangle(20, 3) for x in (-52, 78) for s in (1, -1)] - [Location((-85+a, b)) * Circle(1.6) for a, b in square(30.5)]
-upp = outline(-112, 124, 2.2) - cl_holes - [Location(p) * Circle(1.7) for p in BOSS] - [Location((0, 0)) * Rectangle(26, 30)] - [Location((-82, 0)) * SlotOverall(34, 24)] - [Location((86, 0)) * SlotOverall(40, 30)]
-low, upp = Sketch() + low, Sketch() + upp
-A.add("lower_plate", extrude(low, 2, dir=(0, 0, 1)), "carbon", "cut", note="3K carbon plate 2.0 mm"); A.dxf("lower_plate_2mm", low)
-A.add("upper_plate", extrude(upp.moved(Location((0, 0, Z2))), 2, dir=(0, 0, 1)), "carbon", "cut", note="3K carbon plate 2.0 mm"); A.dxf("upper_plate_2mm", upp)
-
-# --- arms, clamps, motor mounts, legs
-LEGH = 104.0
-for i, (x, y, cw) in enumerate(MOT):
-    sx, sy = math.copysign(1, x), math.copysign(1, y); uu = np.array([sx*u[0], sy*u[1]]); ang = math.degrees(math.atan2(uu[1], uu[0]))
-    m = np.array([x, y]); inner = np.array([sx*44, sy*24.1]) - uu*16; c = np.array([sx*44, sy*24.1])
-    A.add(f"arm_tube_{i+1}", tube((*inner, ZT), (*(m+uu*14), ZT), 16, 14), "carbon", "cut", pn="arm_tube", note="woven carbon tube 16x14 mm, cut to length")
-    blk = Location((c[0], c[1], Z1), (0, 0, ang)) * box(0, 0, 0, 34, 31, 16, 3)
-    bore = tube((*(inner-uu*20), ZT), (*(m+uu*40), ZT), 16.1, 0)
-    blk = blk - bore - [cyl(px, py, 0, 30, 1.6) for px, py in CL if px*sx > 0 and py*sy > 0]
-    A.add(f"arm_clamp_{i+1}", blk, "pa_cf", "printed", pn="arm_clamp", fill=0.8, note="PA6-CF, 5 walls, 50 % infill")
-    # motor mount: sleeve with a round pad on top
-    sl = tube((*(m-uu*28), ZT), (*(m+uu*17), ZT), 22, 0) + cyl(x, y, ZT, Z2+4, 20.5) + Location((x+uu[0]*17, y+uu[1]*17, ZT)) * Sphere(11)
-    sl = sl - tube((*(m-uu*40), ZT), (*(m+uu*14.2), ZT), 16.1, 0) - cyl(x, y, Z2+2.0, Z2+9, 4) - [cyl(px, py, ZT+8.5, Z2+9, 1.6) for px, py in square(19/2**.5, x, y)]
-    sl = sl - cyl(*(m-uu*24), ZT-20, ZT+20, 1.6)
-    A.add(f"motor_mount_{i+1}", sl, "pa_cf", "printed", pn="motor_mount", fill=0.8, rot=(180, 0, 0), note="PA6-CF, 5 walls, 50 % infill, epoxy to the tube")
-    A.add(f"mount_screw_{i+1}", bolt(*(m-uu*24), ZT+11.3, 3, 24, head_h=2.0, head_d=5.5), "steel", "fastener")
-    t = [p for p in A.parts if p.name == f"arm_tube_{i+1}"][0]; t.shape = t.shape - cyl(*(m-uu*24), ZT-20, ZT+20, 1.6)
-    b, bl, sh = motor(x, y, Z2+4, 37.6, 24, 5, 14, mount=(19, 3), base_d=28)
-    A.unit("motor", f"motor_{i+1}_base", b, "motor", group=f"rotor{i}"); A.add(f"motor_{i+1}_bell", bl, "motor_v" if i in (0, 2) else "motor", mass=0, group=f"rotor{i}"); A.add(f"motor_{i+1}_shaft", sh, "steel", mass=0, group=f"rotor{i}")
-    A.unit("propeller", f"propeller_{i+1}", prop(x, y, Z2+28.1, 254, 127, 3, 20, 9, cw=cw, chord=25, rot=25*i), "prop", pn="propeller_"+("ccw" if cw > 0 else "cw"), group=f"rotor{i}")
-    A.disc(x, y, Z2+32.6, R, 12)
-    # leg on the tube
-    fx, fy = sx*FX, sy*FY
-    leg = loft([Location((fx-sx*a, fy, z), (0, 0, ang)) * Ellipse(p/2, q/2) for z, p, q, a in ((ZT-1, 30, 25, 0), (-18, 17, 12, 3), (-60, 13, 10.5, 4), (-88, 12.5, 12.5, 1), (-LEGH, 13, 13, 0))])
-    leg = leg + tube((*(np.array([fx, fy])-uu*14), ZT), (*(np.array([fx, fy])+uu*14), ZT), 21.5, 0) - bore - cyl(fx, fy, -LEGH-1, -LEGH+9, 2.05) - cyl(fx, fy, ZT, ZT+15, 1.6)
-    A.add(f"leg_{i+1}", leg, "pa_cf", "printed", pn="leg_"+("left" if x*y > 0 else "right"), fill=0.6, rot=(0, 90, 0), note="PA6-CF, 4 walls, 25 % infill, lies on its side")
-    A.add(f"foot_contact_{i+1}", (Location((fx, fy, -LEGH-1.6)) * Sphere(6.2) & box(fx, fy, -LEGH-9, 20, 20, 9)) + cyl(fx, fy, -LEGH, -LEGH+8.5, 2.0), "gold", "fastener")
-    for k, (px, py) in enumerate(square(19/2**.5, x, y)): A.add(f"motor_screw_{i}{k}", cyl(px, py, Z2+.8, Z2+8, 1.5), "steel", "fastener", group=f"rotor{i}")
-for i, (px, py) in enumerate(CL): A.add(f"clamp_screw_{i+1}", bolt(px, py, TOP, 3, 22, head_h=1.7, head_d=5.5) , "steel", "fastener")
-
-# --- wing roots: they turn the tube into a swept wing where it leaves the body
-fence = extrude(outline(-188, 160, 0.0).moved(Location((0, 0, -10))), 50, dir=(0, 0, 1))
-for i, (x, y, cw) in enumerate(MOT):
-    sx, sy = math.copysign(1, x), math.copysign(1, y); uu = np.array([sx*u[0], sy*u[1]]); c = np.array([sx*44, sy*24.1])
-    sec = []
-    for d, cw_, ht in ((6, 60, 17.0), (30, 50, 17.4), (55, 33, 18.6), (84, 20.4, 20.4)):
-        q = c + uu*d
-        pl = Plane(origin=(q[0], q[1], ZT), x_dir=(-uu[1], uu[0], 0), z_dir=(uu[0], uu[1], 0))
-        sec.append(pl * Ellipse(cw_/2, ht/2))
-    wing = loft(sec) - fence - tube((*(c-uu*30), ZT), (*(c+uu*120), ZT), 16.2, 0)
-    A.add(f"wing_root_{i+1}", wing.solids().sort_by(Solid.volume)[-1], "back", "printed", pn="wing_root_"+("a" if x*y > 0 else "b"), fill=0.35, rot=(0, 0, 0), note="ASA, 2 walls, 8 % infill, glue to the tube")
-
-# --- shells
-co, ci = hull(OUT, TOP, 1), hull(OUT, TOP, 1, d=W, ends=(W, 0))
-def lip(c, z, up): return (hull(c, z, up, d=W*0.5, ends=(1, 0), n=2.4 if up > 0 else NB) - hull(c, z, up, d=5, ends=(5, 0), n=2.4 if up > 0 else NB)) & box(-8, 0, z if up > 0 else z-2.4, 330, 200, 2.4)
-clr = [cyl(px, py, TOP-1, TOP+2.3, 3.2) for px, py in CL]
-can = co - ci + lip(OUT, TOP, 1) + [cyl(x, y, TOP, TOP+10, 4.4) & co for x, y in BOSS] - [cyl(x, y, TOP-1, TOP+8, 2.1) for x, y in BOSS] - clr
-top_z = lambda x: TOP+float(smooth(col(OUT, 0), col(OUT, 2), x))
-CAMX = 104.0; ct = top_z(CAMX)
-can = can + (cone(CAMX, 0, ct-12, ct+7, 24, 15.5) - hull(OUT, TOP, 1, d=W*.5, ends=(1, 0))) - cyl(CAMX, 0, ct-20, ct+20, 10.5)
-GX = -112.0; gz = top_z(GX)
-can = can + (cone(GX, 0, gz-14, gz+5, 23, 16.5) - hull(OUT, TOP, 1, d=W*.5, ends=(1, 0))) - cyl(GX, 0, gz-30, gz+20, 14.2)
-logo = logo_prism(128, 40, 110, cx=-6) & (co - hull(OUT, TOP, 1, d=0.6, ends=(.6, 0)))
-can = can - logo - box(163.5, 0, TOP-1, 5, 48, 5)
-A.add("canopy_rear", can & box(SPL-250, 0, 0, 500, 200, 200), "back", "printed", note="ASA, 1.6 mm wall; bond or bolt to the front half with the joint ring")
-A.add("canopy_front", can & box(SPL+250.1, 0, 0, 500, 200, 200), "back", "printed", note="ASA, 1.6 mm wall")
-A.add("logo_inlay", logo, "logo", "printed", note="second colour, printed together with canopy")
-bo, bi = hull(BEL, 0, -1, n=NB), hull(BEL, 0, -1, n=NB, d=W, ends=(W, 0))
-bot_z = lambda x: -float(smooth(col(BEL, 0), col(BEL, 2), x))
-bell = bo - bi + lip(BEL, 0, -1) + [cyl(x, y, -80, 0, 5.4) & bo for x, y in BOSS] - [cyl(x, y, -80, 1, 1.7) for x, y in BOSS] - [cyl(x, y, -80, -12, 3.2) for x, y in BOSS]
-bell = bell - [cyl(px, py, -3.4, 1, 3.4) for px, py in CL] - box(163.5, 0, -4, 5, 48, 5)
-cb = bot_z(CAMX); SPX = -104.0; sb = bot_z(SPX)
-bell = bell + ((Location((CAMX, 0, cb-7)) * Cone(15.5, 24, 19, align=(Align.CENTER, Align.CENTER, Align.MIN))) - hull(BEL, 0, -1, n=NB, d=W*.5, ends=(1, 0))) - cyl(CAMX, 0, cb-20, cb+20, 10.5)
-bell = bell - [Location((SPX+a*9, b*9, 0)) * cyl(0, 0, -70, -8, 2.4) for a in (-1, 0, 1) for b in (-1, 0, 1)] - box(136, 0, -70, 14, 24, 45, 3)
-bell = bell - [Location((x, s*46, -14), (0, 0, 0)) * Box(5, 14, 14) for x in (-18, -8, 2+10, 22) for s in (1, -1)]
-bz = bot_z
-MZ = min(bz(x) for x in np.linspace(-34-24, -34+24, 9))-.4; ML = Location((-34, 0, MZ), (180, 0, 0))   # flat pad with the marking plate
-bell = bell + (box(-34, 0, MZ, 47, 31, 9, 3) - hull(BEL, 0, -1, n=NB, d=W*.5, ends=(1, 0))) - plate_recess(ML, 44, 28)
-marking(A, ML, 44, 28, "QN100")
-A.add("belly", bell & box(SPL-250, 0, -120, 500, 200, 121), "belly", "printed", rot=(180, 0, 0), note="ASA, 1.6 mm wall")
-A.add("throat", bell & box(SPL+250.1, 0, -120, 500, 200, 121), "throat", "printed", rot=(180, 0, 0), note="ASA violet, 1.6 mm wall")
-wa = extrude(outline(-188, 160, 0.4).moved(Location((0, 0, Z1+.1))), 15.8, dir=(0, 0, 1)) - extrude(outline(-186, 162, 2.0).moved(Location((0, 0, 0))), 30, dir=(0, 0, 1))
-wa = wa - [tube((sx*20, sy*(24.1-24*u[1]/u[0]), ZT), (sx*MX, sy*MY, ZT), 16.6, 0) for sx, sy in quad] - [cyl(x, y, 0, 30, 3.2) for x, y in BOSS]
-wa = wa - [Location((c_[0], c_[1], 0), (0, 0, math.degrees(math.atan2(c_[1]/abs(c_[1])*u[1], c_[0]/abs(c_[0])*u[0])))) * box(0, 0, 0, 34.6, 31.6, 30, 3) for c_ in [(sx*44, sy*24.1) for sx, sy in quad]]
-A.add("waist_rear", wa & box(SPL-250, 0, 0, 500, 200, 60), "petg", "printed", note="PETG, closes the gap between the plates")
-A.add("waist_front", wa & box(SPL+250.1, 0, 0, 500, 200, 60), "petg", "printed", note="PETG, closes the gap between the plates")
-for i, (x, y) in enumerate(BOSS):
-    A.add(f"shell_screw_{i+1}", bolt(x, y, -12, 3, 40, down=False), "steel", "fastener")
-    A.add(f"shell_insert_{i+1}", insert(x, y, TOP+.2, 5.7, 4.2, 3), "brass", "fastener")
-    A.add(f"shell_spacer_{i+1}", insert(x, y, Z1, 16, 6, 3.3), "aluminium", "fastener")
-
-# --- the two fisheye lenses
-def eye(name, z, up):
-    s = 1 if up else -1; at = lambda q: Location((CAMX, 0, z), (0, 0 if up else 180, 0)) * q
-    A.unit("fisheye", name+"_board", at(box(0, 0, -20, 24, 25, 1.6)), "pcb", group=name)
-    A.add(name+"_barrel", at(cyl(0, 0, -18.4, 4, 10.2)), "alu_black", mass=0, group=name)
-    A.add(name+"_lens", at(Location((0, 0, 1.0)) * Sphere(9.0) & cyl(0, 0, 4, 14, 9)), "lens", mass=0, group=name)
-eye("eye_top", ct+7, True); eye("eye_bottom", cb-7, False)
-
-# --- nose mask: thermal in the centre, lights at the sides
-mk = (hull(OUT, TOP, 1, d=W+.25, ends=(0, 0)) & box(163.4, 0, TOP+.05, 3, 100, 60)) + (hull(BEL, 0, -1, n=NB, d=W+.25, ends=(0, 0)) & box(163.4, 0, -60, 3, 100, 59.95)) + box(163.4, 0, -.2, 3, 50, 20.6)
-A_ = [(-14, 24, 10.5), (14, 24, 10.5)]
-mk = mk - axis_x(0, 4, 150, 180, 7.3) - [axis_x(y, -14, 150, 180, 8.3) for y in (-12, 12)]
-A.add("mask", mk, "petg", "printed", rot=(0, 90, 0), note="PETG black, 3 mm")
-A.unit("thermal", "thermal_body", box(154, 0, -5, 8, 18, 18), "chip", group="th"); A.add("thermal_barrel", axis_x(0, 4, 158.1, 168.5, 7.0) - axis_x(0, 4, 167, 169, 5.6), "alu_black", mass=0, group="th"); A.add("thermal_lens", axis_x(0, 4, 165.5, 166.9, 5.5), "lens", mass=0, group="th")
-A.unit("light", "light_core", [axis_x(y, -14, 157, 165.2, 8.0) for y in (-12, 12)], "light")
-for s in (1, -1): A.add(f"side_light_{s}", Location((158, s*wid(158), 10)) * Box(12, 2.2, 5), "light_red" if s > 0 else "light_green", mass=0)
-A.unit("signals", "strobe", cyl(-80, 0, top_z(-80)-3, top_z(-80)+2.5, 4), "light_green")
-for p in A.parts:
-    if p.name in ("canopy_rear", "logo_inlay"): p.shape = p.shape - cyl(-80, 0, 40, 100, 4.1)
-    if p.name in ("waist_front",): p.shape = p.shape - [Location((158, s*wid(158), 10)) * Box(12.3, 4, 5.3) for s in (1, -1)]
-
-# --- battery: 12 cells, two blocks of three by two
-k = 0
-for xx in (-66, 9.6):
-    for yy in (-21.8, 0, 21.8):
-        for zz in (-13.0, -34.6):
-            k += 1; A.unit("cell", f"cell_{k}", axis_x(yy, zz, xx, xx+70.2, 10.78), "battery", group="pack")
-
-# --- electronics
-s, ch = pcb(0, 0, 5, 37, 48, square(30.5), 1.6, chips=((0, -14, 26, 10, 2), (0, 14, 26, 10, 2), (0, 0, 10, 10, 1.2)), t=1.6)
-A.unit("esc", "esc_4in1", s, "pcb", free=True); A.add("esc_chips", ch, "chip", mass=0, free=True)
-s, ch = pcb(-85, 0, 5, 36, 36, square(30.5, 0, 0) and [(-85+a, b) for a, b in square(30.5)], 1.6, chips=((-8, 6, 12, 14, 2.2), (9, 6, 12, 14, 2.2), (0, -10, 8, 8, 1)))
-A.unit("radio", "pluma_duo", s, "pcb", free=True); A.add("radio_chips", ch, "chip", mass=0, free=True)
-A.unit("halt", "halt_board", box(82, 0, Z1+.5, 28, 30, 7, 1), "throat"); A.unit("halt_switch", "halt_switch", box(112, 0, Z1+.5, 26, 24, 6, 1), "chip")
-A.unit("autopilot", "autopilot", box(-38, 0, TOP+2.5, 53.3, 39, 16.2, 2), "belly")
-A.unit("rid", "remote_id", box(-38, 0, TOP+20, 30, 14, 6, 1), "throat"); A.unit("rc", "rc_receiver", box(-38, 14, TOP+20, 18, 11, 3), "pcb")
-s, ch = pcb(40, 0, TOP+5, 85, 56, [(40+39, 24.5), (40-19, 24.5), (40+39, -24.5), (40-19, -24.5)], 1.4, chips=((-10, 0, 17, 17, 2.4), (32, 0, 20, 50, 14)))
-A.unit("computer", "computer", s, "pcb", free=True); A.add("computer_chips", ch, "chip", mass=0, free=True)
-s, ch = pcb(29, 0, TOP+21, 62, 56, None, chips=((-8, 0, 20, 20, 2),)); A.unit("ai", "ai_board", s, "pcb", free=True); A.add("ai_chips", ch, "chip", mass=0, free=True)
-A.unit("video", "video_module", box(28, 0, TOP+27, 45, 40, 11, 1), "aluminium")
-A.unit("gnss", "gnss_module", box(-111, 0, TOP+1.5, 48, 34, 20, 2), "belly", n=1, group="gnss"); A.add("gnss_helix", cyl(GX, 0, TOP+21.5, TOP+80.5, 13.75), "petg", mass=0, group="gnss")
-A.unit("flow", "flow_lidar", box(136, 0, bot_z(136)+7, 20.8, 32, 11, 2), "chip")
-A.unit("speaker", "speaker", cone(SPX, 0, -36, -14, 21, 13), "chip")
-
-# --- forked tail with one 868 MHz antenna on each tip
-def streamer(s, g=0):
-    L, Rr, _ = curve_arm((-164, s*8.5), (-318, s*82), (10, -s*21), 24+g, 8+g, power=0.8)
-    return extrude(smooth_face(L, Rr), 7, dir=(0, 0, 1)) + cyl(-318, s*82, 0, 16, 8)
-TZ = -7.2
+A.buy("jetson", "NVIDIA Jetson Orin Nano 8 GB module with Forecr DSBOARD-ORNXS carrier, active heat sink and 2230 SSD", 1, 125.0, 650, "https://www.forecr.io", "module 28 g, 399 USD; carrier 91x61 mm, 43 g; heat sink 49 g; SSD 5 g; prices of the small parts are estimates", origin="module USA design, carrier Turkey (unverified)", alt="already non-Chinese")
+A.buy("ave", "Seeed XIAO ESP32S3 (runs Ave), with two 1 kOhm resistors", 1, 3.0, 8, "https://www.seeedstudio.com/XIAO-ESP32S3-p-5627.html", "size from shop; mass is an estimate", origin=CN, alt="own board with an ESP32-S3 module; the chip maker is also Chinese")
+A.buy("gnss", "ARK RTK GPS (u-blox F9P) with a two-band patch antenna", 1, 45.0, 640, "https://arkelectron.com/product/ark-rtk-gps/", "16 g and 615 to 670 USD from maker; 25 g of antenna is an estimate; own housing 4 g", origin="USA, receiver from Switzerland", alt="already non-Chinese")
+A.buy("front_camera", "Arducam IMX477 board with 90 deg M12 lens", 1, 8.0, 60, "https://www.arducam.com", "estimate", origin=CN)
+A.buy("fan", "Fan 30x30x8 mm, 12 V, coated, side by side on the plate", 2, 6.0, 8, "generic", "estimate; flow to measure")
+A.buy("small", "Small screws, inserts, nuts and glue that are not drawn", 1, 16.0, 6, "generic", "estimate")
+# ---------------------------------------------------------------- shape
+U = lambda L: Man.batch_boolean(list(L), m3.OpType.Add); uni = U
+MX, MY = 134., 180.; MOT = [(MX, -MY), (-MX, MY), (MX, MY), (-MX, -MY)]; RP = 127.; ZM = 17.; FX, FY = 105.1, 130.; ZF = -68.; WALL = 1.2
+#      x     roof  spine edge   spine foot  wing edge above  shoulder    below         keel
+ROW = [(192, 25.5, 17, 24.5,   25, 20.5,   28, 18.5,        31, 13,     28, 6,        18, 3),
+       (160, 33.0, 23, 31.5,   33, 21.5,   36, 17.5,        40, 8.5,    34, -5,       24, -8.5),
+       (112, 42.5, 29, 40.5,   41, 21.0,   45, 15.6,        52, 5.0,    45, -12.2,    38, -14.4),
+       (62,  49.0, 32, 47.0,   47, 20.0,   73, 15.0,        80, 3.0,    73, -12.8,    65, -14.4),
+       (18,  51.0, 33, 49.0,   49, 19.6,   107.5, 14.7,     116, 2.0,   107.5, -12.8, 99, -14.4),
+       (-8,  51.0, 33, 49.0,   49, 19.4,   112, 14.4,       124, 1.6,   112, -12.6,   101, -14.4),
+       (-32, 49.5, 32, 47.5,   48, 19.2,   107.5, 14.6,     116, 1.6,   107.5, -12.8, 99, -14.4),
+       (-74, 44.0, 30, 42.0,   44, 18.8,   73, 14.9,        80, 2.0,    73, -12.8,    65, -14.4),
+       (-116, 36.5, 26, 34.5,  37, 18.0,   40, 14.9,        47, 3.0,    41, -12.2,    34, -14.0),
+       (-158, 27.0, 19, 25.5,  27, 16.0,   30, 13.0,        35, 4.0,    29, -8.0,     22, -9.5),
+       (-192, 18.5, 11, 17.5,  15, 13.0,   18, 11.0,        21, 6.0,    17, 0.5,      9, 0.0)]
+from scipy.interpolate import PchipInterpolator
+R = [(r[0], sym([(0, r[1]), (r[2], r[3]), (r[4], r[5]), (r[6], r[7]), (r[8], r[9]), (r[10], r[11]), (r[12], r[13]), (0, r[13])])) for r in ROW][::-1]
+out, inn = shell(R, 1.2, 7, (1.2, 1.2)); X_ = [r[0] for r in ROW][::-1]; f = lambda k: PchipInterpolator(X_, [r[k] for r in ROW][::-1]); W, ZE, RO = f(8), f(9), f(1)
+# ---- brow: roof runs forward, the face below falls back, so that the camera shows from three quarters
+fc = lambda d: Man.extrude(poly([(300, 19.6-d*.4), (189, 19.6-d*.4), (166-d, 9), (158-d, -30), (300, -30)]), 400).rotate((90, 0, 0)).translate((0, 200, 0))
+out = out-fc(0); inn = inn-fc(1.3); skin = out-inn
+xs = np.linspace(-200, 200, 81); lowr = lambda dz: loft_v(np.array([(x, y, z) for x in xs for y, z in ((-200, -80), (200, -80), (200, float(ZE(np.clip(x, -192, 192)))+dz), (-200, float(ZE(np.clip(x, -192, 192)))+dz))]), 4)
+low, lowl = lowr(-.9), lowr(.9)
+vis = Man.extrude(poly([(260, 70), (150, 70), (137, 36), (112, 25), (60, 17), (-96, 0), (60, -17), (112, -25), (137, -36), (150, -70), (260, -70)]), 200)
+slits = Man.batch_boolean([box(x, 0, -4.2, 4.0, 300, 8.4).rotate((0, 18, 0)).translate((0, 0, 0)) for x in ()] or [Man.batch_boolean([Man.extrude(poly([(x-6, 24), (x-2.8, 24), (x+2.2, 33), (x-1, 33)]), 300).rotate((90, 0, 0)).translate((0, 150, 0)) for x in xx], m3.OpType.Add) for xx in ((96, 103, 110), (-104, -111, -118, -125))], m3.OpType.Add)
+up_ = (skin-lowl); line = (skin ^ lowl)-low; bel = skin ^ low
+glass = (up_ ^ vis)-slits; canopy = up_-vis-slits; frontl = box(62, 0, -60, 212, 400, 120)
+# ---------------------------------------------------------------- battery: 18 cells across, one layer
+XC = -6.
+CH = [(XC+s*(10.9+21.8*c), -70.3*n/2+70.3*k) for c, n in enumerate((3, 2, 2, 1, 1)) for s in (1, -1) for k in range(n)]; assert len(CH) == 18
+for i, (x, y) in enumerate(CH): A.unit("cell", f"cell_{i+1}", Man.cylinder(70.0, 10.8).rotate((-90, 0, 0)).translate((x, y+.15, 0)), "cells", group="pack", unit="battery")
+# ---------------------------------------------------------------- two thin plates over and under the cells
+xo = np.linspace(-116, 103, 60); side = [(x, float(W(x))-15.5) for x in xo]; pl = poly([(x, y) for x, y in side]+[(x, -y) for x, y in side[::-1]]); hol = CS.batch_boolean([circ(XC+x, y, r) for x, y, r in ((0, 0, 15), (0, 38, 13), (0, -38, 13), (38, 0, 15), (-38, 0, 15), (74, 0, 13), (-74, 0, 13), (36, 34, 10), (36, -34, 10), (-36, 34, 10), (-36, -34, 10), (0, 72, 13), (0, -72, 13), (22, 54, 7), (22, -54, 7), (-22, 54, 7), (-22, -54, 7), (56, 18, 7), (56, -18, 7), (-56, 18, 7), (-56, -18, 7))], m3.OpType.Add)
+ZU, ZL = 11.1, -12.2
+# ---------------------------------------------------------------- arms
+M = np.array([MX, MY]); rh = lambda w, h, e=0: np.array([(0, h/2-e), (w*.30-e*.6, h/2-e), (w/2-e*1.2, 0), (w*.30-e*.6, -h/2+e), (-w*.30+e*.6, -h/2+e), (-w/2+e*1.2, 0), (-w*.30+e*.6, h/2-e)])[::-1]
+def strut(root, z0, z1, w0, h0, w1, h1, inside, flare=1.0):
+    """root: point on the body edge (first quadrant), z0 height there, z1 at the motor"""
+    r = np.array(root, float); L = np.linalg.norm(M-r); u = (M-r)/L; at = lambda s, z: np.array([*(r+u*s), z]); S = [-15, -5, 7, 24, L*.5, L-24, L-6]; k = [0, .10, .24, .45, .72, .95, 1.]
+    w = [w0*flare, w0*(.2+.8*flare), w0*.78, w0*.56, (w1+w0*.45)/2, w1, w1]; h = [h0, h0*.99, h0*.95, h0*.9, (h0*.86+h1)/2, h1, h1]; z = [z0+(z1-z0)*sm_(q) for q in k]
+    Q = [at(s, zz) for s, zz in zip(S, z)]; o = sweep(Q, [rh(a, b) for a, b in zip(w, h)]); i = sweep(Q, [rh(a, b, .8) for a, b in zip(w, h)])
+    ts = np.linspace(-inside, L+6, 40); zz = np.interp(ts, S, z); hh = np.interp(ts, S, h)*.5-1.2; hh = np.where(ts < -8, 10.9, np.minimum(hh, 12.0)); zz = np.where(ts < -8, -.05, zz); c = poly([(a, b+d) for a, b, d in zip(ts, zz, hh)]+[(a, b-d) for a, b, d in list(zip(ts, zz, hh))[::-1]])
+    a = math.degrees(math.atan2(u[1], u[0])); T = lambda m: m.rotate((90, 0, 0)).rotate((0, 0, a)).translate((r[0], r[1], 0)); bl = lambda e, t: T(Man.extrude(c.offset(e, m3.JoinType.Miter) if e else c, t).translate((0, 0, -t/2)))
+    rb = lambda t=4.0: T(Man.extrude(poly([(-inside+.5, ZU), (-3, ZU), (-3, ZL+1), (-inside+.5, ZL+1)]), 13).translate((0, 0, -6.5)))-bl(.08, t+.1); return o, i, bl, rb, c, np.column_stack([[u[0], u[1], 0], [0, 0, 1.], [u[1], -u[0], 0], [r[0], r[1], 0]]), L
+sm_ = lambda t: t*t*(3-2*t); ZP = ZM-9.5
+front = [strut((91.5, 60), 4.6, ZP, 46, 25, 14, 18, 21, 1.25)]; rear = [strut((103., 51.), 5.0, ZP, 34, 21, 13, 16.5, 13.5, 1.0), strut((42., 100.), -.5, ZP, 34, 21, 13, 15.5, 14, 1.0)]
+pod = cyl(MX, MY, ZM-7, ZM, 19.8)+cyl(MX, MY, ZM-19, ZM-7, 15.0, 19.8)-cyl(MX, MY, ZM-5, ZM+1, 5)
+# ---- leg: a flat blade that holds the x axis and leans inwards to the foot
+q0, q1 = np.array([MX, MY-3, ZM-15.]), np.array([FX, FY, ZF]); d = np.array([0, q1[1]-q0[1], q1[2]-q0[2]]); Lq = np.linalg.norm(d); e2 = d/Lq; e3 = np.cross([1., 0, 0], e2); TL = np.column_stack([[1., 0, 0], e2, e3, [0, q0[1], q0[2]]])
+lp = poly([(MX-15, -9), (MX+14, -9), (MX+15, 5), (MX+3, 24), (FX+10, Lq-22), (FX+5.5, Lq-4.5), (FX-5.5, Lq-4.5), (FX-7, Lq-20), (MX-20, 20), (MX-17, 5)]); lp = lp.offset(-3, m3.JoinType.Round).offset(3, m3.JoinType.Round)
+leg = lambda e, t: Man.extrude(lp.offset(e, m3.JoinType.Miter) if e else lp, t).translate((0, 0, -t/2)).transform(TL)
+# ---------------------------------------------------------------- the real cut: blades that do not cross, slots for each other
+def inv(Q): R3 = Q[:, :3].T; return np.column_stack([R3, -R3@Q[:, 3]])
+def shadow(solid, Q, t):
+    """Outline of what a solid takes from a flat plate of thickness t that lies in the frame Q"""
+    return (solid.transform(inv(Q)) ^ box(0, 0, -t/2, 900, 900, t)).project()
+flat = lambda c, t, Q: Man.extrude(c, t).translate((0, 0, -t/2)).transform(Q); LT = 5.0; pins = lambda P_, r, L_, Q: uni([cyl(x, y, -L_/2, L_/2, r) for x, y in P_]).transform(Q)
+def prepare(ST, front_):
+    G = []; prev = []; t = 5.0 if front_ else 4.0
+    for o, i, bl, rb, c, Q, L in ST:
+        ends = cyl(MX, MY, ZM-3, ZM+20, 60)
+        for p_ in prev: ends = ends+flat(p_[0].offset(.3, m3.JoinType.Miter), t+.5, p_[1])
+        c2 = c-shadow(ends, Q, t); c2 = max(c2.decompose(), key=lambda q: q.area()); b = c2.bounds(); hp = [(b[0]+5.5, 0.0)]; tipx = b[2]
+        sp = [s_ for s_ in np.linspace(L-34, L-8, 14) if (c2 ^ circ(s_, float(np.interp(s_, [0, L], [0, 0])), .1)).area() >= 0]; k = [L-16.0] if prev else [L-15.0, L-27.0]
+        ctr = lambda s_: (lambda q: (q[1]+q[3])/2)((c2 ^ box2(s_, 0, 1, 200)).bounds()); k = [(min(s_, tipx-4), ctr(min(s_, tipx-4))) for s_ in k]
+        c3 = c2-circ(*hp[0], 1.6)-CS.batch_boolean([circ(x, y, 1.3) for x, y in k], m3.OpType.Add); prev.append((c2, Q)); G.append(dict(t=t, o=o, i=i, rb=rb, c=c3, solid=c2, Q=Q, L=L, root=hp, pod=k))
+    slotb = uni([flat(g["solid"].offset(.1, m3.JoinType.Miter), t+.2, g["Q"]) for g in G]); lc = lp-shadow(slotb, TL, LT); lc = max(lc.decompose(), key=lambda q: q.area()); lq = [(MX+7, 3.0), (MX-9, 3.0)]
+    return G, slotb, lc-CS.batch_boolean([circ(x, y, 1.3) for x, y in lq]+[circ(FX, Lq-13, 1.3)], m3.OpType.Add), lq
+sc8 = lambda a, b_, c=.45: np.array([(a, b_*c), (a*c, b_), (-a*c, b_), (-a, b_*c), (-a, -b_*c), (-a*c, -b_), (a*c, -b_), (a, -b_*c)])[::-1]
+def legc(v):
+    """Middle of the blade at the length v, and half its width there"""
+    b = (lp ^ box2(FX, v, 200, .1)).bounds(); return np.array([(b[0]+b[2])/2, q0[1]+e2[1]*v, q0[2]+e2[2]*v]), (b[2]-b[0])/2
+FP = [(*legc(Lq-v), hx, hz, c) for v, hx, hz, c in ((40, .15, 2.55, .97), (24, .7, 4.0, .75), (11, 1.4, 5.8, .55))]; FP = [(p, w+a, hz, c) for p, w, a, hz, c in FP]+[(np.array([FX, FY, ZF+2.2]), 7.4, 7.4, .5)]
+shoe = sweep([p for p, *_ in FP], [sc8(b_, a, c) for _, a, b_, c in FP], up=(1, 0, 0))                    # the foot grows out of the blade: same middle, same width, same lean
+shoe = shoe+((shoe ^ ball(FX, FY, ZF+3, 13))+cyl(FX, FY, ZF, ZF+3.5, 7.0)).hull(); shoe = shoe ^ box(FX, FY, ZF, 90, 90, 90)            # and closes down on the contact, flat
+prt = lambda name, m, mat, pn, g, un, rot=(0, 0, 0), fill=1.0, note="": A.add(name, m, mat, "printed", pn=pn, rot=rot, fill=fill, note=note, group=g, unit=un)
+fast = lambda name, m, mass, g, un, mat="steel": A.add(name, m, mat, "fastener", mass=mass, group=g, unit=un)
+KIT = {True: prepare(front, True), False: prepare(rear, False)}
+bearing = uni([cyl(MX+9.5*math.cos(t), MY+9.5*math.sin(t), ZM-30, ZM+1, 1.6)+cyl(MX+9.5*math.cos(t), MY+9.5*math.sin(t), ZM-40, ZM-5, 3.0) for t in np.radians((45, 135, 225, 315))])
+for k, (sx, sy) in enumerate(QUAD):
+    T = lambda m: mir(m, sx < 0, sy < 0); g = f"arm{k}"; h = "a" if sx*sy > 0 else "b"; i = MOT.index((sx*MX, sy*MY))+1; e_ = "front" if sx > 0 else "rear"; G, slotb, lc, lq = KIT[sx > 0]; near = cyl(MX, MY, -60, 60, 24)
+    legm = flat(lc, LT, TL); legh = flat(lp.offset(.1, m3.JoinType.Miter), LT+.2, TL); ap = uni([pins(q["pod"], 1.25, 26, q["Q"]) for q in G]); lpn = pins(lq, 1.25, 30, TL)
+    for n, q in enumerate(G):
+        nm = f"arm_blade_{e_}"+("_"+"ab"[n] if len(G) > 1 else ""); A.add(f"{nm}_{i}", T(flat(q["c"], q["t"], q["Q"])), "carbon", "cut", pn=nm, face=(q["c"], q["t"]), note=f"quasi-isotropic carbon plate {q['t']:.0f} mm", group=g, unit="arms")
+    A.add(f"leg_blade_{i}", T(legm), "carbon", "cut", pn=f"leg_blade_{e_}", face=(lc, LT), note="quasi-isotropic carbon plate 5 mm", group=g, unit="legs")
+    O_, I_ = uni([q["o"] for q in G]), uni([q["i"] for q in G]); pd = (pod+(O_ ^ near))-slotb-legh-cyl(MX, MY, ZM, ZM+30, 60)-bearing-uni([pins(q["pod"], 1.3, 60, q["Q"]) for q in G])-pins(lq, 1.3, 60, TL)
+    lamp = pd ^ box(MX+100+5, MY, 0, 200, 200, 13) ^ box(0, 0, 5, 900, 900, 5)
+    if sx > 0 and not lamp.is_empty(): pd = pd-lamp; A.add("side_light_"+("left" if sy > 0 else "right"), T(lamp), "light_red" if sy > 0 else "light_green", mass=0, group=g, unit="lights")
+    prt(f"pod_{i}", T(pd), "pa_cf", f"pod_{e_}_{h}", g, "arms", (180, 0, 0), .62, "PA6-CF, 4 walls, 35 % infill"); prt(f"arm_cover_{i}", T(O_-I_-near-slotb)-out, "shell", f"arm_cover_{e_}_{h}", g, "arms", (0, 0, 0), 1, "ASA, 0.8 mm wall: carries no load"+("" if sx > 0 else ". Two loose pieces in the file"))
+    for n, q in enumerate(G):
+        rb = q["rb"](q["t"])-pins(q["root"], 1.6, 60, q["Q"]); pn = f"root_{e_}_{h}"+("_"+"ab"[n] if len(G) > 1 else ""); sc_ = [np.array(q["Q"])@np.array([x, 0, s*4.3, 1]) for x in (-.5*(9+(21 if sx > 0 else 13.5))+1.5,) for s in (1, -1)]
+        q["sc"] = sc_; rb = rb-uni([cyl(v[0], v[1], -40, 40, 1.05) for v in sc_]); prt(pn+"_"+str(i), T(rb) ^ inn, "pa_cf", pn, g, "frame", (90, 0, 0), .85, "PA6-CF, 6 walls, 60 % infill"); fast(f"root_pin_{i}_{n}", T(pins(q["root"], 1.5, 14, q["Q"])), 1.1, g, "arms")
+        fast(f"root_screws_{i}_{n}", T(uni([cyl(v[0], v[1], ZU-6, ZU+.8, 1.0)+cyl(v[0], v[1], ZU+.8, ZU+1.9, 1.9)+cyl(v[0], v[1], ZL, ZL+6, 1.0) for v in sc_])), 4*.4, g, "frame")
+    fast(f"pod_pins_{i}", T((ap+lpn) ^ pod), 2.0, g, "arms"); fast(f"motor_screws_{i}", T(uni([cyl(MX+9.5*math.cos(t), MY+9.5*math.sin(t), ZM-6.8, ZM-5, 2.7)+cyl(MX+9.5*math.cos(t), MY+9.5*math.sin(t), ZM-5, ZM+3, 1.5) for t in np.radians((45, 135, 225, 315))])-slotb), 4*.7, f"rotor{i-1}", "arms")
+    prt(f"shoe_{i}", T(shoe-legh-(ball(FX, FY, ZF+1.4, 6.3) ^ box(FX, FY, ZF-12, 30, 30, 12.05))-uni([cyl(FX, Lq-13, -15, 15, 1.3).transform(TL)])), "petg", "shoe", g, "legs", (0, 0, 0), .95, "PETG, solid: keeps the contact away from the carbon"); fast(f"foot_contact_{i}", T(ball(FX, FY, ZF+1.4, 6.2) ^ box(FX, FY, ZF-12, 30, 30, 12)), 3.0, g, "legs", "gold")
+LUG = [(112, 36), (66, 66), (24, 103), (-62, 81), (-138, 25)]; LUG = [(x, s*y) for x, y in LUG for s in (1, -1)]; zs = lambda x: float(ZE(x))
+TAB = CS.batch_boolean([poly([(sx*x, sy*y) for x, y in [(np.array(q["Q"])@np.array([a_, 0, b_, 1]))[:2] for a_, b_ in ((-16, -8), (-16, 8), (-4, 8), (-4, -8))]]) for sx, sy in QUAD for q in KIT[sx > 0][0]], m3.OpType.Add); BLS = uni([mir(flat(q["c"].offset(.3, m3.JoinType.Miter), q["t"]+.6, q["Q"]), sx < 0, sy < 0) for sx, sy in QUAD for q in KIT[sx > 0][0]]); PL = (pl+TAB)-hol-(BLS ^ box(0, 0, ZU, 900, 900, .8)).project()-(BLS ^ box(0, 0, ZL, 900, 900, 1.0)).project(); PL = max(PL.decompose(), key=lambda q: q.area())
+PH = CS.batch_boolean([circ(sx*v[0], sy*v[1], 1.1) for sx, sy in QUAD for q in KIT[sx > 0][0] for v in q["sc"]], m3.OpType.Add); LG = CS.batch_boolean([circ(x, y, 5.2) for x, y in LUG], m3.OpType.Add); PL = PL-PH-LG
+A.add("plate_top", Man.extrude(PL, .8).translate((0, 0, ZU)), "carbon", "cut", face=(PL, .8), note="3K carbon plate 0.8 mm", group="frame", unit="frame"); A.add("plate_low", Man.extrude(PL, 1.0).translate((0, 0, ZL)), "carbon", "cut", face=(PL, 1.0), note="3K carbon plate 1.0 mm", group="frame", unit="frame")
+# ---------------------------------------------------------------- shells, in halves for a bed of 256 mm
+XJ = -22.0; rear_ = box(XJ-300, 0, -200, 600, 600, 400); tongue = lambda up: ((inn-(inn.translate((0, 0, -1.1 if up else 1.1)))) ^ box(XJ, 0, 0 if up else -60, 14, 190, 60))
+boss_u = uni([cyl(x, y, zs(x)+.95, 60, 3.4) for x, y in LUG]) ^ inn; boss_l = uni([cyl(x, y, -60, zs(x)+.9, 3.6) for x, y in LUG]) ^ inn
+hole_u = uni([cyl(x, y, zs(x), zs(x)+6.2, 1.6) for x, y in LUG]); hole_l = uni([cyl(x, y, -60, 60, 1.35)+cyl(x, y, -60, zs(x)-6.5, 2.5) for x, y in LUG])
+can = (canopy+(boss_u ^ canopy.hull()))-hole_u; bel = (bel+(line-frontl)+boss_l)-hole_l-uni([cyl(x, s*y, -40, 0, 1.6) for x, y in ((40, 60), (-52, 60), (0, 0)) for s in (1, -1)])
+prt("canopy_front", (can-rear_)+(tongue(True)-vis), "shell", "canopy_front", "shell", "body", (0, 0, 0), 1, "ASA light grey, 1.2 mm wall. Two loose pieces, left and right, glued on the glass"); prt("canopy_rear", can ^ rear_, "shell", "canopy_rear", "shell", "body", (0, 0, 0), 1, "ASA light grey, 1.2 mm wall; glued on the tongue")
+prt("nose_glass", glass, "visor", "nose_glass", "shell", "body", (0, 0, 45), 1, "PETG black, polished and lacquered"); prt("belly_front", (bel-rear_)+tongue(False), "graphite", "belly_front", "shell", "body", (0, 0, 0), 1, "ASA graphite, 1.2 mm wall"); prt("belly_rear", bel ^ rear_, "graphite", "belly_rear", "shell", "body", (0, 0, 0), 1, "ASA graphite, 1.2 mm wall; glued on the tongue")
+prt("light_guide", line ^ frontl, "violet_light", "light_guide", "shell", "lights", (0, 0, 0), 1, "PETG clear or violet, over a violet LED strip")
+fast("shell_screws", [cyl(x, y, zs(x)-9, zs(x)-6.6, 2.3)+cyl(x, y, zs(x)-6.6, zs(x)+4, 1.2) for x, y in LUG if zs(x)-9 > float(f(13)(x))-.5]+[cyl(x, y, float(f(13)(x))+2.0, zs(x)+4, 1.2) for x, y in LUG if zs(x)-9 <= float(f(13)(x))-.5], len(LUG)*.55, "shell", "body"); fast("shell_inserts", [cyl(x, y, zs(x)+1, zs(x)+6, 1.58)-cyl(x, y, zs(x), zs(x)+8, 1.22) for x, y in LUG], len(LUG)*.25, "shell", "body", "brass")
+SH = ["canopy_", "nose_glass", "belly_", "light_guide"]; A.trim(SH, ["arm_blade", "root_", "arm_cover", "plate_", "cell_"])
+# ---------------------------------------------------------------- motors, propellers
+b0, bl0, sh0 = [from_cad(q) for q in oro.motor(0, 0, 0, 37.3, 25, 5, 9, mount=(19, 3))]; q = from_cad(oro.prop(0, 0, 25.2, 254, 127, 3, 20, 7.5, cw=-1, chord=27, rot=0), .06).simplify(.05); t = cyl(0, 0, 0, 80, 200)-cyl(0, 0, -1, 81, RP-13); PR = {False: (q-t, q ^ t), True: ((q-t).mirror((0, 1, 0)), (q ^ t).mirror((0, 1, 0)))}
+for i, (x, y) in enumerate(MOT):
+    at = (x, y, ZM); g = f"rotor{i}"; un, pu = f"motor_{i+1}", f"propeller_{i+1}"; r = (0, 0, [25, 70, 150, 40][i]); q, t = PR[i < 2]; A.disc(x, y, ZM+29.5, RP, 9)
+    A.unit("motor", un+"_base", b0.translate(at)-A.get(f"motor_screws_{i+1}").m, "motor", group=g, unit=un); A.add(un+"_bell", bl0.translate(at), "motor", mass=0, group=g, unit=un); A.add(un+"_shaft", sh0.translate(at), "steel", mass=0, group=g, unit=un); A.add(un+"_ring", (cyl(0, 0, 4.6, 6.0, 19.2)-cyl(0, 0, 4, 7, 17.6)).translate(at), "violet_light", mass=.2, group=g, unit=un)
+    A.unit("propeller", pu, q.rotate(r).translate(at), "blade", group=g, unit=pu); A.add(f"proptip_{i+1}", t.rotate(r).translate(at), "throat", mass=0, group=g, unit=pu)
+# ---------------------------------------------------------------- inside
+Z = ZU+1.6; Z0 = ZU+.8
+def dev(key, name, m, mat, un, grp=None): A.unit(key, name, m, mat, group=grp or name, unit=un)
+dev("jetson", "computer", box(2, 0, Z, 91, 61, 1.6, 1), "pcb", "computer"); A.add("computer_parts", box(2, 0, Z+1.61, 88, 58, 17.3, 1), "chip", mass=0, group="computer", unit="computer"); A.add("computer_fins", uni([box(4, i*3.4, Z+22, 58, 1.2, 12) for i in range(-5, 6)]+[box(4, 0, Z+19.2, 58, 38, 2.9)]), "aluminium", mass=0, group="computer", unit="computer")
+for k, s in enumerate((1, -1)): y = s*15.4; dev("fan", f"fan_{k+1}", box(-50, y, Z, 8, 30, 30)-axx(-55, -45, y, Z+15, 14)+axx(-53, -47, y, Z+15, 7)+uni([box(-48.5, y, Z+13.8, 2, 28.6, 2.4), box(-48.5, y, Z+.6, 2, 2.4, 28.6)]), "chip", "body")
+dev("autopilot", "autopilot", box(76, 0, Z, 53.3, 39, 16.2, 2), "belly", "autopilot"); dev("gnss", "gnss", box(63, 0, Z+17.5, 24, 34, 8, 1), "belly", "gnss"); dev("halt", "halt_board", box(89, 0, Z+17.5, 21, 30, 7, 1), "throat", "halt")
+dev("esc", "esc", box(-79, 0, Z, 45, 45, 1.6, 1), "pcb", "esc"); A.add("esc_parts", box(-79, 0, Z+1.61, 42, 42, 6, 1), "chip", mass=0, group="esc", unit="esc"); dev("power", "power", box(-79, 0, Z+9, 40, 36, 12, 1), "chip", "power"); dev("radio", "radio", box(-122, 0, Z, 36, 36, 1, 1), "pcb", "radio"); A.add("radio_parts", box(-122, 0, Z+1.01, 33, 33, 5, 1), "chip", mass=0, group="radio", unit="radio")
+dev("halt_switch", "halt_switch", box(-122, 0, Z+7, 26, 33, 8, 1), "chip", "halt"); dev("video", "video", box(131, 0, 8.7, 45, 60, 12, 1), "aluminium", "video"); dev("speaker", "speaker", cyl(121, 0, -10.0, 8.5, 16.6), "chip", "speaker"); dev("charge", "charge", box(-156, 0, 7, 20, 32, 7, 1), "pcb", "charge"); dev("ave", "ave", box(-154, 0, 15, 21, 17.8, 4), "pcb", "ave"); dev("rid", "remote_id", box(-174, 0, 8, 13, 24, 4), "throat", "remote_id"); dev("rc", "rc", box(-154, 0, 20, 18, 11, 2.4), "pcb", "pilot_link")
+dev("flow", "flow", box(-157, 0, -6.9, 13, 24, 10), "chip", "flow")
+prt("tail_tray", (box(-150, 0, 5.3, 56, 30, 1.5, 3) ^ inn)-box(-157, 0, -8, 16, 27, 40), "petg", "tail_tray", "tail_tray", "frame", (0, 0, 0), 1, "PETG 1.5 mm: holds charge board and Ave")
+YC, ZC, XF = -7.6, 6.0, 181.
+fr = Man.extrude(poly([(-25, 15), (-21, 18.7), (21, 18.7), (25, 15), (23, -4), (17, -8.2), (-17, -8.2), (-23, -4)]), 40).rotate((90, 0, 90)).translate((138, 0, 0)) ^ Man.extrude(poly([(100, 30), (178, 30), (178, 17), (171, -20), (100, -20)]), 200).rotate((90, 0, 0)).translate((0, 100, 0)); fr = fr-(inn ^ box(0, 0, -50, 2*154.6, 300, 100))
+prt("eye_block", fr-axx(100, 220, YC, ZC, 12.7)-axx(100, 220, 14.2, 9.5, 6.5)-box(172, 13.6, -4.6, 20, 13, 4.4)-axx(100, 158, YC, ZC, 14), "visor", "eye_block", "face", "body", (0, 90, 0), .4, "PETG black, 3 walls, 15 % infill"); A.trim(SH, ["eye_block"])
+dev("front_camera", "camera_board", box(158, YC, ZC-12, 4, 24, 24), "pcb", "camera", "face"); A.add("camera_barrel", axx(160.2, XF, YC, ZC, 12.5)-axx(XF-5, XF+1, YC, ZC, 9.2, 11), "alu_black", mass=0, group="face", unit="camera"); A.add("camera_ring", axx(XF+.02, XF+.9, YC, ZC, 12.5)-axx(XF-1, XF+2, YC, ZC, 11.2), "aluminium", mass=0, group="face", unit="camera"); A.add("camera_glass", ball(XF-18, YC, ZC, 17.5) ^ axx(XF-6, XF+10, YC, ZC, 9.1), "lens", mass=0, group="face", unit="camera")
+dev("thermal", "thermal_board", box(158, 14.2, .5, 4, 17, 17), "chip", "thermal", "face"); A.add("thermal_barrel", axx(160.2, 178.6, 14.2, 9.5, 6.3)-axx(177, 180, 14.2, 9.5, 4.8), "alu_black", mass=0, group="face", unit="thermal"); A.add("thermal_glass", axx(176.6, 177, 14.2, 9.5, 4.7), "lens", mass=0, group="face", unit="thermal"); dev("light", "light_bar", box(171.6, 13.6, -4.4, 5, 12.6, 4, .8), "light", "lights", "face"); A.trim(SH, ["camera_", "thermal_"])
+def fish(name, x, z, up, un):
+    T = lambda m: (m if up else m.rotate((180, 0, 0))).translate((x, 0, z)); hs = T(cyl(0, 0, -14, 3, 16.5, 12.6)-cyl(0, 0, -20, 4, 10.6)); A.unit("fisheye", name+"_board", T(box(0, 0, -20, 24, 25, 1.6)), "pcb", group=name, unit=un); A.add(name+"_barrel", T(cyl(0, 0, -18.4, 4, 10.4)), "alu_black", mass=0, group=name, unit=un); A.add(name+"_lens", T(ball(0, 0, 1, 9.0) ^ cyl(0, 0, 4, 14, 9)), "lens", mass=0, group=name, unit=un); return hs
+hs = fish("eye_top", 122, 43.2, True, "eye_top"); prt("eye_top_ring", hs-inn, "graphite", "eye_top_ring", "eye_top", "eye_top", (0, 0, 0), 1, "ASA graphite"); hb = fish("eye_low", -128, -14.8, False, "eye_low"); prt("eye_low_ring", hb-inn, "graphite", "eye_low_ring", "eye_low", "eye_low", (180, 0, 0), 1, "ASA graphite"); A.trim(SH, ["eye_"])
+# ---------------------------------------------------------------- fins with the 868 MHz antennas
+sec = lambda c, h: np.array([(.5, .06), (.30, .40), (.05, .5), (-.30, .32), (-.5, .05), (-.5, -.05), (-.30, -.32), (.05, -.5), (.30, -.40), (.5, -.06)])*[c, h]
 for s in (1, -1):
-    t = Location((0, 0, TZ)) * streamer(s) - cyl(-172, s*7.5, -20, 2, 1.6) - cyl(-318, s*82, -20, 30, 4.6) - box(-150, 0, -20, 80, .2, 40)
-    t = t & box(-200, s*100.15, -40, 400, 200, 80)
-    A.add("tail_"+("left" if s > 0 else "right"), t, "throat", "printed", note="ASA, never carbon filled: it holds the antennas")
-    A.add(f"tail_screw_{s}", bolt(-172, s*7.5, Z1, 3, 12, head_h=1.7, head_d=5.5), "steel", "fastener")
-    A.unit("ant868", f"antenna_868_{'backbone' if s > 0 else 'flock'}", whip(-318, s*82, TZ, 176, 7, base=16, base_d=9), "rubber")
-    A.unit("antvideo", f"antenna_video_{s}", Location((-146, s*13, -14), (180, 0, 0)) * whip(0, 0, 0, 62, 5, base=8, base_d=7), "rubber")
-q = next(p for p in A.parts if p.name == "belly")
-for dz in (TZ-.3, TZ+.6): q.shape = q.shape - [Location((0, 0, dz)) * streamer(s, .8) for s in (1, -1)]
-q.shape = q.shape - box(-172, 0, TZ-.3, 24, 32, 9) - [cyl(-146, s*13, -60, 0, 3.8) for s in (1, -1)]
-
-A.unit("charge", "charge_board", box(-76, 0, TOP+2.2, 20, 35, 6), "pcb")
-
-if __name__ == "__main__": A.main()
+    n = "left" if s > 0 else "right"; F = [(np.array([-140., s*31, 8.]), 64, 8), (np.array([-170., s*43, 44.]), 40, 6), (np.array([-196., s*54, 78.]), 18, 4)]; c0, c1, c2 = [q for q, _, _ in F]; fin = loft_v(np.array([c+np.array([a, b, 0]) for c, L_, h in F for a, b in sec(L_, h)]), 10); w = lambda r: rod(c0+(c1-c0)*.42, c1, r)+rod(c1, c1+(c2-c1)*.9, r)
+    prt(f"fin_{n}", fin-out-w(1.4), "shell", f"fin_{n}", "fin"+n, "fins", (90, 0, 0), .5, "ASA, never carbon filled: it holds an antenna"); A.unit("ant868", "antenna_"+("flock" if s > 0 else "backbone"), w(1.2)-out, "rubber", group="fin"+n, unit="antenna_"+("flock" if s > 0 else "backbone")); A.unit("antvideo", f"antenna_video_{n}", rod((32, s*85, -2), (52, s*75, -2), 1.2), "rubber", unit="video")
+strobe = ball(-60, 0, float(RO(-60))-6.0, 9.5) ^ cyl(-60, 0, float(RO(-60))-4, 80, 6.0); A.unit("signals", "strobe", strobe-inn.translate((0, 0, -2)), "light_green", group="strobe", unit="lights"); A.trim(SH, ["strobe"])
+if PARA:                                         # option: parachute pod on the back, over the fans, on four posts that stand on the upper plate
+    A.buy("parachute", "Parachute with spring launcher for 3 to 4 kg, no pyrotechnics, with pod, posts and lines", 1, 210.0, 420, "generic", "target: no product chosen yet", origin="to choose"); PX = -8.; zr = float(RO(PX))-1.0
+    pod_ = loft_x([(PX-62, sym([(0, zr+4), (22, zr+3), (30, zr+1), (24, zr-4), (0, zr-4)])), (PX-40, sym([(0, zr+30), (24, zr+28), (36, zr+14), (33, zr-4), (0, zr-4)])), (PX+30, sym([(0, zr+30), (24, zr+28), (36, zr+14), (33, zr-4), (0, zr-4)])), (PX+66, sym([(0, zr+4), (22, zr+3), (30, zr+1), (24, zr-4), (0, zr-4)]))], 5)
+    lid = box(0, 0, zr+22, 900, 900, 60); posts = uni([cyl(x, s*34, Z0+.05, zr+6, 3.0) for x in (24, -38) for s in (1, -1)])
+    A.unit("parachute", "parachute_pod", (pod_-out-lid)-posts, "graphite", group="para", unit="parachute"); A.add("parachute_lid", (pod_ ^ lid), "shell", mass=0, group="para", unit="parachute"); A.add("parachute_posts", posts, "aluminium", mass=0, group="para", unit="parachute"); A.trim(["parachute_pod"], ["strobe"]); A.trim(SH, ["parachute_posts"])
+# ---------------------------------------------------------------- wiring, code, bird, marking plate
+def wire(p, r): return uni([rod(a, b, r) for a, b in zip(p, p[1:])]+[ball(*q, r) for q in p[1:-1]])
+A.unit("wiring", "main_leads", uni([wire([(-103, s*22, Z+4), (-103.5, s*30, Z+2), (-86, s*36, Z+2)], 1.8) for s in (1, -1)]), "rubber", group="esc", unit="wiring")
+cab = U([A.get("canopy_front").m, A.get("canopy_rear").m]); flat_ = lambda s, r, x, y: s.rotate((0, 0, r)).translate((x, y, 60)) ^ box(0, 0, 0, 500, 500, 60)
+for s in (1, -1): n = "left" if s > 0 else "right"; A.decal("code_"+n, cab, flat_(text("QN100", 17), 180 if s > 0 else 0, 14 if s > 0 else -26, s*76), (0, 0, 1)); A.decal("number_"+n, cab, flat_(text("07", 17), 180 if s > 0 else 0, -42 if s > 0 else 30, s*76), (0, 0, 1))   # code first, then number, for a person on that side
+A.decal("bird", A.get("nose_glass").m, bird(10).translate((74, 0, 60)), (0, 0, 1), "shell")
+from build123d import Location
+ML = Location((20, 0, -14.45), (180, 0, 90))
+class _P:
+    buy = lambda s, *a, **k: A.buy(*a, **k)
+    def unit(s, key, name, shape, mat, **k): A.unit(key, name, from_cad(shape), mat, group="mark", unit="body")
+    def add(s, name, shape, mat, **k): A.add(name, from_cad(shape), mat, mass=0, group="mark", unit="body")
+oro.marking(_P(), ML, 44, 28, "QN100"); t_ = A.get("belly_front"); t_.m = (t_.m+box(20, 0, -13.6, 34, 50, 1.0, 2))-from_cad(oro.plate_recess(ML, 44, 28, .6)); A.trim(["belly_"], ["plate_"]); A.clean()
+A.DRAG = dict(body=("canopy", "belly", "nose_glass", "eye_"), arms=("arm_cover", "pod_"), motors=("motor_1", "motor_2", "motor_3", "motor_4"), legs=("leg_", "shoe"), tail=("fin_",), para=("parachute",))
+if __name__ == "__main__":
+    mode = sys.argv[1] if len(sys.argv) > 1 else "all"
+    if mode == "draft": A.render([("q1", 24, 12, 1.0), ("q2", 150, 30, 1), ("q3", 90, 3, 1), ("q4", 38, -32, 1.0)], (900, 570), 2, "draft_")
+    else:
+        A.check(); print("\n".join(A.log[-90:])) if mode == "quick" else None
+        A.write_bom(); A.save() if mode == "quick" else None
+        if mode != "quick":
+            print("nodes", A.glb()); A.cut_files(); A.save()
+            wt = A.info["mass_total"]; bb = np.array([p.m.bounding_box() for p in A.parts if not (p.group or "").startswith("rotor")]); lo_, hi_ = bb.min(0), bb.max(0); PX_, PY = 2*(MX+RP), 2*(MY+RP)
+            A.drawing(dict(top=[("h", -PY/2, PY/2, -MX-RP-25, f"{PY:.0f} over propellers"), ("v", -MX, MX, -MY-RP-22, f"{2*MX:.0f}"), ("h", -MY, MY, -MX-RP-65, f"{2*MY:.0f} between motors"), ("v", lo_[0], hi_[3], PY/2+20, f"{hi_[3]-lo_[0]:.0f}")],
+                           front=[("h", lo_[1], hi_[4], lo_[2]-22, f"{hi_[4]-lo_[1]:.0f} without propellers"), ("v", lo_[2], hi_[5], PY/2+12, f"{hi_[5]-lo_[2]:.0f}")], side=[("h", -FX, FX, lo_[2]-22, f"{2*FX:.0f} between feet (across {2*FY:.0f})")]),
+                      "QN100 Plus", (f"Sizes in mm. Mass {wt:.0f} g, calculated from the design files.", "Four 10 inch propellers. Battery 6S3P, 15 Ah, 324 Wh. Feet for Nest M."))
+            if mode in ("all", "web"): A.panel()
+            if mode == "all": A.render()
+        print("total", A.total_mass(), A.info["cost_eur"])

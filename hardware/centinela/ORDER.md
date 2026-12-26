@@ -42,7 +42,7 @@ Tell the workshop: *after galvanising, the sleeve must slide over a tube of 76.5
 | **PETG black, FDM** | | |
 | `stl/board_tray.stl` | 1 | 3 mm |
 
-Tell the print service: *units are millimetres; parts are already turned; layers of 0.2 mm; supports inside the shells are allowed; do not scale; do not glue.* `logo_inlay` goes inside the canopy as a second colour. If the service prints one colour, leave it out and paint the recess.
+Tell the print service: *units are millimetres; parts are already turned; layers of 0.2 mm; supports inside the shells are allowed; do not scale; do not glue.*
 
 ## 4. Buy
 

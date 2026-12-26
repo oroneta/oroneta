@@ -1,6 +1,6 @@
-NEST-M landing and charging pad. Automatic check, 2026-12-24 22:58
+NEST-M landing and charging pad. Automatic check, 2026-12-26 08:59
 Capture radius (foot centre may miss by): 63 mm. Slope 25 deg: slides when friction is below 0.47
-Docking QN100: smallest gap body to nest 39 mm centred, 49 mm at half capture, 29 mm at 90 % capture: OK
+Docking QN100: smallest gap body to nest 9 mm centred, 9 mm at half capture, 9 mm at 90 % capture: OK
 GLB: 0.82 MB
 Valid solids: 57/57
 Interferences over 1 mm3: 0 (pairs tested: 96)

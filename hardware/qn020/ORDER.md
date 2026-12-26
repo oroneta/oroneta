@@ -29,7 +29,9 @@ Parts cost about **284 EUR** at the price of one unit, without printing service,
 | **ASA, pearl or light grey, FDM** | | |
 | `stl/battery_cradle.stl` | 1 | clips under the deck |
 
-Tell the print service: *units are millimetres; parts are already turned; layers of 0.2 mm; supports inside the shells are allowed; do not scale; do not glue.* `logo_inlay` goes inside the canopy as a second colour. If the service prints one colour, leave it out and paint the recess.
+Tell the print service: *units are millimetres; parts are already turned; layers of 0.2 mm; supports inside the shells are allowed; do not scale; do not glue.*
+
+`logo_inlay` goes inside the canopy as a second colour. If the service prints one colour, leave it out and paint the recess.
 
 ## 3. Turned feet
 

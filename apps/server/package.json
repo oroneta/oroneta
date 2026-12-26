@@ -10,6 +10,7 @@
     "site": "node scripts/build-site.ts",
     "no-fly": "node --disable-warning=ExperimentalWarning scripts/no-fly.ts",
     "test": "node --disable-warning=ExperimentalWarning --test --test-timeout=600000 test/*.test.ts",
+    "test:both": "pnpm test && ORONETA_ARIS_AIR=none pnpm test",
     "test:long": "node --disable-warning=ExperimentalWarning --test --test-timeout=1200000 test/long/*.test.ts",
     "stress": "node --disable-warning=ExperimentalWarning scripts/stress.ts",
     "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.engine.json"

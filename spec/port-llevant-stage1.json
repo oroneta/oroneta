@@ -2590,6 +2590,7 @@
    "bays": 1,
    "exit": "n",
    "headingDeg": 0,
+   "video": true,
    "safePlace": [
     39.748054,
     -0.1823846
@@ -2606,6 +2607,7 @@
    "bays": 2,
    "exit": "n",
    "headingDeg": 0,
+   "video": true,
    "safePlace": [
     39.753453,
     -0.1704673
@@ -2622,6 +2624,7 @@
    "bays": 2,
    "exit": "n",
    "headingDeg": 0,
+   "video": true,
    "safePlace": [
     39.7422951,
     -0.1718694
@@ -2638,6 +2641,7 @@
    "bays": 1,
    "exit": "s",
    "headingDeg": 180,
+   "video": true,
    "safePlace": [
     39.7537049,
     -0.1781785
@@ -2654,6 +2658,7 @@
    "bays": 1,
    "exit": "s",
    "headingDeg": 180,
+   "video": true,
    "safePlace": [
     39.7454265,
     -0.1816836

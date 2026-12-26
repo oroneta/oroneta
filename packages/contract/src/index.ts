@@ -44,7 +44,9 @@ export interface Drone {
 export interface Sentinel { id: string; name: string; pos: LatLon; heightM: number; online: boolean; internet: boolean; camera360: boolean; neighbours: string[]; dutyPct: number }
 export interface Nest { id: string; name: string; pos: LatLon; size: "XS" | "S" | "M" | "L"; occupant?: string; charging: boolean; online: boolean;
   /** Landing places, when there is more than one, and who is in them. `occupant` is the first. */
-  bays?: number; occupants?: string[] }
+  bays?: number; occupants?: string[];
+  /** It has a network cable and carries a video module, like a Centinela: drones near it send their picture. */
+  video?: boolean }
 export interface Zone { id: string; name: string; kind: "land" | "water" | "geofence" | "no_fly" | "restricted" | "building"; polygon: LatLon[]; heightM?: number }
 export interface Vessel { id: string; name: string; pos: LatLon; heading: number; lengthM: number }
 export interface Site { id: string; name: string; fictional: true; centre: LatLon; zones: Zone[]; sentinels: Sentinel[]; nests: Nest[]; maxAltM: number;
@@ -56,6 +58,8 @@ export interface Site { id: string; name: string; fictional: true; centre: LatLo
   maxDronesNote?: string;
   /** Pilots on duty: the limit in the air is maxDronesPerPilot times this. Indoor drones do not count. */
   pilotsOnDuty?: number;
+  /** Parts of the patrols where no picture arrives, with everything working: a line for the map. The drone sees and records there, and its alerts arrive. */
+  noPicture?: { routeId: string; metres: number; line: LatLon[] }[];
   /** False while the site has no internet: only the local network reaches the server. */
   remoteAccess?: boolean;
   /** ARIS regions of the two radio layers. */
@@ -89,6 +93,8 @@ export interface Incident {
   proposal?: "confirm" | "dismiss";
   /** How far from `pos` it can be, in metres. Missing: not known. */
   errorM?: number;
+  /** Nobody will see live video of it: no working video module reaches the place. Ready to show, and to be shown clearly: a person decides without a picture. */
+  noPicture?: string;
   /** Only the direction is known, not the distance. Then `pos` is where the reporter was, not where the thing is: draw a line from there, never a point. */
   directionOnly?: boolean;
   /** With directionOnly: degrees from north, from `pos` to the thing. Missing: not even that is known. */

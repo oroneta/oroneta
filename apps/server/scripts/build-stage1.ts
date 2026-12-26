@@ -27,7 +27,7 @@ export function stage1(l: Layout = STAGE1): SiteFile {
   return {
     ...port, id: "port-de-llevant-stage1", name: "Port de Llevant, stage 1",
     sentinels: l.towers.map(([name, x, y], i) => ({ id: `CN-0${i + 1}`, shortId: 201 + i, name: `Centinela ${name}`, pos: at(x, y), heightM: 12 })),
-    nests: l.nests.map(([name, x, y, exit, model, bays = 1], i) => ({ id: `NI-0${i + 1}`, name: `Nest ${name}`, pos: at(x, y), size: model === "QN060" ? "S" : "M", bays, exit, headingDeg: HEADING[exit], ...safe({ x, y }, exit) })),
+    nests: l.nests.map(([name, x, y, exit, model, bays = 1], i) => ({ id: `NI-0${i + 1}`, name: `Nest ${name}`, pos: at(x, y), size: model === "QN060" ? "S" : "M", bays, exit, headingDeg: HEADING[exit], video: true, ...safe({ x, y }, exit) })),
     drones,
     routes: [
       route(1, "Fence north and container yard", 72, [[-1170, 20], [-1180, 350], [-1160, 690], [-900, 710], [-560, 690], [-200, 680], [160, 680], [560, 680], [400, 470], [150, 465], [-150, 465], [-450, 465], [-700, 400], [-1000, 250]]),

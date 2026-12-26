@@ -2620,6 +2620,7 @@
    "bays": 1,
    "exit": "n",
    "headingDeg": 0,
+   "video": true,
    "safePlace": [
     39.7484139,
     -0.1788795
@@ -2636,6 +2637,7 @@
    "bays": 1,
    "exit": "n",
    "headingDeg": 0,
+   "video": true,
    "safePlace": [
     39.7442747,
     -0.1682475
@@ -2652,6 +2654,7 @@
    "bays": 2,
    "exit": "s",
    "headingDeg": 180,
+   "video": true,
    "safePlace": [
     39.7537499,
     -0.1770102
@@ -2668,6 +2671,7 @@
    "bays": 1,
    "exit": "n",
    "headingDeg": 0,
+   "video": true,
    "safePlace": [
     39.753579,
     -0.1625225
@@ -2684,6 +2688,7 @@
    "bays": 1,
    "exit": "s",
    "headingDeg": 180,
+   "video": true,
    "safePlace": [
     39.7454265,
     -0.1816836
@@ -2700,6 +2705,7 @@
    "bays": 3,
    "exit": "s",
    "headingDeg": 180,
+   "video": true,
    "safePlace": [
     39.7517253,
     -0.1767765
@@ -2716,6 +2722,7 @@
    "bays": 2,
    "exit": "n",
    "headingDeg": 0,
+   "video": true,
    "safePlace": [
     39.748036,
     -0.1729209
@@ -2732,6 +2739,7 @@
    "bays": 3,
    "exit": "s",
    "headingDeg": 180,
+   "video": true,
    "safePlace": [
     39.7455165,
     -0.1784122
@@ -2748,6 +2756,7 @@
    "bays": 2,
    "exit": "n",
    "headingDeg": 0,
+   "video": true,
    "safePlace": [
     39.7440947,
     -0.1696495
@@ -2763,7 +2772,8 @@
    "size": "XS",
    "bays": 2,
    "exit": "e",
-   "headingDeg": 90
+   "headingDeg": 90,
+   "video": true
   }
  ],
  "drones": [

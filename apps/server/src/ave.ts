@@ -90,6 +90,7 @@ export class SimDrone {
     this.world = world; this.book = book; this.spec = spec; this.layer = spec.layerM; this.rng = rng;
     this.model = world.model(spec); this.nodeId = `D${spec.shortId}`;
     this.air = book.get(spec); this.pad = this.air.pad; this.at = { ...this.pad };
+    this.cellsC = this.model.cells?.air ?? 0;
     this.battery = spec.battery; this.lastHeard = now; this.noFly = world.noFlyVersion;
     this.leg = [this.pad, this.pad];
     this.noGo = onBoard(world);
@@ -125,6 +126,15 @@ export class SimDrone {
     return best?.deaf ?? false;
   }
   private get charging(): boolean { return this.mode === "nest" && this.chargePower && this.battery < 100; }
+  /** Its cells, C, and whether they are too hot to take off. */
+  cellsC = 0; tooHot = false;
+  private warm(dt: number): void {
+    const c = this.model.cells;
+    if (!c) return;
+    const [to, min] = this.flying ? [c.fly, c.flyMin] : [c.nest, c.nestMin];
+    this.cellsC += (to - this.cellsC) * (1 - Math.exp(-dt / 60 / min));
+    this.tooHot = this.cellsC > (this.tooHot ? c.cool : c.hot);
+  }
   /** A person in sight has it on a hand controller, or has just given it back. The controller goes straight to the autopilot, not through Oroneta. */
   pilot = false;
   sticks(on: boolean, now: number): void {
@@ -216,7 +226,7 @@ export class SimDrone {
     };
     const start = (m: Omit<Mission, "order" | "i">, alt: number): [number, number] => {
       if (way && !wayCovers(way, m.pts.map((x) => x.p), m.lapsLeft !== 1)) return [RESULT.outOfBounds, 0];
-      if (!enough(m, alt)) return [RESULT.lowBattery, 0];
+      if ((!this.flying && this.tooHot) || !enough(m, alt)) return [RESULT.lowBattery, 0];
       this.layer = alt; this.air = map(alt);
       this.mission = { ...m, order: o, i: 0 }; this.way = way; this.wayLeg = 0;
       this.look = m.look; this.path = []; this.waitUntil = 0; this.returnOrder = null; this.homeward = null; this.stopped = null; this.leg = [this.at, this.at];
@@ -328,6 +338,7 @@ export class SimDrone {
     this.baro = wander(this.baro, inside ? SENSOR.indoorM : SENSOR.baroM, inside ? SENSOR.indoorTauS : SENSOR.baroTauS);
   }
   step(dt: number, now: number, wind: P): void {
+    this.warm(dt);
     const windMs = this.air.indoor ? 0 : Math.hypot(wind.x, wind.y);
     if (this.mode === "nest") {
       if (this.chargePower) this.battery = Math.min(100, this.battery + (chargeRate(this.model.charge, this.battery) / 60) * dt);
@@ -401,6 +412,7 @@ export class SimDrone {
     if (this.battery <= 1 && this.mode !== "landing") { this.setMode("fault", now); return; }
     if (this.returning || this.mode === "takeoff") return;
     if (this.battery <= reserve(this.model, pathLength([this.at, ...this.wayHome()]), this.alt, windMs) + TRIGGER_PCT) { this.goHome(now); return; }
+    if (this.model.cells && this.cellsC >= this.model.cells.home) { this.goHome(now); return; }
     /* Link lost: it waits where it is. If the link comes back it goes on with what it was doing; if not, it goes home, and then nothing stops it but an order. */
     if (now - this.lastHeard > LINK_LOST_MS) {
       if (this.mode !== "lost") { this.stopped = { mission: this.mission, path: this.path, mode: this.mode, waitUntil: this.waitUntil }; const leg = this.leg; this.stop(); this.leg = leg; this.lostSince = now; this.setMode("lost", now); }

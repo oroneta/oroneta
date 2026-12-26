@@ -8,8 +8,9 @@ import type { AlertClass, Drone, Incident, LatLon, Live, Nest, Order, OrderReque
 import { DIRECTION_ONLY, RESULT, TYPE, TrinoError, decodeAlert, decodeReply, decodeState, encodeHome, encodeRoute, type Alert, type OrderBody, type RoutePoint, type State, type TrinoCharge } from "@oroneta/trino";
 import { type Airspace, AirspaceBook } from "./airspace.ts";
 import { CoverageMap } from "./coverage.ts";
+import { VIDEO_RANGE_M, withoutPicture } from "./video.ts";
 import { Corridors, Lease, homeWay, loadLease, saveLease, track, type SavedLease, type Track } from "./corridors.ts";
-import { Dispatch, type SavedOrder, type Target } from "./dispatch.ts";
+import { Dispatch, RESULT_TEXT, type SavedOrder, type Target } from "./dispatch.ts";
 import { onBoard, orbitRing } from "./ave.ts";
 import { SEP_V, layers } from "./separation.ts";
 import { TRIGGER_PCT, climbS, drain, flightPct, groundSpeed, reserve } from "./energy.ts";
@@ -21,7 +22,7 @@ import type { DroneSpec, Model, World } from "./site.ts";
 const ENGINE = "Bandada";
 /** With its proposal ready, how long a drone stays above while a person decides. Then it is free, and anyone can ask for another look. */
 const WAIT_CONFIRM_MS = 8 * 60_000, WAIT_DISMISS_MS = 45_000;
-const VIDEO_RANGE_M = 420, STALE_MS = 90_000, PAUSE_MS = 10 * 60_000, LOOK_MS = 75_000, /** A round with more than this without seeing does not count. */ UNSEEN_MS = 30_000, /** The cameras have to see for this long before we say so. */ SURE_MS = 60_000, /** A drone sees it, but no second kind of sensor does: after this time a person decides. */ UNSURE_MS = 180_000;
+const STALE_MS = 90_000, PAUSE_MS = 10 * 60_000, LOOK_MS = 75_000, /** A round with more than this without seeing does not count. */ UNSEEN_MS = 30_000, /** The cameras have to see for this long before we say so. */ SURE_MS = 60_000, /** A drone sees it, but no second kind of sensor does: after this time a person decides. */ UNSURE_MS = 180_000;
 /** After a landing the engine leaves a drone alone until it has at least this. A person may still use it. */
 const READY_PCT = 88, WAKE_TTL_S = 120;
 /** Time that a corner costs over flying straight on, from the simulated drones. */
@@ -75,6 +76,7 @@ interface Duty { id: string; kind: "patrol" | "verify" | "relay"; label: string;
 export interface BandadaHooks { push(m: Live): void; log(actor: string, action: string, detail: Record<string, unknown>): void; saveIncident(i: Incident): void; saveOrder(o: SavedOrder): void; saveLeases(drone: string, list: SavedLease[]): void }
 export class Refused extends Error { readonly status: number; /** The largest step in metres that would fit. */ readonly fits: StepCheck["fits"]; constructor(message: string, status = 422, fits?: StepCheck["fits"]) { super(message); this.status = status; this.fits = fits; } }
 
+const NO_PICTURE = "No live picture there: video does not reach that place. The drone records it, and its alerts arrive.";
 const FAMILY: Record<AlertClass, number> = { person: 1, intrusion: 1, vehicle: 1, fire: 2, smoke: 2, hotspot: 2, vessel: 3, object_in_water: 3, tamper: 4, interference: 5 };
 const WHAT: Record<AlertClass, string> = { person: "Person", vehicle: "Vehicle", vessel: "Vessel without identification", fire: "Fire", smoke: "Smoke", intrusion: "Person in a restricted area", object_in_water: "Possible person in the water", hotspot: "Hot spot", tamper: "A Centinela does not answer. Possible tampering", interference: "Satellite positioning is being disturbed" };
 const EYE: Record<Sensor, string> = { camera: "camera", thermal: "thermal camera", camera360: "360 camera", radio: "radio", other: "sensor" };
@@ -393,12 +395,18 @@ export class Bandada {
     } else if (best.size > 1 && i.confidence >= 80 && i.proposal === "dismiss") i.proposal = "confirm";
     this.describe(i);
   }
+  /** A picture from here arrives: a Centinela or a nest with a video module is near. The one inside a building serves only what flies inside. */
+  private videoAt(p: P, indoor = false): boolean {
+    return (!indoor && this.sentinels.some((t) => t.online && t.internet && dist(this.world.frame.toXY(t.pos), p) < VIDEO_RANGE_M))
+      || [...this.world.nests.values()].some((n) => n.video && (n.size === "XS") === indoor && dist(n.xy, p) < VIDEO_RANGE_M);
+  }
   private describe(i: Incident, eta?: { drone: string; s: number }): void {
+    if (i.directionOnly || this.videoAt(this.world.frame.toXY(i.pos))) delete i.noPicture; else i.noPicture = NO_PICTURE;
     const what = `${WHAT[i.class]} ${i.directionOnly ? this.towards(i) : this.at(this.world.frame.toXY(i.pos))}.`, seen = [...new Map(i.sources.map((s) => [s.by + s.sensor, `${this.name(s.by)} (${EYE[s.sensor]})`])).values()];
     const by = `Seen by ${seen.length > 1 ? `${seen.slice(0, 3).join(", ")}${seen.length > 3 ? " and others" : ""}` : seen[0]}.`;
     const next = i.proposal === "confirm" ? (new Set(i.sources.map((s) => s.sensor)).size > 1 && i.confidence >= 80 ? "Proposal: confirm." : i.sources.every((s) => s.by.startsWith("CN")) ? "A drone went, but its cameras do not see: nobody has checked it. Proposal: confirm." : "A drone saw it too, but no other kind of sensor is sure. Proposal: confirm.") : i.proposal === "dismiss" ? `${i.assigned[0] ? this.name(i.assigned[0]) : "The drone"} has looked and sees nothing. Proposal: dismiss.`
       : eta ? `${this.name(eta.drone)} arrives in ${Math.round(eta.s)} s.` : i.assigned.length ? `${this.name(i.assigned[0]!)} is on its way.` : i.directionOnly ? "No drone goes until its place is known." : "Looking for a drone to check it.";
-    i.summary = `${what} ${by}${i.state === "new" || i.state === "verifying" ? ` ${next}` : ""}`;
+    i.summary = `${what} ${by}${i.state === "new" || i.state === "verifying" ? ` ${next}${i.noPicture ? ` ${i.noPicture}` : ""}` : ""}`;
   }
   private saveIncident(i: Incident): void { this.hooks.saveIncident(i); this.hooks.push({ t: "incident", data: i }); }
   private dutyFor(i: Incident): Duty {
@@ -467,7 +475,7 @@ export class Bandada {
     return { path, metres, etaS: up + (metres / v) * 1.08 + 2, use: flightPct(k.model, metres, this.wind(k)) + drain(k.model, 0) * up };
   }
   /** Candidates for a place, best first: time to arrive, plus what it costs to take each one. */
-  private rank(at: P, o: { models?: string[]; notOnly?: Sensor; stealPatrols?: boolean; workS: number; exclude?: string[]; airborneOnly?: boolean; ready?: number }): { k: Known; score: number; etaS: number; goal: P }[] {
+  private rank(at: P, o: { models?: string[]; notOnly?: Sensor; stealPatrols?: boolean; workS: number; exclude?: string[]; airborneOnly?: boolean; ready?: number; /** Someone in the air is waiting for it: sooner is worth more than a round, or the usual model. */ urgent?: boolean }): { k: Known; score: number; etaS: number; goal: P }[] {
     const out: { k: Known; score: number; etaS: number; goal: P }[] = [];
     /* The nearest first, in a straight line. Looking for the real way is slow, so it stops when nobody further away can do better. */
     const near = [...this.known.values()].map((k) => ({ k, least: dist(this.position(k), at) / k.model.cruise_ms })).sort((a, b) => a.least - b.least);
@@ -488,7 +496,7 @@ export class Bandada {
       const margin = s.battery - f.use - reserve(k.model, k.air.homeDist(goal), k.layer, this.wind(k)) - TRIGGER_PCT - drain(k.model, 0) * o.workS;
       if (margin < 0) continue;
       /* The first model of a route is the one it was made for; the others stand in. */
-      const standIn = Math.max(0, o.models?.indexOf(k.model.code) ?? 0) * 120, score = f.etaS + standIn + (k.job ? (o.workS >= 300 && this.every(this.duties.get(k.job.duty)!) ? 180 : 45) : 0) + (o.notOnly && !k.model.thermal ? 25 : 0) + (k.model.code === "QN210" && !o.models?.includes("QN210") ? 60 : 0) + Math.max(0, 15 - margin) * 2;
+      const standIn = o.urgent ? 0 : Math.max(0, o.models?.indexOf(k.model.code) ?? 0) * 120, score = f.etaS + standIn + (k.job ? (o.workS >= 300 && !o.urgent && this.every(this.duties.get(k.job.duty)!) ? 180 : 45) : 0) + (o.notOnly && !k.model.thermal ? 25 : 0) + (k.model.code === "QN210" && !o.models?.includes("QN210") ? 60 : 0) + Math.max(0, 15 - margin) * 2;
       out.push({ k, score, etaS: f.etaS, goal });
     }
     return out.sort((a, b) => a.score - b.score);
@@ -724,7 +732,7 @@ export class Bandada {
     /* Places in the air are kept for what matters more: one for handovers, one more for checks. */
     const keep = d.kind !== "patrol" ? 0 : d.crew.length ? 1 : 2, airborneOnly = this.airborne() >= this.limit - keep;
     let picks: ReturnType<Bandada["rank"]> = [];
-    if (d.kind === "relay") picks = this.rank(d.at!, { models: ["QN100", "QN210"], stealPatrols: true, workS: 300, exclude, airborneOnly, ready: 60 });
+    if (d.kind === "relay") picks = this.rank(d.at!, { models: ["QN100", "QN210"], stealPatrols: true, workS: 300, exclude, airborneOnly, ready: 60, urgent: this.cutOff() });
     else if (d.kind === "verify" && incident) {
       const from = incident.sources[0]!.sensor;
       picks = this.rank(d.at!, { notOnly: from, stealPatrols: true, workS: 150, exclude, airborneOnly, ready: 60, ...(incident.class === "interference" ? { models: ["QN035", "QN060"] } : {}) });
@@ -801,7 +809,11 @@ export class Bandada {
     if (result === RESULT.done) { if (order.op !== "ROUTE" || order.by !== ENGINE) this.hooks.log(k.spec.name, "Order done", { order: order.id }); return; }
     this.hooks.log(k.spec.name, "Order not carried out", { order: order.id, reason: order.replies.at(-1)?.result ?? "" });
     if (order.op === "RETURN") return;
-    if (order.by === ENGINE && k.job && order.op !== "SIGNAL") { this.leaveDuty(k); k.restUntil = this.now + 60_000; } else if (order.id === k.manualId) k.manual = null;
+    if (order.by === ENGINE && k.job && order.op !== "SIGNAL") {
+      /* The server counted the battery before it asked. If a drone in its nest says no to that, its cells are hot: they need minutes. */
+      const hot = k.state?.mode === "nest" && k.model.cells && order.replies.at(-1)?.result === RESULT_TEXT[RESULT.lowBattery];
+      this.leaveDuty(k); k.restUntil = this.now + (hot ? 10 : 1) * 60_000;
+    } else if (order.id === k.manualId) k.manual = null;
   }
 
   private work(d: Duty): void {
@@ -887,6 +899,11 @@ export class Bandada {
     return (m === "route" || m === "hold") && dist(this.position(k), k.job!.entry) < 60;
   }
 
+  /** A drone with one radio is in the air and out of reach of every Centinela that works. It goes home 90 s after the last thing it heard. */
+  private cutOff(): boolean {
+    const up = this.sentinels.filter((s) => s.online).map((s) => this.world.frame.toXY(s.pos));
+    return [...this.known.values()].some((k) => k.model.radios === 1 && k.state && k.state.mode !== "nest" && !up.some((t) => dist(t, this.position(k)) < TOWER_REACH_M));
+  }
   /** Where drones are left without radio because a Centinela is down, a Plus or a Pro goes up and repeats. Only for those with one radio: the others go on by the backbone, which reaches the whole site. */
   private relays(): void {
     const at = (s: Sentinel) => this.world.frame.toXY(s.pos), down = this.sentinels.filter((s) => !s.online), up = this.sentinels.filter((s) => s.online), want = new Map<string, { at: P; name: string }>();
@@ -1225,7 +1242,7 @@ export class Bandada {
       return {
         id: k.spec.id, shortId: k.spec.shortId, dic: k.spec.dic, name: k.spec.name, model: k.spec.model, mode, pos: this.toLL(p), alt: Math.round((s?.alt ?? 0) * 10) / 10, heading: Math.round(s?.direction ?? 0), speed: Math.round((s?.speed ?? 0) * 10) / 10,
         battery: s?.battery ?? 0, spareMin: this.spareMin(k), homeNest: k.spec.nest, link: { ...k.link, ways: k.ways, ...(this.radioWarning(k) ? { warning: this.radioWarning(k) } : {}) }, ...(s?.charge ? { charge: { state: s.charge, ...(s.chargePct === undefined ? {} : { pct: s.chargePct }), ...(k.noCharge ? { fault: k.noCharge } : {}) } } : {}), duty: text,
-        video: mode !== "nest" && this.now - k.at < 15_000 && this.sentinels.some((t) => t.online && t.internet && dist(this.world.frame.toXY(t.pos), p) < VIDEO_RANGE_M),
+        video: mode !== "nest" && this.now - k.at < 15_000 && this.videoAt(p, k.air.indoor),
         ...(k.steps ? { manual: { by: k.steps.by, until: k.steps.until, heading: Math.round(k.steps.heading) % 360, busy: this.onStep(k) } } : {}), ...(k.beside ? { besideNest: { since: k.beside } } : {}), ...(k.pilotAt ? { pilot: { since: k.pilotAt } } : {}), ...(k.ended ? { manualEnded: k.ended } : {}), ...(s?.eyes ? { eyes: s.eyes } : {}), ...(k.blind ? { notSeeing: { since: k.blind.since, text: this.blindText(k) } } : {}),
         ...(duty?.kind === "relay" ? { relay: duty.id.slice(2) } : {}), ...(duty?.routeId ? { routeId: duty.routeId } : {}), ...(duty?.incident ? { taskId: duty.incident } : {}), ...(k.target && mode !== "nest" && mode !== "return" && mode !== "landing" ? { target: this.toLL(k.target) } : {}),
       };
@@ -1234,7 +1251,7 @@ export class Bandada {
   nests(): Nest[] {
     return this.world.file.nests.map((n) => {
       const home = [...this.known.values()].filter((k) => k.spec.nest === n.id && k.state?.mode === "nest"), occupants = home.map((k) => k.spec.id);
-      return { id: n.id, name: n.name, pos: n.pos, size: n.size, bays: n.bays, occupants, ...(occupants[0] ? { occupant: occupants[0] } : {}), charging: home.some((k) => k.state!.battery < 100), online: true };
+      return { id: n.id, name: n.name, pos: n.pos, size: n.size, bays: n.bays, occupants, ...(occupants[0] ? { occupant: occupants[0] } : {}), charging: home.some((k) => k.state!.battery < 100), online: true, ...(n.video ? { video: true } : {}) };
     });
   }
   setDuty(id: string, pct: number): void { const s = this.sentinels.find((x) => x.id === id); if (s) s.dutyPct = pct; }
@@ -1274,7 +1291,7 @@ export class Bandada {
     return `${k.spec.name}: its cameras do not see${s >= 120 ? `, for ${Math.floor(s / 60)} min` : ""}. ${up ? "It flies as always, but nobody is watching from there." : "It can fly, but it would not watch."}`;
   }
   dutyCrew(routeId: string): string[] { return this.duties.get(`P:${routeId}`)?.crew ?? []; }
-  site(): Site { const f = this.world.file; return { id: f.id, name: f.name, fictional: true, centre: f.centre, zones: f.zones, sentinels: this.sentinels, nests: this.nests(), maxAltM: f.maxAltM, maxDronesPerPilot: f.maxDronesPerPilot, maxDronesNote: f.maxDronesNote, pilotsOnDuty: f.pilotsOnDuty, remoteAccess: this.field.remoteAccess?.() ?? true, timeZone: f.timeZone, radioRegions: f.radioRegions }; }
+  site(): Site { const f = this.world.file; return { id: f.id, name: f.name, fictional: true, centre: f.centre, zones: f.zones, sentinels: this.sentinels, nests: this.nests(), maxAltM: f.maxAltM, maxDronesPerPilot: f.maxDronesPerPilot, maxDronesNote: f.maxDronesNote, pilotsOnDuty: f.pilotsOnDuty, remoteAccess: this.field.remoteAccess?.() ?? true, timeZone: f.timeZone, radioRegions: f.radioRegions, noPicture: withoutPicture(this.world, this.routes) }; }
   snapshot(speed: number): Snapshot {
     return { now: this.now, simulated: true, speed, windMs: this.wind(), site: this.site(), models: this.world.rawModels, drones: this.drones(), vessels: this.field.vessels(), routes: this.routeList(), incidents: this.incidents.slice(-100), orders: this.dispatch.orders.slice(-50), radio: this.field.radio(), coverage: this.coverage.contract(), events: this.field.active?.() ?? ([] as SimEvent[]), patrols: this.patrols() };
   }

@@ -5,7 +5,8 @@ import { Frame, dist, type P, type Poly } from "./geo.ts";
 
 export interface DroneSpec { id: string; shortId: number; dic: string; name: string; model: ModelCode; nest: string; bay: number; layerM: number; battery: number }
 export interface NestSpec { id: string; name: string; pos: LatLon; size: Nest["size"]; bays: number; exit: "n" | "s" | "e" | "w";
-  /** Flat and free, 5 to 30 m from the nest: a drone that cannot land on it comes down here. */ safePlace?: LatLon; /** Where the front of the nest points, clockwise from the north. */ headingDeg?: number }
+  /** Flat and free, 5 to 30 m from the nest: a drone that cannot land on it comes down here. */ safePlace?: LatLon; /** Where the front of the nest points, clockwise from the north. */ headingDeg?: number;
+  /** It has a network cable and carries a video module, like a Centinela. */ video?: boolean }
 export interface SentinelSpec { id: string; shortId: number; name: string; pos: LatLon; heightM: number }
 export interface VesselSpec extends Vessel { track?: LatLon[]; speedMs?: number }
 export interface SiteFile { id: string; name: string; centre: LatLon; maxAltM: number; maxDronesPerPilot: number; maxDronesNote: string; pilotsOnDuty: number; timeZone: string; radioRegions: { bandada: string; troncal: string }; zones: Zone[]; sentinels: SentinelSpec[]; nests: NestSpec[]; drones: DroneSpec[]; routes: Route[]; vessels: VesselSpec[];
@@ -13,7 +14,16 @@ export interface SiteFile { id: string; name: string; centre: LatLon; maxAltM: n
 
 export interface XYZone extends Zone { poly: Poly }
 export interface PlacedNest extends NestSpec { xy: P; dir: P }
-export interface Model extends DroneModel { climbMs: number; sinkMs: number; footprintM: number; thermal: boolean; charge: Charge }
+export interface Model extends DroneModel { climbMs: number; sinkMs: number; footprintM: number; thermal: boolean; charge: Charge; /** Only for a drone that has to look at its cells. */ cells?: Cells }
+/** Temperature of the cells, C. Over `hot` it does not take off, until they are at `cool`; at `home` it comes home. In the air they go to `fly` with the time constant `flyMin`, in the nest to `nest` with `nestMin`. */
+export interface Cells { air: number; hot: number; cool: number; home: number; fly: number; flyMin: number; nest: number; nestMin: number }
+/**
+ * The Micro, from hardware/qn035/README.md ("Heat"): in full sun, from 35 C they reach 45 C in 9.6 minutes with air of 35 C, and from 40 C in 5.4. That is a curve to 25 C over the air in 19 minutes.
+ * In the nest, in the shade with its fan: hardware/calc/charge.py. `cool` is what Ave does (hot_cells_c in firmware/ave). All calculated.
+ */
+export function cellsOf(m: DroneModel, air: number): Cells | undefined {
+  return m.code === "QN035" ? { air, hot: 40, cool: 34, home: 43, fly: air + 25, flyMin: 19, nest: air + 1, nestMin: 10 } : undefined;
+}
 /** Minutes to charge from 20 to 90 %, and from 20 to 99 %. The last part is slow. */
 export interface Charge { to90: number; to99: number }
 
@@ -50,7 +60,7 @@ export class World {
   /** The site, and the models of spec/fleet.json. In Node, portWorld() of node.ts reads both from disk. */
   constructor(file: SiteFile, models: DroneModel[], hot = false) {
     this.file = file; this.rawModels = models;
-    this.models = new Map(this.rawModels.map((m) => [m.code, { ...m, ...ASSUMED[m.code], thermal: m.sensors.includes("thermal"), charge: chargeOf(m, hot) }]));
+    this.models = new Map(this.rawModels.map((m) => [m.code, { ...m, ...ASSUMED[m.code], thermal: m.sensors.includes("thermal"), charge: chargeOf(m, hot), cells: cellsOf(m, hot ? 35 : 20) }]));
     this.frame = new Frame(this.file.centre);
     this.zones = this.file.zones.map((z) => ({ ...z, poly: z.polygon.map(this.frame.toXY) }));
     this.fence = this.zones.find((z) => z.kind === "geofence")!.poly;

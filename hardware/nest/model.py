@@ -5,6 +5,8 @@ Deck top is z = 0, nose of the drone towards +X."""
 import os, sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "common"))
 from oro import *
+if sys.argv[1:2] and sys.argv[1].upper() == "S":      # S has a flat deck with strips: flat.py. The others still have cones
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); sys.argv.pop(1); import flat; flat.main(); sys.exit()
 
 # fx, fy: half spacing of the feet. cap: capture radius. dome: radius of the foot contact. amps, volts: charging limits. tag: visual tag side
 SIZES = {

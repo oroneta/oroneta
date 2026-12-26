@@ -4,7 +4,8 @@
 
 Nothing is measured. MAKER: data sheet. SHOP: a seller's page. ASSUMED: an engineering guess.
 """
-import math
+import json, math, os
+HW = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 import numpy as np
 
 # open voltage of one cell against charge, 0 to 100 % in steps of 10. Read by eye from the 0.2C curve of the P50B sheet, moved up a little (ASSUMED for the others)
@@ -17,7 +18,7 @@ P50 = dict(cut=4.2, taper=(50, 60), src="MAKER data sheet v1.1, Molicel INR-2170
 LIHV = dict(cut=4.35, taper=(40, 45), src="SHOP: 1C to 5C. No data sheet found. Temperature limits ASSUMED")
 PACK = {
  "QN020": dict(LIHV, name="Nano", nest="XS", s=3, ah=0.55, rh=.020, c=46, ain=.004, aout=.020, plan=.008, now=1.0, c_rate=2.0, cycles=(150, 300)),
- "QN035": dict(LIHV, name="Micro", nest="S", s=4, ah=0.85, rh=.013, c=73, ain=.006, aout=.018, plan=.006, now=1.0, c_rate=2.0, cycles=(150, 300)),
+ "QN035": dict(LIHV, name="Micro", nest="S", s=4, ah=0.85, rh=.013, c=73, ain=.0085, aout=.020, plan=.008, now=1.0, c_rate=2.0, cycles=(150, 300)),
  "QN060": dict(P50, name="Mini", nest="S", s=6, ah=5.0, rh=.016, c=446, ain=.024, aout=.069, plan=.028, now=1.0, c_rate=1.5, cycles=(500, 1000)),
  "QN100": dict(P50, name="Plus", nest="M", s=6, ah=15.0, rh=.0053, c=1342, ain=.067, aout=.126, plan=.062, now=1.0, c_rate=.9, cycles=(500, 1000)),
  "QN210": dict(cut=4.2, taper=(40, 45), src="MAKER page of the series says 2C and over 1,200 cycles, but gives no charge figure for this pack; a sister pack says 300 cycles. No data sheet found. 1C and the temperature limits ASSUMED",
@@ -75,6 +76,16 @@ def results(R):
 
 def mins(d): return "does not finish" if d["min"] > 350 else f"{d['min']:.0f} min"
 
+PACK_EUR = dict(QN020=14, QN035=22, QN060=39, QN100=128, QN210=866)       # cells and extras, from the BOM; without the work of a battery workshop
+def rounds(R):
+    """wear by the rounds of the invented port, spec/port-llevant.json: 24 hours a day, first model of each route, 1.5 min to climb and land"""
+    J = json.load(open(os.path.join(os.path.dirname(HW), "spec", "port-llevant.json"))); by = {r["code"]: r for r in R}; T = []
+    for t in J["routes"]:
+        c = t["models"][0]; q = [x["pos"] for x in t["points"]]; v = by[c]["d"]["cruise"]; k = 111320.; n = 1440/t.get("everyMin", 20)
+        m = sum(math.hypot((a[0]-b[0])*k, (a[1]-b[1])*k*math.cos(math.radians(39.75))) for a, b in zip(q, q[1:]+q[:1])); mins_ = (m/v+sum(x["holdS"] for x in t["points"]))/60+1.5; full = by[c]["t_cruise"]*(TO-FROM)/80
+        life = [z/((TO-FROM)/100) for z in PACK[c]["cycles"]]; use = n*365*mins_/full; T.append(dict(route=t["name"], c=c, n=n, m=m, min=mins_, full=full, use=use, packs=(use/life[1], use/life[0]), eur=(use/life[1]*PACK_EUR[c], use/life[0]*PACK_EUR[c]), guess="everyMin" not in t))
+    return T
+
 def section(R):
     X = results(R); C = list(X); o = []; w = o.append
     w("## Charging on the Nest\n\nFrom 20 % to 90 %. Above 90 % the charge is slow and wears the cells. **Nothing is measured.** The heat figures can be wrong by 30 % or more: a thermometer in the first pack decides.\n")
@@ -101,6 +112,9 @@ def section(R):
     w("### How long the batteries last\n\n| | "+" | ".join(X[c]["p"]["name"] for c in C)+" |\n|---|"+"---|"*len(C))
     row("Full cycles until 80 %", lambda x: f"{x['p']['cycles'][0]} to {x['p']['cycles'][1]}"); row("Flights of 90 to 20 %", lambda x: f"{x['flights'][0]} to {x['flights'][1]}"); row("Hours of flight", lambda x: f"{x['hours'][0]:.0f} to {x['hours'][1]:.0f} h")
     a = P["fly"]+P["amb"][0]["min"]; w(f"\nThe P50B sheet shows about 90 % left after 500 cycles at 1C and nearly the same at 3C, with a gentle discharge, and 80 to 84 % with a hard one. The line is drawn on by us. A Plus that flies day and night makes about {1440/a:.0f} flights a day: its battery is worn in **{P['flights'][0]/(1440/a):.0f} to {P['flights'][1]/(1440/a):.0f} days**. The figures of the other packs are guesses or the seller's words.\n")
+    T = rounds(R); w("**A year of rounds, not of flight without end.** The routes of the invented port in `spec/port-llevant.json`, 24 hours a day, each flown by the first drone of its list. A round uses only a part of the battery, and wear is counted by that part (ASSUMED).\n\n| Round | Drone | Rounds a day | One round | Of a flight 90 to 20 % | Batteries worn in a year | Cost in a year |\n|---|---|---|---|---|---|---|")
+    for t in T: w(f"| {t['route']}{' (every 20 min: our guess)' if t['guess'] else ''} | {PACK[t['c']]['name']} | {t['n']:.0f} | {t['m']/1000:.1f} km, {t['min']:.1f} min | {100*t['min']/t['full']:.0f} % | {t['packs'][0]:.1f} to {t['packs'][1]:.1f} | {t['eur'][0]:.0f} to {t['eur'][1]:.0f} EUR |")
+    w(f"| **All** | | | | | | **{sum(t['eur'][0] for t in T):.0f} to {sum(t['eur'][1] for t in T):.0f} EUR** |\n\nPrices of cells at one unit, without the work of welding a pack and without alarms. A round over 100 % needs a stop to charge or a second drone. Age wears a battery too: change it after three years at most (our guess).\n")
     w("The balancer of the charge board works only at 4.20 V in each cell. A drone that always stops at 90 % is never balanced: charge it to 100 % once a day, at a quiet hour.\n")
     w("Sources and assumptions:\n"); [w(f"- {X[c]['p']['name']}: {X[c]['p']['src']}.") for c in C]
     w(f"- Heat resistance of each pack, surfaces and heat transfer ({H_IN:.0f}, {H_OPEN:.0f}, {H_STILL:.0f}, {H_FAN:.0f} and {H_FLY:.0f} W/m2K) are ASSUMED, in `calc/charge.py`. Mains to battery: {EFF*100:.0f} % (ASSUMED).\n")

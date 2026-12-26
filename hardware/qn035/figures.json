@@ -1,0 +1,73 @@
+{
+ "mass_g": 226.7,
+ "cda_cm2": 44,
+ "drag_shares_cm2": {
+  "body": 10,
+  "arms": 19,
+  "motors": 9,
+  "legs": 6,
+  "tail": 1
+ },
+ "top_cm2": 101,
+ "side_cm2": 79,
+ "times_min": {
+  "as drawn": {
+   "hover": 12.8,
+   "cruise_9": 14.2
+  },
+  "with 5 % more mass": {
+   "hover": 12.0,
+   "cruise_9": 13.3
+  }
+ },
+ "avionics_w": 5.25,
+ "heat": {
+  "hover_a": 3.2,
+  "battery_w": 0.5,
+  "esc_w": 2.0,
+  "hover_c": 51,
+  "cruise_c": 42,
+  "ground_all_on_c": 94,
+  "ground_white_band_c": 92,
+  "ground_sleeping_c": 56,
+  "ground_sleeping_white_band_c": 54,
+  "nest_fan_sleeping_c": 41,
+  "cells_after_one_flight_from_35_c": 47
+ },
+ "limits": {
+  "cells_at_take_off_max_c": {
+   "15": 50.5,
+   "25": 40.5,
+   "30": 35.0,
+   "35": 30.0
+  },
+  "minutes_to_45_c_from_35_c_in_35_c": 9.6,
+  "minutes_to_45_c_from_40_c_in_35_c": 5.4,
+  "cells_at_landing_from_33_c": 46.4,
+  "seconds_awake_on_ground_until_60_c": 129,
+  "seconds_awake_until_60_c_after_cruise": 236
+ },
+ "nest_gap_mm": {
+  "over_strips": 19.0,
+  "over_rim": 12.8
+ },
+ "arm": {
+  "stiff_100_gpa_hz": 458,
+  "common_60_gpa_hz": 355,
+  "propeller_hover_hz": 228,
+  "propeller_normal_hz": 279,
+  "propeller_full_hz": 541,
+  "propeller_need_hz": 321,
+  "propeller_blades_low_hz": 611,
+  "free_length_mm": 64,
+  "tip_g": 15.0,
+  "stress_mpa": 6
+ },
+ "camera_free_half_angle_deg": 35.0,
+ "hood": {
+  "area_cm2": 42,
+  "petg_g": 3.5,
+  "pc_05_g": 2.5,
+  "pmma_15_g": 7.5
+ }
+}

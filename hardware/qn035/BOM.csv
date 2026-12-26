@@ -1,25 +1,45 @@
 ref,part,qty,unit_mass_g,unit_price_eur,source,confidence,origin,non_chinese_alternative
-frame,"printed part, PA6-CF, 100 % infill, 4 walls, dry filament; ribs up, no supports",1,35.7,3.61,"own part, stl/",calculated mass; price is an estimate,made by us,
-canopy,"printed part, ASA, 1.0 mm wall (2 lines of 0.5 mm)",1,12.5,2.56,"own part, stl/",calculated mass; price is an estimate,made by us,
-logo_inlay,"printed part, second colour, printed together with canopy",1,0.3,2.01,"own part, stl/",calculated mass; price is an estimate,made by us,
-belly,"printed part, ASA, 1.0 mm wall",1,7.1,2.32,"own part, stl/",calculated mass; price is an estimate,made by us,
-throat,"printed part, ASA violet, 1.0 mm wall",1,2.6,2.12,"own part, stl/",calculated mass; price is an estimate,made by us,
-mask,"printed part, PETG black, 2.2 mm",1,1.2,2.05,"own part, stl/",calculated mass; price is an estimate,made by us,
-leg,"printed part, PETG, solid",4,0.8,2.04,"own part, stl/",calculated mass; price is an estimate,made by us,
-tail_fork,"printed part, ASA, never carbon filled: it holds the antennas",1,2.7,2.12,"own part, stl/",calculated mass; price is an estimate,made by us,
-fasteners,"modelled screws, inserts and spacers (42 pieces), see README",1,9.4,8.04,generic metric stock,calculated mass; price is an estimate,unknown,any metric supplier
+arm_sleeve_front_a,"printed part, ASA, one line of 0.45 mm: carries no load",1,0.8,2.03,"own part, stl/",calculated mass; price is an estimate,made by us,
+pod_front_a,"printed part, PA6-CF, solid, 1.0 mm walls; the tube is glued 14 mm deep",1,2.3,2.1,"own part, stl/",calculated mass; price is an estimate,made by us,
+leg_front_a,"printed part, ASA, 0.8 mm wall, closed foot",1,0.8,2.04,"own part, stl/",calculated mass; price is an estimate,made by us,
+arm_sleeve_front_b,"printed part, ASA, one line of 0.45 mm: carries no load",1,0.8,2.03,"own part, stl/",calculated mass; price is an estimate,made by us,
+pod_front_b,"printed part, PA6-CF, solid, 1.0 mm walls; the tube is glued 14 mm deep",1,2.3,2.1,"own part, stl/",calculated mass; price is an estimate,made by us,
+leg_front_b,"printed part, ASA, 0.8 mm wall, closed foot",1,0.8,2.04,"own part, stl/",calculated mass; price is an estimate,made by us,
+arm_sleeve_rear_b,"printed part, ASA, one line of 0.45 mm: carries no load",1,0.7,2.03,"own part, stl/",calculated mass; price is an estimate,made by us,
+pod_rear_b,"printed part, PA6-CF, solid, 1.0 mm walls; the tube is glued 14 mm deep",1,2.3,2.1,"own part, stl/",calculated mass; price is an estimate,made by us,
+leg_rear_b,"printed part, ASA, 0.8 mm wall, closed foot",1,0.8,2.04,"own part, stl/",calculated mass; price is an estimate,made by us,
+arm_sleeve_rear_a,"printed part, ASA, one line of 0.45 mm: carries no load",1,0.7,2.03,"own part, stl/",calculated mass; price is an estimate,made by us,
+pod_rear_a,"printed part, PA6-CF, solid, 1.0 mm walls; the tube is glued 14 mm deep",1,2.3,2.1,"own part, stl/",calculated mass; price is an estimate,made by us,
+leg_rear_a,"printed part, ASA, 0.8 mm wall, closed foot",1,0.8,2.04,"own part, stl/",calculated mass; price is an estimate,made by us,
+core,"printed part, PA6-CF, solid, 4 walls",1,3.7,2.17,"own part, stl/",calculated mass; price is an estimate,made by us,
+clamp,"printed part, PA6-CF, solid: holds the four tubes",1,1.7,2.07,"own part, stl/",calculated mass; price is an estimate,made by us,
+mask,"printed part, ASA graphite, 0.65 mm wall: chin, eye tunnel, brow and crest in one",1,5.7,2.26,"own part, stl/",calculated mass; price is an estimate,made by us,
+belly,"printed part, ASA graphite, 0.65 mm wall",1,2.6,2.12,"own part, stl/",calculated mass; price is an estimate,made by us,
+canopy,"printed part, ASA light grey, 0.65 mm wall; one screw, for the battery",1,6.3,2.28,"own part, stl/",calculated mass; price is an estimate,made by us,
+hood_left,"printed part, smoked PETG, 0.65 mm; or polycarbonate sheet formed over this part",1,1.7,2.08,"own part, stl/",calculated mass; price is an estimate,made by us,
+hood_right,"printed part, smoked PETG, 0.65 mm; or polycarbonate sheet formed over this part",1,1.7,2.08,"own part, stl/",calculated mass; price is an estimate,made by us,
+light_line,"printed part, PETG clear or violet, over a violet LED strip; glued on mask and hood",1,0.2,2.01,"own part, stl/",calculated mass; price is an estimate,made by us,
+battery_tray,"printed part, PETG, 0.8 mm; glued on the core",1,1.0,2.04,"own part, stl/",calculated mass; price is an estimate,made by us,
+board_rack,"printed part, PETG black, 0.9 mm: one sees it through the hood, so print it clean",1,2.0,2.09,"own part, stl/",calculated mass; price is an estimate,made by us,
+fin_left,"printed part, ASA, never carbon filled: it holds an antenna",1,0.6,2.03,"own part, stl/",calculated mass; price is an estimate,made by us,
+fin_right,"printed part, ASA, never carbon filled: it holds an antenna",1,0.6,2.03,"own part, stl/",calculated mass; price is an estimate,made by us,
+fasteners,"modelled screws, inserts and spacers (15 pieces), see README",1,5.1,4.8,generic metric stock,calculated mass; price is an estimate,unknown,any metric supplier
 motor,T-Motor F1404 KV2900,4,9.34,16,https://www.ligpower.com/product/f1404-kv3800-fpv-motor.html,"mass, size and thrust table from maker; price 16.90 USD for the KV3800",China (unverified),
 propeller,"HQProp T3.5x2x3, 2 CW + 2 CCW",4,1.7,0.8,https://www.hqprop.com,"estimate, not checked",China (unverified),
 aio,"MicoAir743v2-AIO-35A: ArduPilot autopilot (target MicoAir743v2, 4.6.0+) and 4 ESC in one board",1,10.0,82,https://micoair.com/flightcontroller_micoair743v2_aio_35a/,"specs from maker; price 87.99 USD at pyrodrone.com, 2026-12-24",China (unverified),"ARK FPV, USA (https://docs.px4.io/main/en/flight_controller/ark_fpv.html); 30.5 mm pattern, needs an ESC, does not fit this body"
 battery,"GNB 850 mAh 4S LiHV 15.2 V 60C, XT30, 73x32x18 mm",1,73.0,22,https://pyrodrone.com/products/gaoneng-gnb-850mah-4s-15-2v-60c-120c-xt30,"73 g +/- 2 g from shop, 2026-12-24",China (unverified),
 pluma,"Pluma ARIS-compatible radio, 868 MHz, 30x30x6 mm",1,5.0,25,hardware/pluma (own design),"target, board not built",made by us,
-ant868,"868 MHz quarter-wave whip, 82 mm, U.FL lead",1,2.0,4,generic,estimate; measure match with a VNA,unknown,
+ant868,"868 MHz wire, 45 mm, with a loading coil at its foot and a 60 mm copper strip in the tail as its other half, U.FL lead",1,2.0,5,generic,"estimate; shorter than a quarter wave, so it loses some range: measure match with a VNA",unknown,
 ave,Seeed XIAO ESP32S3 Sense with OV3660 camera (Ave and 2.4 GHz video) (plugs into two 7-pin sockets: this is the replaceable video module of the Micro),1,6.0,15,https://www.seeedstudio.com/XIAO-ESP32S3-Sense-p-5639.html,size from shop; mass is an estimate,China (unverified),own board; the chip maker is also Chinese
 antwifi,"2.4 GHz video antenna, U.FL lead",1,1.0,3,generic,estimate,unknown,
-gnss,HGLRC M100-5883 GNSS and compass,1,7.7,20,https://www.racedayquads.com/products/hglrc-m100-5883-gps-module-10th-gen,"mass and size from shop, 2026-12-24",China (unverified),"u-blox MAX-M10S on our own carrier, Switzerland (https://www.u-blox.com)"
+gnss,Flywoo GOKU GM10 Mini V3 GNSS with compass,1,4.1,20,https://www.flywoo.net/products/goku-gm10-mini-v3-gps-w-compass,"18x18x4.8 mm, 4.1 g and price from maker, 2026-12-26",China (unverified),"u-blox MAX-M10S on our own carrier, Switzerland (https://www.u-blox.com)"
+flow,MicoAir MTF-02P optical flow and 6 m lidar,1,1.6,20.5,https://www.rotorama.com/product/micoair-mtf-02p,"21.6x16x6.5 mm, 1.5 g and price from shop, 2026-12-24",China (unverified),"ARK Flow, USA (https://arkelectron.com)"
+landing,"Infrared landing sensor looking down: PixArt PAJ7025R3 (up to 16 points, 141 degrees) on our board of 12x12 mm, SPI to Ave",1,1.0,14,https://www.epsglobal.com/products/semiconductors/sensing-and-haptics/multi-object-tracking/paj7025r3,"field of view from the seller; mass, size and price are targets, no full data sheet found",China (unverified),OV9281 camera board with an 850 nm filter; it needs a stronger computer
 rid,Dronetag BS direct remote ID,1,2.0,85,https://newbeedrone.com/products/dronetag-bs,"1 g without antennas, from shop",Czechia (unverified),already non-Chinese
 rc,ELRS 2.4 GHz receiver for the safety pilot,1,1.0,14,https://www.expresslrs.org,estimate; works with ArduPilot over CRSF,unknown,
-led,"Green strobe, red and green side lights",1,1.5,4,generic,estimate,unknown,
+led,"White 0.5 W light under the eye, green strobe in the tail, red and green side lights, violet line",1,2.0,6,generic,estimate,unknown,
 charge,"Charge board: four foot wires, ideal diode, cell balancer, foot ID resistor (for the Nest)",1,3,10,hardware/INTERFACES.md (own design),"target, board not designed",made by us,
 wiring,"Wires, XT30, 220 uF 35 V capacitor, strap",1,11.0,6,generic,estimate,unknown,
+tube,"Pultruded carbon tube 8x6 mm, high modulus (100 GPa along the tube), 71 mm. A common one of 60 GPa also passes, with less room",4,2.4,3,generic,mass from volume; ask for the modulus in writing,to choose,
+glue,"Epoxy, clear UV lacquer, silicone, thread lock",1,1.0,4,generic,estimate,unknown,
 marking,"Marking plate 28x18x0.5 mm, anodised aluminium, laser marked, 3M 200MP adhesive. Free place of 13 mm for the ARIS Alliance seal",1,0.78,4,artwork: hardware/marking/,estimate; the seal is added only after verification,made by us,

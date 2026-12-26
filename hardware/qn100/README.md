@@ -23,7 +23,7 @@ The patrol drone. Eighteen cells lie in one flat layer, and the shell follows th
 * Halt is not finished yet. **Without it, this drone does not fly free.**
 * The motor's screw circle of 19 mm is assumed: measure it before printing the pods.
 * It has no parachute as standard: no people below. A pod is prepared as an [option](#parachute-pod-an-option).
-* The Halt switch of the Plus has no board yet: 26 x 33 mm are kept for it.
+* The board of its Halt switch has a [schematic](../boards/docs/SWITCH-PLUS-PRO.md) and no layout yet: 26 x 33 mm are kept for it.
 * Fit one pod, one cover and one leg before you print all four.
 
 ## Printed parts

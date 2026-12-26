@@ -72,7 +72,7 @@ Buy one spare of each: motor, propeller set (three), GNSS and antenna.
 * 1 x Charge board: four foot wires, ideal diode, cell balancer, foot ID resistor (for the Nest)
 * 1 x Marking plate 27x18x0.5 mm, anodised aluminium, laser marked, 3M 200MP adhesive
 
-Order Pluma from `../pluma` first: it is the only one that is drawn. Follow its bring-up page. Do not order the others until their design has been reviewed. The marking plate goes out from `../marking/QN020-prototype.svg`, **without the seal**.
+Order Pluma from `../pluma` first and follow its bring-up page. The state of the others is in `../boards/README.md`. Do not order them until their design has been reviewed. The marking plate goes out from `../marking/QN020-prototype.svg`, **without the seal**.
 
 ## 7. When it arrives
 

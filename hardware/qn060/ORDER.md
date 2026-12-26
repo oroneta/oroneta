@@ -2,15 +2,16 @@
 
 **Nothing of this has been built.** Order **one** set. Do not order ten before the first one has passed gate 4 of [PRODUCTION.md](../PRODUCTION.md).
 
-Parts cost about **972 EUR** at the price of one unit, without printing service, tax or transport. Prices were read or estimated on 2026-12-24.
+Parts cost about **986 EUR** at the price of one unit, without printing service, tax or transport. Prices were read or estimated on 2026-12-24.
 
 ## 1. Before you pay
 
+* Landing sensor: **no full data sheet found.** Try one on a table against the beacon, in sun and over wet strips, before you make its board.
 * Halt is not finished yet. **Without it, this drone does not fly free.**
 * Pluma Duo is a target: 36 x 36 mm and 9 g.
 * It passes 900 g, so it changes legal class. See the regulation page.
 * Fit one pod, one cover and one blade before you print all four.
-* Heat on a hot day: see [the figures](#wind-heat-cold-and-radio) and measure it.
+* Heat on a hot day: see [the figures](README.md#wind-heat-cold-and-radio) and measure it.
 * Water: gasket and coating are a design for rain, not a certified grade. Inlets and outlets are underneath and also drain.
 
 ## 2. Print service
@@ -78,6 +79,7 @@ Tell the workshop: *scale 1:1 in millimetres; all lines are cuts; tolerance +-0.
 | 1 | Germanium window 13 x 0.5 mm, anti-reflection coating, for the thermal camera | 35 EUR | any | unknown |
 | 1 | Clear lacquer and silicone for visor and windows | 2 EUR | any | unknown |
 | 1 | HGLRC M100-5883 GNSS and compass | 20 EUR | [shop or maker](https://www.racedayquads.com/products/hglrc-m100-5883-gps-module-10th-gen) | China (unverified) |
+| 1 | Infrared landing sensor looking down: PixArt PAJ7025R3 (up to 16 points, 141 degrees) on our board of 12x12 mm, SPI to Ave | 14 EUR | [shop or maker](https://www.epsglobal.com/products/semiconductors/sensing-and-haptics/multi-object-tracking/paj7025r3) | China (unverified) |
 | 1 | MicoAir MTF-01P optical flow and 12 m lidar | 32 EUR | [shop or maker](https://www.rotorama.com/product/micoair-mtf-01p-optical-flow-a-range-sensor) | China (unverified) |
 | 1 | Dronetag BS direct remote ID | 85 EUR | [shop or maker](https://newbeedrone.com/products/dronetag-bs) | Czechia (unverified) |
 | 1 | Video radio module, replaceable, in a USB 2.0 bay of 35x25x8 mm. First version: 2.4 GHz Wi-Fi USB module limited to 100 mW EIRP | 14 EUR | [shop or maker](https://www.mediatek.com/products/broadband-wifi/mt7601u) | unknown |
@@ -111,7 +113,7 @@ Buy one spare of each: motor, propeller set (three), GNSS and antenna.
 * 1 x Charge board: four foot wires, ideal diode, cell balancer, foot ID resistor (for the Nest)
 * 1 x Marking plate 36x22x0.5 mm, anodised aluminium, laser marked, 3M 200MP adhesive
 
-Order Pluma from `../pluma` first: it is the only one that is drawn. Follow its bring-up page. Do not order the others until their design has been reviewed. The marking plate goes out from `../marking/QN060-prototype.svg`, **without the seal**.
+Order Pluma from `../pluma` first and follow its bring-up page. The state of the others is in `../boards/README.md`. Do not order them until their design has been reviewed. The marking plate goes out from `../marking/QN060-prototype.svg`, **without the seal**.
 
 ## 8. When it arrives
 

@@ -1,15 +1,15 @@
-QN060 Mini. Automatic check, 2026-12-25 23:39
+QN060 Mini. Automatic check, 2026-12-26 10:09
 Note: light_guide_left has 2 separate pieces
 Note: light_guide_right has 2 separate pieces
 Note: eye_block has 2 separate pieces
-Closed solids: 127/127
-Interferences over 1 mm3: 0 (pairs tested: 336)
+Closed solids: 129/129
+Interferences over 1 mm3: 0 (pairs tested: 340)
 Smallest gap between propeller tips: 37.6 mm
 Smallest gap from a full propeller disc to the body: 9.4 mm (tip_left)
 Different printed parts: 20
    canopy x1: [217.9, 219.0, 15.0] mm, 26.0 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=0.41 mm, overhang>45deg=157.3 cm2
    nose_glass x1: [197.4, 53.1, 14.2] mm, 6.1 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=0.4 mm, overhang>45deg=17.2 cm2
-   belly x1: [254.6, 219.0, 18.8] mm, 31.4 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=0.45 mm, overhang>45deg=65.4 cm2
+   belly x1: [254.6, 219.0, 18.8] mm, 31.3 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=0.45 mm, overhang>45deg=64.2 cm2
    light_guide_left x1: [111.9, 87.4, 4.9] mm, 0.6 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=1.77 mm, overhang>45deg=0.7 cm2
    light_guide_right x1: [111.9, 87.4, 4.9] mm, 0.6 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=1.77 mm, overhang>45deg=0.7 cm2
    eye_block x1: [15.0, 34.4, 18.3] mm, 2.3 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=0.99 mm, overhang>45deg=0.0 cm2
@@ -27,7 +27,7 @@ Different printed parts: 20
    tray_rear x1: [40.2, 60.8, 1.2] mm, 1.5 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=1.2 mm, overhang>45deg=0.0 cm2
    tail_top x1: [56.2, 54.1, 12.7] mm, 2.7 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=0.4 mm, overhang>45deg=8.4 cm2
    tail_low x1: [56.9, 54.8, 14.9] mm, 3.1 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=0.46 mm, overhang>45deg=6.9 cm2
-Mass of the modelled parts: 920 g. Centre of gravity: x=3.2 y=0.5 z=3.2 mm
-Take-off mass (modelled + BOM): 989 g. Parts cost estimate: 972 EUR
-GLB: 2.69 MB, 79 nodes
+Mass of the modelled parts: 921 g. Centre of gravity: x=3.2 y=0.6 z=3.2 mm
+Take-off mass (modelled + BOM): 990 g. Parts cost estimate: 986 EUR
+GLB: 2.69 MB, 81 nodes
 RESULT: PASS

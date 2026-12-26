@@ -43,8 +43,8 @@
    "watertight": true,
    "fits": true,
    "wall_p3": 0.45,
-   "overhang_cm2": 65.4,
-   "mass": 31.4,
+   "overhang_cm2": 64.2,
+   "mass": 31.3,
    "mat": "graphite",
    "note": "ASA graphite, 1.05 mm wall, printed on its open edge"
   },
@@ -306,13 +306,13 @@
  },
  "cg": [
   3.2,
-  0.5,
+  0.6,
   3.2
  ],
- "mass_cad": 920.1,
+ "mass_cad": 920.9,
  "ok": true,
- "cost_eur": 972,
- "mass_total": 989.1,
+ "cost_eur": 986,
+ "mass_total": 990.0,
  "glb_mb": 2.69,
  "parts": [
   {
@@ -334,7 +334,7 @@
    "pn": "belly",
    "kind": "printed",
    "mat": "graphite",
-   "mass": 31.4
+   "mass": 31.25
   },
   {
    "name": "light_guide_left",
@@ -1139,6 +1139,20 @@
    "pn": "side_light_-1",
    "kind": "bought",
    "mat": "light_green",
+   "mass": 0
+  },
+  {
+   "name": "landing_sensor",
+   "pn": "landing_sensor",
+   "kind": "bought",
+   "mat": "pcb",
+   "mass": 1.0
+  },
+  {
+   "name": "landing_lens",
+   "pn": "landing_lens",
+   "kind": "bought",
+   "mat": "lens",
    "mass": 0
   },
   {

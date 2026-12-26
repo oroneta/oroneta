@@ -1,7 +1,7 @@
 ref,part,qty,unit_mass_g,unit_price_eur,source,confidence,origin,non_chinese_alternative
 canopy,"printed part, ASA, 1.05 mm wall, light grey, printed on its open edge",1,26.0,3.17,"own part, stl/",calculated mass; price is an estimate,made by us,
 nose_glass,"printed part, PETG black, polished and lacquered, 1.05 mm; the long tongue is glued into the canopy",1,6.1,2.27,"own part, stl/",calculated mass; price is an estimate,made by us,
-belly,"printed part, ASA graphite, 1.05 mm wall, printed on its open edge",1,31.4,3.41,"own part, stl/",calculated mass; price is an estimate,made by us,
+belly,"printed part, ASA graphite, 1.05 mm wall, printed on its open edge",1,31.3,3.41,"own part, stl/",calculated mass; price is an estimate,made by us,
 light_guide_left,"printed part, PETG clear with a violet LED strip behind, or violet PETG",1,0.6,2.03,"own part, stl/",calculated mass; price is an estimate,made by us,
 light_guide_right,"printed part, PETG clear with a violet LED strip behind, or violet PETG",1,0.6,2.03,"own part, stl/",calculated mass; price is an estimate,made by us,
 eye_block,"printed part, ASA graphite, 3 walls",1,2.3,2.1,"own part, stl/",calculated mass; price is an estimate,made by us,
@@ -38,6 +38,7 @@ thermal,InfiRay Tiny1-C 256x192 thermal core with USB adapter,1,8.0,250,https://
 irwindow,"Germanium window 13 x 0.5 mm, anti-reflection coating, for the thermal camera",1,0.4,35,generic,estimate,unknown,
 spinner_glue,Clear lacquer and silicone for visor and windows,1,1.0,2,generic,estimate,unknown,
 gnss,HGLRC M100-5883 GNSS and compass,1,7.7,20,https://www.racedayquads.com/products/hglrc-m100-5883-gps-module-10th-gen,"mass and size from shop, 2026-12-25",China (unverified),"u-blox MAX-M10S on our own carrier, Switzerland (https://www.u-blox.com)"
+landing,"Infrared landing sensor looking down: PixArt PAJ7025R3 (up to 16 points, 141 degrees) on our board of 12x12 mm, SPI to Ave",1,1.0,14,https://www.epsglobal.com/products/semiconductors/sensing-and-haptics/multi-object-tracking/paj7025r3,"field of view from the seller; mass, size and price are targets, no full data sheet found",China (unverified),OV9281 camera board with an 850 nm filter; it needs a stronger computer
 flow,MicoAir MTF-01P optical flow and 12 m lidar,1,8.0,32,https://www.rotorama.com/product/micoair-mtf-01p-optical-flow-a-range-sensor,"mass and price from shop, 2026-12-25",China (unverified),"ARK Flow, USA (https://arkelectron.com)"
 rid,Dronetag BS direct remote ID,1,2.0,85,https://newbeedrone.com/products/dronetag-bs,"1 g without antennas, from shop",Czechia (unverified),already non-Chinese
 video,"Video radio module, replaceable, in a USB 2.0 bay of 35x25x8 mm. First version: 2.4 GHz Wi-Fi USB module limited to 100 mW EIRP",1,5.0,14,https://www.mediatek.com/products/broadband-wifi/mt7601u,estimate; exact module to choose,unknown,

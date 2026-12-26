@@ -146,12 +146,12 @@ Parts at the price of one unit, calculated from the `BOM.csv` files. Work is an 
 | | Parts | Printing | Work by hand |
 |---|---|---|---|
 | Nano | 284 EUR | 6 h | 3 h |
-| Micro | 394 EUR | 9 h | 3 h |
-| Mini | 972 EUR | 15 h | 7 h |
+| Micro | 469 EUR | 9 h | 3 h |
+| Mini | 986 EUR | 15 h | 7 h |
 | Plus | 2986 EUR | 55 h | 12 h |
 | Pro | 8394 EUR | 130 h | 20 h |
 | Centinela | 2565 EUR | 45 h | 14 h, and 1 day to install |
-| Nest XS, S, M, L | 186, 309, 485, 911 EUR | 5, 9, 28, 50 h | 3 to 6 h |
+| Nest XS, S, M, L | 186, 588, 485, 911 EUR | 5, 9, 28, 50 h | 3 to 6 h |
 
 Tests, spoiled parts, tax and transport are not included. Add 30 % for the first five.
 <!-- /cost -->

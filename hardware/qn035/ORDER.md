@@ -2,42 +2,66 @@
 
 **Nothing of this has been built.** Order **one** set. Do not order ten before the first one has passed gate 4 of [PRODUCTION.md](../PRODUCTION.md).
 
-Parts cost about **394 EUR** at the price of one unit, without printing service, tax or transport. Prices were read or estimated on 2026-12-24.
+Parts cost about **469 EUR** at the price of one unit, without printing service, tax or transport. Prices were read or estimated on 2026-12-24.
 
 ## 1. Before you pay
 
-* **The real mass.** The margin to 250 g is small.
-* The arm's first mode is below the propeller speed at hover, but the motor crosses it when it starts. Tap test.
-* It has no camera that looks down, so it cannot land on the Nest alone yet.
+* **The real mass.** 250 g is the line of the law: weigh the parts before you glue them.
+* The motor's screw circle of 9 mm: measure it before printing the pods.
+* Landing sensor: **no full data sheet found.** Try one on a table against the beacon, in sun and over wet strips, before you make its board.
+* Do not leave it switched on in the sun without a Nest or wind: see [the figures](README.md#time-heat-and-arms).
+* Fit one pod, one leg and one sleeve before you print all four.
 
 ## 2. Print service
 
 | File | Pieces | Settings |
 |---|---|---|
+| **ASA, very light grey, FDM (or night blue for the dark finish)** | | |
+| `stl/arm_sleeve_front_a.stl` | 1 | one line of 0.45 mm: carries no load |
+| `stl/arm_sleeve_front_b.stl` | 1 | one line of 0.45 mm: carries no load |
+| `stl/arm_sleeve_rear_b.stl` | 1 | one line of 0.45 mm: carries no load |
+| `stl/arm_sleeve_rear_a.stl` | 1 | one line of 0.45 mm: carries no load |
+| `stl/canopy.stl` | 1 | 0.65 mm wall; one screw, for the battery |
+| `stl/fin_left.stl` | 1 | never carbon filled: it holds an antenna |
+| `stl/fin_right.stl` | 1 | never carbon filled: it holds an antenna |
 | **PA6-CF or PA12-CF, FDM. Nylon powder (SLS or MJF PA12) also works, but then recalculate the mass** | | |
-| `stl/frame.stl` | 1 | 100 % infill, 4 walls, dry filament; ribs up, no supports |
-| **ASA, night blue `#0B0B2E` or black, FDM** | | |
-| `stl/canopy.stl` | 1 | 1.0 mm wall (2 lines of 0.5 mm) |
-| **ASA white, FDM** | | |
-| `stl/logo_inlay.stl` | 1 | printed together with canopy |
-| **ASA, pearl or light grey, FDM** | | |
-| `stl/belly.stl` | 1 | 1.0 mm wall |
-| **ASA, violet close to `#4318FF`, FDM. No carbon, no metal pigment** | | |
-| `stl/throat.stl` | 1 | 1.0 mm wall |
-| `stl/tail_fork.stl` | 1 | never carbon filled: it holds the antennas |
+| `stl/pod_front_a.stl` | 1 | solid, 1.0 mm walls; the tube is glued 14 mm deep |
+| `stl/pod_front_b.stl` | 1 | solid, 1.0 mm walls; the tube is glued 14 mm deep |
+| `stl/pod_rear_b.stl` | 1 | solid, 1.0 mm walls; the tube is glued 14 mm deep |
+| `stl/pod_rear_a.stl` | 1 | solid, 1.0 mm walls; the tube is glued 14 mm deep |
+| `stl/core.stl` | 1 | solid, 4 walls |
+| `stl/clamp.stl` | 1 | solid: holds the four tubes |
+| **ASA, graphite, FDM** | | |
+| `stl/leg_front_a.stl` | 1 | 0.8 mm wall, closed foot |
+| `stl/leg_front_b.stl` | 1 | 0.8 mm wall, closed foot |
+| `stl/leg_rear_b.stl` | 1 | 0.8 mm wall, closed foot |
+| `stl/leg_rear_a.stl` | 1 | 0.8 mm wall, closed foot |
+| `stl/mask.stl` | 1 | 0.65 mm wall: chin, eye tunnel, brow and crest in one |
+| `stl/belly.stl` | 1 | 0.65 mm wall |
+| **PETG, smoked, clear enough to guess the boards behind, FDM** | | |
+| `stl/hood_left.stl` | 1 | 0.65 mm; or polycarbonate sheet formed over this part |
+| `stl/hood_right.stl` | 1 | 0.65 mm; or polycarbonate sheet formed over this part |
+| **PETG, clear or violet, FDM** | | |
+| `stl/light_line.stl` | 1 | over a violet LED strip; glued on mask and hood |
 | **PETG black, FDM** | | |
-| `stl/mask.stl` | 1 | 2.2 mm |
-| `stl/leg.stl` | 4 | solid |
+| `stl/battery_tray.stl` | 1 | 0.8 mm; glued on the core |
+| `stl/board_rack.stl` | 1 | 0.9 mm: one sees it through the hood, so print it clean |
 
 Tell the print service: *units are millimetres; parts are already turned; layers of 0.2 mm; supports inside the shells are allowed; do not scale; do not glue.*
 
-`logo_inlay` goes inside the canopy as a second colour. If the service prints one colour, leave it out and paint the recess.
+## 3. Carbon workshop
 
-## 3. Turned feet
+| File or part | Pieces | Material |
+|---|---|---|
+| `dxf/arm_tube_8x6x71mm.dxf`: drawing of the end | 4 | Carbon tube 8 x 6 mm, along the fibre 100 GPa or more, cut to **71 mm**, +-0.3 mm. Ends straight and sealed with thin epoxy |
 
-4 pieces, brass, dome 5.4 mm, stud M2x5, nickel 3 um and hard gold 0.5 um. For the first tests a plain brass domed nut or screw of the same size is enough.
+Tell the workshop: *scale 1:1 in millimetres; all lines are cuts; tolerance +-0.1 mm; holes to nominal size.*
 
-## 4. Buy
+## 4. Turned feet
+
+4 pieces, brass, hollow dome 5.4 mm, 0.3 g, pin of 1.5 mm for the wire, nickel 3 um and hard gold 0.5 um. For the first tests a plain brass domed nut or screw of the same size is enough.
+
+## 5. Buy
 
 | Pieces | What | Price each, estimate | Link | Origin |
 |---|---|---|---|---|
@@ -45,35 +69,39 @@ Tell the print service: *units are millimetres; parts are already turned; layers
 | 4 | HQProp T3.5x2x3, 2 CW + 2 CCW | 1 EUR | [shop or maker](https://www.hqprop.com) | China (unverified) |
 | 1 | MicoAir743v2-AIO-35A: ArduPilot autopilot (target MicoAir743v2, 4.6.0+) and 4 ESC in one board | 82 EUR | [shop or maker](https://micoair.com/flightcontroller_micoair743v2_aio_35a/) | China (unverified) |
 | 1 | GNB 850 mAh 4S LiHV 15.2 V 60C, XT30, 73x32x18 mm | 22 EUR | [shop or maker](https://pyrodrone.com/products/gaoneng-gnb-850mah-4s-15-2v-60c-120c-xt30) | China (unverified) |
-| 1 | 868 MHz quarter-wave whip, 82 mm, U.FL lead | 4 EUR | any | unknown |
+| 1 | 868 MHz wire, 45 mm, with a loading coil at its foot and a 60 mm copper strip in the tail as its other half, U.FL lead | 5 EUR | any | unknown |
 | 1 | Seeed XIAO ESP32S3 Sense with OV3660 camera (Ave and 2.4 GHz video) (plugs into two 7-pin sockets: this is the replaceable video module of the Micro) | 15 EUR | [shop or maker](https://www.seeedstudio.com/XIAO-ESP32S3-Sense-p-5639.html) | China (unverified) |
 | 1 | 2.4 GHz video antenna, U.FL lead | 3 EUR | any | unknown |
-| 1 | HGLRC M100-5883 GNSS and compass | 20 EUR | [shop or maker](https://www.racedayquads.com/products/hglrc-m100-5883-gps-module-10th-gen) | China (unverified) |
+| 1 | Flywoo GOKU GM10 Mini V3 GNSS with compass | 20 EUR | [shop or maker](https://www.flywoo.net/products/goku-gm10-mini-v3-gps-w-compass) | China (unverified) |
+| 1 | MicoAir MTF-02P optical flow and 6 m lidar | 20 EUR | [shop or maker](https://www.rotorama.com/product/micoair-mtf-02p) | China (unverified) |
+| 1 | Infrared landing sensor looking down: PixArt PAJ7025R3 (up to 16 points, 141 degrees) on our board of 12x12 mm, SPI to Ave | 14 EUR | [shop or maker](https://www.epsglobal.com/products/semiconductors/sensing-and-haptics/multi-object-tracking/paj7025r3) | China (unverified) |
 | 1 | Dronetag BS direct remote ID | 85 EUR | [shop or maker](https://newbeedrone.com/products/dronetag-bs) | Czechia (unverified) |
 | 1 | ELRS 2.4 GHz receiver for the safety pilot | 14 EUR | [shop or maker](https://www.expresslrs.org) | unknown |
-| 1 | Green strobe, red and green side lights | 4 EUR | any | unknown |
+| 1 | White 0.5 W light under the eye, green strobe in the tail, red and green side lights, violet line | 6 EUR | any | unknown |
 | 1 | Wires, XT30, 220 uF 35 V capacitor, strap | 6 EUR | any | unknown |
+| 4 | Pultruded carbon tube 8x6 mm, high modulus (100 GPa along the tube), 71 mm. A common one of 60 GPa also passes, with less room | 3 EUR | any | to choose |
+| 1 | Epoxy, clear UV lacquer, silicone, thread lock | 4 EUR | any | unknown |
 
 Buy one spare of each: motor, propeller set (three), GNSS and antenna.
 
-## 5. Screws and small things
+## 6. Screws and small things
 
-* 16 x M2x5 button screw (motors)
-* 4 x M2x12 (shells)
-* 10 x M1.6x6 with washer (8 legs, 2 tail)
-* 8 x M2 soft spacer, 4 to 5 mm (boards)
-* 4 x M2 brass heat insert, 4 mm long, 3.0 mm outside
+* 16 x M2x5 titanium (motors)
+* 6 x M2x7 titanium (clamp)
+* 5 x M2x8 titanium (4 shells, 1 canopy)
+* 4 x M2x5 titanium (legs)
+* 8 x M2 soft spacer, 3 mm (boards)
 * Blue thread lock, neutral silicone, 3M 200MP tape, kapton, heat-shrink.
 
-## 6. Boards and plates of our own
+## 7. Boards and plates of our own
 
 * 1 x Pluma ARIS-compatible radio, 868 MHz, 30x30x6 mm
 * 1 x Charge board: four foot wires, ideal diode, cell balancer, foot ID resistor (for the Nest)
 * 1 x Marking plate 28x18x0.5 mm, anodised aluminium, laser marked, 3M 200MP adhesive
 
-Order Pluma from `../pluma` first: it is the only one that is drawn. Follow its bring-up page. Do not order the others until their design has been reviewed. The marking plate goes out from `../marking/QN035-prototype.svg`, **without the seal**.
+Order Pluma from `../pluma` first and follow its bring-up page. The state of the others is in `../boards/README.md`. Do not order them until their design has been reviewed. The marking plate goes out from `../marking/QN035-prototype.svg`, **without the seal**.
 
-## 7. When it arrives
+## 8. When it arrives
 
 1. Weigh each printed part and compare it with the README.
 2. Try every screw in its insert.

@@ -77,6 +77,10 @@ class MeshAssembly(Assembly):
                 else: ms.add_lwpolyline([tuple(v) for v in q], close=True)
                 g = make_face(Polyline([tuple(v) for v in q], close=True)); f = g if f is None else f-g
             doc.saveas(os.path.join(self.dir, "dxf", f"{p.pn}_{str(t).replace('.', 'p')}mm.dxf")); export_step(extrude(Sketch()+f, t), os.path.join(self.dir, "step", p.pn+".step"))
+        for pn, D, d, L in getattr(self, "TUBES", []):                     # bought tubes, cut to length: drawing of the end and solid
+            from build123d import Circle
+            doc = ezdxf.new(units=4); ms = doc.modelspace(); ms.add_circle((0, 0), D/2); ms.add_circle((0, 0), d/2); ms.add_text(f"{D:g} x {d:g} mm, length {L:g} mm", height=2, dxfattribs=dict(insert=(-D, -D-1)))
+            doc.saveas(os.path.join(self.dir, "dxf", f"{pn}_{D:g}x{d:g}x{L:g}mm.dxf")); export_step(extrude(Circle(D/2)-Circle(d/2), L), os.path.join(self.dir, "step", pn+".step"))
     def arrays(self, m, ang=32): q = m.to_mesh(); return crease(np.asarray(q.vert_properties)[:, :3].astype(float), np.asarray(q.tri_verts).astype(int), ang)
     def glb(self, tol=.06):
         """Metres, Y up, nose to +Z. Nodes: propeller_1..4, centred on their axis; all others unit_material"""

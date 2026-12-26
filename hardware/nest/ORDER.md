@@ -2,7 +2,7 @@
 
 **Nothing of this has been built.** Order **one** set. Do not order ten before the first one has passed gate 4 of [PRODUCTION.md](../PRODUCTION.md).
 
-Choose the size of your drone: XS Nano, S Micro and Mini, M Plus, L Pro. **Order the printed parts, the deck and the frame first**: centring can be tested without electricity.
+Choose the size of your drone: XS Nano, S Micro and Mini, M Plus, L Pro. **Order size S first. Do not order M and L yet**: they will get the flat deck of size S, see [README.md](README.md#plan-for-the-other-sizes).
 
 ## Size XS, about 186 EUR
 
@@ -33,34 +33,44 @@ Choose the size of your drone: XS Nano, S Micro and Mini, M Plus, L Pro. **Order
 | 1 | Aluminium profile 20x20 mm with corner brackets and levelling feet | 18 EUR | any | unknown |
 | 1 | Cable, glands, connectors | 6 EUR | any | unknown |
 
-## Size S, about 309 EUR
+## Size S, flat deck, about 588 EUR
+
+| File | Pieces | Material |
+|---|---|---|
+| `s/dxf/deck_4mm.dxf` | 1 | HPL compact laminate or glass-epoxy, 4 mm, outdoor, dark. **Not metal, not carbon** |
+| `s/dxf/base_plate_3mm.dxf` | 1 | Aluminium composite panel, 3 mm |
+| `s/dxf/strip_flat_0p8mm.dxf` | 12 and 2 spare | Brass CW508L, 0.8 mm. Bend both ends 90 degrees, 14 mm. Bead blast matt. Then 5 um nickel and 0.5 um hard gold |
+
+Ask for three spare strips without gold, only nickel: compare them for a month outdoors. If nickel is enough, gold is not needed.
+
+* Frame: aluminium profile 20 x 20 mm, 2 pieces of 548 mm and 2 of 505 mm, 4 corner brackets, 4 levelling feet M6.
+* Screws, stainless: 24 x M3x8, 8 x M3x12 countersunk, 6 x M5x40 with nuts, 4 x M4x35 with nuts. Neutral silicone, foam strip 10 x 2 mm, 3M VHB tape.
+* The strip switch board and the controller are our own and are not drawn. Until then, test with a laboratory supply and a person present.
 
 | File | Pieces | Settings |
 |---|---|---|
-| **ASA, violet close to `#4318FF`, FDM. No carbon, no metal pigment** | | |
-| `s/stl/cone_a.stl` | 2 | 4 walls, 12 % infill, no supports; polish the slope or line it with PTFE tape |
-| `s/stl/cone_b.stl` | 2 | 4 walls, 12 % infill, no supports; polish the slope or line it with PTFE tape |
 | **PETG black, FDM** | | |
-| `s/stl/contact_holder.stl` | 4 | solid |
+| `s/stl/terminal_bar.stl` | 4 | solid: holds and insulates six strip ends |
+| **ASA, violet close to `#4318FF`, FDM. No carbon, no metal pigment** | | |
+| `s/stl/rim_side.stl` | 4 | 4 walls, 30 % infill; tape 3M VHB and silicone |
+| `s/stl/rim_end.stl` | 4 | 4 walls, 30 % infill; tape 3M VHB and silicone |
 | **ASA white, FDM** | | |
-| `s/stl/tag_plate.stl` | 1 | matt; print the real tag36h11 pattern |
 | `s/stl/logo_inlay.stl` | 1 | glued; or white paint |
 
-* Deck: `s/dxf/deck_4mm.dxf`, 1 piece, HPL compact laminate or glass-epoxy, 4 mm, outdoor, dark blue or black. **Not metal, not carbon.**
-* Frame: aluminium profile 20 x 20 mm, 2 pieces of 226 mm and 2 of 62 mm, 4 corner brackets, 4 levelling feet M6 with a foot of 30 mm.
-* Screws: 12 x M3x10, 12 x M3 heat insert (5.7 mm long, 4.2 mm outside), 4 x M5x16 with slot nuts, 4 x M3 with nut for the fan (16 mm long).
-* Colour of the cones: the two at the front violet, the two at the back pearl. That is one of each file in each colour.
 * Bought parts:
 
 | Pieces | What | Price each, estimate | Link | Origin |
 |---|---|---|---|---|
-| 4 | Spring contact with gold-plated button, 8 A or more by itself, spring softer than a quarter of the drone's weight, M3 or M4 thread | 5 EUR | any | unknown |
-| 1 | CC/CV charger module, 25.2 V, 8 A, current set per drone by the controller | 45 EUR | any | unknown |
+| 12 | Contact strip 37x0.8 mm, 510 mm with its two folded ends, brass CW508L, 5 um nickel and 0.5 um hard gold, holes and folds as in the drawing | 9 EUR | any | to choose |
+| 1 | 868 MHz whip, quarter wave, IP67, with 1 m cable, beside the deck | 12 EUR | any | unknown |
+| 5 | Infrared LED 850 nm, one chip, 2.0 V or less at 0.35 A, 90 degrees or wider, on a 10 mm board, potted clear; five in series | 4 EUR | any | to choose |
+| 1 | CC/CV charger module, 25.2 V, 8 A, current set per drone by the controller, with an on/off input | 45 EUR | any | unknown |
 | 1 | DC supply 28 V 320 W, outdoor, with ventilation or on a heat sink | 95 EUR | any | unknown |
-| 1 | Fan 40x40 mm, 12 V, IP67 or better, blows up at the drone | 11 EUR | any | unknown |
+| 1 | Fan 92x92 mm, 12 V, IP67 or better, blows up through the slots | 16 EUR | any | unknown |
 | 2 | Green and amber status light strip, 12 V, IP67 | 6 EUR | any | unknown |
-| 1 | Aluminium profile 20x20 mm with corner brackets and levelling feet | 20 EUR | any | unknown |
-| 1 | Cable, glands, connectors | 8 EUR | any | unknown |
+| 1 | Aluminium profile 20x20 mm with corner brackets and levelling feet | 28 EUR | any | unknown |
+| 1 | Cable, glands, connectors, 24 ring terminals | 12 EUR | any | unknown |
+| 1 | EPDM foam strip 10x2 mm for the air box, neutral silicone along the edges of the strips | 8 EUR | any | unknown |
 
 ## Size M, about 485 EUR
 
@@ -122,6 +132,6 @@ Choose the size of your drone: XS Nano, S Micro and Mini, M Plus, L Pro. **Order
 
 ## For all
 
-* The visual tag: print the real `tag36h11` on matt outdoor vinyl. Take the files from the [AprilTag](https://github.com/AprilRobotics/apriltag-imgs) project.
+* Sizes XS, M and L, visual tag: print the real `tag36h11` on matt outdoor vinyl. Take the files from the [AprilTag](https://github.com/AprilRobotics/apriltag-imgs) project.
 * PTFE tape, 0.13 mm, for the slopes.
 * The controller is our own board and is not drawn. Until then, test the contacts with a laboratory supply and a person present.

@@ -8,8 +8,8 @@ Parts cost about **2986 EUR** at the price of one unit, without printing service
 
 * Halt is not finished yet. **Without it, this drone does not fly free.**
 * The motor's screw circle of 19 mm is assumed: measure it before printing the pods.
-* It has no parachute as standard: no people below. A pod is prepared as an [option](#parachute-pod-an-option).
-* The Halt switch of the Plus has no board yet: 26 x 33 mm are kept for it.
+* It has no parachute as standard: no people below. A pod is prepared as an [option](README.md#parachute-pod-an-option).
+* The board of its Halt switch has a [schematic](../boards/docs/SWITCH-PLUS-PRO.md) and no layout yet: 26 x 33 mm are kept for it.
 * Fit one pod, one cover and one leg before you print all four.
 
 ## 2. Print service
@@ -123,7 +123,7 @@ Buy one spare of each: motor, propeller set (three), GNSS and antenna.
 * 1 x Charge board: four foot wires, ideal diode, cell balancer, foot ID resistor (for the Nest)
 * 1 x Marking plate 44x28x0.5 mm, anodised aluminium, laser marked, 3M 200MP adhesive
 
-Order Pluma from `../pluma` first: it is the only one that is drawn. Follow its bring-up page. Do not order the others until their design has been reviewed. The marking plate goes out from `../marking/QN100-prototype.svg`, **without the seal**.
+Order Pluma from `../pluma` first and follow its bring-up page. The state of the others is in `../boards/README.md`. Do not order them until their design has been reviewed. The marking plate goes out from `../marking/QN100-prototype.svg`, **without the seal**.
 
 ## 8. When it arrives
 

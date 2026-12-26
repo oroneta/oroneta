@@ -1,307 +1,666 @@
 {
- "glb_mb": 1.97,
  "interferences": 0,
  "prop_gap": 11.1,
- "prop_body_gap": 3.8,
+ "prop_body_gap": 5.6,
  "printed": {
-  "frame": {
+  "arm_sleeve_front_a": {
    "n": 1,
    "size": [
-    140.2,
-    164.4,
-    7.5
+    39.4,
+    40.3,
+    12.9
    ],
    "watertight": true,
    "fits": true,
-   "wall_p3": 3.0,
-   "overhang_cm2": 0.0,
-   "mass": 35.7,
+   "wall_p3": 0.43,
+   "overhang_cm2": 11.1,
+   "mass": 0.8,
+   "mat": "shell",
+   "note": "ASA, one line of 0.45 mm: carries no load"
+  },
+  "pod_front_a": {
+   "n": 1,
+   "size": [
+    26.5,
+    29.5,
+    14.0
+   ],
+   "watertight": true,
+   "fits": true,
+   "wall_p3": 0.65,
+   "overhang_cm2": 2.4,
+   "mass": 2.3,
    "mat": "pa_cf",
-   "note": "PA6-CF, 100 % infill, 4 walls, dry filament; ribs up, no supports"
+   "note": "PA6-CF, solid, 1.0 mm walls; the tube is glued 14 mm deep"
   },
-  "canopy": {
+  "leg_front_a": {
    "n": 1,
    "size": [
-    152.0,
-    47.6,
-    28.1
+    17.1,
+    18.8,
+    26.8
    ],
    "watertight": true,
    "fits": true,
-   "wall_p3": 0.46,
-   "overhang_cm2": 48.5,
-   "mass": 12.5,
-   "mat": "back",
-   "note": "ASA, 1.0 mm wall (2 lines of 0.5 mm)"
+   "wall_p3": 0.48,
+   "overhang_cm2": 0.5,
+   "mass": 0.8,
+   "mat": "graphite",
+   "note": "ASA, 0.8 mm wall, closed foot"
   },
-  "logo_inlay": {
+  "arm_sleeve_front_b": {
    "n": 1,
    "size": [
-    56.0,
-    37.6,
-    11.4
+    39.4,
+    40.3,
+    12.9
    ],
    "watertight": true,
    "fits": true,
-   "wall_p3": 0.49,
-   "overhang_cm2": 5.3,
-   "mass": 0.3,
-   "mat": "logo",
-   "note": "second colour, printed together with canopy"
-  },
-  "belly": {
-   "n": 1,
-   "size": [
-    114.0,
-    45.8,
-    15.9
-   ],
-   "watertight": true,
-   "fits": true,
-   "wall_p3": 0.92,
-   "overhang_cm2": 38.7,
-   "mass": 7.1,
-   "mat": "belly",
-   "note": "ASA, 1.0 mm wall"
-  },
-  "throat": {
-   "n": 1,
-   "size": [
-    37.9,
-    44.8,
-    15.4
-   ],
-   "watertight": true,
-   "fits": true,
-   "wall_p3": 0.95,
+   "wall_p3": 0.43,
    "overhang_cm2": 11.0,
-   "mass": 2.6,
-   "mat": "throat",
-   "note": "ASA violet, 1.0 mm wall"
+   "mass": 0.8,
+   "mat": "shell",
+   "note": "ASA, one line of 0.45 mm: carries no load"
+  },
+  "pod_front_b": {
+   "n": 1,
+   "size": [
+    26.5,
+    29.5,
+    14.0
+   ],
+   "watertight": true,
+   "fits": true,
+   "wall_p3": 0.65,
+   "overhang_cm2": 2.4,
+   "mass": 2.3,
+   "mat": "pa_cf",
+   "note": "PA6-CF, solid, 1.0 mm walls; the tube is glued 14 mm deep"
+  },
+  "leg_front_b": {
+   "n": 1,
+   "size": [
+    17.1,
+    18.8,
+    26.8
+   ],
+   "watertight": true,
+   "fits": true,
+   "wall_p3": 0.48,
+   "overhang_cm2": 0.5,
+   "mass": 0.8,
+   "mat": "graphite",
+   "note": "ASA, 0.8 mm wall, closed foot"
+  },
+  "arm_sleeve_rear_b": {
+   "n": 1,
+   "size": [
+    35.3,
+    39.1,
+    12.8
+   ],
+   "watertight": true,
+   "fits": true,
+   "wall_p3": 0.43,
+   "overhang_cm2": 10.4,
+   "mass": 0.7,
+   "mat": "shell",
+   "note": "ASA, one line of 0.45 mm: carries no load"
+  },
+  "pod_rear_b": {
+   "n": 1,
+   "size": [
+    25.5,
+    30.0,
+    14.0
+   ],
+   "watertight": true,
+   "fits": true,
+   "wall_p3": 0.73,
+   "overhang_cm2": 2.3,
+   "mass": 2.3,
+   "mat": "pa_cf",
+   "note": "PA6-CF, solid, 1.0 mm walls; the tube is glued 14 mm deep"
+  },
+  "leg_rear_b": {
+   "n": 1,
+   "size": [
+    17.1,
+    18.8,
+    26.8
+   ],
+   "watertight": true,
+   "fits": true,
+   "wall_p3": 0.51,
+   "overhang_cm2": 0.5,
+   "mass": 0.8,
+   "mat": "graphite",
+   "note": "ASA, 0.8 mm wall, closed foot"
+  },
+  "arm_sleeve_rear_a": {
+   "n": 1,
+   "size": [
+    35.3,
+    39.1,
+    12.8
+   ],
+   "watertight": true,
+   "fits": true,
+   "wall_p3": 0.43,
+   "overhang_cm2": 10.4,
+   "mass": 0.7,
+   "mat": "shell",
+   "note": "ASA, one line of 0.45 mm: carries no load"
+  },
+  "pod_rear_a": {
+   "n": 1,
+   "size": [
+    25.5,
+    30.0,
+    14.0
+   ],
+   "watertight": true,
+   "fits": true,
+   "wall_p3": 0.73,
+   "overhang_cm2": 2.3,
+   "mass": 2.3,
+   "mat": "pa_cf",
+   "note": "PA6-CF, solid, 1.0 mm walls; the tube is glued 14 mm deep"
+  },
+  "leg_rear_a": {
+   "n": 1,
+   "size": [
+    17.1,
+    18.8,
+    26.8
+   ],
+   "watertight": true,
+   "fits": true,
+   "wall_p3": 0.51,
+   "overhang_cm2": 0.5,
+   "mass": 0.8,
+   "mat": "graphite",
+   "note": "ASA, 0.8 mm wall, closed foot"
+  },
+  "core": {
+   "n": 1,
+   "size": [
+    93.5,
+    38.2,
+    6.7
+   ],
+   "watertight": true,
+   "fits": true,
+   "wall_p3": 0.94,
+   "overhang_cm2": 17.6,
+   "mass": 3.7,
+   "mat": "pa_cf",
+   "note": "PA6-CF, solid, 4 walls"
+  },
+  "clamp": {
+   "n": 1,
+   "size": [
+    43.5,
+    35.8,
+    5.1
+   ],
+   "watertight": true,
+   "fits": true,
+   "wall_p3": 0.94,
+   "overhang_cm2": 2.5,
+   "mass": 1.7,
+   "mat": "pa_cf",
+   "note": "PA6-CF, solid: holds the four tubes"
   },
   "mask": {
    "n": 1,
    "size": [
-    24.3,
-    25.4,
-    2.2
+    59.5,
+    40.9,
+    81.8
    ],
    "watertight": true,
    "fits": true,
-   "wall_p3": 0.98,
-   "overhang_cm2": 0.0,
-   "mass": 1.2,
-   "mat": "petg",
-   "note": "PETG black, 2.2 mm"
+   "wall_p3": 0.63,
+   "overhang_cm2": 15.1,
+   "mass": 5.7,
+   "mat": "graphite",
+   "note": "ASA graphite, 0.65 mm wall: chin, eye tunnel, brow and crest in one"
   },
-  "leg": {
-   "n": 4,
-   "size": [
-    16.6,
-    5.4,
-    24.0
-   ],
-   "watertight": true,
-   "fits": true,
-   "wall_p3": 1.49,
-   "overhang_cm2": 0.0,
-   "mass": 0.8,
-   "mat": "petg",
-   "note": "PETG, solid"
-  },
-  "tail_fork": {
+  "belly": {
    "n": 1,
    "size": [
-    62.3,
-    66.8,
-    6.0
+    78.2,
+    39.9,
+    14.6
    ],
    "watertight": true,
    "fits": true,
-   "wall_p3": 1.8,
-   "overhang_cm2": 0.0,
-   "mass": 2.7,
-   "mat": "throat",
-   "note": "ASA, never carbon filled: it holds the antennas"
+   "wall_p3": 0.51,
+   "overhang_cm2": 16.0,
+   "mass": 2.6,
+   "mat": "graphite",
+   "note": "ASA graphite, 0.65 mm wall"
+  },
+  "canopy": {
+   "n": 1,
+   "size": [
+    105.9,
+    40.6,
+    41.0
+   ],
+   "watertight": true,
+   "fits": true,
+   "wall_p3": 0.55,
+   "overhang_cm2": 39.8,
+   "mass": 6.3,
+   "mat": "shell",
+   "note": "ASA light grey, 0.65 mm wall; one screw, for the battery"
+  },
+  "hood_left": {
+   "n": 1,
+   "size": [
+    61.5,
+    42.8,
+    15.6
+   ],
+   "watertight": true,
+   "fits": true,
+   "wall_p3": 0.57,
+   "overhang_cm2": 18.9,
+   "mass": 1.7,
+   "mat": "smoke",
+   "note": "smoked PETG, 0.65 mm; or polycarbonate sheet formed over this part"
+  },
+  "hood_right": {
+   "n": 1,
+   "size": [
+    61.5,
+    42.8,
+    15.6
+   ],
+   "watertight": true,
+   "fits": true,
+   "wall_p3": 0.57,
+   "overhang_cm2": 18.9,
+   "mass": 1.7,
+   "mat": "smoke",
+   "note": "smoked PETG, 0.65 mm; or polycarbonate sheet formed over this part"
+  },
+  "light_line": {
+   "n": 1,
+   "size": [
+    55.3,
+    40.7,
+    28.5
+   ],
+   "watertight": true,
+   "fits": true,
+   "wall_p3": 0.36,
+   "overhang_cm2": 1.1,
+   "mass": 0.2,
+   "mat": "violet_light",
+   "note": "PETG clear or violet, over a violet LED strip; glued on mask and hood"
+  },
+  "battery_tray": {
+   "n": 1,
+   "size": [
+    71.8,
+    27.8,
+    11.3
+   ],
+   "watertight": true,
+   "fits": true,
+   "wall_p3": 0.8,
+   "overhang_cm2": 0.2,
+   "mass": 1.0,
+   "mat": "petg",
+   "note": "PETG, 0.8 mm; glued on the core"
+  },
+  "board_rack": {
+   "n": 1,
+   "size": [
+    20.4,
+    26.0,
+    33.8
+   ],
+   "watertight": true,
+   "fits": true,
+   "wall_p3": 0.9,
+   "overhang_cm2": 14.1,
+   "mass": 2.0,
+   "mat": "petg",
+   "note": "PETG black, 0.9 mm: one sees it through the hood, so print it clean"
+  },
+  "fin_left": {
+   "n": 1,
+   "size": [
+    34.2,
+    28.8,
+    9.3
+   ],
+   "watertight": true,
+   "fits": true,
+   "wall_p3": 0.67,
+   "overhang_cm2": 4.3,
+   "mass": 0.6,
+   "mat": "shell",
+   "note": "ASA, never carbon filled: it holds an antenna"
+  },
+  "fin_right": {
+   "n": 1,
+   "size": [
+    34.2,
+    28.8,
+    9.3
+   ],
+   "watertight": true,
+   "fits": true,
+   "wall_p3": 0.67,
+   "overhang_cm2": 4.5,
+   "mass": 0.6,
+   "mat": "shell",
+   "note": "ASA, never carbon filled: it holds an antenna"
   }
  },
  "cg": [
-  -4.7,
-  0.0,
-  6.6
+  -1.1,
+  0.2,
+  12.2
  ],
- "mass_cad": 230.6,
+ "mass_cad": 226.4,
  "ok": true,
- "cost_eur": 394,
- "mass_total": 243.1,
+ "cost_eur": 469,
+ "mass_total": 226.7,
+ "glb_mb": 2.63,
  "parts": [
   {
-   "name": "frame",
-   "pn": "frame",
+   "name": "arm_tube_3",
+   "pn": "arm_tube_3",
+   "kind": "bought",
+   "mat": "carbon",
+   "mass": 2.4
+  },
+  {
+   "name": "arm_sleeve_3",
+   "pn": "arm_sleeve_front_a",
+   "kind": "printed",
+   "mat": "shell",
+   "mass": 0.77
+  },
+  {
+   "name": "side_light_left",
+   "pn": "side_light_left",
+   "kind": "bought",
+   "mat": "light_red",
+   "mass": 0
+  },
+  {
+   "name": "pod_3",
+   "pn": "pod_front_a",
    "kind": "printed",
    "mat": "pa_cf",
-   "mass": 35.7
+   "mass": 2.28
+  },
+  {
+   "name": "leg_3",
+   "pn": "leg_front_a",
+   "kind": "printed",
+   "mat": "graphite",
+   "mass": 0.85
+  },
+  {
+   "name": "leg_screw_3",
+   "pn": "leg_screw_3",
+   "kind": "fastener",
+   "mat": "titanium",
+   "mass": 0.09
+  },
+  {
+   "name": "foot_contact_3",
+   "pn": "foot_contact_3",
+   "kind": "fastener",
+   "mat": "gold",
+   "mass": 0.3
+  },
+  {
+   "name": "motor_screws_3",
+   "pn": "motor_screws_3",
+   "kind": "fastener",
+   "mat": "titanium",
+   "mass": 0.36
+  },
+  {
+   "name": "arm_tube_1",
+   "pn": "arm_tube_1",
+   "kind": "bought",
+   "mat": "carbon",
+   "mass": 2.4
+  },
+  {
+   "name": "arm_sleeve_1",
+   "pn": "arm_sleeve_front_b",
+   "kind": "printed",
+   "mat": "shell",
+   "mass": 0.77
+  },
+  {
+   "name": "side_light_right",
+   "pn": "side_light_right",
+   "kind": "bought",
+   "mat": "light_green",
+   "mass": 0
+  },
+  {
+   "name": "pod_1",
+   "pn": "pod_front_b",
+   "kind": "printed",
+   "mat": "pa_cf",
+   "mass": 2.28
+  },
+  {
+   "name": "leg_1",
+   "pn": "leg_front_b",
+   "kind": "printed",
+   "mat": "graphite",
+   "mass": 0.85
+  },
+  {
+   "name": "leg_screw_1",
+   "pn": "leg_screw_1",
+   "kind": "fastener",
+   "mat": "titanium",
+   "mass": 0.09
+  },
+  {
+   "name": "foot_contact_1",
+   "pn": "foot_contact_1",
+   "kind": "fastener",
+   "mat": "gold",
+   "mass": 0.3
+  },
+  {
+   "name": "motor_screws_1",
+   "pn": "motor_screws_1",
+   "kind": "fastener",
+   "mat": "titanium",
+   "mass": 0.36
+  },
+  {
+   "name": "arm_tube_2",
+   "pn": "arm_tube_2",
+   "kind": "bought",
+   "mat": "carbon",
+   "mass": 2.4
+  },
+  {
+   "name": "arm_sleeve_2",
+   "pn": "arm_sleeve_rear_b",
+   "kind": "printed",
+   "mat": "shell",
+   "mass": 0.72
+  },
+  {
+   "name": "pod_2",
+   "pn": "pod_rear_b",
+   "kind": "printed",
+   "mat": "pa_cf",
+   "mass": 2.32
+  },
+  {
+   "name": "leg_2",
+   "pn": "leg_rear_b",
+   "kind": "printed",
+   "mat": "graphite",
+   "mass": 0.85
+  },
+  {
+   "name": "leg_screw_2",
+   "pn": "leg_screw_2",
+   "kind": "fastener",
+   "mat": "titanium",
+   "mass": 0.09
+  },
+  {
+   "name": "foot_contact_2",
+   "pn": "foot_contact_2",
+   "kind": "fastener",
+   "mat": "gold",
+   "mass": 0.3
+  },
+  {
+   "name": "motor_screws_2",
+   "pn": "motor_screws_2",
+   "kind": "fastener",
+   "mat": "titanium",
+   "mass": 0.36
+  },
+  {
+   "name": "arm_tube_4",
+   "pn": "arm_tube_4",
+   "kind": "bought",
+   "mat": "carbon",
+   "mass": 2.4
+  },
+  {
+   "name": "arm_sleeve_4",
+   "pn": "arm_sleeve_rear_a",
+   "kind": "printed",
+   "mat": "shell",
+   "mass": 0.72
+  },
+  {
+   "name": "pod_4",
+   "pn": "pod_rear_a",
+   "kind": "printed",
+   "mat": "pa_cf",
+   "mass": 2.32
+  },
+  {
+   "name": "leg_4",
+   "pn": "leg_rear_a",
+   "kind": "printed",
+   "mat": "graphite",
+   "mass": 0.85
+  },
+  {
+   "name": "leg_screw_4",
+   "pn": "leg_screw_4",
+   "kind": "fastener",
+   "mat": "titanium",
+   "mass": 0.09
+  },
+  {
+   "name": "foot_contact_4",
+   "pn": "foot_contact_4",
+   "kind": "fastener",
+   "mat": "gold",
+   "mass": 0.3
+  },
+  {
+   "name": "motor_screws_4",
+   "pn": "motor_screws_4",
+   "kind": "fastener",
+   "mat": "titanium",
+   "mass": 0.36
+  },
+  {
+   "name": "core",
+   "pn": "core",
+   "kind": "printed",
+   "mat": "pa_cf",
+   "mass": 3.74
+  },
+  {
+   "name": "clamp",
+   "pn": "clamp",
+   "kind": "printed",
+   "mat": "pa_cf",
+   "mass": 1.66
+  },
+  {
+   "name": "clamp_screws",
+   "pn": "clamp_screws",
+   "kind": "fastener",
+   "mat": "titanium",
+   "mass": 0.84
+  },
+  {
+   "name": "mask",
+   "pn": "mask",
+   "kind": "printed",
+   "mat": "graphite",
+   "mass": 5.74
+  },
+  {
+   "name": "belly",
+   "pn": "belly",
+   "kind": "printed",
+   "mat": "graphite",
+   "mass": 2.59
   },
   {
    "name": "canopy",
    "pn": "canopy",
    "kind": "printed",
-   "mat": "back",
-   "mass": 12.52
+   "mat": "shell",
+   "mass": 6.31
   },
   {
-   "name": "logo_inlay",
-   "pn": "logo_inlay",
+   "name": "hood_left",
+   "pn": "hood_left",
    "kind": "printed",
-   "mat": "logo",
-   "mass": 0.33
+   "mat": "smoke",
+   "mass": 1.74
+  },
+  {
+   "name": "hood_right",
+   "pn": "hood_right",
+   "kind": "printed",
+   "mat": "smoke",
+   "mass": 1.74
+  },
+  {
+   "name": "light_line",
+   "pn": "light_line",
+   "kind": "printed",
+   "mat": "violet_light",
+   "mass": 0.19
   },
   {
    "name": "strobe",
    "pn": "strobe",
    "kind": "bought",
    "mat": "light_green",
-   "mass": 0
+   "mass": 0.26
   },
   {
-   "name": "marking_plate",
-   "pn": "marking_plate",
-   "kind": "bought",
-   "mat": "alu_black",
-   "mass": 0.78
-  },
-  {
-   "name": "marking_text",
-   "pn": "marking_text",
-   "kind": "bought",
-   "mat": "logo",
-   "mass": 0
-  },
-  {
-   "name": "belly",
-   "pn": "belly",
-   "kind": "printed",
-   "mat": "belly",
-   "mass": 7.1
-  },
-  {
-   "name": "throat",
-   "pn": "throat",
-   "kind": "printed",
-   "mat": "throat",
-   "mass": 2.62
-  },
-  {
-   "name": "mask",
-   "pn": "mask",
-   "kind": "printed",
-   "mat": "petg",
-   "mass": 1.17
-  },
-  {
-   "name": "camera_barrel",
-   "pn": "camera_barrel",
-   "kind": "bought",
-   "mat": "alu_black",
-   "mass": 0
-  },
-  {
-   "name": "camera_lens",
-   "pn": "camera_lens",
-   "kind": "bought",
-   "mat": "lens",
-   "mass": 0
-  },
-  {
-   "name": "ave_board",
-   "pn": "ave_board",
-   "kind": "bought",
-   "mat": "pcb",
-   "mass": 6.0
-  },
-  {
-   "name": "battery",
-   "pn": "battery",
-   "kind": "bought",
-   "mat": "battery",
-   "mass": 73.0
-  },
-  {
-   "name": "autopilot_esc",
-   "pn": "autopilot_esc",
-   "kind": "bought",
-   "mat": "pcb",
-   "mass": 10.0
-  },
-  {
-   "name": "autopilot_chips",
-   "pn": "autopilot_chips",
-   "kind": "bought",
-   "mat": "chip",
-   "mass": 0
-  },
-  {
-   "name": "pluma",
-   "pn": "pluma",
-   "kind": "bought",
-   "mat": "pcb",
-   "mass": 5.0
-  },
-  {
-   "name": "pluma_chips",
-   "pn": "pluma_chips",
-   "kind": "bought",
-   "mat": "chip",
-   "mass": 0
-  },
-  {
-   "name": "remote_id",
-   "pn": "remote_id",
-   "kind": "bought",
-   "mat": "throat",
-   "mass": 2.0
-  },
-  {
-   "name": "rc_receiver",
-   "pn": "rc_receiver",
-   "kind": "bought",
-   "mat": "pcb",
-   "mass": 1.0
-  },
-  {
-   "name": "gnss",
-   "pn": "gnss",
-   "kind": "bought",
-   "mat": "belly",
-   "mass": 7.7
-  },
-  {
-   "name": "aio_spacer_0",
-   "pn": "aio_spacer_0",
+   "name": "shell_screws",
+   "pn": "shell_screws",
    "kind": "fastener",
-   "mat": "tpu",
-   "mass": 0.08
-  },
-  {
-   "name": "aio_spacer_1",
-   "pn": "aio_spacer_1",
-   "kind": "fastener",
-   "mat": "tpu",
-   "mass": 0.08
-  },
-  {
-   "name": "aio_spacer_2",
-   "pn": "aio_spacer_2",
-   "kind": "fastener",
-   "mat": "tpu",
-   "mass": 0.08
-  },
-  {
-   "name": "aio_spacer_3",
-   "pn": "aio_spacer_3",
-   "kind": "fastener",
-   "mat": "tpu",
-   "mass": 0.08
+   "mat": "titanium",
+   "mass": 0.7
   },
   {
    "name": "motor_1_base",
@@ -314,7 +673,7 @@
    "name": "motor_1_bell",
    "pn": "motor_1_bell",
    "kind": "bought",
-   "mat": "motor_v",
+   "mat": "motor",
    "mass": 0
   },
   {
@@ -325,39 +684,25 @@
    "mass": 0
   },
   {
-   "name": "propeller_1",
-   "pn": "propeller_ccw",
+   "name": "motor_1_ring",
+   "pn": "motor_1_ring",
    "kind": "bought",
-   "mat": "prop",
+   "mat": "violet_light",
+   "mass": 0.05
+  },
+  {
+   "name": "propeller_1",
+   "pn": "propeller_1",
+   "kind": "bought",
+   "mat": "blade",
    "mass": 1.7
   },
   {
-   "name": "motor_screw_00",
-   "pn": "motor_screw_00",
-   "kind": "fastener",
-   "mat": "steel",
-   "mass": 0.21
-  },
-  {
-   "name": "motor_screw_01",
-   "pn": "motor_screw_01",
-   "kind": "fastener",
-   "mat": "steel",
-   "mass": 0.21
-  },
-  {
-   "name": "motor_screw_02",
-   "pn": "motor_screw_02",
-   "kind": "fastener",
-   "mat": "steel",
-   "mass": 0.21
-  },
-  {
-   "name": "motor_screw_03",
-   "pn": "motor_screw_03",
-   "kind": "fastener",
-   "mat": "steel",
-   "mass": 0.21
+   "name": "proptip_1",
+   "pn": "proptip_1",
+   "kind": "bought",
+   "mat": "throat",
+   "mass": 0
   },
   {
    "name": "motor_2_base",
@@ -381,39 +726,25 @@
    "mass": 0
   },
   {
-   "name": "propeller_2",
-   "pn": "propeller_ccw",
+   "name": "motor_2_ring",
+   "pn": "motor_2_ring",
    "kind": "bought",
-   "mat": "prop",
+   "mat": "violet_light",
+   "mass": 0.05
+  },
+  {
+   "name": "propeller_2",
+   "pn": "propeller_2",
+   "kind": "bought",
+   "mat": "blade",
    "mass": 1.7
   },
   {
-   "name": "motor_screw_10",
-   "pn": "motor_screw_10",
-   "kind": "fastener",
-   "mat": "steel",
-   "mass": 0.21
-  },
-  {
-   "name": "motor_screw_11",
-   "pn": "motor_screw_11",
-   "kind": "fastener",
-   "mat": "steel",
-   "mass": 0.21
-  },
-  {
-   "name": "motor_screw_12",
-   "pn": "motor_screw_12",
-   "kind": "fastener",
-   "mat": "steel",
-   "mass": 0.21
-  },
-  {
-   "name": "motor_screw_13",
-   "pn": "motor_screw_13",
-   "kind": "fastener",
-   "mat": "steel",
-   "mass": 0.21
+   "name": "proptip_2",
+   "pn": "proptip_2",
+   "kind": "bought",
+   "mat": "throat",
+   "mass": 0
   },
   {
    "name": "motor_3_base",
@@ -426,7 +757,7 @@
    "name": "motor_3_bell",
    "pn": "motor_3_bell",
    "kind": "bought",
-   "mat": "motor_v",
+   "mat": "motor",
    "mass": 0
   },
   {
@@ -437,39 +768,25 @@
    "mass": 0
   },
   {
-   "name": "propeller_3",
-   "pn": "propeller_cw",
+   "name": "motor_3_ring",
+   "pn": "motor_3_ring",
    "kind": "bought",
-   "mat": "prop",
+   "mat": "violet_light",
+   "mass": 0.05
+  },
+  {
+   "name": "propeller_3",
+   "pn": "propeller_3",
+   "kind": "bought",
+   "mat": "blade",
    "mass": 1.7
   },
   {
-   "name": "motor_screw_20",
-   "pn": "motor_screw_20",
-   "kind": "fastener",
-   "mat": "steel",
-   "mass": 0.21
-  },
-  {
-   "name": "motor_screw_21",
-   "pn": "motor_screw_21",
-   "kind": "fastener",
-   "mat": "steel",
-   "mass": 0.21
-  },
-  {
-   "name": "motor_screw_22",
-   "pn": "motor_screw_22",
-   "kind": "fastener",
-   "mat": "steel",
-   "mass": 0.21
-  },
-  {
-   "name": "motor_screw_23",
-   "pn": "motor_screw_23",
-   "kind": "fastener",
-   "mat": "steel",
-   "mass": 0.21
+   "name": "proptip_3",
+   "pn": "proptip_3",
+   "kind": "bought",
+   "mat": "throat",
+   "mass": 0
   },
   {
    "name": "motor_4_base",
@@ -493,249 +810,347 @@
    "mass": 0
   },
   {
-   "name": "propeller_4",
-   "pn": "propeller_cw",
+   "name": "motor_4_ring",
+   "pn": "motor_4_ring",
    "kind": "bought",
-   "mat": "prop",
+   "mat": "violet_light",
+   "mass": 0.05
+  },
+  {
+   "name": "propeller_4",
+   "pn": "propeller_4",
+   "kind": "bought",
+   "mat": "blade",
    "mass": 1.7
   },
   {
-   "name": "motor_screw_30",
-   "pn": "motor_screw_30",
-   "kind": "fastener",
-   "mat": "steel",
-   "mass": 0.21
-  },
-  {
-   "name": "motor_screw_31",
-   "pn": "motor_screw_31",
-   "kind": "fastener",
-   "mat": "steel",
-   "mass": 0.21
-  },
-  {
-   "name": "motor_screw_32",
-   "pn": "motor_screw_32",
-   "kind": "fastener",
-   "mat": "steel",
-   "mass": 0.21
-  },
-  {
-   "name": "motor_screw_33",
-   "pn": "motor_screw_33",
-   "kind": "fastener",
-   "mat": "steel",
-   "mass": 0.21
-  },
-  {
-   "name": "leg_1",
-   "pn": "leg",
-   "kind": "printed",
-   "mat": "petg",
-   "mass": 0.83
-  },
-  {
-   "name": "foot_contact_1",
-   "pn": "foot_contact_1",
-   "kind": "fastener",
-   "mat": "gold",
-   "mass": 0.57
-  },
-  {
-   "name": "leg_screw_1_1",
-   "pn": "leg_screw_1_1",
-   "kind": "fastener",
-   "mat": "steel",
-   "mass": 0.14
-  },
-  {
-   "name": "leg_screw_1_-1",
-   "pn": "leg_screw_1_-1",
-   "kind": "fastener",
-   "mat": "steel",
-   "mass": 0.14
-  },
-  {
-   "name": "leg_2",
-   "pn": "leg",
-   "kind": "printed",
-   "mat": "petg",
-   "mass": 0.83
-  },
-  {
-   "name": "foot_contact_2",
-   "pn": "foot_contact_2",
-   "kind": "fastener",
-   "mat": "gold",
-   "mass": 0.57
-  },
-  {
-   "name": "leg_screw_2_1",
-   "pn": "leg_screw_2_1",
-   "kind": "fastener",
-   "mat": "steel",
-   "mass": 0.14
-  },
-  {
-   "name": "leg_screw_2_-1",
-   "pn": "leg_screw_2_-1",
-   "kind": "fastener",
-   "mat": "steel",
-   "mass": 0.14
-  },
-  {
-   "name": "leg_3",
-   "pn": "leg",
-   "kind": "printed",
-   "mat": "petg",
-   "mass": 0.83
-  },
-  {
-   "name": "foot_contact_3",
-   "pn": "foot_contact_3",
-   "kind": "fastener",
-   "mat": "gold",
-   "mass": 0.57
-  },
-  {
-   "name": "leg_screw_3_1",
-   "pn": "leg_screw_3_1",
-   "kind": "fastener",
-   "mat": "steel",
-   "mass": 0.14
-  },
-  {
-   "name": "leg_screw_3_-1",
-   "pn": "leg_screw_3_-1",
-   "kind": "fastener",
-   "mat": "steel",
-   "mass": 0.14
-  },
-  {
-   "name": "leg_4",
-   "pn": "leg",
-   "kind": "printed",
-   "mat": "petg",
-   "mass": 0.83
-  },
-  {
-   "name": "foot_contact_4",
-   "pn": "foot_contact_4",
-   "kind": "fastener",
-   "mat": "gold",
-   "mass": 0.57
-  },
-  {
-   "name": "leg_screw_4_1",
-   "pn": "leg_screw_4_1",
-   "kind": "fastener",
-   "mat": "steel",
-   "mass": 0.14
-  },
-  {
-   "name": "leg_screw_4_-1",
-   "pn": "leg_screw_4_-1",
-   "kind": "fastener",
-   "mat": "steel",
-   "mass": 0.14
-  },
-  {
-   "name": "tail_fork",
-   "pn": "tail_fork",
-   "kind": "printed",
+   "name": "proptip_4",
+   "pn": "proptip_4",
+   "kind": "bought",
    "mat": "throat",
-   "mass": 2.75
+   "mass": 0
   },
   {
-   "name": "antenna_868",
-   "pn": "antenna_868",
+   "name": "autopilot",
+   "pn": "autopilot",
+   "kind": "bought",
+   "mat": "pcb",
+   "mass": 10.0
+  },
+  {
+   "name": "autopilot_chips",
+   "pn": "autopilot_chips",
+   "kind": "bought",
+   "mat": "chip",
+   "mass": 0
+  },
+  {
+   "name": "autopilot_plugs",
+   "pn": "autopilot_plugs",
+   "kind": "bought",
+   "mat": "petg_light",
+   "mass": 0
+  },
+  {
+   "name": "pluma",
+   "pn": "pluma",
+   "kind": "bought",
+   "mat": "pcb",
+   "mass": 5.0
+  },
+  {
+   "name": "pluma_chips",
+   "pn": "pluma_chips",
+   "kind": "bought",
+   "mat": "chip",
+   "mass": 0
+  },
+  {
+   "name": "pluma_plugs",
+   "pn": "pluma_plugs",
+   "kind": "bought",
+   "mat": "petg_light",
+   "mass": 0
+  },
+  {
+   "name": "board_mounts",
+   "pn": "board_mounts",
+   "kind": "fastener",
+   "mat": "rubber",
+   "mass": 0.56
+  },
+  {
+   "name": "battery",
+   "pn": "battery",
+   "kind": "bought",
+   "mat": "battery",
+   "mass": 73.0
+  },
+  {
+   "name": "battery_label",
+   "pn": "battery_label",
+   "kind": "bought",
+   "mat": "code",
+   "mass": 0
+  },
+  {
+   "name": "battery_strap",
+   "pn": "battery_strap",
+   "kind": "bought",
+   "mat": "rubber",
+   "mass": 0
+  },
+  {
+   "name": "battery_tray",
+   "pn": "battery_tray",
+   "kind": "printed",
+   "mat": "petg",
+   "mass": 0.95
+  },
+  {
+   "name": "board_rack",
+   "pn": "board_rack",
+   "kind": "printed",
+   "mat": "petg",
+   "mass": 1.96
+  },
+  {
+   "name": "charge",
+   "pn": "charge",
+   "kind": "bought",
+   "mat": "pcb",
+   "mass": 3.0
+  },
+  {
+   "name": "charge_chips",
+   "pn": "charge_chips",
+   "kind": "bought",
+   "mat": "chip",
+   "mass": 0
+  },
+  {
+   "name": "charge_plugs",
+   "pn": "charge_plugs",
+   "kind": "bought",
+   "mat": "petg_light",
+   "mass": 0
+  },
+  {
+   "name": "remote_id",
+   "pn": "remote_id",
+   "kind": "bought",
+   "mat": "pcb",
+   "mass": 2.0
+  },
+  {
+   "name": "remote_id_chips",
+   "pn": "remote_id_chips",
+   "kind": "bought",
+   "mat": "chip",
+   "mass": 0
+  },
+  {
+   "name": "remote_id_plugs",
+   "pn": "remote_id_plugs",
+   "kind": "bought",
+   "mat": "petg_light",
+   "mass": 0
+  },
+  {
+   "name": "gnss",
+   "pn": "gnss",
+   "kind": "bought",
+   "mat": "pcb",
+   "mass": 4.1
+  },
+  {
+   "name": "gnss_plugs",
+   "pn": "gnss_plugs",
+   "kind": "bought",
+   "mat": "petg_light",
+   "mass": 0
+  },
+  {
+   "name": "gnss_patch",
+   "pn": "gnss_patch",
+   "kind": "bought",
+   "mat": "belly",
+   "mass": 0
+  },
+  {
+   "name": "gnss_pin",
+   "pn": "gnss_pin",
+   "kind": "bought",
+   "mat": "gold",
+   "mass": 0
+  },
+  {
+   "name": "flow",
+   "pn": "flow",
+   "kind": "bought",
+   "mat": "chip",
+   "mass": 1.6
+  },
+  {
+   "name": "landing_sensor",
+   "pn": "landing_sensor",
+   "kind": "bought",
+   "mat": "pcb",
+   "mass": 1.0
+  },
+  {
+   "name": "landing_lens",
+   "pn": "landing_lens",
+   "kind": "bought",
+   "mat": "lens",
+   "mass": 0
+  },
+  {
+   "name": "rc",
+   "pn": "rc",
+   "kind": "bought",
+   "mat": "pcb",
+   "mass": 1.0
+  },
+  {
+   "name": "rc_chips",
+   "pn": "rc_chips",
+   "kind": "bought",
+   "mat": "chip",
+   "mass": 0
+  },
+  {
+   "name": "ave",
+   "pn": "ave",
+   "kind": "bought",
+   "mat": "pcb",
+   "mass": 6.0
+  },
+  {
+   "name": "ave_cover",
+   "pn": "ave_cover",
+   "kind": "bought",
+   "mat": "aluminium",
+   "mass": 0
+  },
+  {
+   "name": "camera_body",
+   "pn": "camera_body",
+   "kind": "bought",
+   "mat": "chip",
+   "mass": 0
+  },
+  {
+   "name": "camera_barrel",
+   "pn": "camera_barrel",
+   "kind": "bought",
+   "mat": "alu_black",
+   "mass": 0
+  },
+  {
+   "name": "camera_lens",
+   "pn": "camera_lens",
+   "kind": "bought",
+   "mat": "lens",
+   "mass": 0
+  },
+  {
+   "name": "camera_rim",
+   "pn": "camera_rim",
+   "kind": "bought",
+   "mat": "aluminium",
+   "mass": 0
+  },
+  {
+   "name": "front_light",
+   "pn": "front_light",
+   "kind": "bought",
+   "mat": "light",
+   "mass": 2.0
+  },
+  {
+   "name": "leads",
+   "pn": "leads",
+   "kind": "bought",
+   "mat": "rubber",
+   "mass": 11.0
+  },
+  {
+   "name": "fin_left",
+   "pn": "fin_left",
+   "kind": "printed",
+   "mat": "shell",
+   "mass": 0.59
+  },
+  {
+   "name": "antenna_flock",
+   "pn": "antenna_flock",
    "kind": "bought",
    "mat": "rubber",
    "mass": 2.0
   },
   {
-   "name": "antenna_wifi",
-   "pn": "antenna_wifi",
+   "name": "fin_right",
+   "pn": "fin_right",
+   "kind": "printed",
+   "mat": "shell",
+   "mass": 0.59
+  },
+  {
+   "name": "antenna_video",
+   "pn": "antenna_video",
    "kind": "bought",
    "mat": "rubber",
    "mass": 1.0
   },
   {
-   "name": "tail_screw_1",
-   "pn": "tail_screw_1",
-   "kind": "fastener",
-   "mat": "steel",
-   "mass": 0.15
-  },
-  {
-   "name": "tail_screw_-1",
-   "pn": "tail_screw_-1",
-   "kind": "fastener",
-   "mat": "steel",
-   "mass": 0.15
-  },
-  {
-   "name": "shell_screw_1",
-   "pn": "shell_screw_1",
-   "kind": "fastener",
-   "mat": "steel",
-   "mass": 0.39
-  },
-  {
-   "name": "shell_insert_1",
-   "pn": "shell_insert_1",
-   "kind": "fastener",
-   "mat": "brass",
-   "mass": 0.13
-  },
-  {
-   "name": "shell_screw_2",
-   "pn": "shell_screw_2",
-   "kind": "fastener",
-   "mat": "steel",
-   "mass": 0.39
-  },
-  {
-   "name": "shell_insert_2",
-   "pn": "shell_insert_2",
-   "kind": "fastener",
-   "mat": "brass",
-   "mass": 0.13
-  },
-  {
-   "name": "shell_screw_3",
-   "pn": "shell_screw_3",
-   "kind": "fastener",
-   "mat": "steel",
-   "mass": 0.39
-  },
-  {
-   "name": "shell_insert_3",
-   "pn": "shell_insert_3",
-   "kind": "fastener",
-   "mat": "brass",
-   "mass": 0.13
-  },
-  {
-   "name": "shell_screw_4",
-   "pn": "shell_screw_4",
-   "kind": "fastener",
-   "mat": "steel",
-   "mass": 0.39
-  },
-  {
-   "name": "shell_insert_4",
-   "pn": "shell_insert_4",
-   "kind": "fastener",
-   "mat": "brass",
-   "mass": 0.13
-  },
-  {
-   "name": "charge_board",
-   "pn": "charge_board",
+   "name": "code_left",
+   "pn": "code_left",
    "kind": "bought",
-   "mat": "pcb",
-   "mass": 3.0
+   "mat": "code",
+   "mass": 0.05
+  },
+  {
+   "name": "number_left",
+   "pn": "number_left",
+   "kind": "bought",
+   "mat": "code",
+   "mass": 0.05
+  },
+  {
+   "name": "code_right",
+   "pn": "code_right",
+   "kind": "bought",
+   "mat": "code",
+   "mass": 0.05
+  },
+  {
+   "name": "number_right",
+   "pn": "number_right",
+   "kind": "bought",
+   "mat": "code",
+   "mass": 0.05
+  },
+  {
+   "name": "bird",
+   "pn": "bird",
+   "kind": "bought",
+   "mat": "shell",
+   "mass": 0.05
+  },
+  {
+   "name": "marking_plate",
+   "pn": "marking_plate",
+   "kind": "bought",
+   "mat": "alu_black",
+   "mass": 0.78
+  },
+  {
+   "name": "marking_text",
+   "pn": "marking_text",
+   "kind": "bought",
+   "mat": "logo",
+   "mass": 0
   }
  ]
 }

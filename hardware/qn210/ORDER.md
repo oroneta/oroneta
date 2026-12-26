@@ -8,7 +8,7 @@ Parts cost about **8394 EUR** at the price of one unit, without printing service
 
 * Halt is not finished yet. **Without it, this drone does not fly free.**
 * The motor's screw circle of 25 mm is not confirmed. Measure a motor before you print the nacelles.
-* **Parachute: write to its maker first.** The questions are [below](#parachute).
+* **Parachute: write to its maker first.** The questions are [below](README.md#parachute).
 * Lidar: the computer reads it. Support in ArduPilot for the Mid-360 or the OS0 is not confirmed, so the distances reach the autopilot by MAVLink from our program.
 * Printed nodes and nacelles carry the aircraft: load test before the first flight.
 * Two packs in series: always charged and replaced as a pair.
@@ -136,7 +136,7 @@ Buy one spare of each: motor, propeller set (three), GNSS and antenna.
 * 1 x Charge board: four foot wires, ideal diode, cell balancer, foot ID resistor (for the Nest)
 * 1 x Marking plate 56x34x0.5 mm, anodised aluminium, laser marked, 3M 200MP adhesive
 
-Order Pluma from `../pluma` first: it is the only one that is drawn. Follow its bring-up page. Do not order the others until their design has been reviewed. The marking plate goes out from `../marking/QN210-prototype.svg`, **without the seal**.
+Order Pluma from `../pluma` first and follow its bring-up page. The state of the others is in `../boards/README.md`. Do not order them until their design has been reviewed. The marking plate goes out from `../marking/QN210-prototype.svg`, **without the seal**.
 
 ## 8. When it arrives
 

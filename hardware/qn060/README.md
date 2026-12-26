@@ -9,17 +9,18 @@ Shaped like an eagle ray, it arrives first and confirms: camera, thermal camera,
 | | |
 |---|---|
 | Propeller | 6 inch |
-| Mass, ready to fly | 989 g |
+| Mass, ready to fly | 990 g |
 | Hover, keeping 20 % | 24 min, cautious figure ([method](../CALCULATIONS.md)) |
 | Wind limit proposed | 12 m/s |
 | Thrust to weight | 3.5 |
 | Nest | S |
 | ARIS radios | 2 |
-| Parts, one unit | about 972 EUR |
+| Parts, one unit | about 986 EUR |
 | Computer check | PASS |
 
 ## Look before you print
 
+* Landing sensor: **no full data sheet found.** Try one on a table against the beacon, in sun and over wet strips, before you make its board.
 * Halt is not finished yet. **Without it, this drone does not fly free.**
 * Pluma Duo is a target: 36 x 36 mm and 9 g.
 * It passes 900 g, so it changes legal class. See the regulation page.
@@ -90,6 +91,7 @@ Links, origin and how sure we are: [BOM.csv](BOM.csv).
 | Germanium window 13 x 0.5 mm, anti-reflection coating, for the thermal camera | 1 | 0 g | 35 EUR |
 | Clear lacquer and silicone for visor and windows | 1 | 1 g | 2 EUR |
 | HGLRC M100-5883 GNSS and compass | 1 | 8 g | 20 EUR |
+| Infrared landing sensor looking down: PixArt PAJ7025R3 | 1 | 1 g | 14 EUR |
 | MicoAir MTF-01P optical flow and 12 m lidar | 1 | 8 g | 32 EUR |
 | Dronetag BS direct remote ID | 1 | 2 g | 85 EUR |
 | Video radio module, replaceable, in a USB 2.0 bay of 35x25x8 mm | 1 | 5 g | 14 EUR |
@@ -146,6 +148,7 @@ Torque and glue: [PRODUCTION.md](../PRODUCTION.md). Plugs and sizes: [INTERFACES
 | Flow sensor MTF-01P | Autopilot serial 2 |  |
 | Remote identification | Autopilot serial 4 | own fuse |
 | ELRS receiver | Autopilot serial 6 | CRSF |
+| Landing sensor | Ave D2 chip select, D3 clock, D9 data in, D10 data out | SPI, 3.3 V |
 
 Serial port numbers are a proposal: check them against the board's page in ArduPilot.
 

@@ -29,7 +29,9 @@ export class XRay {
   private shell = ghost(0x9a8cff, 0.62);
   private blade = ghost(0xb9c4dc, 0.7);
   private at = new Map<PartId, THREE.Vector3>();
-  private lamps: [THREE.Light, number][] = [];
+  private lamps: [THREE.Light, number, number][] = [];
+  /** A light shell needs less light than a dark one: with the same it burns out, and its lines and its name are lost. */
+  private fair = false;
   private radius = 1;
   /** Some points of the model, enough to know how much room it takes from here. */
   private hull: THREE.Vector3[] = [];
@@ -46,7 +48,7 @@ export class XRay {
   constructor(host: HTMLElement, private onDraw: (at: Partial<Record<PartId, { x: number; y: number }>>) => void) {
     this.gl.setPixelRatio(Math.min(2, devicePixelRatio)); this.gl.toneMapping = THREE.ACESFilmicToneMapping; this.gl.toneMappingExposure = 1.35;
     const pm = new THREE.PMREMGenerator(this.gl); this.scene.environment = pm.fromScene(new RoomEnvironment()).texture; this.scene.environmentIntensity = 0.5; pm.dispose();
-    for (const [c, i, x, y, z] of [[0xcfc0ff, 3, -3, 3, 1], [0xffd2a8, 2.4, 3, 1.4, -3]] as const) { const l = new THREE.DirectionalLight(c, i); l.position.set(x, y, z); this.scene.add(l); this.lamps.push([l, i]); }
+    for (const [c, i, x, y, z] of [[0xcfc0ff, 3, -3, 3, 1], [0xffd2a8, 2.4, 3, 1.4, -3]] as const) { const l = new THREE.DirectionalLight(c, i); l.position.set(x, y, z); this.scene.add(l); this.lamps.push([l, i, c]); }
     host.prepend(this.gl.domElement);
     this.size = new ResizeObserver(() => { const { clientWidth: w, clientHeight: h } = this.gl.domElement; if (!w || !h) return; this.gl.setSize(w, h, false); this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); this.dirty = true; });
     this.size.observe(this.gl.domElement);
@@ -67,6 +69,8 @@ export class XRay {
       if (part) { const x = boxes.get(part) ?? new THREE.Box3(); x.expandByObject(o); boxes.set(part, x); }
     });
     this.blades = [...blades];
+    const skin = this.meshes.find((m) => /^body_shell/.test(m.o.name || m.o.parent?.name || ""))?.own;
+    if (skin instanceof THREE.MeshStandardMaterial) { const { r, g: gr, b: bl } = skin.color; this.fair = 0.2126 * r + 0.7152 * gr + 0.0722 * bl > 0.4; }
     for (const m of this.meshes) { const a = m.o.geometry.getAttribute("position"), step = Math.max(1, Math.floor(a.count / 60)); for (let i = 0; i < a.count; i += step) this.hull.push(new THREE.Vector3().fromBufferAttribute(a, i).applyMatrix4(m.o.matrixWorld)); }
     // The line ends on the part itself: the tip of the antenna, and the motor on the right.
     const best = (p: PartId, score: (v: THREE.Vector3) => number) => { const out = new THREE.Vector3(), v = new THREE.Vector3(); let top = -Infinity; for (const m of this.meshes) if (m.part === p) { const a = m.o.geometry.getAttribute("position"); for (let i = 0; i < a.count; i += 5) { const n = score(v.fromBufferAttribute(a, i).applyMatrix4(m.o.matrixWorld)); if (n > top) { top = n; out.copy(v); } } } return out; };
@@ -78,8 +82,8 @@ export class XRay {
     this.see = through;
     for (const m of this.meshes) { m.o.material = !through ? m.own : m.part ? this.lit[m.part] : m.prop ? this.blade : this.shell; m.o.renderOrder = through && !m.part ? 1 : 0; }
     // Outside it is lit as an object. Inside, the parts give their own light.
-    this.scene.environmentIntensity = through ? 0.12 : 0.5;
-    for (const [l, i] of this.lamps) l.intensity = through ? i * 0.16 : i;
+    this.scene.environmentIntensity = through ? 0.12 : this.fair ? 0.3 : 0.5;
+    for (const [l, i, c] of this.lamps) { l.intensity = through ? i * 0.16 : this.fair ? i * 0.34 : i; l.color.set(this.fair && !through ? 0xf3f1ff : c); }
     this.dirty = true;
   }
   tone(p: PartId, v: PartTone) { const m = this.lit[p]; if (m.emissive.getHex() !== TONE[v]) { m.emissive.setHex(TONE[v]); m.emissiveIntensity = v === "idle" ? 0.3 : 0.62; this.dirty = true; } }

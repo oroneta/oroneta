@@ -83,7 +83,7 @@ Mass and speed are targets from [`spec/fleet.json`](../../spec/fleet.json).
 | **Nano** QN020 | 160 g | Inside an empty building | If it is **only for indoors**, it is outside [Regulation 2019/945](https://eur-lex.europa.eu/eli/reg_del/2019/945/2025-05-01) and needs none | Indoors: owner's permission and workplace safety. Outdoors: specific |
 | **Micro** QN035 | 245 g | Open A1, while under 250 g **and under 19 m/s** | C0 or C1 | Specific. Lowest ground risk while it weighs 250 g or less |
 | **Mini** QN060 | **989 g, calculated from the [parts list](../../hardware/qn060/BOM.csv)** | Open A3, open country | C1 needs under 900 g and 19 m/s, so it does not fit. **C6 does** | Specific, SORA |
-| **Plus** QN100 | 2.3 kg | Open A3 | C2 (under 4 kg) and C6 | Specific, SORA |
+| **Plus** QN100 | **2.92 kg, calculated from the [parts list](../../hardware/qn100/BOM.csv)** | Open A3 | C2 (under 4 kg) and C6 | Specific, SORA |
 | **Pro** QN210 | 9.5 kg | Open A3, with more space | C6 (under 25 kg) | Specific, SORA. One step more ground risk, for its size |
 
 **The Micro has 5 g to spare.** One heavier antenna and it loses its best advantage: up to 250 g and 25 m/s, SORA gives it the lowest ground risk however many people live below, except over crowds.

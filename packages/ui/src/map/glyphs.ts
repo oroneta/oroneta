@@ -13,8 +13,8 @@ export const DRONE_GLYPH: Record<ModelCode, { path: string; px: number }> = {
   QN035: { px: 21, path: four(16, 15, 5.5) + arms(2.5, 4, 12, 11) + "M0 -8L3.5 -2V6H-3.5V-2Z" },
   // A ray: the body is the wing, and its tips are the antennas.
   QN060: { px: 29, path: four(16.5, 16, 5.5) + arms(6.5, 7.5, 12.5, 12) + "M0 -21C3.5 -21 4.5 -16 5.5 -11C7 -5 14 -4 22 2C14 1 7.5 4 5 11C3.5 16 2.5 19 0 19C-2.5 19 -3.5 16 -5 11C-7.5 4 -14 1 -22 2C-14 -4 -7 -5 -5.5 -11C-4.5 -16 -3.5 -21 0 -21Z" },
-  // The ball in the middle is the 360 camera.
-  QN100: { px: 31, path: four(16, 16, 6.5) + arms(6, 6, 11.5, 11.5) + c(0, 0, 8) + c(0, 0, 2.6) },
+  // A wide body with a flat nose and two fins. The ball at the front is the upper 360 camera.
+  QN100: { px: 32, path: four(17, 12.6, 6) + arms(5, 8.4, 12, 11) + "M-2.6 -18H2.6L4.4 -12L6.5 -7C8 -5 11.4 -3 11.4 0C11.4 3 6 6 4 11L2.2 17.8H-2.2L-4 11C-6 6 -11.4 3 -11.4 0C-11.4 -3 -8 -5 -6.5 -7L-4.4 -12Z" + "M3.6 12.5L5.4 19.5M-3.6 12.5L-5.4 19.5" + c(0, -12, 1.8) },
   // A long body with a flat nose and two fins, on four arms in a cross.
   QN210: { px: 40, path: four(17, 13.5, 6) + arms(4.4, 5, 12.3, 9.8) + "M-2.6 -13H2.6L4.4 -6V7L2.6 13H-2.6L-4.4 7V-6Z" + "M3.4 9L5 14M-3.4 9L-5 14" + c(0, -7, 1.7) },
 };

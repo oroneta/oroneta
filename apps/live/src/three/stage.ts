@@ -5,9 +5,20 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 
 const cache = new Map<string, Promise<THREE.Group>>();
+/** Dark and light drones stand under the same lamps. The light shells are toned down, or they burn out and lose their lines. */
+const calm = (g: THREE.Group) => {
+  const done = new Set<THREE.Material>();
+  g.traverse((o) => {
+    if (!(o instanceof THREE.Mesh) || !(o.material instanceof THREE.MeshStandardMaterial) || done.has(o.material)) return;
+    done.add(o.material);
+    const c = o.material.color;
+    if (/_shell/.test(o.name) && 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b > 0.4) { c.multiplyScalar(0.42); o.material.envMapIntensity = 0.8; }
+  });
+  return g;
+};
 const load = (url: string) => {
   let p = cache.get(url);
-  if (!p) { p = new GLTFLoader().loadAsync(url).then((g) => g.scene); p.catch(() => cache.delete(url)); cache.set(url, p); }
+  if (!p) { p = new GLTFLoader().loadAsync(url).then((g) => calm(g.scene)); p.catch(() => cache.delete(url)); cache.set(url, p); }
   return p;
 };
 export interface Label { id: string; x: number; y: number }
@@ -106,6 +117,9 @@ export class Stage {
     this.look.update(dt / 1000);
     this.gl.render(this.scene, this.cam);
     const w = this.host.clientWidth, h = this.host.clientHeight;
-    this.onLabels(this.hold.children.length > 1 ? this.tops.map((t) => { const q = t.at.clone().project(this.cam); return { id: t.id, x: ((q.x + 1) / 2) * w, y: ((1 - q.y) / 2) * h }; }) : []);
+const tags: Label[] = [];
+    // Two names that would touch, on a phone: the second one goes above the first.
+    if (this.hold.children.length > 1) for (const t of this.tops) { const q = t.at.clone().project(this.cam), x = ((q.x + 1) / 2) * w, y = ((1 - q.y) / 2) * h, near = tags.find((o) => Math.abs(o.x - x) < 50 && Math.abs(o.y - y) < 18); tags.push({ id: t.id, x, y: near ? near.y - 18 : y }); }
+    this.onLabels(tags);
   };
 }

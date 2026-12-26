@@ -1,10 +1,14 @@
 #!/bin/bash
 # Publishes Oroneta Live. This repository is private; only the built site goes to the public one.
-# Usage: tools/publish-live.sh          (builds, tests, then pushes)
+# Usage: tools/publish-live.sh          (builds and tests the last commit, then pushes)
 set -euo pipefail
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/.."; HERE=$PWD
 REPO=${LIVE_REPO:-https://github.com/oroneta/live.git}
-SITE=$(mktemp -d); trap 'rm -rf "$SITE"' EXIT
+SITE=$(mktemp -d); CLEAN=$(mktemp -d)
+trap 'rm -rf "$SITE"; git -C "$HERE" worktree remove --force "$CLEAN" 2>/dev/null || true' EXIT
+# Only what is committed: work in progress never reaches the public site.
+git worktree add -q --detach "$CLEAN" HEAD; cd "$CLEAN"; echo "Building $(git log -1 --format='%h %s')"
+pnpm install --offline --frozen-lockfile --silent
 pnpm --filter ./apps/live test
 pnpm --filter ./apps/live build
 pnpm --filter ./apps/live test:browser

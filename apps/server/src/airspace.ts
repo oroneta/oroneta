@@ -147,7 +147,7 @@ export class AirspaceBook {
   private readonly world: World;
   constructor(world: World) { this.world = world; }
   get(d: DroneSpec, alt = d.layerM): Airspace {
-    const w = this.world, own = w.nests.get(d.nest)!, indoor = own.size === "XS", tall = indoor ? "in" : String(w.zones.filter((z) => z.kind === "building" && (z.heightM ?? 0) + BUILDING_CLEARANCE > alt).length);
+    const w = this.world, own = w.nests.get(d.nest)!, indoor = own.indoor === true, tall = indoor ? "in" : String(w.zones.filter((z) => z.kind === "building" && (z.heightM ?? 0) + BUILDING_CLEARANCE > alt).length);
     const key = `${d.nest}/${d.bay}/${tall}`;
     let a = this.cache.get(key);
     if (a) return a;
@@ -164,7 +164,7 @@ export class AirspaceBook {
           if (z.kind === "no_fly") blocks.push(block(`No-fly zone: ${z.name}`, inflate(z.poly, NO_FLY_MARGIN)));
           if (z.kind === "building" && (z.heightM ?? 0) + BUILDING_CLEARANCE > alt) blocks.push(block(`Obstacle: ${z.name}`, inflate(z.poly, BUILDING_MARGIN)));
         }
-        for (const n of w.nests.values()) if (n.size !== "XS") blocks.push(block(`Landing column of ${n.name}`, column(n)));
+        for (const n of w.nests.values()) if (!n.indoor) blocks.push(block(`Landing column of ${n.name}`, column(n)));
         this.charts.set(tall, (chart = new Chart(w.fence, FENCE_MARGIN, "Outside the flight limit", blocks)));
       }
       a = new Airspace(chart, pad, { x: pad.x + own.dir.x * reach, y: pad.y + own.dir.y * reach }, false);

@@ -12,7 +12,7 @@ The long watch: 46 minutes in the air, a zoom camera, a lidar, two lenses that s
 | Mass, ready to fly | 8416 g |
 | Hover, keeping 20 % | 46 min, cautious figure ([method](../CALCULATIONS.md)) |
 | Wind limit proposed | 14 m/s |
-| Thrust to weight | 2.8 |
+| Thrust to weight | 2.6 for 15 s, 2.0 steady |
 | Nest | L |
 | ARIS radios | 2 |
 | Parts, one unit | about 8394 EUR |
@@ -26,6 +26,7 @@ The long watch: 46 minutes in the air, a zoom camera, a lidar, two lenses that s
 * Lidar: the computer reads it. Support in ArduPilot for the Mid-360 or the OS0 is not confirmed, so the distances reach the autopilot by MAVLink from our program.
 * Printed nodes and nacelles carry the aircraft: load test before the first flight.
 * Two packs in series: always charged and replaced as a pair.
+* Battery: buy the 10C pack, TARBG3022K06S10X, about 1.8 kg. The 5C pack of the same name weighs 2250 g. The shop gives 60 A steady and 90 A for 15 s, not the 220 A that 10C suggests: set the [limit in the autopilot](#time-heat-and-view).
 
 ## Printed parts
 
@@ -203,9 +204,11 @@ All calculated or assumed by `figures.py`. A flight test and a thermometer will 
 
 * **Time**, 20 % of the battery kept: 46.9 min in hover and 52.9 min at 14 m/s. If the real aircraft comes out 5 % heavier: 44.0 and 50.2 min. With the Ouster OS0 lidar (8.6 kg): 45.1 and 51.1 min.
 * **35 C and full sun**, air inside, dark finish: about 53 C with both fans, 59 C if one stops and 72 C with none: then it comes home. Light finish: 50, 55 and 69 C. The slots are underneath and also let water out.
+* **Battery current.** Its shop page gives 60 A without end and 90 A for 15 s. Hover takes 23 A. In 12 m/s of wind it holds its place with 19 A, and climbs there at 4 m/s with 33 A; on 60 A it could climb at 11 m/s. Cruise, 14 m/s through the air: 20 A. Against that wind this is 2 m/s over the ground; 8 m/s take 29 A, and 14 m/s would take 47 A at 26 m/s of air speed, over its limit of 20.
+* **Limit it in the autopilot**: `MOT_BAT_CURR_MAX` 60, with the current sensor calibrated, and `MOT_SPIN_MAX` no higher than 0.95. ArduPilot needs 1 to 5 s to bring the current down, so short peaks pass: full throttle would take about 95 A by the motor maker's table. Measure that on the bench.
 * **Halt switch**: 21 A in hover warm its aluminium plate by about 6 C. At 60 A without end it would be 48 C: that is for climbs and gusts only.
 * **View**: together the two 360 lenses miss 0.5 % of the sphere. The body hides 5 % of what the lidar could see.
-* **Arms**: 19 MPa at full thrust. The propellers turn at 46 Hz in hover, 56 Hz at 1.5 times the weight, the most in normal flight, and 76 Hz at full thrust. Their two blades pass at 82 Hz or more. The first mode of the arm, 70 Hz with a soft joint counted, sits between the two on purpose: a stiffer tube would meet the blades. The first design, 25 x 22 mm, had 52 Hz. At full thrust the propellers cross the mode: only for moments. Tap test, and set the notch filter of ArduPilot.
+* **Arms**: 19 MPa at full thrust. The propellers turn at 46 Hz in hover, 56 Hz at 1.5 times the weight, the most in normal flight, and 74 Hz at full thrust. Their two blades pass at 82 Hz or more. The first mode of the arm, 70 Hz with a soft joint counted, sits between the two on purpose: a stiffer tube would meet the blades. The first design, 25 x 22 mm, had 52 Hz. At full thrust the propellers cross the mode: only for moments. Tap test, and set the notch filter of ArduPilot.
 * **Nest L**: the smallest gap between body and Nest is 24 mm, also when it lands off centre.
 
 ## Change an arm, and transport

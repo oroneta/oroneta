@@ -111,7 +111,7 @@ test("no patrol passes over the nest of somebody else, at any height", () => {
       const pts = r.points.map((x) => w.frame.toXY(x.pos)).filter((p) => !air.blocked(p)), t = pts.length ? track(air, air.pad, pts, true) : null;
       if (!t) continue;
       const all = [...t.corners.slice(1).map((q, i) => ({ a: t.corners[i]!, b: q })), ...t.homes.flat()];
-      for (const n of w.nests.values()) if (n.id !== d.nest && n.size !== "XS") for (const l of all) { lines++; const m = distToSegment(n.xy, l.a, l.b); assert.ok(m > columnR(n.bays) - 0.5, `${d.id} on ${r.name} at ${alt} m: ${m.toFixed(1)} m from ${n.name}`); }
+      for (const n of w.nests.values()) if (n.id !== d.nest && !n.indoor) for (const l of all) { lines++; const m = distToSegment(n.xy, l.a, l.b); assert.ok(m > columnR(n.bays) - 0.5, `${d.id} on ${r.name} at ${alt} m: ${m.toFixed(1)} m from ${n.name}`); }
       /* Its own nest has other places: over them only with its way out and home. */
       const own = w.nests.get(d.nest)!;
       for (let i = 2; i < t.corners.length; i++) assert.ok(distToSegment(own.xy, t.corners[i - 1]!, t.corners[i]!) > columnR(own.bays) - 0.5, `${d.id} on ${r.name} flies over its own nest`);

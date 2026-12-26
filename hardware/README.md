@@ -1,6 +1,6 @@
 # Hardware
 
-Five drones, one tower and one landing pad. They share a radio and a program. Micro, Mini, Plus and Pro show the new look of the family: dark glass, one violet line of light, and antennas hidden in wing tips and fins. The Nano follows.
+Five drones, one tower and one landing pad. They share a radio and a program. They show one look: dark glass, one violet line of light, and antennas hidden in wing tips, fins and rings.
 
 > **Nothing has been built or flown.** This is a design checked by computer. Masses and times are calculated.
 
@@ -10,15 +10,15 @@ Five drones, one tower and one landing pad. They share a radio and a program. Mi
 | Code | [QN020](qn020/README.md) | [QN035](qn035/README.md) | [QN060](qn060/README.md) | [QN100](qn100/README.md) | [QN210](qn210/README.md) |
 | Propeller | 2 in | 3.5 in | 6 in | 10 in | 21 in |
 | For | Indoors: holds, warehouses, containers | Fast first look between obstacles | Rounds and alarm checks | 360 perimeter patrol | Long watch, zoom and radio link from above |
-| Mass | 174 g | 227 g | 990 g | 2923 g | 8416 g |
-| Hover, 20 % kept | 5 min | 12 min | 24 min | 26 min | 46 min |
+| Mass | 153 g | 227 g | 990 g | 2924 g | 8416 g |
+| Hover, 20 % kept | 8 min | 12 min | 24 min | 26 min | 46 min |
 | Wind limit proposed | 3 m/s | 8 m/s | 12 m/s | 12 m/s | 14 m/s |
 | ARIS radios | 1 | 1 | 2 | 2 | 2 |
 | Sees | camera, tof, optical flow | camera, gnss | camera, thermal, gnss, light | camera360, thermal, gnss rtk, light, speaker | camera360, zoom, thermal, lidar, gnss rtk, light, speaker, parachute |
 | Ends the flight without the autopilot | no | no | yes | yes | yes, with parachute |
 | Remote identification | place kept | yes | yes | yes | yes |
-| Nest | XS | S | S | M | L |
-| Parts, one unit | 284 EUR | 469 EUR | 986 EUR | 2986 EUR | 8394 EUR |
+| Nest | S, indoors | S | S | M | L |
+| Parts, one unit | 321 EUR | 469 EUR | 986 EUR | 3000 EUR | 8394 EUR |
 | Computer check | PASS | PASS | PASS | PASS | PASS |
 
 Masses, times and prices are calculated or estimated on 2026-12-24. Nothing is measured.
@@ -32,7 +32,7 @@ Masses, times and prices are calculated or estimated on 2026-12-24. Nothing is m
 | [PRODUCTION.md](PRODUCTION.md) | Gates, tools, stations, tests, serial numbers, keys, ARIS seal |
 | `ORDER.md`, in each folder | What to send to a workshop and what to buy |
 | [centinela](centinela/README.md) | The tower |
-| [nest](nest/README.md) | The landing pad, four sizes |
+| [nest](nest/README.md) | The landing pad, three sizes |
 | [pluma](pluma/README.md) | Our small ARIS radio board |
 | `marking` | Artwork of the marking plates for prototypes |
 | `common`, `calc` | The scripts |
@@ -53,7 +53,7 @@ One product takes from 2 to 10 minutes.
 ## What is missing
 
 * Boards: Pluma Duo and the Nest controller are not designed. Halt, its switch and the charge board are being designed in `boards`. None has been built.
-* Landing on a Nest: beacon and sensor are in the models of Micro, Mini and Nest S. The strip switch board is specified, not designed. Nests XS, M and L still have cones.
+* Landing on a Nest: beacon and sensor are in the models of Nano, Micro, Mini, Plus and the Nests S and M. The strip switch board is drawn, never built. Nest L still has cones.
 * The parachute of the Plus: a pod is drawn as an option, no product is chosen.
 * Every measurement.
 

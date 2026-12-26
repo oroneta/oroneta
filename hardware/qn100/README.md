@@ -9,17 +9,18 @@ The patrol drone. Eighteen cells lie in one flat layer, and the shell follows th
 | | |
 |---|---|
 | Propeller | 10 inch |
-| Mass, ready to fly | 2923 g |
+| Mass, ready to fly | 2924 g |
 | Hover, keeping 20 % | 26 min, cautious figure ([method](../CALCULATIONS.md)) |
 | Wind limit proposed | 12 m/s |
 | Thrust to weight | 3.2 |
 | Nest | M |
 | ARIS radios | 2 |
-| Parts, one unit | about 2986 EUR |
+| Parts, one unit | about 3000 EUR |
 | Computer check | PASS |
 
 ## Look before you print
 
+* **Do not order the board of the landing sensor** before the [table test](../PRODUCTION.md#step-one-the-landing-sensor-on-a-table) has passed. We have no full data sheet.
 * Halt is not finished yet. **Without it, this drone does not fly free.**
 * The motor's screw circle of 19 mm is assumed: measure it before printing the pods.
 * It has no parachute as standard: no people below. A pod is prepared as an [option](#parachute-pod-an-option).
@@ -100,6 +101,7 @@ Links, origin and how sure we are: [BOM.csv](BOM.csv).
 | Arducam 12.3 MP IMX477 with 220 deg fisheye lens | 2 | 16 g | 95 EUR |
 | InfiRay Tiny1-C 256x192 thermal core with USB adapter | 1 | 8 g | 250 EUR |
 | MicoAir MTF-01P optical flow and 12 m lidar | 1 | 8 g | 32 EUR |
+| Infrared landing sensor looking down: PixArt PAJ7025R3 | 1 | 1 g | 14 EUR |
 | 50 mm 8 ohm 5 W waterproof speaker with class D amplifier | 1 | 62 g | 18 EUR |
 | Two 10 W white LEDs on one aluminium core, with driver | 1 | 24 g | 18 EUR |
 | Green strobe, red and green side lights | 1 | 4 g | 6 EUR |
@@ -132,7 +134,7 @@ Torque and glue: [PRODUCTION.md](../PRODUCTION.md). Plugs and sizes: [INTERFACES
 6. Slide each leg blade into its pod, 2 x M2.5x14. Glue and pin the foot on its end: its flanks run on in the flanks of the blade. Gold contact and one wire up each leg. Left +, right -. The four feet must touch a flat table.
 7. On the upper plate, from front to tail: Halt and GNSS over the autopilot, computer, two fans, power board over the ESC, Halt switch over Pluma Duo. **The switch goes between battery and ESC.**
 8. The fans blow towards the tail: air enters by the slots behind the brow and leaves by the slots before the fins.
-9. Tail tray: charge board below, Ave and the pilot receiver above. Flow sensor in the belly.
+9. Tail tray: charge board below, Ave and the pilot receiver above. Landing sensor beside it, over its window in the rear belly. Flow sensor in the belly.
 10. Video module and speaker in the nose. Glue the eye block: camera and thermal camera, silicone around both.
 11. The two 360 lenses in their rings, clean lenses, gloves.
 12. Fins with their antennas: left flock, right backbone. ASA only.
@@ -159,6 +161,7 @@ Torque and glue: [PRODUCTION.md](../PRODUCTION.md). Plugs and sizes: [INTERFACES
 | GNSS RTK | Autopilot CAN1 | DroneCAN |
 | Fans | 12 V, switched by the autopilot, speed signal back | Both on from 40 C |
 | Flow and lidar | Autopilot serial |  |
+| Landing sensor | Ave D2 chip select, D3 clock, D9 data in, D10 data out | SPI, 3.3 V |
 | Remote identification | Autopilot serial | own fuse |
 | Halt | Own receiver, own cell, switch | One signal through an opto-coupler |
 
@@ -194,7 +197,7 @@ Only after ten clean hovers is the cord removed. Before flying outdoors, read [t
 
 All calculated or assumed by `figures.py`. A flight test and a thermometer will replace them.
 
-* **Time**, 20 % of the battery kept: 26.3 min in hover and 32.2 min at 12 m/s. If the real aircraft comes out 5 % heavier: 24.6 and 30.1 min.
+* **Time**, 20 % of the battery kept: 26.3 min in hover and 32.2 min at 12 m/s. If the real aircraft comes out 5 % heavier: 24.6 and 30.0 min.
 * **35 C and full sun**, air inside, light finish: about 56 C with both fans. If one stops, 66 C, or 61 C with the computer in its low power mode: it warns and comes home. With none, over 100 C after some minutes: it lands at once. Dark finish: 60 C with both.
 * **Halt switch**: 26.1 A in hover, 0.74 W, 9 to 15 C warmer than the air around it.
 * **Hard landing**: the legs are 5 mm carbon blades that bend. Down at 0.5 m/s, the normal speed, they use 73 of the 350 MPa that we allow. The limit is **2.5 m/s on four feet and 1.7 m/s on two**.
@@ -206,7 +209,7 @@ All calculated or assumed by `figures.py`. A flight test and a thermometer will 
 
 `PARA=1 python qn100/model.py quick` draws it: a pod on the back, over the fans, on four posts that stand on the upper plate, so that the shell carries nothing. Its lid opens straight up between the propellers, in front of the fins. The lines go to the root blocks of the four arms; they are not drawn. No product is chosen: 210 g with posts and lines is a target.
 
-With it the Plus weighs 3133 g and flies 23.9 min in hover and 29.0 min at 12 m/s. A canopy of about 2.05 m2 brings it down at 5 m/s, 39 J. Without it, and with the motors cut, it falls at about 25 m/s.
+With it the Plus weighs 3134 g and flies 23.9 min in hover and 29.0 min at 12 m/s. A canopy of about 2.05 m2 brings it down at 5 m/s, 39 J. Without it, and with the motors cut, it falls at about 25 m/s.
 
 ## Files
 

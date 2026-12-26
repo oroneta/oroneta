@@ -716,6 +716,13 @@
    "force_15_ms_n": 1.6,
    "force_20_ms_n": 2.8,
    "grip_n": 2.4
+  },
+  "Plus": {
+   "slides_ms": 19.5,
+   "turns_over_ms": 43.8,
+   "force_15_ms_n": 4.3,
+   "force_20_ms_n": 7.6,
+   "grip_n": 7.2
   }
  },
  "leak": {

@@ -25,7 +25,7 @@ canopy_front,"printed part, ASA light grey, 1.2 mm wall. Two loose pieces, left 
 canopy_rear,"printed part, ASA light grey, 1.2 mm wall; glued on the tongue",1,35.2,3.59,"own part, stl/",calculated mass; price is an estimate,made by us,
 nose_glass,"printed part, PETG black, polished and lacquered",1,15.9,2.72,"own part, stl/",calculated mass; price is an estimate,made by us,
 belly_front,"printed part, ASA graphite, 1.2 mm wall",1,47.5,4.14,"own part, stl/",calculated mass; price is an estimate,made by us,
-belly_rear,"printed part, ASA graphite, 1.2 mm wall; glued on the tongue",1,32.3,3.45,"own part, stl/",calculated mass; price is an estimate,made by us,
+belly_rear,"printed part, ASA graphite, 1.2 mm wall; glued on the tongue",1,32.1,3.44,"own part, stl/",calculated mass; price is an estimate,made by us,
 light_guide,"printed part, PETG clear or violet, over a violet LED strip",1,1.2,2.05,"own part, stl/",calculated mass; price is an estimate,made by us,
 tail_tray,"printed part, PETG 1.5 mm: holds charge board and Ave",1,2.4,2.11,"own part, stl/",calculated mass; price is an estimate,made by us,
 eye_block,"printed part, PETG black, 3 walls, 15 % infill",1,5.7,2.26,"own part, stl/",calculated mass; price is an estimate,made by us,
@@ -48,6 +48,7 @@ antvideo,"2.4 GHz antenna, U.FL lead",2,3.0,4,generic,estimate,unknown,
 fisheye,Arducam 12.3 MP IMX477 with 220 deg fisheye lens (B0697),2,16.0,95,https://www.arducam.com/arducam-12-3mp-hq-220-degree-fisheye-mipi-camera-for-raspberry-pi.html,220 deg from maker; mass and price are estimates,unknown,
 thermal,InfiRay Tiny1-C 256x192 thermal core with USB adapter,1,8.0,250,https://www.infiray.com/products/tiny1-c-micro-uncooled-ir-camera-sensor-module.html,"core 2.5 g from maker, adapter mass estimated; 266 USD at rcdrone.top",China (unverified),"Teledyne FLIR Lepton 3.5 160x120, USA (https://www.flir.com/products/lepton/)"
 flow,MicoAir MTF-01P optical flow and 12 m lidar,1,8.0,32,https://www.rotorama.com/product/micoair-mtf-01p-optical-flow-a-range-sensor,"mass and price from shop, 2026-12-25",China (unverified),"ARK Flow, USA (https://arkelectron.com)"
+landing,"Infrared landing sensor looking down: PixArt PAJ7025R3 (up to 16 points, 141 degrees) on our board of 12x12 mm, SPI to Ave",1,1.0,14,https://www.epsglobal.com/products/semiconductors/sensing-and-haptics/multi-object-tracking/paj7025r3,"field of view from the seller; mass, size and price are targets, no full data sheet found",China (unverified),OV9281 camera board with an 850 nm filter; it needs a stronger computer
 speaker,50 mm 8 ohm 5 W waterproof speaker with class D amplifier,1,62.0,18,generic,estimate,unknown,
 light,"Two 10 W white LEDs on one aluminium core, with driver",1,24.0,18,generic,estimate,unknown,
 signals,"Green strobe, red and green side lights",1,4.0,6,generic,estimate,unknown,

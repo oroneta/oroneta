@@ -2,7 +2,7 @@
 
 **Nothing of this has been built.** Order **one** set. Do not order ten before the first one has passed gate 4 of [PRODUCTION.md](../PRODUCTION.md).
 
-Parts cost about **2565 EUR**, without foundation, crane, tax or transport.
+Parts cost about **3068 EUR**, without foundation, crane, tax or transport.
 
 ## 1. Before you pay
 
@@ -58,12 +58,12 @@ Tell the print service: *units are millimetres; parts are already turned; layers
 | 2 | Outdoor shielded Cat6 cable, 6 m, for camera and video module | 9 EUR | any | unknown |
 | 1 | Fibox ARCA 403021 polycarbonate box 400x300x210 mm, IP66, IK10, lockable | 134 EUR | [shop or maker](https://ie.rs-online.com/web/p/wall-boxes/8697891) | Finnish brand, factory unverified |
 | 1 | Mounting plate for the box, galvanised steel 2 mm | 18 EUR | any | unknown |
-| 1 | Raspberry Pi 5 8 GB with 32 GB industrial card or NVMe | 125 EUR | [shop or maker](https://www.raspberrypi.com/products/raspberry-pi-5/) | UK (unverified) |
-| 1 | Raspberry Pi AI HAT+ 13 TOPS (Hailo-8L) | 70 EUR | [shop or maker](https://www.raspberrypi.com/products/ai-hat/) | UK, accelerator from Israel (unverified) |
+| 1 | NVIDIA Jetson Orin Nano 8 GB module with Forecr DSBOARD-ORNXS carrier, active heat sink and 2230 SSD | 650 EUR | [shop or maker](https://www.forecr.io) | module USA design, carrier Turkey (unverified) |
+| 1 | DC converter 12.8 V to 19 V, 45 W, for the computer alone, screwed on the plate | 18 EUR | any | unknown |
 | 1 | ARIS Classic board with 868 MHz radio (backbone) and a second radio module in its slot (flock) | 60 EUR | [shop or maker](https://github.com/aris-radio) | ARIS project |
 | 1 | LiFePO4 battery 12.8 V 20 Ah (256 Wh), 181x77x170 mm, with BMS | 120 EUR | [shop or maker](https://static.rapidonline.com/pdf/10-9034_v1.pdf) | unknown |
 | 1 | DC UPS and charger for 12.8 V LiFePO4, DIN rail, 24 V input | 110 EUR | any | unknown |
-| 1 | PoE++ splitter (802.3bt, 60 W) to 24 V, or 230 V to 24 V 60 W DIN supply | 65 EUR | any | unknown |
+| 1 | PoE++ splitter (802.3bt type 4, 71 W at the device) to 24 V, or 230 V to 24 V 100 W DIN supply | 95 EUR | any | unknown |
 | 1 | Industrial 5-port PoE+ switch, 12-48 V input with boost, DIN rail | 140 EUR | any | unknown |
 | 2 | Coaxial gas-tube arrester, N female bulkhead, DC-3 GHz, 90 V | 28 EUR | any | unknown |
 | 1 | Surge protector for Ethernet with PoE, DIN rail | 45 EUR | any | unknown |

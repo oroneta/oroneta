@@ -2769,7 +2769,8 @@
     39.7496197,
     -0.1810994
    ],
-   "size": "XS",
+   "size": "S",
+   "indoor": true,
    "bays": 2,
    "exit": "e",
    "headingDeg": 90,

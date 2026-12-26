@@ -1,16 +1,16 @@
-"""Nest: landing and charging pad in four sizes from one parametric design.
-Usage: python nest/model.py XS|S|M|L [draft|check|all]
+"""Nest: landing and charging pad in three sizes from one parametric design.
+Usage: python nest/model.py S|M|L [draft|check|all]
 Passive self-centring: every foot slides down its own smooth cone onto a charging contact. No moving parts except spring contacts.
 Deck top is z = 0, nose of the drone towards +X."""
 import os, sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "common"))
 from oro import *
-if sys.argv[1:2] and sys.argv[1].upper() == "S":      # S has a flat deck with strips: flat.py. The others still have cones
+if sys.argv[1:2] and sys.argv[1].upper() in ("S", "M"):      # S and M have a flat deck with strips: flat.py. The others still have cones
+    os.environ["NEST"] = sys.argv[1].upper()
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); sys.argv.pop(1); import flat; flat.main(); sys.exit()
 
 # fx, fy: half spacing of the feet. cap: capture radius. dome: radius of the foot contact. amps, volts: charging limits. tag: visual tag side
 SIZES = {
-    "XS": dict(fx=31.0, fy=79.8, cap=26, dome=3.1, tag=70, tongue=84, amps=2, volts=13.05, drones=("qn020/web/QN020",), supply=("DC supply 15 V 40 W", 300, 18), cable=60, fan=60),
     "S": dict(fx=50.0, fy=62.0, cap=36, dome=4.2, tag=110, tongue=140, amps=8, volts=25.2, drones=("qn035/web/QN035", "qn060/web/QN060"), supply=("DC supply 28 V 320 W, outdoor, with ventilation or on a heat sink", 1500, 95), cable=110, fan=40),
     "M": dict(fx=105.1, fy=130.0, cap=70, dome=6.2, tag=150, tongue=166, amps=15, volts=25.2, drones=("qn100/web/QN100",), supply=("DC supply 28 V 600 W, outdoor, with ventilation or on a heat sink", 2500, 170), cable=260, fan=92),
     "L": dict(fx=165.0, fy=190.0, cap=95, dome=9.0, tag=220, tongue=240, amps=22, volts=50.4, drones=("qn210/web/QN210",), supply=("DC supply 54 V 1500 W, outdoor, with ventilation or on a heat sink", 4500, 420), cable=700, fan=120),
@@ -20,14 +20,14 @@ size = sys.argv.pop(1).upper()
 Q = SIZES[size]; FX, FY, C = Q["fx"], Q["fy"], float(Q["cap"]); tan = math.tan(math.radians(SLOPE))
 RS = Q["dome"]+0.8; F = 12.0; TOPZ = F+(C-RS)*tan        # contact floor height and rim height above the deck
 A = Assembly("NEST-"+size, "landing and charging pad", "nest/"+size.lower())
-A.buy("contact", f"Spring contact with gold-plated button, {Q['amps']} A or more by itself, spring softer than a quarter of the drone's weight, M3 or M4 thread", 4, {"XS": 3, "S": 5, "M": 9, "L": 16}[size], {"XS": 3, "S": 5, "M": 9, "L": 14}[size], "generic", "estimate; test 1000 landings before choosing")
+A.buy("contact", f"Spring contact with gold-plated button, {Q['amps']} A or more by itself, spring softer than a quarter of the drone's weight, M3 or M4 thread", 4, {"S": 5, "M": 9, "L": 16}[size], {"S": 5, "M": 9, "L": 14}[size], "generic", "estimate; test 1000 landings before choosing")
 A.buy("controller", "Nest controller: ESP32-S3, contact switches off by default, foot ID check, current and temperature sensing, Ethernet", 1, 60, 45, "hardware/INTERFACES.md (own design)", "target, board not designed", origin="made by us")
-A.buy("charger", f"CC/CV charger module, {Q['volts']} V, {Q['amps']} A, current set per drone by the controller", 1, {"XS": 40, "S": 150, "M": 260, "L": 600}[size], {"XS": 15, "S": 45, "M": 80, "L": 160}[size], "generic", "estimate")
+A.buy("charger", f"CC/CV charger module, {Q['volts']} V, {Q['amps']} A, current set per drone by the controller", 1, {"S": 150, "M": 260, "L": 600}[size], {"S": 45, "M": 80, "L": 160}[size], "generic", "estimate")
 A.buy("supply", Q["supply"][0], 1, Q["supply"][1], Q["supply"][2], "generic", "estimate; sits on the ground, away from the pad")
-A.buy("fan", f"Fan {Q['fan']}x{Q['fan']} mm, 12 V, IP67 or better, blows up at the drone", 1, {"XS": 40, "S": 20, "M": 110, "L": 220}[size], {"XS": 12, "S": 11, "M": 16, "L": 24}[size], "generic", "estimate")
+A.buy("fan", f"Fan {Q['fan']}x{Q['fan']} mm, 12 V, IP67 or better, blows up at the drone", 1, {"S": 20, "M": 110, "L": 220}[size], {"S": 11, "M": 16, "L": 24}[size], "generic", "estimate")
 A.buy("lights", "Green and amber status light strip, 12 V, IP67", 2, 15, 6, "generic", "estimate")
-A.buy("frame", "Aluminium profile 20x20 mm with corner brackets and levelling feet", 1, {"XS": 450, "S": 550, "M": 1000, "L": 1500}[size], {"XS": 18, "S": 20, "M": 30, "L": 42}[size], "generic", "estimate")
-A.buy("wiring", "Cable, glands, connectors", 1, Q["cable"], {"XS": 6, "S": 8, "M": 14, "L": 25}[size], "generic", "estimate")
+A.buy("frame", "Aluminium profile 20x20 mm with corner brackets and levelling feet", 1, {"S": 550, "M": 1000, "L": 1500}[size], {"S": 20, "M": 30, "L": 42}[size], "generic", "estimate")
+A.buy("wiring", "Cable, glands, connectors", 1, Q["cable"], {"S": 8, "M": 14, "L": 25}[size], "generic", "estimate")
 
 m = 14.0; XF = FX+C+m; WY = FY+C+m; T = 4.0
 tw = Q["tongue"]/2+6

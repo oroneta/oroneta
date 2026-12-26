@@ -398,7 +398,7 @@ export class Bandada {
   /** A picture from here arrives: a Centinela or a nest with a video module is near. The one inside a building serves only what flies inside. */
   private videoAt(p: P, indoor = false): boolean {
     return (!indoor && this.sentinels.some((t) => t.online && t.internet && dist(this.world.frame.toXY(t.pos), p) < VIDEO_RANGE_M))
-      || [...this.world.nests.values()].some((n) => n.video && (n.size === "XS") === indoor && dist(n.xy, p) < VIDEO_RANGE_M);
+      || [...this.world.nests.values()].some((n) => n.video && (n.indoor === true) === indoor && dist(n.xy, p) < VIDEO_RANGE_M);
   }
   private describe(i: Incident, eta?: { drone: string; s: number }): void {
     if (i.directionOnly || this.videoAt(this.world.frame.toXY(i.pos))) delete i.noPicture; else i.noPicture = NO_PICTURE;

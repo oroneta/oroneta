@@ -2,10 +2,11 @@
 
 **Nothing of this has been built.** Order **one** set. Do not order ten before the first one has passed gate 4 of [PRODUCTION.md](../PRODUCTION.md).
 
-Parts cost about **2986 EUR** at the price of one unit, without printing service, tax or transport. Prices were read or estimated on 2026-12-24.
+Parts cost about **3000 EUR** at the price of one unit, without printing service, tax or transport. Prices were read or estimated on 2026-12-24.
 
 ## 1. Before you pay
 
+* **Do not order the board of the landing sensor** before the [table test](../PRODUCTION.md#step-one-the-landing-sensor-on-a-table) has passed. We have no full data sheet.
 * Halt is not finished yet. **Without it, this drone does not fly free.**
 * The motor's screw circle of 19 mm is assumed: measure it before printing the pods.
 * It has no parachute as standard: no people below. A pod is prepared as an [option](README.md#parachute-pod-an-option).
@@ -87,6 +88,7 @@ Tell the workshop: *scale 1:1 in millimetres; all lines are cuts; tolerance +-0.
 | 2 | Arducam 12.3 MP IMX477 with 220 deg fisheye lens (B0697) | 95 EUR | [shop or maker](https://www.arducam.com/arducam-12-3mp-hq-220-degree-fisheye-mipi-camera-for-raspberry-pi.html) | unknown |
 | 1 | InfiRay Tiny1-C 256x192 thermal core with USB adapter | 250 EUR | [shop or maker](https://www.infiray.com/products/tiny1-c-micro-uncooled-ir-camera-sensor-module.html) | China (unverified) |
 | 1 | MicoAir MTF-01P optical flow and 12 m lidar | 32 EUR | [shop or maker](https://www.rotorama.com/product/micoair-mtf-01p-optical-flow-a-range-sensor) | China (unverified) |
+| 1 | Infrared landing sensor looking down: PixArt PAJ7025R3 (up to 16 points, 141 degrees) on our board of 12x12 mm, SPI to Ave | 14 EUR | [shop or maker](https://www.epsglobal.com/products/semiconductors/sensing-and-haptics/multi-object-tracking/paj7025r3) | China (unverified) |
 | 1 | 50 mm 8 ohm 5 W waterproof speaker with class D amplifier | 18 EUR | any | unknown |
 | 1 | Two 10 W white LEDs on one aluminium core, with driver | 18 EUR | any | unknown |
 | 1 | Green strobe, red and green side lights | 6 EUR | any | unknown |

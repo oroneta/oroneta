@@ -13,7 +13,7 @@
 The radio is configured with `arisr`, the public command of ARIS, as another program. The keys go to it in its environment, as ARIS asks:
 never in the command line, on the screen or in a log. They live in private/, which git ignores, in files that only you can read.
 """
-import argparse, contextlib, datetime, json, math, os, pathlib, re, secrets, shlex, shutil, subprocess, sys, tempfile, time
+import argparse, contextlib, datetime, json, math, os, pathlib, re, secrets, shlex, shutil, subprocess, sys, tempfile, time, zlib
 
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
@@ -135,7 +135,7 @@ def inside(p, poly):
 
 def landing(nest, bay):
     """The landing place of one drone. The bays of a nest are side by side: World.pad() in apps/server/src/site.ts, with the distances of separation.ts"""
-    off = (bay - (nest["bays"] - 1) / 2) * (10 if nest["size"] == "XS" else 22)
+    off = (bay - (nest["bays"] - 1) / 2) * (10 if nest.get("indoor") else 22)
     north, east = {"n": (1, 0), "s": (-1, 0), "e": (0, 1), "w": (0, -1)}[nest["exit"]]
     lat, lon = nest["pos"]
     return [lat + east * off / 111319.5, lon - north * off / 111319.5 / math.cos(math.radians(lat))]
@@ -158,12 +158,12 @@ def home_heights(site):
 
 # Battery of each model, mAh, from its parts list, less 5 % that it loses with age (assumed). HOME_POWER: against hovering, to come home at home_speed() against the wind limit.
 # From hardware/calc/calc.py, by test/power.py: calculated, and wrong by 20 % perhaps. Never under 1: that a drone saves power by moving is not to be counted on before somebody measures it
-CAPACITY_MAH = {m: round(0.95 * c) for m, c in {"QN020": 550, "QN035": 850, "QN060": 5000, "QN100": 15000, "QN210": 22000}.items()}
-HOME_POWER = {"QN020": 1.02, "QN035": 1.61, "QN060": 1.21, "QN100": 1.0, "QN210": 1.28}
+CAPACITY_MAH = {m: round(0.95 * c) for m, c in {"QN020": 850, "QN035": 850, "QN060": 5000, "QN100": 15000, "QN210": 22000}.items()}
+HOME_POWER = {"QN020": 1.0, "QN035": 1.61, "QN060": 1.21, "QN100": 1.0, "QN210": 1.28}
 LOW_PCT = 23                                            # under the 25 % that Ave keeps: ArduPilot must not take a healthy drone off its way
 UP_MS, DOWN_MS, LANDING_S, UP_POWER = 2.5, 1.5, 20, 1.4 # ArduPilot's own speeds; the last 10 m, slow; and more power to climb (assumed)
 LEAST_REACH_M = 150
-SENSOR_MM = {"QN035": (6, 0), "QN060": (0, -78)}        # the sensor that looks down, ahead and to the right of the centre. hardware/INTERFACES.md
+SENSOR_MM = {"QN020": (27, 0), "QN035": (6, 0), "QN060": (0, -78)}        # the sensor that looks down, ahead and to the right of the centre. hardware/INTERFACES.md
 
 
 def home_speed(m):
@@ -191,11 +191,11 @@ def battery_levels(model, height):
 
 def home_height(site, name):
     """Two of the same nest do not have the same one, if there are enough. And none that its battery cannot climb to"""
-    heights, size = home_heights(site), {n["id"]: n["size"] for n in site["nests"]}
+    heights, indoor = home_heights(site), {n["id"] for n in site["nests"] if n.get("indoor")}
     if not heights:
         raise Stop(f"no free height to come home: the highest obstacle and {OVER_M} m more do not fit under {site['maxAltM']} m")
     given = {}
-    for d in (d for d in site["drones"] if size[d["nest"]] != "XS"):
+    for d in (d for d in site["drones"] if d["nest"] not in indoor):
         can = [h for h in heights if battery_levels(d["model"], h)["reach_m"] >= LEAST_REACH_M]
         if not can:
             raise Stop(f"{d['id']}: a {FLEET[d['model']]['name']} has no battery to climb to {heights[0]} m and come home. This site is not for it")
@@ -224,7 +224,7 @@ def ave_conf(folder, site, spec, unit, units):
     if len(towers) > 16:
         raise Stop("a drone takes 16 Centinelas at most")
     at = lambda p: f"{p[0]:.7f}, {p[1]:.7f}"
-    indoor, pad = nest["size"] == "XS", landing(nest, spec["bay"])
+    indoor, pad = bool(nest.get("indoor")), landing(nest, spec["bay"])
     if indoor:
         room = next((z for z in site["zones"] if z["kind"] == "building" and inside(nest["pos"], z["polygon"])), None)
         if not room:
@@ -248,8 +248,10 @@ def ave_conf(folder, site, spec, unit, units):
             f"repeat_orders = {'yes' if unit.get('repeats') else 'no'}", f"gnss = {'no' if indoor else 'yes'}", f"eyes = {'yes' if m['code'] in EYES else 'no'}", f"two_radios = {'yes' if m['radios'] == 2 else 'no'}"]
     if indoor:
         out.append(f"start = {at(pad)}")
-    if m["code"] == "QN035":                            # its cells and its electronics get too hot in the sun. hardware/INTERFACES.md
-        out += ["# Cells over 40 C: no take-off, until they are at 38 C. On the ground it switches off what heats it", "hot_cells_c = 40", "rest_s = 45"]
+    if m["code"] in HOT:                                # their cells get too hot in summer. hardware/INTERFACES.md
+        out += ["# Cells over 40 C: no take-off, until they are at 38 C. At 43 C it comes home", "hot_cells_c = 40"]
+    if m["code"] == "QN035":                            # and its electronics in the sun
+        out += ["# On the ground it switches off what heats it", "rest_s = 45"]
     if spec.get("nestSensor") and m["code"] in SENSOR_MM:                          # only when the sensor is mounted and its program is on board: without it, it would never land on its nest
         if "safePlace" not in nest or "headingDeg" not in nest:
             raise Stop(f"{nest['id']} needs its safePlace and its headingDeg in the site: {spec['id']} lands with its sensor")
@@ -257,16 +259,36 @@ def ave_conf(folder, site, spec, unit, units):
     return "\n".join(out) + "\n"
 
 
+HOT = ("QN020", "QN035")
+RINGS = ("QN020",)                                      # open rings, no guard over the propellers: rings.lua watches them inside ArduPilot
+RINGS_LUA = HERE / "rings.lua"
+TILT_DEG, LEAN_DEG = 40, 20                             # it falls over; the most that ArduPilot may lean it. At 3 m/s against its wind limit it needs 3 degrees, and up to 14 to brake (calculated). Not from its thrust: with 4.3 times its weight it could still turn back from 70, but not between walls
+HIT_MS2 = 30                                            # a touch harder than this stops the motors. About 0.5 m/s against a wall. Assumed
+
+
+def rings_parm(model):
+    """The two checksums: without the script, or with another one, ArduPilot does not arm"""
+    thrust = FLEET[model]["thrust_to_weight"]
+    crc = (zlib.crc32(RINGS_LUA.read_bytes(), 0xFFFFFFFF) ^ 0xFFFFFFFF) & 0xFFFFFF
+    return [("SCR_ENABLE", 1), ("SCR_USER1", TILT_DEG), ("SCR_USER2", HIT_MS2), ("SCR_USER3", thrust), ("SCR_LD_CHECKSUM", crc), ("SCR_RUN_CHECKSUM", crc),
+            ("FS_CRASH_CHECK", 1), ("ATC_ANGLE_MAX", LEAN_DEG), ("INS_ACCEL_FILTER", 20), ("ARMING_SKIPCHK", 0)]
+
+
 def copter_parm(site, spec):
     """What ArduPilot has to know of the site and of this drone, for when Ave stops. The rest: firmware/ave/test/copter.parm"""
-    indoor = next(n for n in site["nests"] if n["id"] == spec["nest"])["size"] == "XS"
+    indoor = next(n for n in site["nests"] if n["id"] == spec["nest"]).get("indoor")
     height, mah = 0 if indoor else home_height(site, spec["id"]), CAPACITY_MAH[spec["model"]]
     level = battery_levels(spec["model"], height or 10)
     rows = [("RTL_ALT_M", height), ("RTL_CLIMB_MIN_M", 0 if indoor else APART_M // 2), ("RTL_CONE_SLOPE", 0), ("RTL_SPEED_MS", home_speed(FLEET[spec["model"]]))] + [("FENCE_ALT_MAX", site["maxAltM"])] * (not indoor)
     rows += [("BATT_CAPACITY", mah), ("BATT_LOW_MAH", mah * level["low"] // 100), ("BATT_FS_LOW_ACT", 2), ("BATT_CRT_MAH", mah * level["critical"] // 100), ("BATT_FS_CRT_ACT", 1)]
     rows += [("PLND_ENABLED", 1), ("PLND_TYPE", 1), ("PLND_STRICT", 0), ("PLND_LAG", 0.05), ("PLND_CAM_POS_X", 0), ("PLND_CAM_POS_Y", 0)] if spec.get("nestSensor") and spec["model"] in SENSOR_MM else []
     rows += [("MAV_GCS_SYSID", 1), ("FS_GCS_ENABLE", 1), ("FS_GCS_TIMEOUT", 10)]
-    return (f"# {spec['name']}, site {site['name']}. Load it after the parameters of its model. Calculated, not measured\n"
+    if spec["model"] == "QN210":                        # its pack gives 60 A without end and 90 A for 15 s. hardware/qn210/README.md
+        rows += [("MOT_BAT_CURR_MAX", 60), ("MOT_SPIN_MAX", 0.95)]
+    rows += rings_parm(spec["model"]) if spec["model"] in RINGS else []
+    script = "# MOT_BAT_CURR_MAX protects its battery only if the current sensor is calibrated: do it before the first flight, against a meter. MOT_SPIN_MAX may be lower, never higher\n" if spec["model"] == "QN210" else ""
+    script += "# Its rings are open: copy rings.lua, next to this file, to APM/scripts in the card of the autopilot. Without it, it does not arm\n" if spec["model"] in RINGS else ""
+    return (f"# {spec['name']}, site {site['name']}. Load it after the parameters of its model. Calculated, not measured\n{script}"
             f"# If Ave stops, it comes home after 10 s. If not even that works, at {level['low']} % of battery: enough from {level['reach_m']} m, against the wind limit\n") + "".join(f"{k} {v}\n" for k, v in rows)
 
 
@@ -280,6 +302,8 @@ def write_confs(store, folder, ave):
         text = ave_conf(folder, site, specs[u["name"]], u, units)
         private_file(path, text)
         private_file(path.with_suffix(".parm"), copter_parm(site, specs[u["name"]]))
+        if u["model"] in RINGS:
+            private_file(path.with_name("rings.lua"), RINGS_LUA.read_text())
         if ave:
             p = subprocess.run([ave, "--check", str(path)], capture_output=True, text=True, stdin=subprocess.DEVNULL)
             if p.returncode:

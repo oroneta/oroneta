@@ -65,15 +65,15 @@ const cn = (n: number, name: string, x: number, y: number) => ({ id: `CN-0${n}`,
 const sentinels = [cn(1, "North Gate", -1115, 270), cn(2, "Container Terminal", -60, 600), cn(3, "North Breakwater", 1092, 180), cn(4, "Ro-ro Quay", -120, 18), cn(5, "Fuel Terminal", 130, -470), cn(6, "South Gate", -1100, -370)];
 
 /** exit: direction of the approach, always across the row of landing places. */
-const ni = (n: number, name: string, x: number, y: number, size: "XS" | "S" | "M" | "L", bays: number, exit: "n" | "s" | "e" | "w") =>
+const ni = (n: number, name: string, x: number, y: number, size: "S" | "M" | "L", bays: number, exit: "n" | "s" | "e" | "w", indoor = false) =>
 {
   const safe = safePlace({ x, y }, exit, zones.map((z) => ({ kind: z.kind, poly: z.polygon.map((p) => f.toXY(p)) })));
-  return { id: `NI-${String(n).padStart(2, "0")}`, name: `Nest ${name}`, pos: L(x, y), size, bays, exit, headingDeg: HEADING[exit], video: true, ...(safe ? { safePlace: L(safe.x, safe.y) } : {}) };
+  return { id: `NI-${String(n).padStart(2, "0")}`, name: `Nest ${name}`, pos: L(x, y), size, ...(indoor ? { indoor: true } : {}), bays, exit, headingDeg: HEADING[exit], video: true, ...(safe ? { safePlace: L(safe.x, safe.y) } : {}) };
 };
 const nests = [
   ni(1, "Harbour Control", -760, 60, "L", 1, "n"), ni(2, "South Breakwater", 150, -400, "L", 1, "n"), ni(3, "Yard North", -600, 625, "M", 2, "s"), ni(4, "North Breakwater", 640, 634, "M", 1, "n"),
   ni(5, "South Gate", -1000, -300, "M", 1, "s"), ni(6, "Container Terminal", -580, 400, "S", 3, "s"), ni(7, "Ro-ro", -250, 18, "S", 2, "n"), ni(8, "Fishing Dock", -720, -290, "S", 3, "s"),
-  ni(9, "Fuel Terminal", 30, -420, "S", 2, "n"), ni(10, "Warehouse 4", -950, 180, "XS", 2, "e"),
+  ni(9, "Fuel Terminal", 30, -420, "S", 2, "n"), ni(10, "Warehouse 4", -950, 180, "S", 2, "e", true),
 ];
 
 const names: Record<ModelCode, string> = { QN020: "Nano", QN035: "Micro", QN060: "Mini", QN100: "Plus", QN210: "Pro" };

@@ -1,15 +1,17 @@
-NEST-M landing and charging pad. Automatic check, 2026-12-26 08:59
-Capture radius (foot centre may miss by): 63 mm. Slope 25 deg: slides when friction is below 0.47
-Docking QN100: smallest gap body to nest 9 mm centred, 9 mm at half capture, 9 mm at 90 % capture: OK
-GLB: 0.82 MB
-Valid solids: 57/57
-Interferences over 1 mm3: 0 (pairs tested: 96)
-Different printed parts: 5
-   cone_a x2: [144.0, 144.0, 42.6] mm, 118.6 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=11.85 mm, overhang>45deg=4.4 cm2
-   contact_holder x4: [21.2, 21.2, 14.8] mm, 6.2 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=7.98 mm, overhang>45deg=0.0 cm2
-   cone_b x2: [144.0, 144.0, 42.6] mm, 118.6 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=11.85 mm, overhang>45deg=4.4 cm2
-   tag_plate x1: [150.0, 150.0, 1.0] mm, 24.1 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=1.0 mm, overhang>45deg=0.0 cm2
-   logo_inlay x1: [161.2, 108.1, 1.0] mm, 4.4 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=0.95 mm, overhang>45deg=0.0 cm2
-Mass of the modelled parts: 2854 g. Centre of gravity: x=12.5 y=-0.0 z=-3.6 mm
+NEST-M landing and charging pad. Automatic check, 2026-12-26 22:30
+Capture radius (foot centre may miss by): 160 mm, turned by up to 15 degrees. Flat deck: nothing has to slide
+Headings that charge anywhere inside 160 mm: nose within 17 degrees of the line of the strips, to either end
+Docking QN100: any place within 160 mm and 15 degrees of turn: every foot on a strip = yes, strips left off between + and -: 3 or more, body 17 mm over the strips and 37 mm or more over the rim: OK
+GLB: 0.83 MB
+Valid solids: 97/97
+Interferences over 1 mm3: 0 (pairs tested: 223)
+Different printed parts: 6
+   terminal_bar x4: [12.0, 248.2, 14.0] mm, 52.0 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=7.51 mm, overhang>45deg=1.2 cm2
+   terminal_bar_mid x2: [12.0, 149.7, 14.0] mm, 31.3 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=3.4 mm, overhang>45deg=0.7 cm2
+   rim_side x4: [206.8, 9.0, 7.0] mm, 6.3 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=7.0 mm, overhang>45deg=0.0 cm2
+   rim_side_mid x2: [206.8, 9.0, 7.0] mm, 6.2 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=7.0 mm, overhang>45deg=0.0 cm2
+   rim_end x6: [9.0, 224.3, 7.0] mm, 6.8 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=7.0 mm, overhang>45deg=0.0 cm2
+   logo_inlay x1: [20.0, 13.4, 0.8] mm, 0.1 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=0.46 mm, overhang>45deg=0.0 cm2
+Mass of the modelled parts: 9759 g. Centre of gravity: x=4.5 y=-0.0 z=-11.8 mm
 RESULT: PASS
-Take-off mass (modelled + BOM): 5933 g. Parts cost estimate: 485 EUR
+Take-off mass (modelled + BOM): 13464 g. Parts cost estimate: 999 EUR

@@ -6,7 +6,7 @@ For whoever installs and operates a site. **Draft for prototypes: nothing here h
 
 | Model | Name | For | Radios | Weight | Hover, 20 % of battery kept | Nest |
 |---|---|---|---|---|---|---|
-| QN020 | Nano | Indoors | 1 | 174 g | 5 min | XS |
+| QN020 | Nano | Indoors | 1 | 153 g | 8 min | S |
 | QN035 | Micro | A fast first look | 1 | 243 g | 11 min | S |
 | QN060 | Mini | Rounds and alarm checks | 2 | 989 g | 24 min | S |
 | QN100 | Plus | 360° patrol. Can repeat orders | 2 | 2923 g | 26 min | M |
@@ -74,8 +74,10 @@ A new unit has no key, and does nothing by radio. It joins by cable, at the site
 | 5. Then the drones, one by one | `./provision.py unit mini-1 --serial 2601-0007 --port /dev/ttyUSB0` |
 | 6. Load the file of each drone in Ave | `private/SITE/conf/mini-1.conf` |
 | 7. In ArduPilot: `private/SITE/conf/mini-1.parm`, the fence and the zones | [Why, and the other parameters](../firmware/SITL.md#parameters) |
-| 8. Only drones with the sensor that looks down | [Measure the nest first](#a-nest-with-a-beacon) |
-| 9. Check each unit | One signed message, cut the power, and another one |
+| 8. Only the Nano: `private/SITE/conf/rings.lua` to the folder `APM/scripts` of the card of the autopilot. Its rings are open. Without this program it does not arm | [What it does](../firmware/README.md#open-rings) |
+| 9. Only the Pro: calibrate the current sensor against a meter, in ArduPilot (`BATT_AMP_PERVLT`, `BATT_AMP_OFFSET`), before the first flight | `MOT_BAT_CURR_MAX` 60 protects its battery only with a true current: 60 A without end, 90 A for 15 s |
+| 10. Only drones with the sensor that looks down | [Measure the nest first](#a-nest-with-a-beacon) |
+| 11. Check each unit | One signed message, cut the power, and another one |
 
 * **A Mini, a Plus, a Pro and a Centinela need a radio module with two radios.** The installer refuses one with a single radio.
 * **All the units of a site have to be set with the same version of the installer.** A site from before 26 December 2026: set every radio again with `--replace`, and load both files again in every drone.
@@ -87,7 +89,7 @@ A new unit has no key, and does nothing by radio. It joins by cable, at the site
 
 ## A nest with a beacon
 
-A Micro or a Mini with the infrared sensor lands on Nest S while it sees the beacon. If it does not see it, it lands on the **safe place**. **Leave this off until the program of the sensor exists and you have tried it with a pilot beside you.**
+A Nano, a Micro or a Mini with the infrared sensor lands on Nest S while it sees the beacon. If it does not see it, it lands on the **safe place**. **Leave this off until the program of the sensor exists and you have tried it with a pilot beside you.**
 
 | In the site file, of the nest | Measure |
 |---|---|

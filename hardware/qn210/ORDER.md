@@ -12,6 +12,7 @@ Parts cost about **8394 EUR** at the price of one unit, without printing service
 * Lidar: the computer reads it. Support in ArduPilot for the Mid-360 or the OS0 is not confirmed, so the distances reach the autopilot by MAVLink from our program.
 * Printed nodes and nacelles carry the aircraft: load test before the first flight.
 * Two packs in series: always charged and replaced as a pair.
+* Battery: buy the 10C pack, TARBG3022K06S10X, about 1.8 kg. The 5C pack of the same name weighs 2250 g. The shop gives 60 A steady and 90 A for 15 s, not the 220 A that 10C suggests: set the [limit in the autopilot](README.md#time-heat-and-view).
 
 ## 2. Print service
 

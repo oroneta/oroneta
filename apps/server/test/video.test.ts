@@ -14,7 +14,7 @@ test("nests with a cable carry video too, and the panel knows which parts of the
     for (const id of ["NI-03", "NI-04"]) { const at = b.app.world.nests.get(id)!.xy; assert.ok(sentinels.every((s) => dist(b.app.world.frame.toXY(s.pos), at) > VIDEO_RANGE_M)); }
     assert.ok(noPicture!.length > 0 && noPicture!.every((x) => x.line.length >= 2 && x.metres >= 10));
     assert.deepEqual([...new Set(noPicture!.map((x) => x.routeId))].sort(), ["RT-02", "RT-03", "RT-05"]);
-    for (const x of noPicture!) for (const p of x.line) { const q = b.app.world.frame.toXY(p); assert.ok([...b.app.world.sentinels, ...[...b.app.world.nests.values()].filter((n) => n.size !== "XS")].every((m) => dist(m.xy, q) >= VIDEO_RANGE_M - 1)); }
+    for (const x of noPicture!) for (const p of x.line) { const q = b.app.world.frame.toXY(p); assert.ok([...b.app.world.sentinels, ...[...b.app.world.nests.values()].filter((n) => !n.indoor)].every((m) => dist(m.xy, q) >= VIDEO_RANGE_M - 1)); }
   } finally { b.app.close(); }
 });
 test("an alarm where no video arrives says so, and one with a picture does not", async () => {

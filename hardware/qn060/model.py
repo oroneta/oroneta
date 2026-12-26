@@ -206,7 +206,8 @@ class _P:                                          # the plate comes from oro.ma
 oro.marking(_P(), ML, 36, 22, "QN060"); b_.m = b_.m-from_cad(oro.plate_recess(ML, 36, 22, .55)); b_.m = b_.m+((box(-4, 0, -20, 27, 41, 8) ^ out)-box(-4, 0, -12.95, 200, 200, 40))-from_cad(oro.plate_recess(ML, 36, 22, .55))
 # code, bird
 both_ = canopy+glass
-A.decal("code", both_, text("QN060", 10.5).rotate((0, 0, -90)).translate((3, 84, 35)), (0, 0, 1)); A.decal("number", both_, text("07", 10.5).rotate((0, 0, -90)).translate((3, -84, 35)), (0, 0, 1)); A.decal("bird", glass, bird(8).translate((44, 0, 40)), (0, 0, 1), "shell")
+for s_, w_ in ((1, "left"), (-1, "right")): A.decal("code_"+w_, both_, text("QN060", 9.5).rotate((0, 0, 180 if s_ > 0 else 0)).translate((3, s_*77, 35)), (0, 0, 1)); A.decal("number_"+w_, both_, text("07", 9.5).rotate((0, 0, 180 if s_ > 0 else 0)).translate((3, s_*91, 35)), (0, 0, 1))     # upright for a person who stands at that side
+A.decal("bird", glass, bird(8).translate((44, 0, 40)), (0, 0, 1), "shell")
 XT = -100.0                                        # joint of the tail: no printed part is longer than the bed of 256 mm
 tong = lambda half, d: ((inn-inn.translate((0, 0, d))) ^ half ^ box(XT, 0, -50, 14, 30, 100))
 rear = box(XT-150, 0, -60, 300, 300, 120)

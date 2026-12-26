@@ -17,7 +17,7 @@ FROM, TO = 20.0, 90.0
 P50 = dict(cut=4.2, taper=(50, 60), src="MAKER data sheet v1.1, Molicel INR-21700-P50B: standard 1C (5 A), maximum 5C (25 A), 70 C cut-off, ambient -20 to 60 C, 12.8 mohm DC")
 LIHV = dict(cut=4.35, taper=(40, 45), src="SHOP: 1C to 5C. No data sheet found. Temperature limits ASSUMED")
 PACK = {
- "QN020": dict(LIHV, name="Nano", nest="XS", s=3, ah=0.55, rh=.020, c=46, ain=.004, aout=.020, plan=.008, now=1.0, c_rate=2.0, cycles=(150, 300)),
+ "QN020": dict(LIHV, name="Nano", nest="S", s=3, ah=0.85, rh=.013, c=56, ain=.007, aout=.016, plan=.007, now=1.0, c_rate=2.0, cycles=(150, 300)),
  "QN035": dict(LIHV, name="Micro", nest="S", s=4, ah=0.85, rh=.013, c=73, ain=.0085, aout=.020, plan=.008, now=1.0, c_rate=2.0, cycles=(150, 300)),
  "QN060": dict(P50, name="Mini", nest="S", s=6, ah=5.0, rh=.016, c=446, ain=.024, aout=.069, plan=.028, now=1.0, c_rate=1.5, cycles=(500, 1000)),
  "QN100": dict(P50, name="Plus", nest="M", s=6, ah=15.0, rh=.0053, c=1342, ain=.067, aout=.126, plan=.062, now=1.0, c_rate=.9, cycles=(500, 1000)),
@@ -76,7 +76,7 @@ def results(R):
 
 def mins(d): return "does not finish" if d["min"] > 350 else f"{d['min']:.0f} min"
 
-PACK_EUR = dict(QN020=14, QN035=22, QN060=39, QN100=128, QN210=866)       # cells and extras, from the BOM; without the work of a battery workshop
+PACK_EUR = dict(QN020=13, QN035=22, QN060=39, QN100=128, QN210=866)       # cells and extras, from the BOM; without the work of a battery workshop
 def rounds(R):
     """wear by the rounds of the invented port, spec/port-llevant.json: 24 hours a day, first model of each route, 1.5 min to climb and land"""
     J = json.load(open(os.path.join(os.path.dirname(HW), "spec", "port-llevant.json"))); by = {r["code"]: r for r in R}; T = []
@@ -100,7 +100,7 @@ def section(R):
     w("\n**Honest reading**\n")
     P, Q = X["QN100"], X["QN210"]
     for t in [f"In mild weather and shade the Plus needs about **{P['amb'][0]['min']:.0f} min** and the Pro **{Q['amb'][0]['min']:.0f} min**. In summer at 35 C, in shade, {P['amb'][2]['min']:.0f} and {Q['amb'][2]['min']:.0f} min, if they fly without a pause.",
-              "A stronger charger does not help in summer. It only adds heat.", "**In full sun a night-blue drone hardly charges.** A Nest needs shade at noon in a hot country. A pearl back helps a lot: the owner must decide between colour and shade.",
+              "A stronger charger does not help in summer. It only adds heat.", "**In full sun a night-blue drone hardly charges.** A light back solves most of it: Nano, Micro, Mini and Plus have one, and the Pro can be printed in light. A fixed roof is not safe, see [the Nest](nest/README.md).",
               "The Plus stays at 13.5 A because of its charge board: 90 C is the limit of the design, calculated beside a pack at 50 C. 15 A would save about 4 min.",
               "Plus and Pro run their own two fans while they charge.",
               "Any temperature over 60 C in the table means that the drone lands already too hot, before charging. The Mini and the Plus need a rest or a shorter flight on such a day.",
@@ -121,7 +121,7 @@ def section(R):
     return "\n".join(o), X
 
 def fleet(x):
-    return dict(charge_a=round(x["amps"], 2), charge_min_20_90=round(x["amb"][0]["min"]), charge_min_20_90_hot=round(x["amb"][2]["min"]), charge_min_20_99=round(x["full"]), flight_min_90_20=int(x["fly"]), nest_mains_w=int(round(x["mains"], -1)), battery_flights=x["flights"])
+    return dict(nest=x["p"]["nest"], charge_a=round(x["amps"], 2), charge_min_20_90=round(x["amb"][0]["min"]), charge_min_20_90_hot=round(x["amb"][2]["min"]), charge_min_20_99=round(x["full"]), flight_min_90_20=int(x["fly"]), nest_mains_w=int(round(x["mains"], -1)), battery_flights=x["flights"])
 
 if __name__ == "__main__":
     import calc

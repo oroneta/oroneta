@@ -309,11 +309,11 @@
   0.6,
   3.2
  ],
- "mass_cad": 920.9,
+ "mass_cad": 921.0,
  "ok": true,
  "cost_eur": 986,
  "mass_total": 990.0,
- "glb_mb": 2.69,
+ "glb_mb": 2.7,
  "parts": [
   {
    "name": "canopy",
@@ -1184,15 +1184,29 @@
    "mass": 0
   },
   {
-   "name": "code",
-   "pn": "code",
+   "name": "code_left",
+   "pn": "code_left",
    "kind": "bought",
    "mat": "code",
    "mass": 0.05
   },
   {
-   "name": "number",
-   "pn": "number",
+   "name": "number_left",
+   "pn": "number_left",
+   "kind": "bought",
+   "mat": "code",
+   "mass": 0.05
+  },
+  {
+   "name": "code_right",
+   "pn": "code_right",
+   "kind": "bought",
+   "mat": "code",
+   "mass": 0.05
+  },
+  {
+   "name": "number_right",
+   "pn": "number_right",
    "kind": "bought",
    "mat": "code",
    "mass": 0.05

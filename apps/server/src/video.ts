@@ -7,7 +7,7 @@ import type { World } from "./site.ts";
 export const VIDEO_RANGE_M = 420;
 /** Parts of the patrols without a picture, with everything working. */
 export function withoutPicture(world: World, routes: Route[]): { routeId: string; metres: number; line: LatLon[] }[] {
-  const from = [...world.sentinels.map((s) => s.xy), ...[...world.nests.values()].filter((n) => n.video && n.size !== "XS").map((n) => n.xy)], out: { routeId: string; metres: number; line: LatLon[] }[] = [];
+  const from = [...world.sentinels.map((s) => s.xy), ...[...world.nests.values()].filter((n) => n.video && !n.indoor).map((n) => n.xy)], out: { routeId: string; metres: number; line: LatLon[] }[] = [];
   for (const r of routes) {
     if (r.models?.length && r.models.every((m) => m === "QN020")) continue;
     const pts = r.points.map((p) => world.frame.toXY(p.pos)), part: P[] = [];

@@ -14,7 +14,7 @@ The tower. A lamp post that hears and speaks to the drones by ARIS radio, sees a
 | Video link | Replaceable module. First version: 2.4 GHz, 100 mW |
 | Supply | PoE++, or 24 V. Battery of 256 Wh |
 | Mass | 81 kg with the mast |
-| Parts, one unit | about 2565 EUR, without the concrete |
+| Parts, one unit | about 3068 EUR, without the concrete |
 | Computer check | PASS |
 
 ## Look before you make it
@@ -24,6 +24,8 @@ The tower. A lamp post that hears and speaks to the drones by ARIS radio, sees a
 * The two radios are deaf while the other one sends. See [INTERFACES.md](../INTERFACES.md).
 * The arresters protect from near lightning, not from a direct hit. The site's risk study decides if it needs a rod.
 * Cameras need signs and a data protection study. See `docs/regulation`.
+* **Heat in the box, calculated and not measured**: the computer and the boards give about 28 W. In the shade the air inside is about 11 C warmer than outside; in full sun about 15 C with the sun shield and 27 C without it. At 35 C in the sun that is 50 C with the shield and over 60 C, too much for the battery, without. **Never leave the sun shield out**, and let the computer go to its low power mode over 55 C inside.
+* The computer has its own 19 V converter. First look in the data sheet of its carrier: it may take the battery voltage directly.
 * The lamp must not dazzle ships or road users: it can be dimmed or left out.
 
 ## Metal and printed parts
@@ -70,12 +72,12 @@ Links and origin: [BOM.csv](BOM.csv).
 | Outdoor shielded Cat6 cable, 6 m, for camera and video module | 2 | 300 g | 9 EUR |
 | Fibox ARCA 403021 polycarbonate box 400x300x210 mm, IP66, IK10, lockable | 1 | 3200 g | 134 EUR |
 | Mounting plate for the box, galvanised steel 2 mm | 1 | 1500 g | 18 EUR |
-| Raspberry Pi 5 8 GB with 32 GB industrial card or NVMe | 1 | 60 g | 125 EUR |
-| Raspberry Pi AI HAT+ 13 TOPS | 1 | 34 g | 70 EUR |
+| NVIDIA Jetson Orin Nano 8 GB module with Forecr DSBOARD-ORNXS carrier, active heat sink and 2230 SSD | 1 | 125 g | 650 EUR |
+| DC converter 12.8 V to 19 V, 45 W, for the computer alone, screwed on the plate | 1 | 60 g | 18 EUR |
 | ARIS Classic board with 868 MHz radio | 1 | 45 g | 60 EUR |
 | LiFePO4 battery 12.8 V 20 Ah | 1 | 2900 g | 120 EUR |
 | DC UPS and charger for 12.8 V LiFePO4, DIN rail, 24 V input | 1 | 450 g | 110 EUR |
-| PoE++ splitter | 1 | 350 g | 65 EUR |
+| PoE++ splitter | 1 | 350 g | 95 EUR |
 | Industrial 5-port PoE+ switch, 12-48 V input with boost, DIN rail | 1 | 450 g | 140 EUR |
 | Coaxial gas-tube arrester, N female bulkhead, DC-3 GHz, 90 V | 2 | 110 g | 28 EUR |
 | Surge protector for Ethernet with PoE, DIN rail | 1 | 120 g | 45 EUR |
@@ -104,8 +106,9 @@ Links and origin: [BOM.csv](BOM.csv).
 
 | From | To | Note |
 |---|---|---|
-| PoE++ cable | Surge protector, splitter, UPS | 60 W |
-| UPS 12.8 V | Computer, PoE switch, lamp | One fuse each |
+| PoE++ cable, type 4 | Surge protector, splitter, UPS | 90 W at the source, 71 W here. 51 W for tower and lamp, about 20 W to charge. A 60 W port is not enough |
+| UPS 12.8 V | 19 V converter, PoE switch, lamp | One fuse each |
+| 19 V converter | Computer (Jetson Orin Nano) | Nothing else on it |
 | PoE switch | Camera, video module, site network | Shielded Cat6 |
 | Computer | ARIS Classic | USB or serial, 115200 |
 | ARIS radio 1 | Arrester, coaxial, left antenna | Backbone, `EU869` |

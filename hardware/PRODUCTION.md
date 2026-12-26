@@ -25,7 +25,7 @@ Do not pass a gate because of a date. Each one needs a signed record.
 
 ## Step one: the landing sensor on a table
 
-Micro and Mini land alone only if a small infrared sensor sees five points of light in the Nest. **We have no full data sheet of it.** So this test comes before any other order. **Nobody orders the sensor's board, the strips of the Nest or its switch board before it passes.**
+Nano, Micro, Mini and Plus land alone only if a small infrared sensor sees five points of light in the Nest. **We have no full data sheet of it.** So this test comes before any other order. **Nobody orders the sensor's board, the strips of the Nest or its switch board before it passes.**
 
 **Buy, about 250 EUR (estimate)**
 
@@ -58,7 +58,7 @@ Test 4 decides the finish of the strips. Keep all readings: Ave is tested with t
 
 1. Too weak: 1 A in short pulses, more LED.
 2. Blinded by the sun: a narrow 850 nm filter in front, matt paint around each LED, only blasted strips.
-3. Still no: another sensor with the same connection to Ave. For the Mini, a small camera with a filter on its computer. The Micro has no computer for that: **then a person puts the Micro on the Nest, and the customer is told so.**
+3. Still no: another sensor with the same connection to Ave. For the Mini, a small camera with a filter on its computer. The Nano and the Micro have no computer for that: **then a person puts them on the Nest, and the customer is told so.**
 4. Any change goes into `INTERFACES.md` first.
 
 ## Tools
@@ -183,13 +183,13 @@ Parts at the price of one unit, calculated from the `BOM.csv` files. Work is an 
 <!-- cost -->
 | | Parts | Printing | Work by hand |
 |---|---|---|---|
-| Nano | 284 EUR | 6 h | 3 h |
+| Nano | 321 EUR | 6 h | 4 h |
 | Micro | 469 EUR | 9 h | 3 h |
 | Mini | 986 EUR | 15 h | 7 h |
-| Plus | 2986 EUR | 55 h | 12 h |
+| Plus | 3000 EUR | 55 h | 12 h |
 | Pro | 8394 EUR | 130 h | 20 h |
-| Centinela | 2565 EUR | 45 h | 14 h, and 1 day to install |
-| Nest XS, S, M, L | 186, 767, 485, 911 EUR | 5, 9, 28, 50 h | 3 to 6 h |
+| Centinela | 3068 EUR | 45 h | 14 h, and 1 day to install |
+| Nest S, M, L | 767, 999, 911 EUR | 9, 28, 50 h | 3 to 6 h |
 
 Tests, spoiled parts, tax and transport are not included. Add 30 % for the first five.
 <!-- /cost -->
@@ -206,3 +206,21 @@ Tests, spoiled parts, tax and transport are not included. Add 30 % for the first
 * Store at 3.8 V per cell. Take out of use at 80 % of the capacity, or if it is swollen or has been hit.
 * The packs of the Mini and the Plus are built of welded cells. Order them from a pack maker with transport tests UN 38.3. Do not solder on cells.
 * The Pro carries 977 Wh in two packs of 488 Wh. Both go as dangerous goods: ask the carrier first.
+
+### Are the batteries on sale?
+
+Read on shop pages on 2026-12-26. Nothing was bought or measured.
+
+| Drone | Pack or cell | We use | The shop says | On sale |
+|---|---|---|---|---|
+| Nano | GNB 850 mAh 3S 60C LiHV, GNB8503S60AHV | 56 g, 73 x 24 x 18 mm | The same, 1 % | [In stock](https://www.hobbyrc.co.uk/gnb-850mah-3s-60c-lihv-battery-xt30), 10.95 GBP. Sold out in two other shops |
+| Micro | GNB 850 mAh 4S 60C LiHV, GNB8504S60AHV | 73 g, 73 x 32 x 18 mm | The same, 1 % | [In stock](https://www.hobbyrc.co.uk/gnb-850mah-4s-60c-lihv-battery-xt30), 15.00 GBP. Sold out in another shop |
+| Mini, 6 cells | Molicel INR21700-P50B | 70 g, 70.2 mm long | 68 g, 70.2 x 21.7 mm | [In stock](https://www.nkon.nl/en/rechargeable/molicel-inr21700-p50b-5000mah-50a.html), 5.58 EUR without tax, 4.89 from ten |
+| Plus, 18 cells | The same cell | The same | The same | The same |
+| Pro, 2 packs | Tattu semi-solid 6S 22 Ah 10C, TARBG3022K06S10X | 1807 g, 193 x 76 x 59 mm | 1736 g (100 g more or less), 192 x 76.5 x 57.2 mm. Another shop: 1807 g, 193 x 76 x 58.5 mm | [In stock](https://genstattu.com/tattu-semi-solid-state-300wh-kg-22000mah-10c-22-2v-6s1p-g-tech-lipo-battery-pack-with-xt90s-f/), 443.51 USD |
+
+* The packs of the Mini and the Plus are not on a shelf: a pack maker welds them. Our masses for nickel, wires and wrap are estimates.
+* **Pro: the shop gives 60 A without end and 90 A for 15 s**, and a charge of 22 A, as we use. Thrust to weight: 2.6 for 15 s, 2.0 without end. In 12 m/s of wind it holds its place with 19 A, so the margin is good. `MOT_BAT_CURR_MAX` is 60: see [the Pro](qn210/README.md#time-heat-and-view).
+* Do not buy the 5C pack of the same name for the Pro: 2250 g. It takes about 5 minutes away.
+* Nano, other packs that we looked at, hover with 5 % more mass and no help from the rings: RDQ 850 mAh, 54.5 g, 7.6 min; [Flywoo 750 mAh](https://flywoo.net/products/2pcs-explorer-750mah-lihv-3s-80c-battery-flywoo-xt30up-), 51 g, 6.9 min; Tattu 850 mAh 75C, 80 g, 6.0 min, and it is too thick. The chosen GNB: **7.5 min**.
+* Shops change. A pack that is thicker or heavier needs a new calculation.

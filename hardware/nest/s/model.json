@@ -11,16 +11,16 @@
    "n": 4,
    "size": [
     12.0,
-    238.3,
+    238.2,
     14.0
    ],
    "watertight": true,
    "fits": true,
-   "wall_p3": 3.44,
+   "wall_p3": 3.47,
    "overhang_cm2": 1.5,
    "mass": 49.8,
    "mat": "petg",
-   "note": "PETG, solid: holds and insulates six strip ends"
+   "note": "PETG, solid: holds and insulates the ends of the strips"
   },
   "rim_side": {
    "n": 4,
@@ -69,14 +69,14 @@
   }
  },
  "cg": [
-  7.5,
+  7.6,
   -0.0,
   -12.7
  ],
- "mass_cad": 6052.5,
+ "mass_cad": 6028.4,
  "ok": true,
  "cost_eur": 767,
- "mass_total": 8547.4,
+ "mass_total": 8523.4,
  "parts": [
   {
    "name": "deck",
@@ -90,98 +90,98 @@
    "pn": "strip_1",
    "kind": "bought",
    "mat": "gold",
-   "mass": 128.0
+   "mass": 126.0
   },
   {
    "name": "strip_2",
    "pn": "strip_2",
    "kind": "bought",
    "mat": "gold",
-   "mass": 128.0
+   "mass": 126.0
   },
   {
    "name": "strip_3",
    "pn": "strip_3",
    "kind": "bought",
    "mat": "gold",
-   "mass": 128.0
+   "mass": 126.0
   },
   {
    "name": "strip_4",
    "pn": "strip_4",
    "kind": "bought",
    "mat": "gold",
-   "mass": 128.0
+   "mass": 126.0
   },
   {
    "name": "strip_5",
    "pn": "strip_5",
    "kind": "bought",
    "mat": "gold",
-   "mass": 128.0
+   "mass": 126.0
   },
   {
    "name": "strip_6",
    "pn": "strip_6",
    "kind": "bought",
    "mat": "gold",
-   "mass": 128.0
+   "mass": 126.0
   },
   {
    "name": "strip_7",
    "pn": "strip_7",
    "kind": "bought",
    "mat": "gold",
-   "mass": 128.0
+   "mass": 126.0
   },
   {
    "name": "strip_8",
    "pn": "strip_8",
    "kind": "bought",
    "mat": "gold",
-   "mass": 128.0
+   "mass": 126.0
   },
   {
    "name": "strip_9",
    "pn": "strip_9",
    "kind": "bought",
    "mat": "gold",
-   "mass": 128.0
+   "mass": 126.0
   },
   {
    "name": "strip_10",
    "pn": "strip_10",
    "kind": "bought",
    "mat": "gold",
-   "mass": 128.0
+   "mass": 126.0
   },
   {
    "name": "strip_11",
    "pn": "strip_11",
    "kind": "bought",
    "mat": "gold",
-   "mass": 128.0
+   "mass": 126.0
   },
   {
    "name": "strip_12",
    "pn": "strip_12",
    "kind": "bought",
    "mat": "gold",
-   "mass": 128.0
+   "mass": 126.0
   },
   {
-   "name": "terminal_bar_front_l",
+   "name": "terminal_bar_front_1",
    "pn": "terminal_bar",
    "kind": "printed",
    "mat": "petg",
-   "mass": 49.8
+   "mass": 49.78
   },
   {
-   "name": "terminal_bar_front_r",
+   "name": "terminal_bar_front_2",
    "pn": "terminal_bar",
    "kind": "printed",
    "mat": "petg",
-   "mass": 49.8
+   "mass": 49.78
   },
   {
    "name": "strip_screw_1_0",
@@ -268,18 +268,18 @@
    "mass": 0.79
   },
   {
-   "name": "terminal_bar_rear_l",
+   "name": "terminal_bar_rear_1",
    "pn": "terminal_bar",
    "kind": "printed",
    "mat": "petg",
-   "mass": 49.8
+   "mass": 49.78
   },
   {
-   "name": "terminal_bar_rear_r",
+   "name": "terminal_bar_rear_2",
    "pn": "terminal_bar",
    "kind": "printed",
    "mat": "petg",
-   "mass": 49.8
+   "mass": 49.78
   },
   {
    "name": "strip_screw_-1_0",
@@ -429,6 +429,13 @@
    "mass": 7.7
   },
   {
+   "name": "rim_side_1_2",
+   "pn": "rim_side",
+   "kind": "printed",
+   "mat": "throat",
+   "mass": 7.7
+  },
+  {
    "name": "rim_end_1_1",
    "pn": "rim_end",
    "kind": "printed",
@@ -436,14 +443,7 @@
    "mass": 7.73
   },
   {
-   "name": "rim_side_1_-1",
-   "pn": "rim_side",
-   "kind": "printed",
-   "mat": "throat",
-   "mass": 7.7
-  },
-  {
-   "name": "rim_end_1_-1",
+   "name": "rim_end_1_2",
    "pn": "rim_end",
    "kind": "printed",
    "mat": "throat",
@@ -457,6 +457,13 @@
    "mass": 7.7
   },
   {
+   "name": "rim_side_-1_2",
+   "pn": "rim_side",
+   "kind": "printed",
+   "mat": "throat",
+   "mass": 7.7
+  },
+  {
    "name": "rim_end_-1_1",
    "pn": "rim_end",
    "kind": "printed",
@@ -464,14 +471,7 @@
    "mass": 7.73
   },
   {
-   "name": "rim_side_-1_-1",
-   "pn": "rim_side",
-   "kind": "printed",
-   "mat": "throat",
-   "mass": 7.7
-  },
-  {
-   "name": "rim_end_-1_-1",
+   "name": "rim_end_-1_2",
    "pn": "rim_end",
    "kind": "printed",
    "mat": "throat",

@@ -26,6 +26,7 @@ A.buy("antvideo", "2.4 GHz antenna, U.FL lead", 2, 3.0, 4, "generic", "estimate"
 A.buy("fisheye", "Arducam 12.3 MP IMX477 with 220 deg fisheye lens (B0697)", 2, 16.0, 95, "https://www.arducam.com/arducam-12-3mp-hq-220-degree-fisheye-mipi-camera-for-raspberry-pi.html", "220 deg from maker; mass and price are estimates")
 A.buy("thermal", "InfiRay Tiny1-C 256x192 thermal core with USB adapter", 1, 8.0, 250, "https://www.infiray.com/products/tiny1-c-micro-uncooled-ir-camera-sensor-module.html", "core 2.5 g from maker, adapter mass estimated; 266 USD at rcdrone.top", origin=CN, alt="Teledyne FLIR Lepton 3.5 160x120, USA (https://www.flir.com/products/lepton/)")
 A.buy("flow", "MicoAir MTF-01P optical flow and 12 m lidar", 1, 8.0, 32, "https://www.rotorama.com/product/micoair-mtf-01p-optical-flow-a-range-sensor", "mass and price from shop, "+D, origin=CN, alt="ARK Flow, USA (https://arkelectron.com)")
+A.buy("landing", "Infrared landing sensor looking down: PixArt PAJ7025R3 (up to 16 points, 141 degrees) on our board of 12x12 mm, SPI to Ave", 1, 1.0, 14, "https://www.epsglobal.com/products/semiconductors/sensing-and-haptics/multi-object-tracking/paj7025r3", "field of view from the seller; mass, size and price are targets, no full data sheet found", origin="China (unverified)", alt="OV9281 camera board with an 850 nm filter; it needs a stronger computer")
 A.buy("speaker", "50 mm 8 ohm 5 W waterproof speaker with class D amplifier", 1, 62.0, 18, "generic", "estimate")
 A.buy("light", "Two 10 W white LEDs on one aluminium core, with driver", 1, 24.0, 18, "generic", "estimate")
 A.buy("signals", "Green strobe, red and green side lights", 1, 4.0, 6, "generic", "estimate")
@@ -198,6 +199,8 @@ class _P:
     buy = lambda s, *a, **k: A.buy(*a, **k)
     def unit(s, key, name, shape, mat, **k): A.unit(key, name, from_cad(shape), mat, group="mark", unit="body")
     def add(s, name, shape, mat, **k): A.add(name, from_cad(shape), mat, mass=0, group="mark", unit="body")
+A.unit("landing", "landing_sensor", box(-126, 24, -8.9, 12, 12, 1.0, 1), "pcb", group="landing", unit="landing"); A.add("landing_lens", box(-126, 24, -11.6, 5, 5, 2.6, .8), "lens", mass=0, group="landing", unit="landing")     # looks down at the beacon of the Nest, beside Ave
+p = A.get("belly_rear"); p.m = p.m-box(-126, 24, -60, 11, 11, 51, 1); assert (box(-126, 24, -11.7, 12, 12, 3.9)-inn).volume() < 10, "landing sensor outside the shell"
 oro.marking(_P(), ML, 44, 28, "QN100"); t_ = A.get("belly_front"); t_.m = (t_.m+box(20, 0, -13.6, 34, 50, 1.0, 2))-from_cad(oro.plate_recess(ML, 44, 28, .6)); A.trim(["belly_"], ["plate_"]); A.clean()
 A.DRAG = dict(body=("canopy", "belly", "nose_glass", "eye_"), arms=("arm_cover", "pod_"), motors=("motor_1", "motor_2", "motor_3", "motor_4"), legs=("leg_", "shoe"), tail=("fin_",), para=("parachute",))
 if __name__ == "__main__":

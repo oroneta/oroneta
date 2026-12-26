@@ -62,6 +62,21 @@
   "energy_j": 50,
   "energy_with_5pc_j": 57
  },
+ "battery": {
+  "steady_a": 60,
+  "peak_15_s_a": 90,
+  "twr_15_s": 2.6,
+  "twr_steady": 2.0,
+  "hover_a": 23,
+  "hold_12_ms_a": 19,
+  "hold_12_climb_4_a": 33,
+  "cruise_14_a": 20,
+  "air_20_ms_a": 29,
+  "air_26_ms_a": 47,
+  "brake_25_deg_a": 26,
+  "climb_max_at_60_a_ms": 11,
+  "full_throttle_a": 95
+ },
  "arm": {
   "tube": "30x27",
   "first_hz": 69.7,
@@ -70,7 +85,7 @@
   "old_tube_25x22_hz": 52.5,
   "propeller_hover_hz": 45.6,
   "propeller_normal_hz": 55.9,
-  "propeller_full_hz": 76.0,
+  "propeller_full_hz": 73.5,
   "propeller_need_hz": 64.3,
   "propeller_blades_low_hz": 81.6
  },

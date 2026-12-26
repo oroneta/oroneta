@@ -1,0 +1,72 @@
+{
+ "mass_g": 153.3,
+ "cda_cm2": 30.3,
+ "drag_shares_cm2": {
+  "arms": 19.0,
+  "legs": 0.5,
+  "body": 7.7,
+  "tail": 0.2,
+  "motors": 2.9
+ },
+ "wash_pc": 7.3,
+ "wash_factor": 1.016,
+ "avionics_w": 6.1,
+ "times_min": {
+  "as drawn": {
+   "hover": 8.0,
+   "cruise_3": 8.1
+  },
+  "with 5 % more mass": {
+   "hover": 7.5,
+   "cruise_3": 7.6
+  },
+  "with 5 % more mass, without nets": {
+   "hover": 7.7,
+   "cruise_3": 7.8
+  },
+  "if the rings help by 15 %": {
+   "hover": 9.2,
+   "cruise_3": 9.4
+  }
+ },
+ "nets_g": 0.4,
+ "mass_limit_7_min_g": 169,
+ "ring": {
+  "gap_to_propeller_mm": 1.19,
+  "section_mm2": 15.2,
+  "stiffness_mm4": 19.4,
+  "plain_tube_mm4": 0.31,
+  "pinch_10_n_mm": 1.71,
+  "closes_the_gap_at_n": 14
+ },
+ "heat": {
+  "hover_a": 5.0,
+  "battery_w": 1.0,
+  "hover_c": 64,
+  "ground_all_on_c": 95,
+  "ground_sleeping_c": 40,
+  "ground_nest_fan_all_on_c": 64,
+  "cells_after_one_flight": {
+   "20": 38,
+   "25": 43,
+   "30": 48,
+   "35": 53
+  },
+  "minutes_to_45_c_from_35_c": 4.0
+ },
+ "nest_gap_mm": {
+  "over_strips": 4.8
+ },
+ "fall_2_m_j": 3.0,
+ "arm": {
+  "alone_hz": 91,
+  "stress_mpa": 11.1,
+  "propeller_hover_hz": 480,
+  "propeller_normal_hz": 588,
+  "propeller_full_hz": 996,
+  "propeller_need_hz": 676,
+  "propeller_blades_low_hz": 2147
+ },
+ "thrust_to_weight": 4.3,
+ "camera_free_half_angle_deg": 42.0
+}

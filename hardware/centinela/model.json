@@ -140,13 +140,13 @@
  },
  "cg": [
   24.0,
-  -2.0,
-  2212.1
+  -1.9,
+  2211.9
  ],
- "mass_cad": 77282.8,
+ "mass_cad": 77306.0,
  "ok": true,
- "cost_eur": 2565,
- "mass_total": 80682.8,
+ "cost_eur": 3068,
+ "mass_total": 80766.0,
  "parts": [
   {
    "name": "mast",
@@ -699,21 +699,14 @@
    "pn": "computer",
    "kind": "bought",
    "mat": "pcb",
-   "mass": 60.0
-  },
-  {
-   "name": "ai_board",
-   "pn": "ai_board",
-   "kind": "bought",
-   "mat": "pcb",
-   "mass": 34.0
+   "mass": 125.0
   },
   {
    "name": "computer_stand",
    "pn": "computer_stand",
    "kind": "fastener",
    "mat": "aluminium",
-   "mass": 11.2
+   "mass": 3.46
   },
   {
    "name": "arrester_backbone",

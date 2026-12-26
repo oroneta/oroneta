@@ -13,7 +13,7 @@ sun_shield,"cut part, aluminium 2 mm, night-blue powder coat; keeps sun and ston
 box_badge,"printed part, ASA white, glued; or white vinyl",1,6.2,2.28,"own part, stl/",calculated mass; price is an estimate,made by us,
 box_bracket,"cut part, welded from 6 mm S235 strip, galvanised",2,793.7,20.56,"own part, dxf/",calculated mass; price is an estimate,made by us,
 board_tray,"printed part, PETG, 3 mm",1,35.1,3.58,"own part, stl/",calculated mass; price is an estimate,made by us,
-fasteners,"modelled screws, inserts and spacers (40 pieces), see README",1,1990.5,7.8,generic metric stock,calculated mass; price is an estimate,unknown,any metric supplier
+fasteners,"modelled screws, inserts and spacers (40 pieces), see README",1,1982.8,7.8,generic metric stock,calculated mass; price is an estimate,unknown,any metric supplier
 mast,"Steel tube EN 10219 S235, 76.1x5.0 mm, 5 m, hot-dip galvanised",1,43850,140,generic steel stock,"mass calculated, price is an estimate",unknown,any steel supplier
 camera,"AXIS M4317-PLVE panoramic 360 camera, 6 MP, PoE, IP66, IK10",1,860,750,https://www.axis.com/en-nz/products/axis-m4317-plve,"860 g and 149x70 mm from maker; price is an estimate; power 5.7 W typical, 12.95 W max taken from the sister model M4317-PLR","Swedish brand, factory unverified",already non-Chinese brand
 ant868,"868 MHz fibreglass omni antenna, 3 dBi, N female, about 300 mm, outdoor",2,180,35,generic,estimate; measure match with a VNA; 902-928 MHz version for the Americas,unknown,
@@ -24,12 +24,12 @@ coax,"LMR-400 class coaxial cable, 6 m, N male both ends",2,650,38,generic,estim
 cat6,"Outdoor shielded Cat6 cable, 6 m, for camera and video module",2,300,9,generic,estimate,unknown,
 box,"Fibox ARCA 403021 polycarbonate box 400x300x210 mm, IP66, IK10, lockable",1,3200,134,https://ie.rs-online.com/web/p/wall-boxes/8697891,"size, rating and 133.49 EUR from shop, 2026-12-24; mass is an estimate","Finnish brand, factory unverified",already non-Chinese brand
 backplate,"Mounting plate for the box, galvanised steel 2 mm",1,1500,18,generic,estimate,unknown,
-computer,Raspberry Pi 5 8 GB with 32 GB industrial card or NVMe,1,60,125,https://www.raspberrypi.com/products/raspberry-pi-5/,price is an estimate,UK (unverified),already non-Chinese
-ai,Raspberry Pi AI HAT+ 13 TOPS (Hailo-8L),1,34,70,https://www.raspberrypi.com/products/ai-hat/,70 USD from maker,"UK, accelerator from Israel (unverified)",already non-Chinese
+computer,"NVIDIA Jetson Orin Nano 8 GB module with Forecr DSBOARD-ORNXS carrier, active heat sink and 2230 SSD",1,125.0,650,https://www.forecr.io,"module 28 g, 399 USD; carrier 91x61 mm, 43 g; heat sink 49 g; SSD 5 g; prices of the small parts are estimates","module USA design, carrier Turkey (unverified)",already non-Chinese
+conv,"DC converter 12.8 V to 19 V, 45 W, for the computer alone, screwed on the plate",1,60,18,generic,estimate; check the input range of the carrier first: it may take the battery voltage directly,unknown,
 aris,ARIS Classic board with 868 MHz radio (backbone) and a second radio module in its slot (flock),1,45,60,https://github.com/aris-radio,"76x50 mm, four M2.5 holes, SMA; board from the ARIS project; price is an estimate",ARIS project,
 battery,"LiFePO4 battery 12.8 V 20 Ah (256 Wh), 181x77x170 mm, with BMS",1,2900,120,https://static.rapidonline.com/pdf/10-9034_v1.pdf,2.9 kg from data sheet; price is an estimate,unknown,open
 ups,"DC UPS and charger for 12.8 V LiFePO4, DIN rail, 24 V input",1,450,110,generic,estimate; must stop charging below 0 C,unknown,
-psu,"PoE++ splitter (802.3bt, 60 W) to 24 V, or 230 V to 24 V 60 W DIN supply",1,350,65,generic,estimate,unknown,
+psu,"PoE++ splitter (802.3bt type 4, 71 W at the device) to 24 V, or 230 V to 24 V 100 W DIN supply",1,350,95,generic,estimate,unknown,
 switch,"Industrial 5-port PoE+ switch, 12-48 V input with boost, DIN rail",1,450,140,generic,estimate,unknown,
 arrester,"Coaxial gas-tube arrester, N female bulkhead, DC-3 GHz, 90 V",2,110,28,generic,estimate,unknown,
 spd,"Surge protector for Ethernet with PoE, DIN rail",1,120,45,generic,estimate,unknown,

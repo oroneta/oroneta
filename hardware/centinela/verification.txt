@@ -1,7 +1,7 @@
-CENTINELA tower head, equipment box and mast adapters. Automatic check, 2026-12-24 22:56
+CENTINELA tower head, equipment box and mast adapters. Automatic check, 2026-12-26 22:44
 GLB: 2.08 MB
-Valid solids: 84/84
-Interferences over 1 mm3: 0 (pairs tested: 106)
+Valid solids: 83/83
+Interferences over 1 mm3: 0 (pairs tested: 105)
 Different printed parts: 9
    canopy_rear x1: [188.0, 219.6, 61.2] mm, 96.4 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=2.07 mm, overhang>45deg=258.9 cm2
    canopy_middle x1: [191.8, 242.0, 67.1] mm, 143.1 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=1.59 mm, overhang>45deg=403.7 cm2
@@ -12,6 +12,6 @@ Different printed parts: 9
    belly_front x1: [194.8, 241.5, 57.9] mm, 185.0 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=2.24 mm, overhang>45deg=324.8 cm2
    box_badge x1: [170.0, 114.0, 1.2] mm, 6.2 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=1.2 mm, overhang>45deg=0.0 cm2
    board_tray x1: [132.0, 66.0, 10.8] mm, 35.1 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=3.0 mm, overhang>45deg=0.0 cm2
-Mass of the modelled parts: 77283 g. Centre of gravity: x=24.0 y=-2.0 z=2212.1 mm
+Mass of the modelled parts: 77306 g. Centre of gravity: x=24.0 y=-1.9 z=2211.9 mm
 RESULT: PASS
-Take-off mass (modelled + BOM): 80683 g. Parts cost estimate: 2565 EUR
+Take-off mass (modelled + BOM): 80766 g. Parts cost estimate: 3068 EUR

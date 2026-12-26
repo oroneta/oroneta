@@ -297,9 +297,9 @@
    ],
    "watertight": true,
    "fits": true,
-   "wall_p3": 0.92,
-   "overhang_cm2": 60.5,
-   "mass": 32.3,
+   "wall_p3": 0.9,
+   "overhang_cm2": 59.3,
+   "mass": 32.1,
    "mat": "graphite",
    "note": "ASA graphite, 1.2 mm wall; glued on the tongue"
   },
@@ -414,11 +414,11 @@
   0.1,
   6.9
  ],
- "mass_cad": 2821.3,
+ "mass_cad": 2822.1,
  "ok": true,
- "cost_eur": 2986,
- "mass_total": 2923.2,
- "glb_mb": 2.67,
+ "cost_eur": 3000,
+ "mass_total": 2924.1,
+ "glb_mb": 2.68,
  "parts": [
   {
    "name": "cell_1",
@@ -971,7 +971,7 @@
    "pn": "belly_rear",
    "kind": "printed",
    "mat": "graphite",
-   "mass": 32.26
+   "mass": 32.11
   },
   {
    "name": "light_guide",
@@ -1525,6 +1525,20 @@
    "kind": "bought",
    "mat": "shell",
    "mass": 0.05
+  },
+  {
+   "name": "landing_sensor",
+   "pn": "landing_sensor",
+   "kind": "bought",
+   "mat": "pcb",
+   "mass": 1.0
+  },
+  {
+   "name": "landing_lens",
+   "pn": "landing_lens",
+   "kind": "bought",
+   "mat": "lens",
+   "mass": 0
   },
   {
    "name": "marking_plate",

@@ -13,3 +13,10 @@ tools/remote/private
 # Made again by hardware/boards/tools/build.sh; they hold local paths
 hardware/boards/*/work/*.net
 hardware/boards/*/work/*.dsn
+
+# Trial pictures and meshes of the shape studies: heavy, and made again by the scripts beside them
+hardware/concepts/**/*.png
+hardware/concepts/**/*.npz
+hardware/concepts/**/*.glb
+hardware/concepts/**/*.stl
+hardware/qn050/concept/

@@ -1,377 +1,602 @@
 {
- "capture_mm": 63.0,
+ "capture_mm": 160.0,
  "feet": [
   105.1,
   130.0
  ],
- "glb_mb": 0.82,
+ "glb_mb": 0.83,
  "interferences": 0,
  "printed": {
-  "cone_a": {
-   "n": 2,
-   "size": [
-    144.0,
-    144.0,
-    42.6
-   ],
-   "watertight": true,
-   "fits": true,
-   "wall_p3": 11.85,
-   "overhang_cm2": 4.4,
-   "mass": 118.6,
-   "mat": "throat",
-   "note": "ASA or PETG, 4 walls, 12 % infill, no supports; polish the slope or line it with PTFE tape"
-  },
-  "contact_holder": {
+  "terminal_bar": {
    "n": 4,
    "size": [
-    21.2,
-    21.2,
-    14.8
+    12.0,
+    248.2,
+    14.0
    ],
    "watertight": true,
    "fits": true,
-   "wall_p3": 7.98,
-   "overhang_cm2": 0.0,
-   "mass": 6.2,
+   "wall_p3": 7.51,
+   "overhang_cm2": 1.2,
+   "mass": 52.0,
    "mat": "petg",
-   "note": "PETG, solid"
+   "note": "PETG, solid: holds and insulates the ends of the strips"
   },
-  "cone_b": {
+  "terminal_bar_mid": {
    "n": 2,
    "size": [
-    144.0,
-    144.0,
-    42.6
+    12.0,
+    149.7,
+    14.0
    ],
    "watertight": true,
    "fits": true,
-   "wall_p3": 11.85,
-   "overhang_cm2": 4.4,
-   "mass": 118.6,
-   "mat": "throat",
-   "note": "ASA or PETG, 4 walls, 12 % infill, no supports; polish the slope or line it with PTFE tape"
+   "wall_p3": 3.4,
+   "overhang_cm2": 0.7,
+   "mass": 31.3,
+   "mat": "petg",
+   "note": "PETG, solid: holds and insulates the ends of the strips"
   },
-  "tag_plate": {
-   "n": 1,
+  "rim_side": {
+   "n": 4,
    "size": [
-    150.0,
-    150.0,
-    1.0
+    206.8,
+    9.0,
+    7.0
    ],
    "watertight": true,
    "fits": true,
-   "wall_p3": 1.0,
+   "wall_p3": 7.0,
    "overhang_cm2": 0.0,
-   "mass": 24.1,
-   "mat": "logo",
-   "note": "ASA white with black pattern, matt; print the real tag36h11 pattern"
+   "mass": 6.3,
+   "mat": "throat",
+   "note": "ASA or PETG, 4 walls, 30 % infill; tape 3M VHB and silicone"
+  },
+  "rim_side_mid": {
+   "n": 2,
+   "size": [
+    206.8,
+    9.0,
+    7.0
+   ],
+   "watertight": true,
+   "fits": true,
+   "wall_p3": 7.0,
+   "overhang_cm2": 0.0,
+   "mass": 6.2,
+   "mat": "throat",
+   "note": "ASA or PETG, 4 walls, 30 % infill; tape 3M VHB and silicone"
+  },
+  "rim_end": {
+   "n": 6,
+   "size": [
+    9.0,
+    224.3,
+    7.0
+   ],
+   "watertight": true,
+   "fits": true,
+   "wall_p3": 7.0,
+   "overhang_cm2": 0.0,
+   "mass": 6.8,
+   "mat": "throat",
+   "note": "ASA or PETG, 4 walls, 30 % infill; tape 3M VHB and silicone"
   },
   "logo_inlay": {
    "n": 1,
    "size": [
-    161.2,
-    108.1,
-    1.0
+    20.0,
+    13.4,
+    0.8
    ],
    "watertight": true,
    "fits": true,
-   "wall_p3": 0.95,
+   "wall_p3": 0.46,
    "overhang_cm2": 0.0,
-   "mass": 4.4,
+   "mass": 0.1,
    "mat": "logo",
    "note": "ASA white, glued; or white paint"
   }
  },
  "cg": [
-  12.5,
+  4.5,
   -0.0,
-  -3.6
+  -11.8
  ],
- "mass_cad": 2854.1,
+ "mass_cad": 9758.8,
  "ok": true,
- "cost_eur": 485,
- "mass_total": 5933.1,
+ "cost_eur": 999,
+ "mass_total": 13463.8,
  "parts": [
   {
    "name": "deck",
    "pn": "deck",
    "kind": "cut",
    "mat": "back",
-   "mass": 1113.95
+   "mass": 3277.42
   },
   {
-   "name": "cone_1",
-   "pn": "cone_a",
+   "name": "strip_1",
+   "pn": "strip_1",
+   "kind": "bought",
+   "mat": "gold",
+   "mass": 198.0
+  },
+  {
+   "name": "strip_2",
+   "pn": "strip_2",
+   "kind": "bought",
+   "mat": "gold",
+   "mass": 198.0
+  },
+  {
+   "name": "strip_3",
+   "pn": "strip_3",
+   "kind": "bought",
+   "mat": "gold",
+   "mass": 198.0
+  },
+  {
+   "name": "strip_4",
+   "pn": "strip_4",
+   "kind": "bought",
+   "mat": "gold",
+   "mass": 198.0
+  },
+  {
+   "name": "strip_5",
+   "pn": "strip_5",
+   "kind": "bought",
+   "mat": "gold",
+   "mass": 198.0
+  },
+  {
+   "name": "strip_6",
+   "pn": "strip_6",
+   "kind": "bought",
+   "mat": "gold",
+   "mass": 198.0
+  },
+  {
+   "name": "strip_7",
+   "pn": "strip_7",
+   "kind": "bought",
+   "mat": "gold",
+   "mass": 198.0
+  },
+  {
+   "name": "strip_8",
+   "pn": "strip_8",
+   "kind": "bought",
+   "mat": "gold",
+   "mass": 198.0
+  },
+  {
+   "name": "strip_9",
+   "pn": "strip_9",
+   "kind": "bought",
+   "mat": "gold",
+   "mass": 198.0
+  },
+  {
+   "name": "strip_10",
+   "pn": "strip_10",
+   "kind": "bought",
+   "mat": "gold",
+   "mass": 198.0
+  },
+  {
+   "name": "strip_11",
+   "pn": "strip_11",
+   "kind": "bought",
+   "mat": "gold",
+   "mass": 198.0
+  },
+  {
+   "name": "strip_12",
+   "pn": "strip_12",
+   "kind": "bought",
+   "mat": "gold",
+   "mass": 198.0
+  },
+  {
+   "name": "strip_13",
+   "pn": "strip_13",
+   "kind": "bought",
+   "mat": "gold",
+   "mass": 198.0
+  },
+  {
+   "name": "terminal_bar_front_1",
+   "pn": "terminal_bar",
+   "kind": "printed",
+   "mat": "petg",
+   "mass": 52.0
+  },
+  {
+   "name": "terminal_bar_front_2",
+   "pn": "terminal_bar_mid",
+   "kind": "printed",
+   "mat": "petg",
+   "mass": 31.25
+  },
+  {
+   "name": "terminal_bar_front_3",
+   "pn": "terminal_bar",
+   "kind": "printed",
+   "mat": "petg",
+   "mass": 52.0
+  },
+  {
+   "name": "strip_screw_1_0",
+   "pn": "strip_screw_1_0",
+   "kind": "fastener",
+   "mat": "steel",
+   "mass": 0.79
+  },
+  {
+   "name": "strip_screw_1_1",
+   "pn": "strip_screw_1_1",
+   "kind": "fastener",
+   "mat": "steel",
+   "mass": 0.79
+  },
+  {
+   "name": "strip_screw_1_2",
+   "pn": "strip_screw_1_2",
+   "kind": "fastener",
+   "mat": "steel",
+   "mass": 0.79
+  },
+  {
+   "name": "strip_screw_1_3",
+   "pn": "strip_screw_1_3",
+   "kind": "fastener",
+   "mat": "steel",
+   "mass": 0.79
+  },
+  {
+   "name": "strip_screw_1_4",
+   "pn": "strip_screw_1_4",
+   "kind": "fastener",
+   "mat": "steel",
+   "mass": 0.79
+  },
+  {
+   "name": "strip_screw_1_5",
+   "pn": "strip_screw_1_5",
+   "kind": "fastener",
+   "mat": "steel",
+   "mass": 0.79
+  },
+  {
+   "name": "strip_screw_1_6",
+   "pn": "strip_screw_1_6",
+   "kind": "fastener",
+   "mat": "steel",
+   "mass": 0.79
+  },
+  {
+   "name": "strip_screw_1_7",
+   "pn": "strip_screw_1_7",
+   "kind": "fastener",
+   "mat": "steel",
+   "mass": 0.79
+  },
+  {
+   "name": "strip_screw_1_8",
+   "pn": "strip_screw_1_8",
+   "kind": "fastener",
+   "mat": "steel",
+   "mass": 0.79
+  },
+  {
+   "name": "strip_screw_1_9",
+   "pn": "strip_screw_1_9",
+   "kind": "fastener",
+   "mat": "steel",
+   "mass": 0.79
+  },
+  {
+   "name": "strip_screw_1_10",
+   "pn": "strip_screw_1_10",
+   "kind": "fastener",
+   "mat": "steel",
+   "mass": 0.79
+  },
+  {
+   "name": "strip_screw_1_11",
+   "pn": "strip_screw_1_11",
+   "kind": "fastener",
+   "mat": "steel",
+   "mass": 0.79
+  },
+  {
+   "name": "strip_screw_1_12",
+   "pn": "strip_screw_1_12",
+   "kind": "fastener",
+   "mat": "steel",
+   "mass": 0.79
+  },
+  {
+   "name": "terminal_bar_rear_1",
+   "pn": "terminal_bar",
+   "kind": "printed",
+   "mat": "petg",
+   "mass": 52.0
+  },
+  {
+   "name": "terminal_bar_rear_2",
+   "pn": "terminal_bar_mid",
+   "kind": "printed",
+   "mat": "petg",
+   "mass": 31.25
+  },
+  {
+   "name": "terminal_bar_rear_3",
+   "pn": "terminal_bar",
+   "kind": "printed",
+   "mat": "petg",
+   "mass": 52.0
+  },
+  {
+   "name": "strip_screw_-1_0",
+   "pn": "strip_screw_-1_0",
+   "kind": "fastener",
+   "mat": "steel",
+   "mass": 0.79
+  },
+  {
+   "name": "strip_screw_-1_1",
+   "pn": "strip_screw_-1_1",
+   "kind": "fastener",
+   "mat": "steel",
+   "mass": 0.79
+  },
+  {
+   "name": "strip_screw_-1_2",
+   "pn": "strip_screw_-1_2",
+   "kind": "fastener",
+   "mat": "steel",
+   "mass": 0.79
+  },
+  {
+   "name": "strip_screw_-1_3",
+   "pn": "strip_screw_-1_3",
+   "kind": "fastener",
+   "mat": "steel",
+   "mass": 0.79
+  },
+  {
+   "name": "strip_screw_-1_4",
+   "pn": "strip_screw_-1_4",
+   "kind": "fastener",
+   "mat": "steel",
+   "mass": 0.79
+  },
+  {
+   "name": "strip_screw_-1_5",
+   "pn": "strip_screw_-1_5",
+   "kind": "fastener",
+   "mat": "steel",
+   "mass": 0.79
+  },
+  {
+   "name": "strip_screw_-1_6",
+   "pn": "strip_screw_-1_6",
+   "kind": "fastener",
+   "mat": "steel",
+   "mass": 0.79
+  },
+  {
+   "name": "strip_screw_-1_7",
+   "pn": "strip_screw_-1_7",
+   "kind": "fastener",
+   "mat": "steel",
+   "mass": 0.79
+  },
+  {
+   "name": "strip_screw_-1_8",
+   "pn": "strip_screw_-1_8",
+   "kind": "fastener",
+   "mat": "steel",
+   "mass": 0.79
+  },
+  {
+   "name": "strip_screw_-1_9",
+   "pn": "strip_screw_-1_9",
+   "kind": "fastener",
+   "mat": "steel",
+   "mass": 0.79
+  },
+  {
+   "name": "strip_screw_-1_10",
+   "pn": "strip_screw_-1_10",
+   "kind": "fastener",
+   "mat": "steel",
+   "mass": 0.79
+  },
+  {
+   "name": "strip_screw_-1_11",
+   "pn": "strip_screw_-1_11",
+   "kind": "fastener",
+   "mat": "steel",
+   "mass": 0.79
+  },
+  {
+   "name": "strip_screw_-1_12",
+   "pn": "strip_screw_-1_12",
+   "kind": "fastener",
+   "mat": "steel",
+   "mass": 0.79
+  },
+  {
+   "name": "bar_screw_0",
+   "pn": "bar_screw_0",
+   "kind": "fastener",
+   "mat": "steel",
+   "mass": 0.88
+  },
+  {
+   "name": "bar_screw_1",
+   "pn": "bar_screw_1",
+   "kind": "fastener",
+   "mat": "steel",
+   "mass": 0.88
+  },
+  {
+   "name": "bar_screw_2",
+   "pn": "bar_screw_2",
+   "kind": "fastener",
+   "mat": "steel",
+   "mass": 0.88
+  },
+  {
+   "name": "bar_screw_3",
+   "pn": "bar_screw_3",
+   "kind": "fastener",
+   "mat": "steel",
+   "mass": 0.88
+  },
+  {
+   "name": "bar_screw_4",
+   "pn": "bar_screw_4",
+   "kind": "fastener",
+   "mat": "steel",
+   "mass": 0.88
+  },
+  {
+   "name": "bar_screw_5",
+   "pn": "bar_screw_5",
+   "kind": "fastener",
+   "mat": "steel",
+   "mass": 0.88
+  },
+  {
+   "name": "bar_screw_6",
+   "pn": "bar_screw_6",
+   "kind": "fastener",
+   "mat": "steel",
+   "mass": 0.88
+  },
+  {
+   "name": "bar_screw_7",
+   "pn": "bar_screw_7",
+   "kind": "fastener",
+   "mat": "steel",
+   "mass": 0.88
+  },
+  {
+   "name": "bar_screw_8",
+   "pn": "bar_screw_8",
+   "kind": "fastener",
+   "mat": "steel",
+   "mass": 0.88
+  },
+  {
+   "name": "bar_screw_9",
+   "pn": "bar_screw_9",
+   "kind": "fastener",
+   "mat": "steel",
+   "mass": 0.88
+  },
+  {
+   "name": "bar_screw_10",
+   "pn": "bar_screw_10",
+   "kind": "fastener",
+   "mat": "steel",
+   "mass": 0.88
+  },
+  {
+   "name": "bar_screw_11",
+   "pn": "bar_screw_11",
+   "kind": "fastener",
+   "mat": "steel",
+   "mass": 0.88
+  },
+  {
+   "name": "rim_side_1_1",
+   "pn": "rim_side",
    "kind": "printed",
    "mat": "throat",
-   "mass": 118.6
+   "mass": 6.27
   },
   {
-   "name": "contact_1",
-   "pn": "contact_1",
-   "kind": "bought",
-   "mat": "gold",
-   "mass": 9.0
-  },
-  {
-   "name": "contact_holder_1",
-   "pn": "contact_holder",
-   "kind": "printed",
-   "mat": "petg",
-   "mass": 6.22
-  },
-  {
-   "name": "cone_screw_00",
-   "pn": "cone_screw_00",
-   "kind": "fastener",
-   "mat": "steel",
-   "mass": 0.86
-  },
-  {
-   "name": "cone_screw_01",
-   "pn": "cone_screw_01",
-   "kind": "fastener",
-   "mat": "steel",
-   "mass": 0.86
-  },
-  {
-   "name": "cone_screw_02",
-   "pn": "cone_screw_02",
-   "kind": "fastener",
-   "mat": "steel",
-   "mass": 0.86
-  },
-  {
-   "name": "cone_insert_00",
-   "pn": "cone_insert_00",
-   "kind": "fastener",
-   "mat": "brass",
-   "mass": 0.32
-  },
-  {
-   "name": "cone_insert_01",
-   "pn": "cone_insert_01",
-   "kind": "fastener",
-   "mat": "brass",
-   "mass": 0.32
-  },
-  {
-   "name": "cone_insert_02",
-   "pn": "cone_insert_02",
-   "kind": "fastener",
-   "mat": "brass",
-   "mass": 0.32
-  },
-  {
-   "name": "cone_2",
-   "pn": "cone_b",
+   "name": "rim_side_1_2",
+   "pn": "rim_side_mid",
    "kind": "printed",
    "mat": "throat",
-   "mass": 118.6
+   "mass": 6.19
   },
   {
-   "name": "contact_2",
-   "pn": "contact_2",
-   "kind": "bought",
-   "mat": "gold",
-   "mass": 9.0
-  },
-  {
-   "name": "contact_holder_2",
-   "pn": "contact_holder",
+   "name": "rim_side_1_3",
+   "pn": "rim_side",
    "kind": "printed",
-   "mat": "petg",
-   "mass": 6.22
+   "mat": "throat",
+   "mass": 6.27
   },
   {
-   "name": "cone_screw_10",
-   "pn": "cone_screw_10",
-   "kind": "fastener",
-   "mat": "steel",
-   "mass": 0.86
-  },
-  {
-   "name": "cone_screw_11",
-   "pn": "cone_screw_11",
-   "kind": "fastener",
-   "mat": "steel",
-   "mass": 0.86
-  },
-  {
-   "name": "cone_screw_12",
-   "pn": "cone_screw_12",
-   "kind": "fastener",
-   "mat": "steel",
-   "mass": 0.86
-  },
-  {
-   "name": "cone_insert_10",
-   "pn": "cone_insert_10",
-   "kind": "fastener",
-   "mat": "brass",
-   "mass": 0.32
-  },
-  {
-   "name": "cone_insert_11",
-   "pn": "cone_insert_11",
-   "kind": "fastener",
-   "mat": "brass",
-   "mass": 0.32
-  },
-  {
-   "name": "cone_insert_12",
-   "pn": "cone_insert_12",
-   "kind": "fastener",
-   "mat": "brass",
-   "mass": 0.32
-  },
-  {
-   "name": "cone_3",
-   "pn": "cone_b",
+   "name": "rim_end_1_1",
+   "pn": "rim_end",
    "kind": "printed",
-   "mat": "belly",
-   "mass": 118.6
+   "mat": "throat",
+   "mass": 6.8
   },
   {
-   "name": "contact_3",
-   "pn": "contact_3",
-   "kind": "bought",
-   "mat": "gold",
-   "mass": 9.0
-  },
-  {
-   "name": "contact_holder_3",
-   "pn": "contact_holder",
+   "name": "rim_end_1_2",
+   "pn": "rim_end",
    "kind": "printed",
-   "mat": "petg",
-   "mass": 6.22
+   "mat": "throat",
+   "mass": 6.8
   },
   {
-   "name": "cone_screw_20",
-   "pn": "cone_screw_20",
-   "kind": "fastener",
-   "mat": "steel",
-   "mass": 0.86
-  },
-  {
-   "name": "cone_screw_21",
-   "pn": "cone_screw_21",
-   "kind": "fastener",
-   "mat": "steel",
-   "mass": 0.86
-  },
-  {
-   "name": "cone_screw_22",
-   "pn": "cone_screw_22",
-   "kind": "fastener",
-   "mat": "steel",
-   "mass": 0.86
-  },
-  {
-   "name": "cone_insert_20",
-   "pn": "cone_insert_20",
-   "kind": "fastener",
-   "mat": "brass",
-   "mass": 0.32
-  },
-  {
-   "name": "cone_insert_21",
-   "pn": "cone_insert_21",
-   "kind": "fastener",
-   "mat": "brass",
-   "mass": 0.32
-  },
-  {
-   "name": "cone_insert_22",
-   "pn": "cone_insert_22",
-   "kind": "fastener",
-   "mat": "brass",
-   "mass": 0.32
-  },
-  {
-   "name": "cone_4",
-   "pn": "cone_a",
+   "name": "rim_end_1_3",
+   "pn": "rim_end",
    "kind": "printed",
-   "mat": "belly",
-   "mass": 118.6
+   "mat": "throat",
+   "mass": 6.8
   },
   {
-   "name": "contact_4",
-   "pn": "contact_4",
-   "kind": "bought",
-   "mat": "gold",
-   "mass": 9.0
-  },
-  {
-   "name": "contact_holder_4",
-   "pn": "contact_holder",
+   "name": "rim_side_-1_1",
+   "pn": "rim_side",
    "kind": "printed",
-   "mat": "petg",
-   "mass": 6.22
+   "mat": "throat",
+   "mass": 6.27
   },
   {
-   "name": "cone_screw_30",
-   "pn": "cone_screw_30",
-   "kind": "fastener",
-   "mat": "steel",
-   "mass": 0.86
-  },
-  {
-   "name": "cone_screw_31",
-   "pn": "cone_screw_31",
-   "kind": "fastener",
-   "mat": "steel",
-   "mass": 0.86
-  },
-  {
-   "name": "cone_screw_32",
-   "pn": "cone_screw_32",
-   "kind": "fastener",
-   "mat": "steel",
-   "mass": 0.86
-  },
-  {
-   "name": "cone_insert_30",
-   "pn": "cone_insert_30",
-   "kind": "fastener",
-   "mat": "brass",
-   "mass": 0.32
-  },
-  {
-   "name": "cone_insert_31",
-   "pn": "cone_insert_31",
-   "kind": "fastener",
-   "mat": "brass",
-   "mass": 0.32
-  },
-  {
-   "name": "cone_insert_32",
-   "pn": "cone_insert_32",
-   "kind": "fastener",
-   "mat": "brass",
-   "mass": 0.32
-  },
-  {
-   "name": "tag_plate",
-   "pn": "tag_plate",
+   "name": "rim_side_-1_2",
+   "pn": "rim_side_mid",
    "kind": "printed",
-   "mat": "logo",
-   "mass": 24.07
+   "mat": "throat",
+   "mass": 6.19
   },
   {
-   "name": "tag_pattern",
-   "pn": "tag_pattern",
-   "kind": "bought",
-   "mat": "chip",
-   "mass": 1
-  },
-  {
-   "name": "logo_inlay",
-   "pn": "logo_inlay",
+   "name": "rim_side_-1_3",
+   "pn": "rim_side",
    "kind": "printed",
-   "mat": "logo",
-   "mass": 4.39
+   "mat": "throat",
+   "mass": 6.27
+  },
+  {
+   "name": "rim_end_-1_1",
+   "pn": "rim_end",
+   "kind": "printed",
+   "mat": "throat",
+   "mass": 6.8
+  },
+  {
+   "name": "rim_end_-1_2",
+   "pn": "rim_end",
+   "kind": "printed",
+   "mat": "throat",
+   "mass": 6.8
+  },
+  {
+   "name": "rim_end_-1_3",
+   "pn": "rim_end",
+   "kind": "printed",
+   "mat": "throat",
+   "mass": 6.8
   },
   {
    "name": "status_light_1",
@@ -388,67 +613,60 @@
    "mass": 15.0
   },
   {
+   "name": "logo_inlay",
+   "pn": "logo_inlay",
+   "kind": "printed",
+   "mat": "logo",
+   "mass": 0.05
+  },
+  {
+   "name": "beacon_1",
+   "pn": "beacon_1",
+   "kind": "bought",
+   "mat": "lens",
+   "mass": 1.5
+  },
+  {
+   "name": "beacon_2",
+   "pn": "beacon_2",
+   "kind": "bought",
+   "mat": "lens",
+   "mass": 1.5
+  },
+  {
+   "name": "beacon_3",
+   "pn": "beacon_3",
+   "kind": "bought",
+   "mat": "lens",
+   "mass": 1.5
+  },
+  {
+   "name": "beacon_4",
+   "pn": "beacon_4",
+   "kind": "bought",
+   "mat": "lens",
+   "mass": 1.5
+  },
+  {
+   "name": "beacon_5",
+   "pn": "beacon_5",
+   "kind": "bought",
+   "mat": "lens",
+   "mass": 1.5
+  },
+  {
    "name": "frame",
    "pn": "frame",
    "kind": "bought",
    "mat": "aluminium",
-   "mass": 1000.0
+   "mass": 1240.0
   },
   {
-   "name": "levelling_foot_1",
-   "pn": "levelling_foot_1",
-   "kind": "bought",
-   "mat": "rubber",
-   "mass": 0
-  },
-  {
-   "name": "deck_screw_1",
-   "pn": "deck_screw_1",
-   "kind": "fastener",
-   "mat": "steel",
-   "mass": 3.39
-  },
-  {
-   "name": "levelling_foot_2",
-   "pn": "levelling_foot_2",
-   "kind": "bought",
-   "mat": "rubber",
-   "mass": 0
-  },
-  {
-   "name": "deck_screw_2",
-   "pn": "deck_screw_2",
-   "kind": "fastener",
-   "mat": "steel",
-   "mass": 3.39
-  },
-  {
-   "name": "levelling_foot_3",
-   "pn": "levelling_foot_3",
-   "kind": "bought",
-   "mat": "rubber",
-   "mass": 0
-  },
-  {
-   "name": "deck_screw_3",
-   "pn": "deck_screw_3",
-   "kind": "fastener",
-   "mat": "steel",
-   "mass": 3.39
-  },
-  {
-   "name": "levelling_foot_4",
-   "pn": "levelling_foot_4",
-   "kind": "bought",
-   "mat": "rubber",
-   "mass": 0
-  },
-  {
-   "name": "deck_screw_4",
-   "pn": "deck_screw_4",
-   "kind": "fastener",
-   "mat": "steel",
-   "mass": 3.39
+   "name": "base_plate",
+   "pn": "base_plate",
+   "kind": "cut",
+   "mat": "back",
+   "mass": 1789.46
   },
   {
    "name": "fan",
@@ -458,32 +676,32 @@
    "mass": 110.0
   },
   {
+   "name": "fan_screw_0",
+   "pn": "fan_screw_0",
+   "kind": "fastener",
+   "mat": "steel",
+   "mass": 3.63
+  },
+  {
    "name": "fan_screw_1",
    "pn": "fan_screw_1",
    "kind": "fastener",
    "mat": "steel",
-   "mass": 1.89
+   "mass": 3.63
   },
   {
    "name": "fan_screw_2",
    "pn": "fan_screw_2",
    "kind": "fastener",
    "mat": "steel",
-   "mass": 1.89
+   "mass": 3.63
   },
   {
    "name": "fan_screw_3",
    "pn": "fan_screw_3",
    "kind": "fastener",
    "mat": "steel",
-   "mass": 1.89
-  },
-  {
-   "name": "fan_screw_4",
-   "pn": "fan_screw_4",
-   "kind": "fastener",
-   "mat": "steel",
-   "mass": 1.89
+   "mass": 3.63
   },
   {
    "name": "controller_box",
@@ -491,6 +709,83 @@
    "kind": "bought",
    "mat": "petg",
    "mass": 0.01
+  },
+  {
+   "name": "video_module",
+   "pn": "video_module",
+   "kind": "bought",
+   "mat": "aluminium",
+   "mass": 300.0
+  },
+  {
+   "name": "deck_screw_1",
+   "pn": "deck_screw_1",
+   "kind": "fastener",
+   "mat": "steel",
+   "mass": 6.01
+  },
+  {
+   "name": "levelling_foot_1",
+   "pn": "levelling_foot_1",
+   "kind": "bought",
+   "mat": "rubber",
+   "mass": 0
+  },
+  {
+   "name": "deck_screw_2",
+   "pn": "deck_screw_2",
+   "kind": "fastener",
+   "mat": "steel",
+   "mass": 6.01
+  },
+  {
+   "name": "levelling_foot_2",
+   "pn": "levelling_foot_2",
+   "kind": "bought",
+   "mat": "rubber",
+   "mass": 0
+  },
+  {
+   "name": "deck_screw_3",
+   "pn": "deck_screw_3",
+   "kind": "fastener",
+   "mat": "steel",
+   "mass": 6.01
+  },
+  {
+   "name": "levelling_foot_3",
+   "pn": "levelling_foot_3",
+   "kind": "bought",
+   "mat": "rubber",
+   "mass": 0
+  },
+  {
+   "name": "deck_screw_4",
+   "pn": "deck_screw_4",
+   "kind": "fastener",
+   "mat": "steel",
+   "mass": 6.01
+  },
+  {
+   "name": "levelling_foot_4",
+   "pn": "levelling_foot_4",
+   "kind": "bought",
+   "mat": "rubber",
+   "mass": 0
+  },
+  {
+   "name": "deck_screw_5",
+   "pn": "deck_screw_5",
+   "kind": "fastener",
+   "mat": "steel",
+   "mass": 6.01
+  },
+  {
+   "name": "deck_screw_6",
+   "pn": "deck_screw_6",
+   "kind": "fastener",
+   "mat": "steel",
+   "mass": 6.01
   }
  ]
 }

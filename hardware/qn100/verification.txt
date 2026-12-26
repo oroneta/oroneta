@@ -1,12 +1,12 @@
-QN100 Plus. Automatic check, 2026-12-26 09:01
+QN100 Plus. Automatic check, 2026-12-26 22:32
 Note: arm_cover_2 has 2 separate pieces
 Note: arm_cover_4 has 2 separate pieces
 Note: canopy_front has 2 separate pieces
 Note: 137 mm3 of crumbs taken from nose_glass
 Note: 96 mm3 of crumbs taken from belly_front
 Note: light_guide has 4 separate pieces
-Closed solids: 160/160
-Interferences over 1 mm3: 0 (pairs tested: 412)
+Closed solids: 162/162
+Interferences over 1 mm3: 0 (pairs tested: 414)
 Smallest gap between propeller tips: 14.0 mm
 Smallest gap from a full propeller disc to the body: 9.0 mm (fin_left)
 Different printed parts: 27
@@ -29,7 +29,7 @@ Different printed parts: 27
    canopy_rear x1: [170.0, 239.4, 47.3] mm, 35.2 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=0.94 mm, overhang>45deg=147.1 cm2
    nose_glass x1: [197.0, 197.0, 43.4] mm, 15.9 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=1.14 mm, overhang>45deg=87.7 cm2
    belly_front x1: [194.8, 246.2, 22.6] mm, 47.5 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=0.93 mm, overhang>45deg=80.9 cm2
-   belly_rear x1: [170.0, 239.6, 21.2] mm, 32.3 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=0.92 mm, overhang>45deg=60.5 cm2
+   belly_rear x1: [170.0, 239.6, 21.2] mm, 32.1 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=0.9 mm, overhang>45deg=59.3 cm2
    light_guide x1: [212.0, 247.7, 9.6] mm, 1.2 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=0.46 mm, overhang>45deg=4.8 cm2
    tail_tray x1: [56.0, 30.0, 1.5] mm, 2.4 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=1.5 mm, overhang>45deg=0.0 cm2
    eye_block x1: [26.9, 50.0, 23.4] mm, 5.7 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=0.32 mm, overhang>45deg=5.2 cm2
@@ -37,7 +37,7 @@ Different printed parts: 27
    eye_low_ring x1: [28.0, 27.8, 7.2] mm, 1.3 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=2.41 mm, overhang>45deg=2.2 cm2
    fin_left x1: [84.0, 70.0, 26.3] mm, 5.4 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=1.26 mm, overhang>45deg=30.2 cm2
    fin_right x1: [84.0, 70.0, 26.3] mm, 5.4 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=1.26 mm, overhang>45deg=29.6 cm2
-Mass of the modelled parts: 2821 g. Centre of gravity: x=-4.3 y=0.1 z=6.9 mm
-Take-off mass (modelled + BOM): 2923 g. Parts cost estimate: 2986 EUR
-GLB: 2.67 MB, 84 nodes
+Mass of the modelled parts: 2822 g. Centre of gravity: x=-4.3 y=0.1 z=6.9 mm
+Take-off mass (modelled + BOM): 2924 g. Parts cost estimate: 3000 EUR
+GLB: 2.68 MB, 86 nodes
 RESULT: PASS

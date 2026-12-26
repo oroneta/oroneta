@@ -4,7 +4,7 @@ import { SEP_H } from "./separation.ts";
 import { Frame, dist, type P, type Poly } from "./geo.ts";
 
 export interface DroneSpec { id: string; shortId: number; dic: string; name: string; model: ModelCode; nest: string; bay: number; layerM: number; battery: number }
-export interface NestSpec { id: string; name: string; pos: LatLon; size: Nest["size"]; bays: number; exit: "n" | "s" | "e" | "w";
+export interface NestSpec { id: string; name: string; pos: LatLon; size: Nest["size"]; bays: number; indoor?: true; exit: "n" | "s" | "e" | "w";
   /** Flat and free, 5 to 30 m from the nest: a drone that cannot land on it comes down here. */ safePlace?: LatLon; /** Where the front of the nest points, clockwise from the north. */ headingDeg?: number;
   /** It has a network cable and carries a video module, like a Centinela. */ video?: boolean }
 export interface SentinelSpec { id: string; shortId: number; name: string; pos: LatLon; heightM: number }
@@ -22,6 +22,8 @@ export interface Cells { air: number; hot: number; cool: number; home: number; f
  * In the nest, in the shade with its fan: hardware/calc/charge.py. `cool` is what Ave does (hot_cells_c in firmware/ave). All calculated.
  */
 export function cellsOf(m: DroneModel, air: number): Cells | undefined {
+  /* The Nano, from hardware/qn020/README.md: smaller, and closed in. From 35 C it reaches 43 C in 3.2 minutes. */
+  if (m.code === "QN020") return { air, hot: 40, cool: 38, home: 43, fly: air + 46, flyMin: 17, nest: air + 1, nestMin: 10 };
   return m.code === "QN035" ? { air, hot: 40, cool: 38, home: 43, fly: air + 25, flyMin: 19, nest: air + 1, nestMin: 10 } : undefined;
 }
 /** Minutes to charge from 20 to 90 %, and from 20 to 99 %. The last part is slow. */
@@ -76,7 +78,7 @@ export class World {
   model(d: DroneSpec): Model { return this.models.get(d.model)!; }
   /** Landing place of a drone: places of one nest are SEP_H apart, across the approach. Inside a warehouse, 10 m. */
   pad(d: DroneSpec): P {
-    const n = this.nests.get(d.nest)!, off = (d.bay - (n.bays - 1) / 2) * (n.size === "XS" ? 10 : SEP_H);
+    const n = this.nests.get(d.nest)!, off = (d.bay - (n.bays - 1) / 2) * (n.indoor ? 10 : SEP_H);
     return { x: n.xy.x - n.dir.y * off, y: n.xy.y + n.dir.x * off };
   }
   zoneAt(p: P, inside: (p: P, poly: Poly) => boolean): XYZone | undefined {

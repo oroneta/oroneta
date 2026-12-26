@@ -487,7 +487,7 @@ export class PortMap {
     }
     if (v.layers.vessels) for (const b of s.vessels) this.vessel(g, b, this.isFocus("vessel", b.id), v.layers.labels);
     for (const n of s.site.nests) {
-      const q = this.at(n.pos), r = { XS: 5, S: 6, M: 7.5, L: 9 }[n.size];
+      const q = this.at(n.pos), r = { S: 6, M: 7.5, L: 9 }[n.size];
       g.fillStyle = "#151419"; g.strokeStyle = this.isFocus("nest", n.id) ? C.violetLight : n.online ? "#8b93a3" : C.red; g.lineWidth = 1.3;
       g.beginPath(); g.roundRect(q.x - r, q.y - r, 2 * r, 2 * r, 2); g.fill(); g.stroke();
       if (this.cam.k > 1.4 && v.layers.labels) this.text(g, n.name, q.x, q.y + r + 10, { size: 12, color: C.label });

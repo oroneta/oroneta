@@ -180,6 +180,22 @@ class Provision(unittest.TestCase):
         self.assertIn("FENCE_ALT_MAX 120", read("micro-2.parm"))
         self.assertTrue("home_altitude" not in read("nano-1.conf") and "RTL_ALT_M 0\nRTL_CLIMB_MIN_M 0\n" in read("nano-1.parm"))
 
+    def test_open_rings(self):
+        """The Nano gets the script that stops its motors, its limits and its checksum. Nobody else does"""
+        f = self.init()
+        self.give("CN-01", "CENTINELA", 1)
+        self.give("micro-2", "QN035", 7)
+        self.assertFalse((f / "conf/rings.lua").exists())
+        self.give("nano-1", "QN020", 11, radios=1)
+        self.assertEqual((f / "conf/rings.lua").read_bytes(), provision.RINGS_LUA.read_bytes())
+        text, p = (f / "conf/nano-1.parm").read_text(), dict(provision.rings_parm("QN020"))
+        self.assertTrue(all(f"\n{k} {v}\n" in text for k, v in p.items()), text)
+        self.assertIn("APM/scripts", text)
+        self.assertEqual(p["SCR_LD_CHECKSUM"], p["SCR_RUN_CHECKSUM"])
+        self.assertLess(p["SCR_LD_CHECKSUM"], 1 << 24)                                           # ArduPilot shows it as a float: exact only up to here
+        self.assertTrue(2 * p["ATC_ANGLE_MAX"] <= p["SCR_USER1"] <= 45, p)                       # never a tilt that it is allowed to fly with
+        self.assertNotIn("SCR_", (f / "conf/micro-2.parm").read_text())
+
     def test_battery_levels(self):
         """Low under the reserve of Ave, critical enough to come down, and what is written is what was calculated"""
         for code, m in provision.FLEET.items():
@@ -197,6 +213,9 @@ class Provision(unittest.TestCase):
         site = json.loads(SITE.read_text())
         text = provision.copter_parm(site, next(d for d in site["drones"] if d["id"] == "mini-1"))
         self.assertTrue(all(f"\n{x}\n" in text for x in ("BATT_CAPACITY 4750", "BATT_LOW_MAH 1092", "BATT_FS_LOW_ACT 2", "BATT_FS_CRT_ACT 1", "FS_GCS_ENABLE 1", "MAV_GCS_SYSID 1", "RTL_SPEED_MS 10")), text)
+        self.assertNotIn("MOT_", text)
+        pro = provision.copter_parm(site, next(d for d in site["drones"] if d["model"] == "QN210"))
+        self.assertTrue("\nMOT_BAT_CURR_MAX 60\nMOT_SPIN_MAX 0.95\n" in pro and "current sensor is calibrated" in pro, pro)
         cells = {"QN020": 3, "QN035": 4, "QN060": 6, "QN100": 6, "QN210": 12}                    # in series
         for code, mah in provision.CAPACITY_MAH.items():                                         # a lithium cell is 3.6 to 3.8 V
             volts = provision.FLEET[code]["battery_wh"] / mah * 950
@@ -247,7 +266,7 @@ class Provision(unittest.TestCase):
 
     @unittest.skipUnless(AVE.exists(), "Ave is not compiled")
     def test_nest_sensor(self):
-        """A drone with the sensor that looks down takes the safe place and the heading of its nest. Without them it is not written. And only the Micro looks at its cells and rests"""
+        """A drone with the sensor that looks down takes the safe place and the heading of its nest. Without them it is not written. Only the Nano and the Micro look at their cells, and only the Micro rests"""
         self.no_fly.write_text((HERE / "no-fly-port.txt").read_text())
         f = self.init()
         self.give("CN-01", "CENTINELA", 1)
@@ -260,15 +279,23 @@ class Provision(unittest.TestCase):
         self.give("mini-1", "QN060", 7, ok=False)
         lat, lon = nest["pos"]
         nest.update(safePlace=[lat + 0.0001, lon], headingDeg=360)
+        nano = next(d for d in site["drones"] if d["id"] == "nano-1")
+        room = next(n for n in site["nests"] if n["id"] == nano["nest"])
+        nano["nestSensor"] = True
+        room["safePlace"] = [room["pos"][0] + 0.00005, room["pos"][1]]
         (f / "site.json").write_text(json.dumps(site))
         self.run_("conf")
         self.give("mini-2", "QN060", 8)
         self.give("micro-2", "QN035", 9)
+        self.give("nano-1", "QN020", 11, radios=1)
         read = lambda name: (f / "conf" / name).read_text()
         self.assertIn(f"\nnest_target = yes\nsafe_place = {lat + 0.0001:.7f}, {lon:.7f}\nnest_heading = 0\nsensor_ahead_mm = 0\nsensor_right_mm = -78\n", read("mini-1.conf"))
         self.assertIn("\nPLND_ENABLED 1\nPLND_TYPE 1\nPLND_STRICT 0\nPLND_LAG 0.05\nPLND_CAM_POS_X 0\nPLND_CAM_POS_Y 0\n", read("mini-1.parm"))
         self.assertTrue("nest_target" not in read("mini-2.conf") and "PLND" not in read("mini-2.parm") and "hot_cells" not in read("mini-2.conf"))
-        self.assertIn("\nhot_cells_c = 40\nrest_s = 45\n", read("micro-2.conf"))
+        self.assertTrue(room["indoor"] and all(x in read("nano-1.conf") for x in ("\ngnss = no\n", "\nnest_target = yes\n", "\nsensor_ahead_mm = 27\nsensor_right_mm = 0\n")))
+        self.assertIn("\nPLND_ENABLED 1\n", read("nano-1.parm"))
+        self.assertIn("\nhot_cells_c = 40\n# On the ground it switches off what heats it\nrest_s = 45\n", read("micro-2.conf"))
+        self.assertTrue("\nhot_cells_c = 40\n" in read("nano-1.conf") and "rest_s" not in read("nano-1.conf"))
 
     def test_every_drone_of_the_port_starts(self):
         """The configurations of the whole port, with the real no-fly zones of the server, are good for the real Ave"""

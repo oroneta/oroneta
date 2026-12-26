@@ -5,7 +5,7 @@ import sys, json, math
 import numpy as np
 DT = .01
 # k: acceleration for each m/s of wind, 1/s = rotor drag (ASSUMED .30 and .22) + body drag. tau: s, the drone leans. ve: error of the drone's own speed, m/s (both drones have optical flow; with GNSS alone it is about .12)
-DRONES = dict(Micro=dict(k=.30+1.2*.0044*8/.228, tau=.10, ve=.05), Mini=dict(k=.22+1.2*.0100*8/.989, tau=.14, ve=.05), Plus=dict(k=.20+1.2*.030*8/2.92, tau=.20, ve=.05), Pro=dict(k=.15+1.2*.050*8/8.4, tau=.25, ve=.05), Nano=dict(k=.45, tau=.08, ve=.05))
+DRONES = dict(Micro=dict(k=.30+1.2*.0044*8/.228, tau=.10, ve=.05), Mini=dict(k=.22+1.2*.0100*8/.989, tau=.14, ve=.05), Plus=dict(k=.20+1.2*.030*8/2.92, tau=.20, ve=.05), Pro=dict(k=.15+1.2*.050*8/8.4, tau=.25, ve=.05), Nano=dict(k=.30+1.2*.0030*8/.153, tau=.08, ve=.05))
 # rate Hz, delay s, noise of one reading at 1 m height (m), share of readings lost
 WAYS = {"A, sensor in the drone, 50 Hz": (50, .04, .004, .02), "B, Nest camera, 5 Hz, 0.15 s": (5, .15, .003, .05), "B, Nest camera, 2 Hz, 0.4 s": (2, .4, .003, .1), "B, Nest camera, 1 Hz, 0.6 s": (1, .6, .003, .1), "Neither: GNSS alone": (5, .15, None, 0)}
 def run(dr, way, wind, n=4000, seed=1, gate=.06, turb=.18, L=8.):
@@ -33,6 +33,6 @@ if __name__ == "__main__":
     for dr in DRONES:
         for wind in ((.5,) if dr == "Nano" else (3, 5.5, 8)):
             for w in (WAYS if dr in ("Micro", "Mini") else list(WAYS)[:1]): J[f"{dr} | {wind} m/s | {w}"] = r = run(dr, w, wind); print(f"{dr:6s}{wind} m/s  {w:34s} median {r['median_mm']:4d}  95 % {r['p95_mm']:4d}  99 % {r['p99_mm']:4d} mm  inside 31/63/85/100/160 mm:", *[f"{r['inside'][c]:5.1f}" for c in ("31", "63", "85", "100", "160")], f" side {r['side_speed_p95']} m/s, {r['time_s']} s, lean {r['lean_deg']}")
-    J["slide"] = {"Micro": slide(.228, 79, 45, 50), "Mini": slide(.989, 107, 60, 50)}; J["leak"] = {"sea water, film 0.3 mm": leak(.3, .2), "rain on salt dust, film 0.3 mm": leak(.3, 10), "clean rain, film 0.3 mm": leak(.3, 100)}
+    J["slide"] = {"Micro": slide(.228, 79, 45, 50), "Mini": slide(.989, 107, 60, 50), "Plus": slide(2.924, 287, 83, 105)}; J["leak"] = {"sea water, film 0.3 mm": leak(.3, .2), "rain on salt dust, film 0.3 mm": leak(.3, 10), "clean rain, film 0.3 mm": leak(.3, 100)}
     c = leak(.3, .2)["amps"]; J["copper_lost_mg_per_minute_in_sea_water"] = round(c*1190/60, 1); print(json.dumps({k: v for k, v in J.items() if "|" not in k}, indent=1))
     if "--json" in sys.argv: json.dump(J, open("calc/landing.json", "w"), indent=1)

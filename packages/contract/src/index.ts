@@ -42,7 +42,7 @@ export interface Drone {
 }
 /** internet: it reaches the server over the site network. Without it, it goes round by the backbone radio. */
 export interface Sentinel { id: string; name: string; pos: LatLon; heightM: number; online: boolean; internet: boolean; camera360: boolean; neighbours: string[]; dutyPct: number }
-export interface Nest { id: string; name: string; pos: LatLon; size: "XS" | "S" | "M" | "L"; occupant?: string; charging: boolean; online: boolean;
+export interface Nest { id: string; name: string; pos: LatLon; size: "S" | "M" | "L"; /** Inside a building: no wind, no landing column in the open air, no GNSS. */ indoor?: true; occupant?: string; charging: boolean; online: boolean;
   /** Landing places, when there is more than one, and who is in them. `occupant` is the first. */
   bays?: number; occupants?: string[];
   /** It has a network cable and carries a video module, like a Centinela: drones near it send their picture. */

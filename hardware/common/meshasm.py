@@ -112,12 +112,12 @@ class MeshAssembly(Assembly):
         for name, az, el, zoom in views or self.VIEWS: sc.shot(os.path.join(self.dir, "render", f"{prefix}{name}.png"), az, el, zoom, size, spp)
     def save(self): self.log.append(self.result); super().save()
 
-    def panel(self, name="web", skip_views=()):
+    def panel(self, studio=True, side=1.06):
         """Pictures without background for the panel: CODE_photo.png (three quarters) and CODE_side.png, 1600 px wide"""
         import render as R
-        R.STUDIO = R.CLEAR = True; sc = R.Scene(*self.scene(), [MATERIALS[k] for k in MATERIALS])
-        for n, az, el, size in (("photo", 30, 16, (1600, 1000)), ("side", 90, 3, (1600, 700))):
-            f = os.path.join(self.dir, "web", f"{self.code}_{n}.png"); sc.shot(f, az, el, 1.06, size, 5)
+        R.STUDIO, R.CLEAR = studio, True; sc = R.Scene(*self.scene(), [MATERIALS[k] for k in MATERIALS])
+        for n, az, el, size, k in (("photo", 30, 16, (1600, 1000), 1.06), ("side", 90, 3, (1600, 700), side)):
+            f = os.path.join(self.dir, "web", f"{self.code}_{n}.png"); sc.shot(f, az, el, k, size, 5)
         R.CLEAR = False
     def drawing(self, dims, title, sub=()):
         """Top, front and side view with the main sizes, as SVG in mm. dims: view -> list of (kind, a, b, at, text)"""

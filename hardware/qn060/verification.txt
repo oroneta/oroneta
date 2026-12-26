@@ -1,9 +1,9 @@
-QN060 Mini. Automatic check, 2026-12-26 10:09
+QN060 Mini. Automatic check, 2026-12-26 22:38
 Note: light_guide_left has 2 separate pieces
 Note: light_guide_right has 2 separate pieces
 Note: eye_block has 2 separate pieces
-Closed solids: 129/129
-Interferences over 1 mm3: 0 (pairs tested: 340)
+Closed solids: 131/131
+Interferences over 1 mm3: 0 (pairs tested: 342)
 Smallest gap between propeller tips: 37.6 mm
 Smallest gap from a full propeller disc to the body: 9.4 mm (tip_left)
 Different printed parts: 20
@@ -29,5 +29,5 @@ Different printed parts: 20
    tail_low x1: [56.9, 54.8, 14.9] mm, 3.1 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=0.46 mm, overhang>45deg=6.9 cm2
 Mass of the modelled parts: 921 g. Centre of gravity: x=3.2 y=0.6 z=3.2 mm
 Take-off mass (modelled + BOM): 990 g. Parts cost estimate: 986 EUR
-GLB: 2.69 MB, 81 nodes
+GLB: 2.70 MB, 81 nodes
 RESULT: PASS

@@ -8,7 +8,7 @@ New names on this page: **Pluma** is our small ARIS radio board. **Ave** is the 
 
 ## Axes and motor order
 
-* +X is the nose, +Y is left, +Z is up. Origin: centre of the four motors, top of the ducts' base or underside of the main plate.
+* +X is the nose, +Y is left, +Z is up. Origin: centre of the four motors, at the seats of the motors in the Nano, at the underside of the main plate in the others.
 * Motor order is ArduPilot "Quad X": 1 front right and 2 rear left turn counter-clockwise, 3 front left and 4 rear right turn clockwise, seen from above. The violet motors are 1 and 3.
 * Web models (`web/*.glb`): metres, Y up, nose to +Z. Nodes `propeller_1` to `propeller_4` spin about their own vertical axis.
 
@@ -55,7 +55,7 @@ Mini, Plus and Pro carry a Seeed XIAO ESP32S3 (21 x 17.8 mm, about 3 g) only for
 
 | | Left tail tip | Right tail tip | Below the tail |
 |---|---|---|---|
-| Nano | 868 MHz quarter-wave whip, 82 mm | 2.4 GHz video, 32 mm | - |
+| Nano, under the lip of the front rings | 868 MHz quarter-wave wire, 82 mm, bent round the left ring | 2.4 GHz video, 31 mm, right ring | - |
 | Micro | 868 MHz wire of 45 mm with a coil, in the left fin | 2.4 GHz video, 32 mm, in the right fin | - |
 | Mini, in the wing tips | 868 MHz flock, wire of 66 mm with a 20 nH coil | 868 MHz backbone, the same | 2.4 GHz video, across the body |
 | Plus | 868 MHz flock | 868 MHz backbone | 2 x 2.4 GHz video |
@@ -78,7 +78,7 @@ A module, not part of the design. Another band or private 5G can replace it with
 | Plus | 45 x 40 x 11 mm, 4 x M2.5 | USB 3 and 5 V 1.5 A | 2.4 GHz Wi-Fi |
 | Pro | 60 x 45 x 12 mm, 4 x M2.5 | USB 3 and 5 V 2 A, 12 V 1 A spare | 2.4 GHz Wi-Fi |
 | Centinela | 150 x 100 x 35 mm on the spine plate | Ethernet with PoE, 15 W | 2.4 GHz access point |
-| Nest S; M, L and XS planned | 150 x 100 x 35 mm under the deck | The same module, Ethernet with PoE, 15 W | 2.4 GHz access point |
+| Nest S and M; L planned | 150 x 100 x 35 mm under the deck | The same module, Ethernet with PoE, 15 W | 2.4 GHz access point |
 
 **Limit in the EU: 100 mW EIRP.** That is module power plus antenna gain minus cable loss. With a 5 dBi antenna, set the module to 15 dBm.
 
@@ -98,7 +98,7 @@ Video, remote identification and the safety pilot's ELRS receiver share the band
 | Module | Dronetag BS or equal. Up to 30 x 14 x 6 mm, 5 V, serial MAVLink (OpenDroneID) at 57600 baud |
 | Independence | Own supply branch with its own fuse. It broadcasts even if Ave or the computer stops |
 | On | Micro, Mini, Plus, Pro |
-| Nano | Place kept: 20 x 14 x 5 mm above the autopilot, pads for 5 V, GND, TX, RX. Not fitted: the Nano is for indoors. The EU has proposed lowering the threshold to 100 g |
+| Nano | Place kept: 5 x 14 x 20 mm, upright, between the battery and the camera board, pads for 5 V, GND, TX, RX. Not fitted: the Nano is for indoors. The EU has proposed lowering the threshold to 100 g |
 
 ## Halt: the end of the flight
 
@@ -160,21 +160,20 @@ The feet are the charging contacts: gold-plated brass domes.
 
 | Nest | Drones | Deck | Feet, half distance from the centre (x, y) | Dome radius | Foot may miss by | Voltage, current limit |
 |---|---|---|---|---|---|---|
-| XS | Nano | Cones | 31.0, 79.8 mm | 3.1 mm | 22 mm | 13.05 V, 1.1 A |
-| **S** | Micro, Mini | **12 flat strips** | 50.0, 62.0 mm | 2.7 and 4.2 mm | **160 mm**, turned up to 15 degrees | 17.4 V, 1.7 A or 25.2 V, 7.5 A |
-| M | Plus | Cones, strips planned | 105.1, 130.0 mm | 6.2 mm | 63 mm | 25.2 V, 13.5 A |
+| **S** | Nano, Micro, Mini | **12 flat strips** | Nano 29.9, 68.5 mm; Micro and Mini 50.0, 62.0 mm | 2.2, 2.7 and 4.2 mm | **160 mm**, turned up to 15 degrees | 13.05 V, 1.7 A; 17.4 V, 1.7 A; 25.2 V, 7.5 A |
+| **M** | Plus | **13 flat strips** | 105.1, 130.0 mm | 6.2 mm | **160 mm**, turned up to 15 degrees | 25.2 V, 13.5 A |
 | L | Pro | Cones, strips planned | 165.0, 190.0 mm | 9.0 mm | 85 mm | 50.4 V, 22 A |
 
 * Left feet are +, right feet are -. Front and rear of a side are joined inside the drone.
-* **The contacts are dead until the Nest knows who landed.** It measures the identification resistor between + and - with 3.3 V through 10 kilo-ohm: Nano 1.0 k, Micro 2.2 k, Mini 4.7 k, Plus 10 k, Pro 22 k. Then it sets voltage and current. Any other value: nothing happens.
-* A side has two feet. In normal use each carries half: 0.6, 0.9, 3.8, 6.8 and 11 A. **Each contact, wire and pad must carry the whole current**, because one foot can fail. On stiff legs one foot of the four may hang a little: on the strips that is allowed.
-* **Force of the contact.** On the flat strips each foot presses with a quarter of the weight: 0.56 N the Micro, 2.4 N the Mini. With 7.5 A through one foot of the Mini and 10 milliohm (assumed; the calculated value of clean gold on nickel is 2 to 3) it makes 0.6 W. In the cones a spring must be softer than a quarter of the weight, or it lifts the drone: under 0.4 N for the Nano, 6 N for the Plus and 21 N for the Pro.
-* A fan under the deck blows up at the drone while it charges. 12 V, IP67: 60 mm (XS), 92 mm (S, M), 120 mm (L).
-* Mains: 26, 44, 225, 397 and 1270 W, from the Nano to the Pro. Add about 25 W for the video module, the network switch and the beacon.
+* **The contacts are dead until the Nest knows who landed.** It measures the identification resistor between + and - with a small current through 10 kilo-ohm: Nano 1.0 k, Micro 2.2 k, Mini 4.7 k, Plus 10 k, Pro 22 k. Then it sets voltage and current. Any other value: nothing happens.
+* A side has two feet. In normal use each carries half: 0.9, 0.9, 3.8, 6.8 and 11 A. **Each contact, wire and pad must carry the whole current**, because one foot can fail. On stiff legs one foot of the four may hang a little: on the strips that is allowed.
+* **Force of the contact.** On the flat strips each foot presses with a quarter of the weight: 0.38 N the Nano, 0.56 N the Micro, 2.4 N the Mini, 7.2 N the Plus. With 7.5 A through one foot of the Mini and 10 milliohm (assumed; the calculated value of clean gold on nickel is 2 to 3) it makes 0.6 W; 13.5 A through one foot of the Plus, 1.8 W: the Nest watches the temperature and lowers the current over 60 C. In the cones a spring must be softer than a quarter of the weight, or it lifts the drone: under 21 N for the Pro.
+* A fan under the deck blows up at the drone while it charges. 12 V, IP67: 92 mm (S, M), 120 mm (L).
+* Mains: 35, 44, 225, 397 and 1270 W, from the Nano to the Pro. Add about 25 W for the video module, the network switch and the beacon.
 * It cuts in 10 ms if the current jumps, if a contact passes 60 C, or if the drone reports a problem.
 * 50.4 V is close to the limit of what is considered safe to touch when wet. The L size needs an electrical safety review.
 
-### Landing beacon of the Nest S
+### Landing beacon of the Nests S and M
 
 Not measured. The sensor's full data sheet is not in our hands: its values are to confirm.
 
@@ -183,25 +182,25 @@ Not measured. The sensor's full data sheet is not in our hands: its values are t
 | Points | 5 infrared LED, 850 nm, 90 degrees or wider, at (60, 40), (60, -40), (-60, 40), (-60, -40) and (110, 0) mm from the centre, x towards the swallow. Exact to 0.5 mm |
 | Light | 0.35 A each, steady; all off for 0.1 s in every second, so that the drone can tell them from reflections of the sun |
 | When | Whenever no drone stands on the deck. No radio order is needed |
-| Sensor in Micro and Mini | PixArt PAJ7025R3 on a board of 12 x 12 mm, SPI to Ave: D2 chip select, D3 clock, D9 MISO, D10 MOSI, 3.3 V |
+| Sensor in Nano, Micro, Mini and Plus | PixArt PAJ7025R3 on a board of 12 x 12 mm, SPI to Ave: D2 chip select, D3 clock, D9 MISO, D10 MOSI, 3.3 V |
 | It gives | Up to 16 points, field of 141 degrees (seller). Design values: 50 Hz, 40 ms with Ave, 0.3 degree of noise |
-| Place in the drone, from its centre | Micro: 6 mm forward. Mini: 78 mm left, in the left wing |
+| Place in the drone, from its centre | Nano: 27 mm forward. Micro: 6 mm forward. Mini: 78 mm left, in the left wing. Plus: 126 mm back and 24 mm left |
 | Range, calculated | 8 m over concrete in full sun, with 5 points as one; the points separate under about 2.5 m |
-| Height | From the distance between the points under 2.5 m; above, from the lidar of the flow sensor: 6 m Micro, 12 m Mini |
+| Height | From the distance between the points under 2.5 m; above, from the lidar of the flow sensor: 6 m Nano and Micro, 12 m Mini |
 | To ArduPilot | `LANDING_TARGET`, `PLND_TYPE` 1. Lost target: climb and retry, three times, then the safe place |
 
-### Strip switch board of the Nest S
+### Strip switch board of the Nests S and M
 
-**Specification for the board designer.** It joins the charger to the right strips and to no other. It is made for 13 strips and 13.5 A, so that the Nest M can use the same board; the Nest S uses 12.
+**The board is drawn, never built: [how it works](boards/nest-strips/README.md).** This is what it must do. It joins the charger to the right strips and to no other. It is made for 13 strips and 13.5 A, so that both sizes use the same board: Nest M all 13, Nest S 12.
 
 | | |
 |---|---|
-| Outputs | 13 strips, each +, - or off. M3 ring terminals in two rows on the long edges, wires bent down, 1.5 mm2 (S) or 2.5 mm2 (M) |
-| Voltage | 25.2 V normal, 30 V working, parts of 40 V or more, a surge diode at each strip |
+| Outputs | 13 strips, each +, - or off. M3 ring terminals in two rows on the long edges, wires bent down, 1.5 mm2 (S) or 2.5 mm2 (M). Strips 1 to 7 on one long edge; 8 to 13, charger + and charger - on the other |
+| Voltage | 25.2 V normal. It opens over 25.9 to 29.2 V. Parts of 40 V or more, a surge diode at each strip |
 | Current of a strip | 13.5 A without end. 5 milliohm or less for each transistor |
-| Inputs | Charger + and -. 12 V for logic, fan and beacon, **isolated from the charger**: both minuses join only on this board |
-| To the controller | 2x7 box header of 2.54 mm, with key and lock |
-| Size | 100 x 80 x 20 mm at most, in the controller box, coated. 4 x M3 near the short sides |
+| Inputs | Charger + and -. 12 V for logic, fan and beacon, 1.1 A or more, **isolated from the charger**: both minuses join only on this board. **Charger wires changed over are not protected**: rings of two colours, and measure before you screw them |
+| To the controller | 2x7 box header of 2.54 mm, with a key but no lock: tie the cable down |
+| Size | 100 x 80 x 20 mm at most, in the controller box, coated. 4 x M3 at 46 mm and 18 mm from its centre |
 | Also on it | Fan switch 12 V 0.6 A; beacon driver 0.35 A for five LED in series, 10.5 V at most, with a fault signal if one is open; 4 thermistors of 10 k glued under the strips; a voltage reading on every strip |
 
 **Safety in hardware, not only in the program**
@@ -209,17 +208,17 @@ Not measured. The sensor's full data sheet is not in our hands: its values are t
 1. All outputs are off without supply, in reset, and if the beat of the enable line stops for 100 ms. The beat comes from the safety loop of the program, never from a timer. A restart erases the old orders.
 2. A strip can never be + and - at once.
 3. **If a strip is +, a gate blocks - on it and on its two neighbours, and the other way round.** So one strip at least is always off between + and -, and a foot over a gap can only join two strips of the same sign.
-4. One switch in the common + line, apart from the strips. It opens by itself over the current limit in 10 microseconds, **and when the charger falls under 9 V**: a charger that limits its current never reaches the trip in a short.
+4. One switch in the common + line, apart from the strips. It limits the current (Nest S 9.7 to 12.3 A, M 16.2 to 20.5 A, calculated) and opens; a hard short opens it in about 1 microsecond. **It also opens when the charger falls under 9.2 to 9.7 V**: a charger that limits its current never reaches the trip in a short.
 5. A wire from the controller switches the **charger** off, in case the common switch stays closed.
-6. A resistor of 100 k from each strip to -, so that nothing floats.
+6. 115 k from each strip to -, so that nothing floats.
 
 **Before a charge, in this order**
 
-1. **Test of the switches.** Each transistor alone at 5 V: does it open and close? One that stays closed: no charge, tell the server.
-2. **Scan.** 3.3 V through 10 k to one strip, one other strip to -, read, all pairs and both directions, under 200 ms. Strips under feet of the same side read near zero to each other. Between the sides one direction reads the resistor of the drone, within 10 %; the other reads the surge diode of its charge board, about 0.6 V. **That shows which side is +.** Every charge board must have that diode.
-3. **Leak.** Every pair without a foot must read over 100 k. If not, the deck is wet with salt or dirty: no charge, fan for 5 minutes, scan again; after three times, tell the server.
+1. **Test of the switches.** Each transistor alone, with 12 V through 10 k: does it open and close? The gates forbid + and - on neighbours: put one strip to + and look at the one beside it. One that stays closed: no charge, tell the server.
+2. **Scan.** 12 V through 10 k, 1.2 mA at most, to one strip, one other strip to -, read, all pairs and both directions, under 200 ms. Strips under feet of the same side read near zero to each other. Between the sides one direction reads the resistor of the drone, within 10 %; the other reads the surge diode of its charge board, about 0.6 V. **That shows which side is +.** Every charge board must have that diode.
+3. **Leak.** Between strips without a foot, only the 115 k of the board may draw current, and a strip between them must stay at 0 V. If not, the deck is wet with salt or dirty: no charge, fan for 5 minutes, scan again; after three times, tell the server.
 4. **Neighbours.** If the two sides do not leave one strip free between them, the drone stands too much across: no charge, tell the drone to land again.
-5. **Answer.** The drone must say by radio that it stands on this Nest, with its motors off.
+5. **Answer.** The drone must say by radio that it stands on this Nest, with its motors off **and no pilot in command**: a drone armed by hand also says mode 0. Wait 5 s, and 10 s more if a message is lost.
 6. **Polarity.** With 50 mA at most, the strips must rise over 5 V in 100 ms. If they stay under 2 V, the drone is reversed or something is shorted: off. The drone must say the voltage at its feet, and it must be positive.
 7. **Leak at full voltage**, in the second before the drone closes its board: only its resistor may draw current.
 8. Then the full current, rising over 2 s.
@@ -230,7 +229,7 @@ Not measured. The sensor's full data sheet is not in our hands: its values are t
 * Every 5 minutes 50 ms of pause and a new scan.
 * Voltage of the Nest less voltage at the drone, divided by the current: over 100 milliohm it asks for cleaning, over 200 it lowers the current to a quarter.
 * No answer from the drone for 30 s: 0.2C, as before. It never **starts** without an answer.
-* A charger that stays at 25.2 V would harm a Micro, and nothing in the Nest can know it. **The charge board of the Micro must cut at its own limit**, 17.4 V.
+* A charger that stays at 25.2 V would harm a Nano or a Micro, and nothing in the Nest can know it. **The charge board of each must cut at its own limit**: 13.05 V the Nano, 17.4 V the Micro.
 
 **Leak, calculated.** The strip that is off is metal, so water only has to cross two gaps of 3 mm. At 25.2 V and a film of 0.3 mm: clean rain 6 mA, rain on salt dust 60 mA, sea water 3 A.
 
@@ -244,12 +243,12 @@ It takes the current of the four feet to the battery, keeps the cells equal and 
 
 | | Nano | Micro | Mini | Plus | Pro |
 |---|---|---|---|---|---|
-| Space, x, y, z | 14 x 10 x 3 mm | 14 x 24 x 3 mm | 32 x 20 x 5 mm | 20 x 32 x 7 mm | 22 x 45 x 10 mm |
-| Where | Over Pluma | In the board rack under the hood | Right wing | Tray in the tail | On the plate, right side, behind the first fan |
+| Space, x, y, z | 10 x 14 x 3 mm | 14 x 24 x 3 mm | 32 x 20 x 5 mm | 20 x 32 x 7 mm | 22 x 45 x 10 mm |
+| Where | In the tail, under the battery | In the board rack under the hood | Right wing | Tray in the tail | On the plate, right side, behind the first fan |
 | Mass, with foot wires | 2 g | 3 g | 8 g | 12 g | 25 g |
 | Cells | 3S LiHV | 4S LiHV | 6S | 6S3P | 2 x 6S in series |
 | Full voltage | 13.05 V | 17.4 V | 25.2 V | 25.2 V | 2 x 25.2 V |
-| Charging current | 1.1 A | 1.7 A | 7.5 A | 13.5 A | 22 A |
+| Charging current | 1.7 A | 1.7 A | 7.5 A | 13.5 A | 22 A |
 | From 20 to 90 %, shade, 20 C | 28 min | 28 min | 34 min | 51 min | 47 min |
 | The same at 35 C | 28 min | 28 min | 35 min | 51 min | 65 min |
 | Full current up to, zero at (pack) | 40, 45 C | 40, 45 C | 50, 60 C | 50, 60 C | 40, 45 C |
@@ -273,7 +272,7 @@ It takes the current of the four feet to the battery, keeps the cells equal and 
 | | Camera | Sees | Plug |
 |---|---|---|---|
 | Nano, Micro | OV3660 on the XIAO | Forward, about 66 degrees | On the board |
-| Micro, Mini | Infrared landing sensor, only points of light | Down, 141 degrees (seller) | SPI to Ave |
+| Nano, Micro, Mini, Plus | Infrared landing sensor, only points of light | Down, 141 degrees (seller) | SPI to Ave |
 | Mini | Visible and 256 x 192 thermal | Forward | MIPI 22 pins, USB 2.0 |
 | Plus | 2 fisheyes of 220 degrees, top and bottom; camera of 90 degrees and thermal in front | All around | 2 x MIPI, USB |
 | Pro | The same, and a gimbal with 10x zoom | All around and far | Ethernet for the gimbal |
@@ -285,7 +284,7 @@ The Pro's gimbal sits under the chin on its own upper plate: 4 x M2.5 at 60 mm a
 
 | | Battery | Plug | Rails |
 |---|---|---|---|
-| Nano | 3S LiHV 550 mAh | XT30 | 5 V 2 A from the autopilot |
+| Nano | 3S LiHV 850 mAh | XT30 | 5 V 2 A from the autopilot |
 | Micro | 4S LiHV 850 mAh | XT30 | 5 V 2 A from the autopilot |
 | Mini | 6S1P 21700, 5 Ah | XT60 | 5 V 2 A autopilot, 5 V 3 A computer |
 | Plus | 6S3P 21700, 15 Ah | XT90 | 5.2 V for the autopilot, 19 V for the computer, 12 V 2 A |
@@ -301,7 +300,8 @@ The computer never shares a rail with the autopilot.
 | Joint at both ends | Sleeve 88.9 x 4 mm, six M10 set screws at 25 Nm and one M10 bolt through |
 | Base plate | 300 x 300 x 12 mm, 4 x M20 on 210 x 210 mm |
 | Head plate | 150 x 150 x 8 mm, 4 x M10 on 110 x 110 mm |
-| Supply | PoE++ (802.3bt, 60 W) on one cable, or 24 V DC |
+| Supply | PoE++ type 4 (802.3bt, 90 W at the source, 71 W at the tower) on one cable, or 24 V DC, 100 W. A 60 W port is not enough: tower and lamp take 51 W, and nothing would be left to charge the battery |
+| Computer | NVIDIA Jetson Orin Nano 8 GB, 18 W, on its own 19 V converter |
 | ARIS | ARIS Classic, 76 x 50 mm, 4 x M2.5, radio 1 backbone, radio 2 (SX1276 in the slot) flock |
 | Coaxial | 2 x N male, LMR-400, with a gas arrester at the box |
 | Earth | 16 mm2 copper, by an electrician |
@@ -312,7 +312,7 @@ The radio cannot be seen, so its marking is on the case. The rules are those of 
 
 | | Plate | Place |
 |---|---|---|
-| Nano | 27 x 18 mm | Under the battery cradle |
+| Nano | 27 x 18 mm | Belly |
 | Micro | 28 x 18 mm | Belly |
 | Mini | 36 x 22 mm | Belly |
 | Plus | 44 x 28 mm | Belly |

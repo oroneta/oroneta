@@ -271,6 +271,8 @@ export class Http {
     if (key === "POST /api/routes") {
       const u = this.need(req, "operator", from), r = b.addRoute((await this.body(req, RouteBody)) as Omit<Route, "id">, u.email);
       store.put("route", r);
+      /* With it, which parts of the patrols have no picture. */
+      this.push({ t: "snapshot", data: b.snapshot(this.o.speed) });
       return this.json(res, 200, r);
     }
     const route = /^DELETE \/api\/routes\/([\w-]{1,40})$/.exec(key);

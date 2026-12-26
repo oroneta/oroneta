@@ -22,7 +22,7 @@ export interface Cells { air: number; hot: number; cool: number; home: number; f
  * In the nest, in the shade with its fan: hardware/calc/charge.py. `cool` is what Ave does (hot_cells_c in firmware/ave). All calculated.
  */
 export function cellsOf(m: DroneModel, air: number): Cells | undefined {
-  return m.code === "QN035" ? { air, hot: 40, cool: 34, home: 43, fly: air + 25, flyMin: 19, nest: air + 1, nestMin: 10 } : undefined;
+  return m.code === "QN035" ? { air, hot: 40, cool: 38, home: 43, fly: air + 25, flyMin: 19, nest: air + 1, nestMin: 10 } : undefined;
 }
 /** Minutes to charge from 20 to 90 %, and from 20 to 99 %. The last part is slow. */
 export interface Charge { to90: number; to99: number }

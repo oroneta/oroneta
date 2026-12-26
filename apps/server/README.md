@@ -80,13 +80,12 @@ If the four were continuous: time with a drone on its line and in contact, lowes
 | | Quays, mean | Quays, worst day | Days under 95 % | Longest gap | North rounds kept, mean and worst day | South | High watch |
 |---|---|---|---|---|---|---|---|
 | 18 drones, 20 C | 99.0 % | 97.7 % | 0 | 2.3 min | 98.1 %, 84.0 % | 99.9 %, 95.8 % | 99.6 %, 93.8 % |
-| 18 drones, 35 C | 99.0 % | 98.2 % | 0 | 2.2 min | 98.6 %, 95.7 % | 99.7 %, 95.8 % | 98.1 %, 87.5 % |
-| 19 drones, 35 C: 1 Mini more at the fishing dock | 99.0 % | 97.5 % | 0 | 2.3 min | 98.3 %, 91.7 % | 99.9 %, 95.8 % | 99.6 %, 93.8 % |
+| 18 drones, 35 C | 99.0 % | 98.2 % | 0 | 3.2 min | 97.6 %, 91.3 % | 99.9 %, 95.8 % | 98.6 %, 93.8 % |
 
 The warehouse and the fishing dock kept every round. With `spec/fleet.json` of 26 December: the new Pro, Plus, Mini and Micro.
 
 **The figure to promise, with one incident every 30 minutes or fewer, up to 35 C.** The quays 97 % of each day, and 95 % of the rounds as the mean of a month. Not of each day: in 1 of 30 the north kept only 84 %.
-**The 19th drone is no longer needed for the heat.** Before 26 December, 18 drones at 35 C kept the quays only 90 % of each day. The new Plus and Micro charge as fast at 35 C as at 20 in the calculations, and rounds are no longer lost for lack of battery at their end.
+**The 19th drone is not needed for the heat, but the limit of the Micro is.** Over 40 C in its cells it does not take off, and it may again at 38 C. With the first rule, 34 C, it never could on a day of 35 C: the quays fell to 77 % on the worst day, and one Mini more only brought them to 87 %. Its temperatures come from [its page](../../hardware/qn035/README.md#heat-what-the-program-must-do): full sun in the air, shade and fan in the nest. Without shade this figure does not hold. The other models have no such limit here.
 Use a month of days for these figures: with two days it is easy to be lucky.
 
 **Stage 1, the first sale.** [`port-llevant-stage1.json`](../../spec/port-llevant-stage1.json) is the same port with 3 Centinelas, 5 nests, 5 Mini and 2 Plus. Two of the Mini are spares, ready in the nests of the container terminal and the fuel terminal. It comes from `node scripts/build-stage1.ts`.
@@ -145,6 +144,16 @@ A drone may hear the flock without being heard. After 30 s the server calls it b
 
 **When a Centinela fails.** Without the site network, it repeats nearby the orders that it hears on the backbone radio.
 If it goes down and leaves an area without radio, a Plus or a Pro goes there and repeats. Only single orders fit through a relay. A patrol does not, nor a flight with corners on its way.
+
+**Where the picture arrives.** Every Centinela and every nest with a cable carries a video module. The 420 m of range are assumed, for both. A nest is low, so its antenna needs a post and a clear view.
+An alarm in a place without a picture says so (`noPicture`), and the site lists those parts of the patrols. The drone records there, and its alerts arrive.
+
+| Outdoor patrols without a picture | Centinelas only | With the nests | To close them all |
+|---|---|---|---|
+| Port, 18 drones | 6.6 km of 19.8 | 1.9 km | 3 modules: beyond the south gate, on the outer south breakwater and at the east end of the quays |
+| Stage 1 | 3.9 km of 8.8 | 1.6 km | 4 modules: at the west fence, near the breakwater nest, inside the south gate and on the south breakwater |
+
+Nobody has looked whether those places have power and a network. The modules are 90 EUR each, without antenna, post or cable.
 
 **Moving a drone by steps.** `POST /api/drones/:id/step`: forward, back, left, right (5, 10 or 25 m from where the nose points), up, down (5 m), turn (15 or 45 degrees).
 A step is an ordinary GO, LOOK or HOLD, with the same checks. One at a time. What does not fit is refused with the reason and the largest size that fits. `GET .../steps` says it before, without sending anything.

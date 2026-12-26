@@ -6,7 +6,7 @@ Parts cost about **986 EUR** at the price of one unit, without printing service,
 
 ## 1. Before you pay
 
-* Landing sensor: **no full data sheet found.** Try one on a table against the beacon, in sun and over wet strips, before you make its board.
+* **Do not order the board of the landing sensor** before the [table test](../PRODUCTION.md#step-one-the-landing-sensor-on-a-table) has passed. We have no full data sheet.
 * Halt is not finished yet. **Without it, this drone does not fly free.**
 * Pluma Duo is a target: 36 x 36 mm and 9 g.
 * It passes 900 g, so it changes legal class. See the regulation page.

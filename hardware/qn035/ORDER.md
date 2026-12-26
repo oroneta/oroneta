@@ -8,7 +8,7 @@ Parts cost about **469 EUR** at the price of one unit, without printing service,
 
 * **The real mass.** 250 g is the line of the law: weigh the parts before you glue them.
 * The motor's screw circle of 9 mm: measure it before printing the pods.
-* Landing sensor: **no full data sheet found.** Try one on a table against the beacon, in sun and over wet strips, before you make its board.
+* **Do not order the board of the landing sensor** before the [table test](../PRODUCTION.md#step-one-the-landing-sensor-on-a-table) has passed. We have no full data sheet.
 * Do not leave it switched on in the sun without a Nest or wind: see [the figures](README.md#time-heat-and-arms).
 * Fit one pod, one leg and one sleeve before you print all four.
 

@@ -69,7 +69,7 @@ export class Engine {
   giveBack(drone: string): void { this.app.bandada.giveBack(drone, this.user); }
   decide(incident: string, state: "confirmed" | "dismissed", note?: string): Incident { return this.app.bandada.decide(incident, state, note, this.user); }
   verify(incident: string): Incident { return this.app.bandada.verify(incident, this.user); }
-  addRoute(r: Omit<Route, "id">): Route { return this.app.bandada.addRoute(r, this.user); }
+  addRoute(r: Omit<Route, "id">): Route { const saved = this.app.bandada.addRoute(r, this.user); this.o.push({ t: "snapshot", data: this.snapshot() }); return saved; }
   removeRoute(id: string): void { this.app.bandada.removeRoute(id, this.user); this.o.push({ t: "snapshot", data: this.snapshot() }); }
   trigger(event: SimEvent): void {
     this.write(this.user, "Simulator event", { event });

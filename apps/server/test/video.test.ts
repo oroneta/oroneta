@@ -32,3 +32,8 @@ test("an alarm where no video arrives says so, and one with a picture does not",
     assert.match(i.noPicture!, /^No live picture there/); assert.ok(b.app.bandada.drones().filter((d) => d.taskId === i.id).every((d) => !d.video));
   } finally { b.app.close(); }
 });
+
+test("the panel knows which nests are inside a building", async () => {
+  const b = await bench({ radio: "model" });
+  try { assert.deepEqual(b.app.bandada.nests().filter((n) => n.indoor).map((n) => [n.id, n.size]), [["NI-10", "S"]]); } finally { b.app.close(); }
+});

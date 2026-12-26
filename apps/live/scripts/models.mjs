@@ -6,7 +6,7 @@ const root = new URL("../../../", import.meta.url), here = new URL("../", import
 const MODELS = {
   ...Object.fromEntries(["QN020", "QN035", "QN060", "QN100", "QN210"].map((c) => [c, `hardware/${c.toLowerCase()}/web/${c}.glb`])),
   CENTINELA: "hardware/centinela/web/CENTINELA.glb",
-  ...Object.fromEntries(["XS", "S", "M", "L"].map((s) => [`NEST-${s}`, `hardware/nest/${s.toLowerCase()}/web/NEST-${s}.glb`])),
+  ...Object.fromEntries(["S", "M", "L"].map((s) => [`NEST-${s}`, `hardware/nest/${s.toLowerCase()}/web/NEST-${s}.glb`])),
   PLUMA: "hardware/pluma/renders/pluma.glb",
 };
 /* Pluma may not show the symbol of ARIS Radio, nor the seal of the ARIS Alliance before it is verified (brand/README.md, "ARIS marking").
@@ -14,7 +14,7 @@ const MODELS = {
 const LOOKED_AT = { PLUMA: ["8986f755efe85c84"] };
 /* The model, the picture and the figures of one drone are three files that change at different moments. The page shows them side by side, so they
    go together or the build stops. Look at the drone on the page, compare it with its figures, and then write its new mark here. */
-const TOGETHER = { QN020: ["97ea528ddf3ffae7"], QN035: ["8597356d71281840"], QN060: ["9aff3067eaca2461"], QN100: ["d211e2373b62262a"], QN210: ["f988dfc221d30637"] };
+const TOGETHER = { QN020: ["262256cc66f367f3"], QN035: ["8597356d71281840"], QN060: ["15a8edff2f5c62bc"], QN100: ["fd0c58f7a8606137"], QN210: ["f988dfc221d30637"] };
 
 const apart = [];
 const sha = (...parts) => { const h = createHash("sha256"); for (const x of parts) h.update(x); return h.digest("hex").slice(0, 16); };

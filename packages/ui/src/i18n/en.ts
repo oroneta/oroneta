@@ -97,7 +97,7 @@ export const en = {
     beside: (d: string, nest: string, s: string) => `${d} landed on the safe place next to ${nest}, ${s}. It flies again when somebody puts it back on its nest.`,
     silent: (d: string, t: string) => `Nothing heard from ${d} for ${t}. If it loses the link it returns to its nest by itself.`,
     altitudeNow: "Altitude", speed: "Speed", heading: "Heading", spare: "Flight time to spare", spareNone: "None. It must return", route: "Route", nest: "Nest", heardBy: "Heard by", duty: "Doing",
-    tall: (h: string) => `${h} tall`, working_: "Working", down: "Down", network: "Site network", noNetwork: "Radio only", byRadio: "It is off the site network. It gets orders by radio, from the towers next to it.", airtime: "Airtime, last hour", hears: "Hears", serves: "Serving", noTower: "No tower", camera360: "360 camera", size: (s: string) => `size ${s}`, offline: "Offline", charging: "Charging", length: "Length", nobodyHome: "Empty right now.", videoHere: "Receives video",
+    tall: (h: string) => `${h} tall`, working_: "Working", down: "Down", network: "Site network", noNetwork: "Radio only", byRadio: "It is off the site network. It gets orders by radio, from the towers next to it.", airtime: "Airtime, last hour", hears: "Hears", serves: "Serving", noTower: "No tower", camera360: "360 camera", size: (s: string) => `size ${s}`, indoor: "Indoors", offline: "Offline", charging: "Charging", length: "Length", nobodyHome: "Empty right now.", videoHere: "Receives video",
   },
   incident: {
     gone: "That incident is no longer here.", confidence: (c: string) => `Confidence ${c}`, openCamera: "Open the camera", from: (d: string) => `From ${d}`, noView: "No camera can show this place right now. Send a drone to look.",

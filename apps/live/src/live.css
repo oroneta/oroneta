@@ -46,6 +46,7 @@ main{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-
 .fields td{padding:6px 10px 6px 0}.fields td:first-child{font-weight:700;white-space:nowrap}.fields td:last-child{color:var(--text-2)}
 .fields td:nth-child(3){font:500 12.5px ui-monospace,Menlo,monospace;overflow-wrap:anywhere}.fields .on td{background:var(--surface-2)}
 
+.family{display:block;width:100%;height:auto;border-radius:var(--radius);background:#17161f}
 .show{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(300px,1fr);gap:16px;align-items:start}
 .viewer{user-select:none;-webkit-user-select:none;position:relative;height:min(62vh,560px);background:radial-gradient(ellipse at 50% 35%,#2b2938,#17161f 75%);border-radius:var(--radius);overflow:hidden;cursor:grab}
 .viewer:active{cursor:grabbing}.viewer canvas{display:block}.viewer:focus-visible{outline-offset:-3px}

@@ -1251,7 +1251,7 @@ export class Bandada {
   nests(): Nest[] {
     return this.world.file.nests.map((n) => {
       const home = [...this.known.values()].filter((k) => k.spec.nest === n.id && k.state?.mode === "nest"), occupants = home.map((k) => k.spec.id);
-      return { id: n.id, name: n.name, pos: n.pos, size: n.size, bays: n.bays, occupants, ...(occupants[0] ? { occupant: occupants[0] } : {}), charging: home.some((k) => k.state!.battery < 100), online: true, ...(n.video ? { video: true } : {}) };
+      return { id: n.id, name: n.name, pos: n.pos, size: n.size, ...(n.indoor ? { indoor: true as const } : {}), bays: n.bays, occupants, ...(occupants[0] ? { occupant: occupants[0] } : {}), charging: home.some((k) => k.state!.battery < 100), online: true, ...(n.video ? { video: true } : {}) };
     });
   }
   setDuty(id: string, pct: number): void { const s = this.sentinels.find((x) => x.id === id); if (s) s.dutyPct = pct; }

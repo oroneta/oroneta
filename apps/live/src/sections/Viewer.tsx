@@ -11,7 +11,8 @@ export function Viewer({ ids, cell, label, names = {} }: { ids: string[]; cell: 
   const host = useRef<HTMLDivElement>(null), stage = useRef<Stage | null>(null);
   const [near, setNear] = useState(false), [state, setState] = useState<"loading" | "ok" | "failed">("loading"), [labels, setLabels] = useState<Label[]>([]), [again, setAgain] = useState(0);
   const key = ids.join();
-  useEffect(() => { const o = new IntersectionObserver(([e]) => { if (e?.isIntersecting) { setNear(true); o.disconnect(); } }, { rootMargin: "200px" }); o.observe(host.current!); return () => o.disconnect(); }, []);
+  // The page scrolls inside <main>: without it as root, the margin does nothing.
+  useEffect(() => { const o = new IntersectionObserver(([e]) => { if (e?.isIntersecting) { setNear(true); o.disconnect(); } }, { root: host.current!.closest("main"), rootMargin: "200px" }); o.observe(host.current!); return () => o.disconnect(); }, []);
   useEffect(() => {
     if (!near) return;
     let dead = false;

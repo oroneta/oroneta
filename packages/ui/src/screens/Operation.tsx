@@ -337,7 +337,7 @@ function PlaceCard({ kind, id }: { kind: "sentinel" | "nest" | "vessel"; id: str
     const inside = new Set(n.occupants ?? (n.occupant ? [n.occupant] : [])), here = snap.drones.filter((d) => inside.has(d.id));
     return (
       <section className="card selected" aria-label={n.name}>
-        <header><div><h2>{n.name}</h2><small>{n.id} · {t.ops.size(n.size)}</small></div>{close}</header>
+        <header><div><h2>{n.name}</h2><small>{n.id} · {t.ops.size(n.size)}{n.indoor && ` · ${t.ops.indoor}`}</small></div>{close}</header>
         <p className="status"><Pill tone={n.online ? "ok" : "bad"}>{n.online ? t.ops.working_ : t.ops.offline}</Pill>{n.charging && <Pill tone="info">{t.ops.charging}</Pill>}{n.video && <Pill tone="idle">{t.ops.videoHere}</Pill>}</p>
         {here.length ? <ul className="many">{here.map((d) => <li key={d.id}><DroneLine d={d} onClick={() => selectDrones([d.id])} /></li>)}</ul> : <p className="quiet">{t.ops.nobodyHome}</p>}
       </section>

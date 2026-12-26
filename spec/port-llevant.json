@@ -2618,7 +2618,12 @@
    ],
    "size": "L",
    "bays": 1,
-   "exit": "n"
+   "exit": "n",
+   "headingDeg": 0,
+   "safePlace": [
+    39.7484139,
+    -0.1788795
+   ]
   },
   {
    "id": "NI-02",
@@ -2629,7 +2634,12 @@
    ],
    "size": "L",
    "bays": 1,
-   "exit": "n"
+   "exit": "n",
+   "headingDeg": 0,
+   "safePlace": [
+    39.7442747,
+    -0.1682475
+   ]
   },
   {
    "id": "NI-03",
@@ -2640,7 +2650,12 @@
    ],
    "size": "M",
    "bays": 2,
-   "exit": "s"
+   "exit": "s",
+   "headingDeg": 180,
+   "safePlace": [
+    39.7537499,
+    -0.1770102
+   ]
   },
   {
    "id": "NI-04",
@@ -2651,7 +2666,12 @@
    ],
    "size": "M",
    "bays": 1,
-   "exit": "n"
+   "exit": "n",
+   "headingDeg": 0,
+   "safePlace": [
+    39.753579,
+    -0.1625225
+   ]
   },
   {
    "id": "NI-05",
@@ -2662,7 +2682,12 @@
    ],
    "size": "M",
    "bays": 1,
-   "exit": "s"
+   "exit": "s",
+   "headingDeg": 180,
+   "safePlace": [
+    39.7454265,
+    -0.1816836
+   ]
   },
   {
    "id": "NI-06",
@@ -2673,7 +2698,12 @@
    ],
    "size": "S",
    "bays": 3,
-   "exit": "s"
+   "exit": "s",
+   "headingDeg": 180,
+   "safePlace": [
+    39.7517253,
+    -0.1767765
+   ]
   },
   {
    "id": "NI-07",
@@ -2684,7 +2714,12 @@
    ],
    "size": "S",
    "bays": 2,
-   "exit": "n"
+   "exit": "n",
+   "headingDeg": 0,
+   "safePlace": [
+    39.748036,
+    -0.1729209
+   ]
   },
   {
    "id": "NI-08",
@@ -2695,7 +2730,12 @@
    ],
    "size": "S",
    "bays": 3,
-   "exit": "s"
+   "exit": "s",
+   "headingDeg": 180,
+   "safePlace": [
+    39.7455165,
+    -0.1784122
+   ]
   },
   {
    "id": "NI-09",
@@ -2706,7 +2746,12 @@
    ],
    "size": "S",
    "bays": 2,
-   "exit": "n"
+   "exit": "n",
+   "headingDeg": 0,
+   "safePlace": [
+    39.7440947,
+    -0.1696495
+   ]
   },
   {
    "id": "NI-10",
@@ -2717,7 +2762,8 @@
    ],
    "size": "XS",
    "bays": 2,
-   "exit": "e"
+   "exit": "e",
+   "headingDeg": 90
   }
  ],
  "drones": [
@@ -2784,7 +2830,7 @@
    "model": "QN035",
    "nest": "NI-09",
    "bay": 0,
-   "layerM": 36,
+   "layerM": 42,
    "battery": 88
   },
   {
@@ -2795,7 +2841,7 @@
    "model": "QN035",
    "nest": "NI-09",
    "bay": 1,
-   "layerM": 36,
+   "layerM": 42,
    "battery": 100
   },
   {
@@ -2806,7 +2852,7 @@
    "model": "QN060",
    "nest": "NI-06",
    "bay": 1,
-   "layerM": 36,
+   "layerM": 42,
    "battery": 100
   },
   {
@@ -2817,7 +2863,7 @@
    "model": "QN060",
    "nest": "NI-06",
    "bay": 2,
-   "layerM": 48,
+   "layerM": 42,
    "battery": 100
   },
   {
@@ -2828,7 +2874,7 @@
    "model": "QN060",
    "nest": "NI-08",
    "bay": 0,
-   "layerM": 48,
+   "layerM": 42,
    "battery": 94
   },
   {
@@ -2872,7 +2918,7 @@
    "model": "QN100",
    "nest": "NI-04",
    "bay": 0,
-   "layerM": 72,
+   "layerM": 78,
    "battery": 100
   },
   {
@@ -2883,7 +2929,7 @@
    "model": "QN100",
    "nest": "NI-05",
    "bay": 0,
-   "layerM": 72,
+   "layerM": 78,
    "battery": 100
   },
   {
@@ -2894,7 +2940,7 @@
    "model": "QN100",
    "nest": "NI-03",
    "bay": 1,
-   "layerM": 84,
+   "layerM": 96,
    "battery": 91
   },
   {
@@ -2905,7 +2951,7 @@
    "model": "QN210",
    "nest": "NI-01",
    "bay": 0,
-   "layerM": 84,
+   "layerM": 96,
    "battery": 100
   },
   {
@@ -2916,7 +2962,7 @@
    "model": "QN210",
    "nest": "NI-02",
    "bay": 0,
-   "layerM": 84,
+   "layerM": 96,
    "battery": 100
   }
  ],

@@ -1,6 +1,6 @@
 import type { LatLon, ModelCode, Route } from "@oroneta/contract";
 import { useMemo, useState } from "react";
-import { api, Dialog, dist, DroneGlyph, duration, Empty, go, Icon, Kept, MapView, metres, MODEL_NAME, nodeName, t, theMap, toast, useCanAct, useIsOperator, usePad, useStore } from "@oroneta/ui";
+import { api, Dialog, dist, DroneGlyph, duration, Empty, go, Icon, Kept, MapView, metres, MODEL_NAME, nodeName, obeys, t, theMap, toast, useCanAct, useIsOperator, usePad, useStore } from "@oroneta/ui";
 
 const w = t.routes;
 const length = (p: LatLon[], loop: boolean) => p.reduce((s, x, i) => s + (i ? dist(p[i - 1]!, x) : 0), 0) + (loop && p.length > 2 ? dist(p.at(-1)!, p[0]!) : 0);
@@ -91,7 +91,7 @@ export function RoutesScreen() {
 }
 function RouteFly({ route, preset, fly, edit, drop }: { route: Route; preset: string[]; fly(r: Route, d: string[]): void; edit(): void; drop(): void }) {
   const drones = useStore((s) => s.snap!.drones), canAct = useCanAct(), [who, setWho] = useState(preset[0] ?? "");
-  const fit = drones.filter((d) => d.mode !== "fault" && d.mode !== "lost" && (!route.models?.length || route.models.includes(d.model)));
+  const fit = drones.filter((d) => d.mode !== "fault" && d.mode !== "lost" && obeys(d) && (!route.models?.length || route.models.includes(d.model)));
   return (
     <div className="route-fly">
       <label>{w.drone}<select value={who} onChange={(e) => setWho(e.target.value)}><option value="">{w.choose}</option>{fit.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</select></label>

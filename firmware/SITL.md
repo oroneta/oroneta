@@ -6,13 +6,13 @@ ArduPilot SITL is the code of the autopilot with simulated motors, sensors and a
 |---|---|
 | Program | ArduCopter **4.7.3**, stable, for Linux x86-64 |
 | sha256 | `37e8502e9dd7ed19f4e825c37e2992f4128d41f1cc92837c1dc07a172b62cb1e` |
-| Computer | A Mac with Apple silicon, so the processor is emulated. One group at a time. `flight`, `alone`, `level` and `reserved` on 25 December 2026, with the code of today. `link`, `battery`, `zone`, `zone-battery` and `climb` on the 24th, before the camera program and the restart of the radio were added |
+| Computer | A Mac with Apple silicon, so the processor is emulated. One group at a time. The twelve groups in the night of 25 to 26 December 2026, all with the same build. After it, the state got the fields `time` and `pilot`: `flight` and `link` passed again with that build, the other ten were not repeated |
 | Container | `oroneta-sitl`: without network, 1.5 GB of memory at most, read only, removed at the end |
-| Clock | All the times are those of the simulator. It went at 0.954 to 0.998 of a real one. Below 0.95 a run does not count, for good or for bad |
-| Simulated drone | The `+` quadcopter of ArduPilot, without wind. In `level`, one with the mass, speed and battery of a Mini, and 12 m/s of wind |
+| Clock | All the times are those of the simulator. It went at 0.983 to 0.999 of a real one. Below 0.95 a run does not count, for good or for bad: `link` (0.929) and `zone` (0.850) were flown again for that reason |
+| Simulated drone | The `+` quadcopter of ArduPilot, without wind. In `level`, `wind` and `wind-alone`, one with the calculated mass, speed and consumption of the Mini QN060, and 12 m/s of wind |
 
 ```bash
-make sitl SITL=/path/to/arducopter                                       # every group, about 35 minutes, one by one
+make sitl SITL=/path/to/arducopter                                       # every group, about 70 minutes, one by one
 python3 ave/test/sitl.py build/ave_san --bin /path/to/arducopter --only zone      # one
 ```
 
@@ -29,12 +29,15 @@ It downloads nothing. The whole conversation is left in `build/sitl-GROUP.log`.
 | | ROUTE of 4 points | Uploads the mission and passes less than 6 m from each point |
 | | RETURN, without a reserved way | Climbs to 90 m, comes home at 90 m, lands on its nest and disarms |
 | link | The towers go silent in a route without end | It holds, and 60 s later it climbs to 90 m and comes home |
+| link-often | The link is lost at six moments of a route, between corners and near them | It stops within 6 s each time, also from its full speed, and stays |
 | battery | The battery falls in flight, 100 m away | It comes back alone with 73 %, climbs to 90 m and lands with 36 %. The reserve is 25 % |
 | zone | GO across a no-fly zone, or into it | Refused with 4 |
 | | RETURN with the zone in the middle | Flies 311 m to come home from 244 m, at 90 m. No position inside the zone |
 | zone-battery | The same, because the battery falls | It goes round and lands with 20 % or more |
 | alone | **Ave is killed behind the zone** | After 10 s without Ave, ArduCopter comes home by itself, without waiting for the battery alarm: it climbs to 90 m and goes round the real zone. It enters the margin, 15 m wide, which ArduPilot does not know |
-| level | **A Mini at 733 m, 12 m/s against. Ave is killed, and the return after 10 s is off on purpose**: only the battery alarm is left | The alarm sounds at 20 %. It climbs to 90 m, comes home and lands 0.1 m from its nest with 200 mAh, 4 %. It used 16 % |
+| level | **A Mini at 733 m, 12 m/s against. Ave is killed, and the return after 10 s is off on purpose**: only the battery alarm is left | The alarm sounds at 23 %. It climbs to 90 m, comes home and lands 0.1 m from its nest with 580 mAh, 12 %. It used 11 % |
+| wind | **The normal return: a Mini at 733 m, 12 m/s against,** waits there until its battery says that it is time | It comes back with 42 % and lands with 33 %. The rule is 15 % |
+| wind-alone | **The worst that is allowed:** the same, and Ave is killed when it was time to come back | ArduPilot brings it home and it lands with 32 %. The rule is 10 % |
 | climb | From 6 m to 40 m with GO, ORBIT and ROUTE | Up first: 0.3 m sideways, at most, before it is at its height |
 | reserved | The radio dies after a flight with a [reserved way home](../spec/HOME.md). The straight way home is free, and is not the reserved one | It comes home by the reserved lines, never more than 1.5 m from them, and never higher than 25.6 m on a way at 25 m. The straight way is up to 81 m away |
 
@@ -44,6 +47,7 @@ It downloads nothing. The whole conversation is left in `build/sitl-GROUP.log`.
 |---|---|
 | HOLD took the position of that moment. At speed the drone went past, and came back | It brakes with BRAKE and holds where it stops |
 | The battery sum believed that landing was quick. ArduCopter waits 5 s over the nest and does the last 10 m at 0.5 m/s. It landed with 0 % | 1.5 m/s to come down, and 20 s more to land |
+| The position stopped for 2 s. On the way home, Ave gave up its way for good and left the drone to ArduPilot, which climbed 6 m more. While stopping, it went back to an old place | It waits up to 6 s for the position. It brakes meanwhile, and goes on by its way |
 
 In the first run the simulated battery was also badly set. Both things were corrected, and the check of the test is the same.
 
@@ -54,7 +58,11 @@ They are in [`ave/test/copter.parm`](ave/test/copter.parm). A test reads each on
 | Parameter | Value | Why |
 |---|---|---|
 | `RTL_ALT_M` | 90 here | If Ave stops, it first climbs over the obstacles, and then comes home. [Each drone has its own](../spec/HOME.md#off-the-reserved-way) |
-| `RTL_CLIMB_MIN_M` | 6 | If it is already higher: half of the distance between two heights of the server |
+| `RTL_CLIMB_MIN_M` | 6 here, 9 at a site | If it is already higher: half of the distance between two heights of the server |
+| `PLND_ENABLED`, `PLND_TYPE` | 1, 1 | Only with the sensor that looks down: Ave says where the nest is |
+| `PLND_STRICT` | 0 | Ave decides when to go up again. ArduCopter only centres the drone |
+| `PLND_LAG` | 0.05 | Seconds from what the sensor sees to ArduCopter |
+| `PLND_CAM_POS_X`, `PLND_CAM_POS_Y` | 0 | Ave corrects the place of the sensor. In this simulator, these two moved the landing about 10 mm when they had to move it 90 |
 | `RTL_CONE_SLOPE` | 0 | It always climbs. With the cone, near its nest it would cross at the height of others |
 | `FENCE_ENABLE`, `FENCE_TYPE`, `FENCE_ACTION` | 1, 5, 1 | Height and polygons. If it goes out, it returns |
 | `FENCE_ALT_MAX` | 120 | The height limit of the site |
@@ -77,23 +85,32 @@ ArduPilot's own, for when Ave does nothing. `tools/provision` writes them for ea
 
 | Model | Low: comes home | Critical: comes down where it is | Low is enough from | Speed home |
 |---|---|---|---|---|
-| Nano | 20 % | 7 % | 250 m | 5 m/s |
-| Micro | 20 % | 10 to 11 % | 170 to 270 m | 10 m/s |
-| Mini | 20 % | 7 to 8 % | 750 to 940 m | 10 m/s |
-| Plus | 20 % | 6 to 7 % | 1010 to 1190 m | 8 m/s |
-| Pro | 20 % | 4 % | 2260 to 2320 m | 6 m/s |
+| Nano | 23 % | 9 % | 220 m | 5 m/s |
+| Micro | 23 % | 11 to 12 % | 190 to 270 m | 10 m/s |
+| Mini (QN060) | 23 % | 6 to 7 % | 1850 to 2110 m | 10 m/s |
+| Plus | 23 % | 6 % | 2140 to 2240 m | 8 m/s |
+| Pro | 23 % | 4 % | 2770 to 2830 m | 6 m/s |
 
-* **Tried in SITL for one, the Mini** (group `level`): 16 % from 733 m, where the calculation says 19 % from 940 m. The simulated Mini has [our calculated figures](ave/test/mini.json), so this checks the sum, not the drone. It passed its critical level in the last metres, when it was already landing.
-* **It needs a drone that is strong enough.** The standard one of the simulator, which is slower, was carried away by the same wind and never got home. Measure the top speed of each model before trusting its wind limit.
-* **Low is 20 %**, under the 25 % that Ave keeps. Higher, and ArduPilot would take a healthy drone off its reserved way.
+### Three barriers, and what each one leaves
+
+| | When | Lands with |
+|---|---|---|
+| 1. **The normal return**, by Ave | The battery reaches 25 % plus the way home. Ave counts more than the way costs against the wind limit | 25 % by calculation. The rule is 15 % or more |
+| 2. **Ave stops.** The worst that is allowed | ArduPilot comes home after 10 s, with what Ave was keeping | The same, less 10 s. The rule is 10 % or more |
+| 3. **Ave stops and ArduPilot does not notice.** The last resort: two failures at once | 23 % | Anything over 0 %. Only from the distances of the table |
+
+* The 4 % of earlier runs was the third case, by design: the test turns the second barrier off. It is not how a drone comes home.
+* **Low is 23 %**, under the 25 % that Ave keeps. Higher, and ArduPilot would take a healthy drone off its reserved way. If its sum fails by a little, that happens at the end of the way, next to the nest.
 * **So it cannot be enough from every place.** The port is up to 2.3 km across. A Micro would need more than its reserve.
-* That is why the first barrier is another one: **if Ave stops, ArduPilot comes home after 10 s**, with the battery that Ave was keeping for that. Low only counts if both fail.
+* **Cold:** if the charge board says that the battery is under 5 C, Ave keeps 30 % instead of 25 %. With 20 % left, a Mini lifts 1.9 times its weight at 25 C and 1.09 times at -10 C (calculated). ArduPilot's own levels do not change with the cold.
+* `BATT_CAPACITY` is 5 % less than the label, for the age of the battery (assumed).
+* **It needs a drone that is strong enough.** The standard one of the simulator, which is slower, was carried away by the same wind and never got home. Measure the top speed of each model before trusting its wind limit.
 * Critical can put a drone down on water or near people. It is better than a fall, and it belongs in the risk analysis.
 * ArduPilot counts from 100 % when it is switched on. **A drone that starts with a half-empty battery does not know it.** The nest has to charge it before, or tell it.
 
 ## Not tried
 
-* Wind, except in `level`. A wrong position, a bad compass, a motor that fails.
+* Wind, except in `level`, `wind` and `wind-alone`. Gusts. A wrong position, a bad compass, a motor that fails.
 * The real weight, speed and consumption of any Oroneta drone.
 * A return from below the lowest height, and landing in a place that is not the nest.
 * Other versions of ArduCopter. After changing it, all this has to run again.

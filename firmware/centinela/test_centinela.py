@@ -135,12 +135,18 @@ class Decisions(unittest.TestCase):
         w = World()
         w.run(100)
         near, far = w.said(BEACON, 0), w.said(BEACON, 1)
-        self.assertTrue(9 <= len(near) <= 12 and 3 <= len(far) <= 5, (len(near), len(far)))
+        self.assertTrue(9 <= len(near) <= 12 and 4 <= len(far) <= 6, (len(near), len(far)))
         v, t, flags = struct.unpack(">BIB", near[-1]["data"])
-        self.assertTrue(v == 1 and abs(t - w.unix) < 15 and flags == 1)
+        self.assertTrue(v == 1 and abs(t - w.unix) < 15 and flags == 3)         # with internet, and it has heard nobody on the flock for 30 s
+        w.hear(1, DRONE, STATE, of(7, 3, 90))
+        w.run(12)
+        self.assertEqual(w.said(BEACON, 0)[-1]["data"][5], 3)      # by the backbone does not count
+        w.hear(0, DRONE, STATE, of(7, 3, 90))
+        w.run(22)
+        self.assertEqual([w.said(BEACON, n)[-1]["data"][5] for n in (0, 1)], [1, 1])
         w.b.disconnected(w.now)
         w.run(15)
-        self.assertEqual(w.said(BEACON, 0)[-1]["data"][5], 0)
+        self.assertEqual(w.said(BEACON, 0)[-1]["data"][5] & 1, 0)
         w.unix = 5                                  # a computer that has lost its clock does not teach it to the drones
         w.run(15)
         self.assertEqual(w.said(BEACON, 0)[-1]["data"][1:5], bytes(4))
@@ -151,10 +157,27 @@ class Decisions(unittest.TestCase):
         w.hear(0, DRONE, ALERT, b"\x02", auth=0)
         m = w.got("rx")
         self.assertEqual(len(m), 1)
-        self.assertEqual(m[0], {"t": "rx", "type": 1, "hex": of(7, 0, 90).hex(), "hops": 1, "snr": 0, "layer": "bandada", "ms": 0, "at": int(w.unix * 1000), "auth": True})
+        self.assertEqual(m[0], {"t": "rx", "type": 1, "hex": of(7, 0, 90).hex(), "hops": 1, "snr": 0, "layer": "bandada", "ms": 0, "at": int(w.unix * 1000), "auth": True, "from": 7})
         w.run(60)
         duty = w.got("health")[-1]["dutyPct"]
         self.assertTrue(0 < duty < 0.05, duty)      # six BEACONs, over an hour
+
+    def test_whose_radio(self):
+        w = World()
+        w.hear(0, OTHER, STATE, of(9, 3, 90))
+        w.hear(0, DRONE, STATE, of(7, 3, 90))
+        w.hear(1, OTHER, STATE, of(7, 3, 90))       # a Plus says what it heard from 7: the radio is still that of 9, and 7 keeps its address
+        w.hear(1, OTHER, ALERT, b"\xaa")
+        w.hear(1, FIRST, ALERT, b"\xaa")            # never heard before
+        self.assertEqual([m.get("from") for m in w.up if m["t"] == "rx"], [9, 7, 9, 9, None])
+        self.assertEqual((w.b.known[7][0], w.b.known[9][0]), (DRONE, OTHER))
+        self.assertEqual(w.b._layer(DRONE, w.now), 0)
+        w.run(50)
+        w.hear(1, DRONE, STATE, of(7, 3, 90))
+        self.assertEqual(w.b._layer(DRONE, w.now), 1)       # only by the backbone
+        w.run(601)
+        w.hear(0, OTHER, STATE, of(12, 0, 90))      # that module is now in another drone
+        self.assertEqual(w.b.known[12][0], OTHER)
 
     def test_without_internet_it_keeps(self):
         w = World()

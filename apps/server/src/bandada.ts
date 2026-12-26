@@ -11,7 +11,7 @@ import { CoverageMap } from "./coverage.ts";
 import { Corridors, Lease, homeWay, loadLease, saveLease, track, type SavedLease, type Track } from "./corridors.ts";
 import { Dispatch, type SavedOrder, type Target } from "./dispatch.ts";
 import { onBoard, orbitRing } from "./ave.ts";
-import { SEP_H, SEP_V, layers } from "./separation.ts";
+import { SEP_V, layers } from "./separation.ts";
 import { TRIGGER_PCT, climbS, drain, flightPct, groundSpeed, reserve } from "./energy.ts";
 import type { Field, Standing, Uplink } from "./field.ts";
 import { bearing, dist, edgeDist, inside, pathLength, type P, type Poly } from "./geo.ts";
@@ -23,7 +23,9 @@ const ENGINE = "Bandada";
 const WAIT_CONFIRM_MS = 8 * 60_000, WAIT_DISMISS_MS = 45_000;
 const VIDEO_RANGE_M = 420, STALE_MS = 90_000, PAUSE_MS = 10 * 60_000, LOOK_MS = 75_000, /** A round with more than this without seeing does not count. */ UNSEEN_MS = 30_000, /** The cameras have to see for this long before we say so. */ SURE_MS = 60_000, /** A drone sees it, but no second kind of sensor does: after this time a person decides. */ UNSURE_MS = 180_000;
 /** After a landing the engine leaves a drone alone until it has at least this. A person may still use it. */
-const READY_PCT = 88;
+const READY_PCT = 88, WAKE_TTL_S = 120;
+/** Time that a corner costs over flying straight on, from the simulated drones. */
+const CORNER_S = 1.3;
 /** A Centinela is heard well up to here. The mean range of the flock layer is 1021 m. */
 const TOWER_REACH_M = 800;
 /** With the last piece of a patrol done, how long a drone waits in the air for free lines to the next one. */
@@ -31,7 +33,15 @@ const NO_LINES_MS = 90_000;
 /** Longer without a word, and a drone does not count as being on its patrol. */
 const HEARD_MS = 30_000;
 /** Two radios. Without a word on the flock for this long, it is lost for us: in the air it speaks every 5 s, in the nest every 30 s. On the backbone it speaks at least every 5 minutes. */
+/** Room around a drone that a person flies by hand, and half of it above and below. */
+const PILOT_ROOM_M = 80;
 const FLOCK_LOST_MS = 30_000, FLOCK_LOST_NEST_MS = 75_000, FAR_LOST_MS = 11 * 60_000, CALL_MS = 50_000;
+/** Nothing accepted from a drone for this long, and the flock brings an older time: its clock jumped. The flock does not keep messages for minutes. */
+const CLOCK_JUMP_MS = 60_000;
+/** The time that a state carries, 16 bits of seconds, against the clock of the server: made up to 15 s ago, or 5 s ahead. */
+const fresh = (time: number, now: number): boolean => ((Math.floor(now / 1000) - time + 5) & 0xffff) <= 20;
+/** Further than this from all its lines, by its own report: something is wrong. */
+const AWAY_M = 8;
 /** Still at the end of its GO for this long: its "done" got lost. */
 const DONE_LOST_MS = 10_000;
 /** The same alert can come twice, by each radio. */
@@ -55,8 +65,8 @@ type Ways = NonNullable<Drone["link"]["ways"]>;
 interface Known {
   /** Number of the last order that it accepted. */ obeyed: number;
   /** The height that it has now, or likes best. */ layer: number; directAt: number; /** When each radio of its own was last heard, and by whom. */ ways: Ways; /** What is said about its radios now, and when it was last called by the backbone. */ warned: string; calledAt: number; next: Shape | null; then: Then | null; /** It holds here and looks at the incident: there is no free circle around it. */ watch: P | null; /** Holding since. */ waitFrom: number; retryAt: number; off: boolean; /** Why it does not charge. */ noCharge?: string | undefined;
-  spec: DroneSpec; model: Model; air: Airspace; state: State | null; xy: P; at: number; /** When it said that: `at` is when we heard it. */ said: number;
-  link: Drone["link"]; job: Job | null; restUntil: number; target?: P; manual: string | null; /** The order that `manual` comes from. */ manualId: string;
+  spec: DroneSpec; model: Model; air: Airspace; state: State | null; xy: P; at: number; /** When it said that: `at` is when we heard it. */ said: number; /** The time of that state by its own clock, 16 bits of seconds, and whether that clock went right. */ clock: { time: number; agrees: boolean } | null;
+  link: Drone["link"]; /** Since when a person has it on a hand controller. */ pilotAt: number; /** Since when it is on the safe place next to its nest, and not on it. */ beside: number; job: Job | null; restUntil: number; target?: P; manual: string | null; /** The order that `manual` comes from. */ manualId: string;
   /** Somebody moves it by steps. `aim`: when it was last told to turn its nose back, and how many times. */ steps: { by: string; until: number; heading: number; order: Order | null; aim: { at: number; n: number } } | null; ended: { at: number; why: string } | null;
   /** Its last flight order was a circle, so "observe" means moving. */ circling: boolean; /** Its cameras do not see: since when, and since when they see again. */ blind: { since: number; again: number } | null; /** Milliseconds of this piece of patrol without seeing. */ unseen: number; idleSince: number; recalledAt: number;
 }
@@ -115,11 +125,11 @@ export class Bandada {
     this.incidentN = this.incidents.reduce((m, i) => Math.max(m, Number(i.id.slice(2)) || 0), 0);
     for (const spec of world.drones) {
       const air = book.get(spec);
-      this.known.set(spec.id, { manualId: "", steps: null, ended: null, circling: false, blind: null, unseen: 0, obeyed: 0, layer: spec.layerM, directAt: 0, ways: { bandada: null, troncal: null }, warned: "", calledAt: 0, next: null, then: null, watch: null, waitFrom: 0, retryAt: 0, off: false, spec, model: world.model(spec), air, state: null, xy: air.pad, at: 0, said: 0, link: { via: null, hops: 0, snr: 0, lastHeard: 0, layer: null }, job: null, restUntil: 0, manual: null, idleSince: 0, recalledAt: 0 });
+      this.known.set(spec.id, { pilotAt: 0, beside: 0, manualId: "", steps: null, ended: null, circling: false, blind: null, unseen: 0, obeyed: 0, layer: spec.layerM, directAt: 0, ways: { bandada: null, troncal: null }, warned: "", calledAt: 0, next: null, then: null, watch: null, waitFrom: 0, retryAt: 0, off: false, spec, model: world.model(spec), air, state: null, xy: air.pad, at: 0, said: 0, clock: null, link: { via: null, hops: 0, snr: 0, lastHeard: 0, layer: null }, job: null, restUntil: 0, manual: null, idleSince: 0, recalledAt: 0 });
     }
     this.coverage = new CoverageMap(world);
     this.coverage.rebuild(this.outdoor());
-    this.dispatch = new Dispatch(field, { towersFor: (d) => this.towersFor(this.known.get(d)!), obeyed: (d, id) => { this.known.get(d)!.obeyed = id; }, shadowed: (d) => this.shadowed(this.known.get(d)!), flockLost: (d) => this.flockLost(this.known.get(d)!), changed: (order) => { hooks.push({ t: "order", data: order }); hooks.saveOrder(this.dispatch.save(order)); }, result: (order, drone, result, lease) => this.answered(order, drone, result, lease) }, o.now);
+    this.dispatch = new Dispatch(field, { towersFor: (d) => this.towersFor(this.known.get(d)!), obeyed: (d, id) => { this.known.get(d)!.obeyed = id; }, shadowed: (d) => this.shadowed(this.known.get(d)!), farFirst: (d) => this.farFirst(this.known.get(d)!), changed: (order) => { hooks.push({ t: "order", data: order }); hooks.saveOrder(this.dispatch.save(order)); }, result: (order, drone, result, lease, beside) => this.answered(order, drone, result, lease, beside) }, o.now);
     this.dispatch.restore((o.orders ?? []).filter((x) => x.legs.every((l) => world.byId.has(l.drone))), (drone, ids) => this.corridors.of(drone).find((l) => ids.some((id) => l.ids.includes(id))));
     field.events = {
       uplink: (u) => this.uplink(u), txDone: (tag, ok) => this.dispatch.txDone(tag, ok, this.now), sentinel: (id, c) => this.sentinelChanged(id, c),
@@ -143,6 +153,10 @@ export class Bandada {
   /** Heard only through a drone that relays, or a Centinela without the site network. */
   private shadowed(k: Known): boolean { return k.model.radios < 2 && k.link.layer === "troncal" && this.now - k.link.lastHeard < 60_000; }
 
+  /** An order begins by the backbone if the flock has not brought the drone for a while, or no working Centinela is near it: there ARIS needs up to 8 s on the flock to say that a message was lost. */
+  private farFirst(k: Known): boolean {
+    return k.model.radios === 2 && (this.flockLost(k) || !this.sentinels.some((s) => s.online && dist(this.world.frame.toXY(s.pos), k.xy) < TOWER_REACH_M));
+  }
   /** With two radios: heard on the backbone after the last time on the flock, which is long ago. */
   private flockLost(k: Known): boolean {
     const { bandada: near, troncal: far } = k.ways;
@@ -186,8 +200,12 @@ export class Bandada {
     /* ARIS can deliver an old one after a newer one. Whoever says it again may have kept it for 10 s. */
     const said = u.at - u.latencyMs - (own ? 0 : 10_000);
     if (own && said < k.said - 1000) return;
-    /* A full backbone can keep a state for minutes, and it does not say when it was made. While the flock is heard, one that follows an older order is from before. */
-    if (u.layer === "troncal" && this.now - (k.ways.bandada?.at ?? 0) < 15_000 && s.lastOrder !== undefined && s.lastOrder < (k.state?.lastOrder ?? 0)) return;
+    /* A full backbone can keep a state for minutes. Its own time says so; without one, while the flock is heard, that it follows an older order. */
+    const agrees = s.time !== undefined && fresh(s.time, this.now);
+    if (s.time !== undefined && k.clock) {
+      const older = (k.clock.time - s.time) & 0xffff, corrected = agrees && !k.clock.agrees, jumped = u.layer === "bandada" && this.now - k.at > CLOCK_JUMP_MS;
+      if (older >= 1 && older <= 0x7fff && !corrected && !jumped) return;
+    } else if (u.layer === "troncal" && this.now - (k.ways.bandada?.at ?? 0) < 15_000 && s.lastOrder !== undefined && s.lastOrder < (k.state?.lastOrder ?? 0)) return;
     /* Said again by somebody: older than what we heard straight from it. */
     if (!own) { if (this.now - k.directAt < 9000 || u.at - u.latencyMs - 1000 < k.at || u.latencyMs > 10_000) return; } else k.directAt = u.at;
     const was = k.state?.mode, op = this.dispatch.opOf(s.lastOrder);
@@ -195,7 +213,11 @@ export class Bandada {
     /* Ave also says "observe" when it stays in a place and has looked at something before. For every rule here that is a hold. */
     if (s.mode === "observe" && !k.circling && (op || s.speed <= 0.5)) s.mode = "hold";
     k.state = s; k.at = u.at; k.said = said;
+    if (s.time !== undefined) k.clock = { time: s.time, agrees };
+    /* Somebody has put it back. The safe place is 5 m from the nest or more. */
+    if (k.beside && s.mode === "nest" && s.lat !== undefined && this.now - k.beside > 60_000 && dist(this.world.frame.toXY([s.lat, s.lon!]), k.air.pad) < 3) { k.beside = 0; this.hooks.log(k.spec.name, "Back on its nest", {}); }
     this.sight(k);
+    if (Boolean(s.pilot) !== k.pilotAt > 0) this.piloted(k, Boolean(s.pilot));
     if (s.lat !== undefined && s.lon !== undefined) k.xy = this.world.frame.toXY([s.lat, s.lon]);
     /* The backbone of a drone that the flock hears well is only a sign of life: its link is the flock. */
     if (u.layer === "troncal" && this.now - (k.ways.bandada?.at ?? 0) < 15_000) k.link = { ...k.link, lastHeard: u.at };
@@ -247,7 +269,7 @@ export class Bandada {
     }
     /* An answer can get lost: until the drone says which order it follows, the lines of each are reserved for it. */
     const off = Math.min(...this.corridors.of(k.spec.id).map((x) => x.off(k.xy)));
-    if (off < SEP_H / 2 || k.air.indoor) { k.off = false; return; }
+    if (off < AWAY_M || k.air.indoor) { k.off = false; return; }
     if (!k.off) { k.off = true; this.hooks.log(ENGINE, "Drone away from its lines", { drone: k.spec.name, metres: Math.round(off) }); }
   }
   private sentinelChanged(id: string, c: { online?: boolean; internet?: boolean; dutyPct?: number }): void {
@@ -422,6 +444,9 @@ export class Bandada {
 
   private usable(k: Known): string | null {
     const s = k.state;
+    if (s?.pilot) return "A pilot flies it by hand";
+    if (k.beside) return "It is beside its nest. Somebody has to put it back";
+    if (s?.mode === "nest" && s.charge === "hot") return "Its battery is too hot to take off";
     if (!s) return "Nothing heard from it yet";
     if (this.now - k.at > STALE_MS) return `No link for ${Math.round((this.now - k.at) / 1000)} s`;
     if (s.mode === "fault") return "It reports a fault";
@@ -463,7 +488,7 @@ export class Bandada {
       const margin = s.battery - f.use - reserve(k.model, k.air.homeDist(goal), k.layer, this.wind(k)) - TRIGGER_PCT - drain(k.model, 0) * o.workS;
       if (margin < 0) continue;
       /* The first model of a route is the one it was made for; the others stand in. */
-      const standIn = Math.max(0, o.models?.indexOf(k.model.code) ?? 0) * 120, score = f.etaS + standIn + (k.job ? 45 : 0) + (o.notOnly && !k.model.thermal ? 25 : 0) + (k.model.code === "QN210" && !o.models?.includes("QN210") ? 60 : 0) + Math.max(0, 15 - margin) * 2;
+      const standIn = Math.max(0, o.models?.indexOf(k.model.code) ?? 0) * 120, score = f.etaS + standIn + (k.job ? (o.workS >= 300 && this.every(this.duties.get(k.job.duty)!) ? 180 : 45) : 0) + (o.notOnly && !k.model.thermal ? 25 : 0) + (k.model.code === "QN210" && !o.models?.includes("QN210") ? 60 : 0) + Math.max(0, 15 - margin) * 2;
       out.push({ k, score, etaS: f.etaS, goal });
     }
     return out.sort((a, b) => a.score - b.score);
@@ -521,7 +546,10 @@ export class Bandada {
     return why;
   }
   /** Gives a flight to a drone, if there are free lines for it. If it is moving it stops first, and the lines are reserved from where it stops. */
+  /** A Micro sleeps in its nest and needs up to 40 s to wake up, so an order for it has to be good for longer. */
+  private patient(req: OrderRequest, ks: Known[]): OrderRequest { return (req.ttlS ?? 60) < WAKE_TTL_S && ks.some((k) => k.model.code === "QN035" && k.state?.mode === "nest") ? { ...req, ttlS: WAKE_TTL_S } : req; }
   private assign(k: Known, shape: Shape, req: OrderRequest, by: string): boolean {
+    req = this.patient(req, [k]);
     const l = this.fit(k, shape, (req.ttlS ?? 60) * 1000);
     if (typeof l === "string") return false;
     /* The drone does the same sum and would refuse. */
@@ -529,12 +557,22 @@ export class Bandada {
     this.issue(req, by, [this.booked(k, shape, l)]);
     return true;
   }
-  /** Battery for the whole order, one lap if it has no end, and what is needed then to come home. The same sum as on board. */
+  /**
+   * Battery for the whole order, one lap if it has no end, and what is needed then to come home. On board the drone does the same sum before it leaves, and in flight it comes home as soon as it has no more than it needs from where it is.
+   * So for a flight with an end that has to hold at every corner, and not only at the last one: the far side of a round can be the dearest place to come home from. Each corner costs a moment more, for the braking.
+   */
   private cost(k: Known, shape: Shape, l: Lease): { metres: number; use: number; need: number } {
     const { corners, homes, loop } = l.track, body = shape.body(l.alt), laps = "turns" in body && body.turns > 1 ? body.turns : 1;
     const metres = loop > 0 ? pathLength(corners.slice(0, loop + 1)) + laps * pathLength(corners.slice(loop)) : pathLength(corners), waits = laps * (shape.holds ?? []).reduce((s, x) => s + x, 0);
     const up = k.state?.mode === "nest" || k.state?.mode === "takeoff" ? climbS(k.model, l.alt) : l.alt - (k.state?.alt ?? l.alt) > 2 ? climbS(k.model, l.alt - k.state!.alt!) : 0, home = homes.at(-1)!.reduce((m, x) => m + dist(x.a, x.b), 0);
-    return { metres, use: flightPct(k.model, metres, this.wind(k)) + drain(k.model, 0) * (up + waits), need: reserve(k.model, home, l.alt, this.wind(k)) + TRIGGER_PCT };
+    const wind = this.wind(k), use = flightPct(k.model, metres, wind) + drain(k.model, 0) * (up + waits + CORNER_S * corners.length);
+    let need = reserve(k.model, home, l.alt, wind) + TRIGGER_PCT, m = 0;
+    if (!shape.repeats) for (const [i, c] of corners.entries()) {
+      if (i) m += dist(corners[i - 1]!, c);
+      const left = use * (1 - m / Math.max(1, metres));
+      need = Math.max(need, reserve(k.model, homes[i]!.reduce((x, y) => x + dist(y.a, y.b), 0), l.alt, wind) + TRIGGER_PCT - left);
+    }
+    return { metres, use, need };
   }
   private affords(k: Known, shape: Shape, l: Lease): boolean { const c = this.cost(k, shape, l); return k.state!.battery - c.use > c.need; }
   private booked(k: Known, shape: Shape, l: Lease): Target {
@@ -719,6 +757,25 @@ export class Bandada {
     }
     return false;
   }
+  /** A person takes it with the hand controller, or gives it back. That goes from the controller to the autopilot; here the drone is only let go, or gets work again. */
+  private piloted(k: Known, on: boolean): void {
+    this.hooks.log(k.spec.name, on ? "A pilot flies it by hand" : "The pilot gives it back", {});
+    k.pilotAt = on ? this.now : 0; k.idleSince = 0; k.next = null; k.then = null; k.watch = null; k.target = undefined; k.manual = null; k.manualId = "";
+    this.leaveDuty(k); this.endSteps(k, on ? "A pilot flies it by hand." : undefined);
+  }
+  /** Nobody here knows where a pilot goes next. The others that are near it stop, and leave when it has gone. */
+  private makeRoom(k: Known): void {
+    const at = this.position(k), alt = k.state!.alt ?? 0;
+    for (const o of this.known.values()) {
+      const m = o.state?.mode;
+      if (o === k || o.pilotAt || o.air.indoor !== k.air.indoor || (m !== "route" && m !== "observe") || this.now - o.recalledAt < 10_000) continue;
+      if (dist(this.position(o), at) > PILOT_ROOM_M || Math.abs((o.state!.alt ?? 0) - alt) > PILOT_ROOM_M / 2) continue;
+      this.leaveDuty(o); this.endSteps(o, "A pilot flies another drone close to it."); o.manual = null; o.next = null; o.then = null; o.watch = null; o.target = undefined;
+      o.recalledAt = this.now; o.restUntil = this.now + 30_000;
+      this.hooks.log(ENGINE, "Stops: a pilot is near", { drone: o.spec.name, pilot: k.spec.name });
+      this.issue({ op: "HOLD", to: { drones: [o.spec.id] } }, ENGINE, [this.target(o, { op: "HOLD" })]);
+    }
+  }
   private leaveDuty(k: Known): void {
     const d = k.job && this.duties.get(k.job.duty);
     k.job = null;
@@ -734,8 +791,9 @@ export class Bandada {
     this.issue({ op: "RETURN", to: { drones: [k.spec.id] }, ttlS: 300 }, by, [this.target(k, { op: "RETURN" })]);
   }
   private dismiss(d: Duty): void { for (const id of [...d.crew]) this.sendHome(this.known.get(id)!); }
-  private answered(order: Order, drone: string, result: number, lease?: Lease): void {
+  private answered(order: Order, drone: string, result: number, lease?: Lease, beside = false): void {
     const k = this.known.get(drone)!;
+    if (beside && !k.beside) { k.beside = this.now; this.leaveDuty(k); k.manual = null; this.hooks.log(k.spec.name, "Landed beside its nest", { note: "It could not land on it after three tries. Somebody has to put it back" }); }
     if (lease && result === RESULT.accepted) this.corridors.confirm(lease, this.now);
     /* It said no, so it will not fly there. If it said nothing, the lines stay until we know. */
     else if (lease && !lease.confirmedAt && result !== RESULT.done && result !== RESULT.expired) this.corridors.drop(lease);
@@ -858,6 +916,7 @@ export class Bandada {
     for (const k of this.known.values()) {
       const m = k.state?.mode;
       if (!m || m === "nest") continue;
+      if (k.pilotAt) { this.makeRoom(k); k.idleSince = 0; continue; }
       if (m !== "takeoff" && m !== "landing" && k.model.code !== "QN020") this.coverage.see(this.position(k), k.model.footprintM, now, this.sees(k));
       if (k.job?.phase === "on" && !this.sees(k)) k.unseen += 1000;
       if (m === "route" || m === "hold" || m === "observe") {
@@ -898,6 +957,7 @@ export class Bandada {
     const none = { path: [] as P[], metres: 0, etaS: 0, use: 0 }, no = (reason: string) => ({ ...none, reasons: [reason] });
     const mode = k.state?.mode, home = req.op === "RETURN" || req.op === "LAND";
     const why = this.usable(k);
+    if (k.state?.pilot) return no("A pilot flies it by hand, so it obeys nothing else until they give it back");
     if (why && !(req.op === "HOLD" || home || req.op === "SIGNAL")) return no(why);
     const pos = req.pos && this.world.frame.toXY(req.pos);
     const check = (shape: Shape, target: P) => {
@@ -970,6 +1030,7 @@ export class Bandada {
     const all = "all" in req.to, targets: Target[] = [], refused: { drone: string; result: string; at: number; hops: number; latencyMs: number }[] = [];
     if (all && !["HOLD", "RETURN", "LAND"].includes(req.op)) throw new Refused("To everyone at once you can only order hold, return or land. Choose the drones.");
     for (const id of this.ids(req)) if (!this.known.has(id)) throw new Refused(`There is no drone called ${id}.`, 404);
+    req = this.patient(req, this.ids(req).map((id) => this.known.get(id)!));
     const over = this.overLimit(req);
     for (const id of this.ids(req)) {
       const k = this.known.get(id)!, p = this.plan(k, req);
@@ -1068,6 +1129,19 @@ export class Bandada {
     const k = this.inStep(id);
     return Object.fromEntries(MOVES.map((move) => [move, this.checkStep(k, { move, size, degrees }, by)])) as Record<StepMove, StepCheck>;
   }
+  /**
+   * A person takes the drone, before knowing where to move it: it stops, by both radios at once, and nobody else gives it work. Also in the middle of a round, and with an old report: to stop is always safe.
+   * The first step can go out at once after it. It waits until the drone is still.
+   */
+  take(id: string, by: string): Order {
+    const k = this.inStep(id), mode = k.state?.mode;
+    const no = !k.state || mode === "nest" ? "It is in its nest" : k.pilotAt ? "A pilot flies it by hand" : mode === "landing" ? "It is landing" : mode === "fault" ? "It reports a fault" : k.steps && k.steps.by !== by ? `${k.steps.by} is moving it` : null;
+    if (no) throw new Refused(`${k.spec.name}: ${no}.`, 409);
+    if (!k.steps) { this.leaveDuty(k); this.hooks.log(by, "Takes the drone", { drone: k.spec.name }); }
+    k.next = null; k.then = null; k.watch = null; k.ended = null; k.manual = "STEPS"; k.manualId = ""; k.target = undefined;
+    k.steps = { by, until: this.now + this.stepMs, heading: k.steps?.heading ?? k.state!.direction ?? 0, order: null, aim: { at: this.now, n: 0 } };
+    return this.issue({ op: "HOLD", to: { drones: [id] }, ttlS: STEP.ttlS }, by, [this.target(k, { op: "HOLD" })]);
+  }
   step(id: string, r: StepRequest, by: string): Order {
     const k = this.inStep(id), c = this.checkStep(k, r, by);
     if (!c.ok) {
@@ -1146,13 +1220,13 @@ export class Bandada {
   drones(): Drone[] {
     return [...this.known.values()].map((k) => {
       const p = this.position(k), s = k.state, mode = s?.mode ?? "nest", duty = k.job && this.duties.get(k.job.duty);
-      const text = mode === "nest" ? ((s?.battery ?? 0) < 100 ? "Charging" : "Ready in its nest") : mode === "landing" ? "Landing" : mode === "return" ? "Returning to its nest" : mode === "lost" ? "No link: returns by itself" : mode === "fault" ? "Fault"
-        : duty ? (k.job!.phase === "called" && duty.crew.length > 1 ? `Taking over from ${this.name(duty.crew.find((x) => x !== k.spec.id)!)}: ${duty.label}` : duty.label) : k.steps ? `Moved by ${k.steps.by}` : k.manual ? "Under direct order" : "Waiting";
+      const text = mode === "nest" ? (k.beside ? "Beside its nest: somebody has to put it back" : (s?.battery ?? 0) < 100 ? "Charging" : "Ready in its nest") : mode === "landing" ? "Landing" : mode === "return" ? "Returning to its nest" : mode === "lost" ? "No link: returns by itself" : mode === "fault" ? "Fault"
+        : duty ? (k.job!.phase === "called" && duty.crew.length > 1 ? `Taking over from ${this.name(duty.crew.find((x) => x !== k.spec.id)!)}: ${duty.label}` : duty.label) : k.pilotAt ? "Flown by hand by a pilot" : k.steps ? `Moved by ${k.steps.by}` : k.manual ? "Under direct order" : "Waiting";
       return {
         id: k.spec.id, shortId: k.spec.shortId, dic: k.spec.dic, name: k.spec.name, model: k.spec.model, mode, pos: this.toLL(p), alt: Math.round((s?.alt ?? 0) * 10) / 10, heading: Math.round(s?.direction ?? 0), speed: Math.round((s?.speed ?? 0) * 10) / 10,
         battery: s?.battery ?? 0, spareMin: this.spareMin(k), homeNest: k.spec.nest, link: { ...k.link, ways: k.ways, ...(this.radioWarning(k) ? { warning: this.radioWarning(k) } : {}) }, ...(s?.charge ? { charge: { state: s.charge, ...(s.chargePct === undefined ? {} : { pct: s.chargePct }), ...(k.noCharge ? { fault: k.noCharge } : {}) } } : {}), duty: text,
         video: mode !== "nest" && this.now - k.at < 15_000 && this.sentinels.some((t) => t.online && t.internet && dist(this.world.frame.toXY(t.pos), p) < VIDEO_RANGE_M),
-        ...(k.steps ? { manual: { by: k.steps.by, until: k.steps.until, heading: Math.round(k.steps.heading) % 360, busy: this.onStep(k) } } : {}), ...(k.ended ? { manualEnded: k.ended } : {}), ...(s?.eyes ? { eyes: s.eyes } : {}), ...(k.blind ? { notSeeing: { since: k.blind.since, text: this.blindText(k) } } : {}),
+        ...(k.steps ? { manual: { by: k.steps.by, until: k.steps.until, heading: Math.round(k.steps.heading) % 360, busy: this.onStep(k) } } : {}), ...(k.beside ? { besideNest: { since: k.beside } } : {}), ...(k.pilotAt ? { pilot: { since: k.pilotAt } } : {}), ...(k.ended ? { manualEnded: k.ended } : {}), ...(s?.eyes ? { eyes: s.eyes } : {}), ...(k.blind ? { notSeeing: { since: k.blind.since, text: this.blindText(k) } } : {}),
         ...(duty?.kind === "relay" ? { relay: duty.id.slice(2) } : {}), ...(duty?.routeId ? { routeId: duty.routeId } : {}), ...(duty?.incident ? { taskId: duty.incident } : {}), ...(k.target && mode !== "nest" && mode !== "return" && mode !== "landing" ? { target: this.toLL(k.target) } : {}),
       };
     });

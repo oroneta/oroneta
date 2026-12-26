@@ -12,16 +12,17 @@ typedef struct {
     mav_rx_t rx;
     mav_tx_t tx;
     uint32_t now, unix0;
-    bool armed, dead, refuse_mission, no_arm, deaf;
+    bool armed, dead, refuse_mission, no_arm, deaf, no_pos;
     uint8_t mode, fix;
     float battery, drain;                   /* %, % per second in flight */
     ave_place_t home, pos, target;
-    float alt, target_alt, speed, vn, ve;
+    bool turns;                             /* it obeys CONDITION_YAW */
+    float alt, target_alt, speed, vn, ve, heading;
     int climb;                              /* 1 taking off */
     struct { uint16_t cmd; float p1, p2, alt; ave_place_t at; } item[120];
     int n_items, expect, seq, jumps;
     uint32_t wait_until;
-    int modes_set, looks, uploads;
+    int modes_set, looks, uploads, targets;
 } copter_t;
 
 static void copter_out(copter_t *c, uint32_t id, const uint8_t *p, uint8_t len)
@@ -58,13 +59,15 @@ static void copter_msg(void *ctx, const mav_msg_t *m)
         case MAV_CMD_TAKEOFF: if (c->armed && c->mode == COPTER_GUIDED && c->alt < 1) { c->climb = 1; c->target_alt = mav_f32(m, 24); c->target = c->pos; } break;
         case MAV_CMD_DO_CHANGE_SPEED: c->speed = p2; break;
         case MAV_CMD_DO_SET_ROI_LOCATION: c->looks++; break;
+        case MAV_CMD_CONDITION_YAW: if (c->turns) c->heading = p1; break;
         case 224: c->seq = (int)p1; c->jumps = 0; break;
         default: break;
         }
-    } else if (m->id == MAV_SET_POSITION_TARGET_GLOBAL_INT && c->mode == COPTER_GUIDED && c->alt > 1) {
+    } else if (m->id == MAV_SET_POSITION_TARGET_GLOBAL_INT && c->mode == COPTER_GUIDED && c->alt > 0.01f) {
         c->target = (ave_place_t){ mav_i32(m, 4), mav_i32(m, 8) };
         c->target_alt = mav_f32(m, 12);
-    } else if (m->id == MAV_MISSION_COUNT) {
+    } else if (m->id == MAV_LANDING_TARGET) c->targets++;
+    else if (m->id == MAV_MISSION_COUNT) {
         if (c->refuse_mission) { uint8_t a[3] = { 1, 191, 4 }; copter_out(c, MAV_MISSION_ACK, a, 3); return; }
         c->n_items = mav_u16(m, 0);
         c->expect = 0;
@@ -118,7 +121,7 @@ static void copter_step(copter_t *c, uint32_t dt)
                 }
             }
         }
-        if (climb == 0 && (c->climb || c->alt > 1)) climb = c->target_alt - c->alt > 0.1f ? 2.5f : c->target_alt - c->alt < -0.1f ? -2 : 0;
+        if (climb == 0 && (c->climb || c->alt > 0.01f)) climb = c->target_alt - c->alt > 0.01f ? 2.5f : c->target_alt - c->alt < -0.1f ? -2 : 0;
         if (c->climb && c->alt >= c->target_alt - 0.2f) c->climb = 0;
         c->alt += climb * s;
         if (c->alt <= 0) { c->alt = 0; if (climb < 0) c->armed = false; }
@@ -135,8 +138,8 @@ static void copter_step(copter_t *c, uint32_t dt)
     if (before / 250 != c->now / 250) {
         uint8_t p[28] = { 0 };
         le(p, c->now, 4); le(p + 4, (uint32_t)c->pos.lat, 4); le(p + 8, (uint32_t)c->pos.lon, 4);
-        le(p + 16, (uint32_t)(int32_t)(c->alt * 1000), 4); le(p + 20, (uint16_t)(int16_t)(c->vn * 100), 2); le(p + 22, (uint16_t)(int16_t)(c->ve * 100), 2);
-        copter_out(c, MAV_GLOBAL_POSITION_INT, p, 28);
+        le(p + 16, (uint32_t)(int32_t)(c->alt * 1000), 4); le(p + 20, (uint16_t)(int16_t)(c->vn * 100), 2); le(p + 22, (uint16_t)(int16_t)(c->ve * 100), 2); le(p + 26, (uint16_t)(c->heading * 100), 2);
+        if (!c->no_pos) copter_out(c, MAV_GLOBAL_POSITION_INT, p, 28);
     }
     if (before / 100 != c->now / 100) {
         uint8_t p[28] = { 0 };

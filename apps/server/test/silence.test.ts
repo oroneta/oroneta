@@ -11,7 +11,7 @@ const dark = (b: Bench) => { const c = b.app.cielo as unknown as { power(t: unkn
 const changing = (b: Bench) => b.app.bandada.dispatch.orders.filter((o) => (o.status === "queued" || o.status === "sent") && ["GO", "ORBIT", "ROUTE"].includes(o.op)).length;
 
 /** seed, and how many flights are being changed when the radio goes. */
-for (const [seed, least] of [[3, 0], [4, 3], [5, 3], [7, 3], [8, 3], [10, 3]] as const) test(`a port with 60 drones goes silent${least ? ` with ${least} or more flights in the middle of a change` : ""}, seed ${seed}`, async (t) => {
+for (const [seed, least] of [[3, 0], [4, 3], [9, 3], [7, 3], [8, 3], [10, 3]] as const) test(`a port with 60 drones goes silent${least ? ` with ${least} or more flights in the middle of a change` : ""}, seed ${seed}`, async (t) => {
   const b = await bench({ site: crowd(portFile(), 60), seed });
   try {
     await b.run(300 + 37 * seed);

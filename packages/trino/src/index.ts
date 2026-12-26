@@ -34,7 +34,9 @@ export const RESULT = { accepted: 0, done: 1, expired: 2, repeated: 3, outOfBoun
 export interface State { shortId: number; mode: TrinoMode; battery: number; lat?: number; lon?: number; alt: number; speed: number; direction: number; lastOrder?: number;
   /** Version of the no-fly zones on board. Only said in the nest; missing there: it has none. */ noFly?: number;
   /** What its camera program says. blind: it does not see. slow: it sees, but slower, because it is hot. off: not looking, starting or waiting. Missing: no camera program, or an older Ave. */ eyes?: TrinoEyes;
-  /** Only in the nest and only with a charge board. */ charge?: TrinoCharge; /** Part of the full current that the battery accepts, percent. */ chargePct?: number }
+  /** Only in the nest and only with a charge board. */ charge?: TrinoCharge; /** Part of the full current that the battery accepts, percent. */ chargePct?: number;
+  /** Low 16 bits of the Unix second when it was made. A full backbone can keep a state for minutes. Absent: the drone has no clock. */ time?: number;
+  /** A person flies it with a hand controller. It refuses every order until they give it back. */ pilot?: true }
 export interface OrderHead { id: number; issuedAt: number; ttlS: number; dest: "all" | "one" | "group"; target: number }
 /** GO, ORBIT and ROUTE: `wayId` names the HOME that goes with the order. Without it the message is that of Trino v1 before HOME. */
 export type OrderBody =
@@ -103,7 +105,7 @@ function sized(value: number, n: number): number[] {
   for (let i = 0; i < n; i++) { out.unshift(Number(big & 0xffn)); big >>= 8n; }
   return out;
 }
-const Q = { battery: 4, speed: 15, direction: 16, position: 48, altitude: 49, mode: 192, shortId: 193, lastOrder: 194, noFly: 195, eyes: 196, charge: 197, chargePct: 198 } as const;
+const Q = { battery: 4, speed: 15, direction: 16, position: 48, altitude: 49, mode: 192, shortId: 193, lastOrder: 194, noFly: 195, eyes: 196, charge: 197, chargePct: 198, time: 199, pilot: 200 } as const;
 
 export function encodeState(s: State): Uint8Array {
   const out: number[] = [];
@@ -121,6 +123,8 @@ export function encodeState(s: State): Uint8Array {
   if (s.eyes !== undefined) put(Q.eyes, [EYES.indexOf(s.eyes)]);
   if (s.charge !== undefined) put(Q.charge, [CHARGES[s.charge]]);
   if (s.chargePct !== undefined) put(Q.chargePct, minimal(int(s.chargePct, 0, 100, "charge")));
+  if (s.time !== undefined) put(Q.time, sized(int(s.time, 0, 65535, "time"), 2));
+  if (s.pilot) put(Q.pilot, [1]);
   return Uint8Array.from(out);
 }
 
@@ -136,9 +140,11 @@ export function decodeState(b: Uint8Array): State {
     if (channel === 0) {
       if (code === Q.position) { if (n !== 8) throw new TrinoError("position of the wrong size"); pos = getPos(v, i); }
       else {
+        if (code === Q.time && n !== 2) throw new TrinoError("time of the wrong size");
         let x = 0n;
         for (let k = 0; k < n; k++) x = (x << 8n) | BigInt(b[i + k]!);
-        got.set(code, Number(code === Q.lastOrder ? BigInt.asUintN(32, x) : BigInt.asIntN(8 * n, x)));
+        if (code === Q.pilot && (n !== 1 || x !== 1n)) throw new TrinoError("pilot can only be 1");
+        got.set(code, Number(code === Q.lastOrder || code === Q.time ? BigInt.asUintN(32, x) : BigInt.asIntN(8 * n, x)));
       }
     }
     i += n;
@@ -148,7 +154,7 @@ export function decodeState(b: Uint8Array): State {
   const name = MODES[mode ?? -1];
   if (!name) throw new TrinoError("unknown mode");
   if (battery === undefined || battery < 0 || battery > 100) throw new TrinoError("battery is missing");
-  const lastOrder = got.get(Q.lastOrder), noFly = got.get(Q.noFly), eyes = got.get(Q.eyes), chargePct = got.get(Q.chargePct), power = got.get(Q.charge);
+  const lastOrder = got.get(Q.lastOrder), noFly = got.get(Q.noFly), eyes = got.get(Q.eyes), chargePct = got.get(Q.chargePct), power = got.get(Q.charge), time = got.get(Q.time);
   const charge = power === undefined ? undefined : (Object.keys(CHARGES) as TrinoCharge[]).find((k) => CHARGES[k] === power);
   if (noFly !== undefined && (noFly < 1 || noFly > 65535)) throw new TrinoError("impossible no-fly version");
   if (eyes !== undefined && !EYES[eyes]) throw new TrinoError("impossible eyes");
@@ -156,7 +162,7 @@ export function decodeState(b: Uint8Array): State {
   if (chargePct !== undefined && (chargePct < 0 || chargePct > 100)) throw new TrinoError("impossible charge percent");
   return {
     shortId, mode: name, battery, alt: (got.get(Q.altitude) ?? 0) / 100, speed: (got.get(Q.speed) ?? 0) / 100, direction: (got.get(Q.direction) ?? 0) / 10,
-    ...(pos ?? {}), ...(lastOrder === undefined ? {} : { lastOrder }), ...(noFly === undefined ? {} : { noFly }), ...(eyes === undefined ? {} : { eyes: EYES[eyes]! }), ...(charge ? { charge } : {}), ...(chargePct === undefined ? {} : { chargePct }),
+    ...(time === undefined ? {} : { time }), ...(got.has(Q.pilot) ? { pilot: true as const } : {}), ...(pos ?? {}), ...(lastOrder === undefined ? {} : { lastOrder }), ...(noFly === undefined ? {} : { noFly }), ...(eyes === undefined ? {} : { eyes: EYES[eyes]! }), ...(charge ? { charge } : {}), ...(chargePct === undefined ? {} : { chargePct }),
   };
 }
 

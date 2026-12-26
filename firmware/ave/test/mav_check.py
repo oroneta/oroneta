@@ -28,6 +28,7 @@ MSG = {
     "COMMAND_ACK": "uint16_t command;uint8_t result",
     "SET_POSITION_TARGET_GLOBAL_INT": "uint32_t time_boot_ms;int32_t lat_int;int32_t lon_int;float alt;float vx;float vy;float vz;float afx;float afy;float afz;"
                                       "float yaw;float yaw_rate;uint16_t type_mask;uint8_t target_system;uint8_t target_component;uint8_t coordinate_frame",
+    "LANDING_TARGET": "uint64_t time_usec;float angle_x;float angle_y;float distance;float size_x;float size_y;uint8_t target_num;uint8_t frame",
     "HOME_POSITION": "int32_t latitude;int32_t longitude;int32_t altitude;float x;float y;float z;float q[4];float approach_x;float approach_y;float approach_z",
 }
 

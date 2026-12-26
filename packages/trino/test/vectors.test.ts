@@ -11,7 +11,7 @@ const dest = ["all", "one", "group"];
 
 /** Our objects in the raw units of the vectors. */
 const read: Record<string, (b: Uint8Array) => F> = {
-  state: (b) => { const s = T.decodeState(b); return { lat_e7: s.lat === undefined ? undefined : e7(s.lat), lon_e7: s.lon === undefined ? undefined : e7(s.lon), alt_cm: Math.round(s.alt * 100), speed_cms: Math.round(s.speed * 100), dir_ddeg: Math.round(s.direction * 10), battery: s.battery, mode: T.MODES.indexOf(s.mode), short_id: s.shortId, last_order: s.lastOrder, no_fly: s.noFly, charge: s.charge === undefined ? undefined : T.CHARGES[s.charge], charge_pct: s.chargePct, eyes: s.eyes === undefined ? undefined : T.EYES.indexOf(s.eyes) }; },
+  state: (b) => { const s = T.decodeState(b); return { lat_e7: s.lat === undefined ? undefined : e7(s.lat), lon_e7: s.lon === undefined ? undefined : e7(s.lon), alt_cm: Math.round(s.alt * 100), speed_cms: Math.round(s.speed * 100), dir_ddeg: Math.round(s.direction * 10), battery: s.battery, mode: T.MODES.indexOf(s.mode), short_id: s.shortId, last_order: s.lastOrder, no_fly: s.noFly, charge: s.charge === undefined ? undefined : T.CHARGES[s.charge], charge_pct: s.chargePct, time: s.time, pilot: s.pilot && 1, eyes: s.eyes === undefined ? undefined : T.EYES.indexOf(s.eyes) }; },
   order: (b) => {
     const o = T.decodeOrder(b) as F;
     return { op: T.OPS.indexOf(o.op) + 1, order_id: o.id, dest: dest.indexOf(o.dest), target: o.target, issued_at: o.issuedAt, ttl_s: o.ttlS,

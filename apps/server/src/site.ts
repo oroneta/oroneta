@@ -4,7 +4,8 @@ import { SEP_H } from "./separation.ts";
 import { Frame, dist, type P, type Poly } from "./geo.ts";
 
 export interface DroneSpec { id: string; shortId: number; dic: string; name: string; model: ModelCode; nest: string; bay: number; layerM: number; battery: number }
-export interface NestSpec { id: string; name: string; pos: LatLon; size: Nest["size"]; bays: number; exit: "n" | "s" | "e" | "w" }
+export interface NestSpec { id: string; name: string; pos: LatLon; size: Nest["size"]; bays: number; exit: "n" | "s" | "e" | "w";
+  /** Flat and free, 5 to 30 m from the nest: a drone that cannot land on it comes down here. */ safePlace?: LatLon; /** Where the front of the nest points, clockwise from the north. */ headingDeg?: number }
 export interface SentinelSpec { id: string; shortId: number; name: string; pos: LatLon; heightM: number }
 export interface VesselSpec extends Vessel { track?: LatLon[]; speedMs?: number }
 export interface SiteFile { id: string; name: string; centre: LatLon; maxAltM: number; maxDronesPerPilot: number; maxDronesNote: string; pilotsOnDuty: number; timeZone: string; radioRegions: { bandada: string; troncal: string }; zones: Zone[]; sentinels: SentinelSpec[]; nests: NestSpec[]; drones: DroneSpec[]; routes: Route[]; vessels: VesselSpec[];

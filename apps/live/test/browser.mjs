@@ -98,6 +98,11 @@ try {
     await press("Hold", ".pad"); await until("holding", `/Holding its place/.test(${text(".step-said")})`, 20);
     await press("Give back to Oroneta", ".stepper"); await until("given back", `!document.querySelector(".stepper") && /has .* again/.test(${text(".toasts")})`, 10);
   });
+  await test("takes over a drone", async () => {
+    await press("Choose a drone for me"); await press("Take over", ".side");
+    await until("it stops, and the pad is open", `/Holding its place/.test(${text(".step-said")})`, 10); await shot("taken");
+    await press("Give back to Oroneta", ".stepper"); await until("given back", `!document.querySelector(".stepper")`, 10);
+  });
   await press("10x");
   await test("the port is seen from above", async () => { await until("its credit on the map", `!!document.querySelector(".stage .map-credit")`, 10); await until("its pictures", `performance.getEntriesByType("resource").some((e) => /\\.avif$/.test(e.name) && e.responseStatus === 200)`, 10); });
   for (const name of ["Intruder", "Fire"]) await test(name.toLowerCase(), async () => { await press(name); await until("an alert on top of the panel, with what to do", `(() => { const a = document.querySelector(".side > .alert-bar:first-child"); return !!a && !!a.querySelector("strong").textContent && !!a.querySelector(".alert-do button"); })()`, 60); await shot(name.toLowerCase()); });

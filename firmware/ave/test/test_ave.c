@@ -9,7 +9,7 @@ static const uint8_t T1[6] = { 2, 0, 0, 0, 0, 1 }, T2[6] = { 2, 0, 0, 0, 0, 2 },
 static ave_t A;
 static copter_t C;
 static uint32_t now, T0;
-static bool link_up, module_dead, module_busy, lose_acks;
+static bool link_up, flock_dead, backbone_up, tower_deaf, module_dead, module_busy, lose_acks;
 static uint8_t signal_bits, signal_msg;
 static ave_cfg_t base;
 static aris_rx_t from_ave;
@@ -37,7 +37,7 @@ static void on_order(void *ctx, uint8_t type, const uint8_t *p, size_t n)
         answer(10, ARIS_IS_INFO, i, sizeof i);
     } else if (type == ARIS_PEERS) {
         uint8_t q[58] = { 0 };
-        for (int k = 0; k < 2; k++) { uint8_t *e = q + 29 * k; e[1] = link_up ? 7 : 2; e[3] = 1; e[4] = (uint8_t)(k ? 20 : 10); memcpy(e + 9, k ? T2 : T1, 6); }
+        for (int k = 0; k < 2; k++) { uint8_t *e = q + 29 * k; e[1] = link_up && !flock_dead ? 7 : 2; e[3] = 1; e[4] = (uint8_t)(k ? 20 : 10); memcpy(e + 9, k ? T2 : T1, 6); }
         answer(10, ARIS_IS_PEERS, q, sizeof q);
     } else if (type == ARIS_SEND) {
         uint8_t e[2] = { ARIS_SEND, ARIS_ERR_NO_RESOURCES }, h[3];
@@ -51,7 +51,7 @@ static void on_order(void *ctx, uint8_t type, const uint8_t *p, size_t n)
         memcpy(s->dest, p + 3, 6);
         memcpy(s->data, p + 11, s->len);
         CHECK(!(s->reliable && s->all));
-        h[2] = link_up && !lose_acks;
+        h[2] = (s->net ? backbone_up : link_up && !flock_dead) && !lose_acks;
         answer(s->reliable && !h[2] ? 3000 : 60, ARIS_RESULT, h, 3);
     }
 }
@@ -76,7 +76,28 @@ static void w_signal(void *c, uint8_t bits, uint8_t m) { (void)c; signal_bits = 
 static char pose_line[160];
 static int poses;
 static void w_pose(void *c, const char *l) { (void)c; poses++; snprintf(pose_line, sizeof pose_line, "%s", l); }
-static const ave_ops_t OPS = { w_aris, w_mav, w_rnd, w_signal, NULL, w_pose };
+static char letters[4000];
+static int nL;
+static void w_charge(void *c, char l) { (void)c; if (nL < 3999) letters[nL++] = l; }
+static int rests, wakes_n;
+static void w_rest(void *c, bool sleeps) { (void)c; if (sleeps) rests++; else wakes_n++; }
+static const ave_ops_t OPS = { w_aris, w_mav, w_rnd, w_signal, NULL, w_pose, w_charge, w_rest };
+
+/* The sensor that looks down, and the beacon of the nest. The drone leans as the pretend copter says: 0.1, -0.05, to the west */
+static bool beacon_on, no_metres;
+static float beacon_from, beacon_to;                                    /* it only sees it between these heights */
+static ave_place_t beacon;
+static void sensor(void)
+{
+    const float north = (float)(beacon.lat - C.pos.lat) * 0.0111319f, east = (float)(beacon.lon - C.pos.lon) * 0.0111319f * 0.7722f;
+    if (!beacon_on || C.alt < beacon_from || C.alt > beacon_to) return;
+    const float z = C.alt + 0.06f, ahead = -east, right = north, sr = sinf(0.1f), cr = cosf(0.1f), sp = sinf(-0.05f), cp = cosf(-0.05f);
+    const float x = ahead * cp - z * sp, k = ahead * sp + z * cp, y = right * cr + k * sr, d = -right * sr + k * cr;
+    if (d <= 0 || atanf(hypotf(x, y) / d) > 1.23f) return;               /* 141 degrees */
+    char l[80];
+    snprintf(l, sizeof l, "target %.4f %.4f %.2f 40", (double)atanf(y / d), (double)-atanf(x / d), no_metres ? 0. : (double)sqrtf(x * x + y * y + d * d));
+    CHECK(ave_target_line(&A, l));
+}
 
 static void tell(uint8_t net, const uint8_t from[6], const uint8_t to[6], bool auth, uint16_t type, const uint8_t *d, size_t n)
 {
@@ -100,13 +121,15 @@ static void run(uint32_t ms)
             memmove(W + i, W + i + 1, sizeof *W * (size_t)(--nW - i));
             to_ave(t, p, n);
         }
-        if (link_up && (int32_t)(now - next_beacon) >= 0) {
+        if ((int32_t)(now - next_beacon) >= 0) {
             uint8_t b[6];
             next_beacon = now + 10000;
-            trino_beacon_encode(&(trino_beacon_t){ C.unix0 + C.now / 1000, 1 }, b, 6);
-            tell(0, T1, ARIS_ALL, true, TRINO_BEACON, b, 6);
+            trino_beacon_encode(&(trino_beacon_t){ C.unix0 + C.now / 1000, (uint8_t)(1 | tower_deaf << 1) }, b, 6);
+            if (link_up && !flock_dead) tell(0, T1, ARIS_ALL, true, TRINO_BEACON, b, 6);
+            if (backbone_up) { tell(1, T1, ARIS_ALL, true, TRINO_BEACON, b, 6); tell(1, T2, ARIS_ALL, true, TRINO_BEACON, b, 6); }
         }
         copter_step(&C, 50);
+        sensor();
         cable();
         ave_tick(&A, now);
     }
@@ -130,8 +153,9 @@ static void world(void)
 {
     base = config();
     link_up = true;
-    module_dead = module_busy = lose_acks = false;
-    nS = nW = 0;
+    module_dead = module_busy = lose_acks = flock_dead = backbone_up = tower_deaf = false;
+    nS = nW = nL = rests = wakes_n = 0;
+    beacon_on = no_metres = false; beacon_from = 0; beacon_to = 15; beacon = NEST;
     up.n = down.n = 0;
     now = T0;
     next_beacon = now;
@@ -782,6 +806,34 @@ static void test_last_resort(void)
     CHECK(A.last_resort && A.want == COPTER_RTL);
 }
 
+/* The position is late for a moment: it does not leave its way, nor turn back to where it was */
+static void test_late_position(void)
+{
+    behind();
+    EQ(try_order(order(TRINO_RETURN)), TRINO_ACCEPTED);
+    run(3000);
+    for (int i = 0; i < 3; i++) { C.no_pos = true; run(4500); CHECK(!A.last_resort); C.no_pos = false; run(1500); EQ(C.mode, COPTER_GUIDED); }
+    C.no_pos = true;                                                    /* and if it does not come back, the autopilot alone */
+    run(9000);
+    CHECK(A.last_resort);
+    EQ(C.mode, COPTER_RTL);
+
+    world(); start(); fly();                                            /* it has to stop while it does not know where it is */
+    EQ(try_order(go(at(400, 0), 30)), TRINO_ACCEPTED);
+    run(15000);
+    C.no_pos = true;
+    run(3000);
+    trino_order_t o = order(TRINO_HOLD);
+    send(&o);
+    run(2000);
+    C.no_pos = false;
+    run(3000);
+    ave_place_t here = C.pos;
+    float far = 0;
+    for (int i = 0; i < 100; i++) { run(100); if (ave_distance(C.pos, here) > far) far = ave_distance(C.pos, here); }
+    CHECK(far < 2);
+}
+
 /* Off its reserved way it comes home above the obstacles and between two heights of the server */
 static float highest, lowest_away;
 static bool comes_home(float alt)
@@ -899,6 +951,7 @@ static void test_who_orders(void)
     o = go(at(50, 0), 20); n = raw(&o, b);
     tell(0, PEER, ME, true, TRINO_ORDER, b, n);
     EQ(result_of(&o, NULL), TRINO_ACCEPTED);
+    for (int i = 0; i < nS; i++) if (S[i].type == TRINO_REPLY) CHECK(!memcmp(S[i].dest, ARIS_ALL, 6));      /* the repeater would keep it */
     world(); base.gnss = false; base.start = NEST; C.fix = 0; link_up = false; start();         /* the time neither */
     trino_beacon_encode(&(trino_beacon_t){ unix_now(), 1 }, b, 6);
     tell(0, PEER, ARIS_ALL, true, TRINO_BEACON, b, 6);
@@ -954,6 +1007,372 @@ static void test_ways(void)
     start();
     CHECK(ave_way_home(&A.ways, &base, NEST, at(500, 500), NULL) > 700);
     EQ(A.ways.n, 97);
+}
+
+static int said(uint8_t net, uint16_t type, uint32_t since) { int k = 0; for (int i = 0; i < nS; i++) k += S[i].net == net && S[i].type == type && (int32_t)(S[i].at - since) >= 0; return k; }
+
+static trino_state_t newest_state(void)
+{
+    trino_state_t s = { 0 };
+    for (int i = nS - 1; i >= 0; i--) if (S[i].type == TRINO_STATE) { EQ(trino_state_decode(&s, S[i].data, S[i].len), TRINO_OK); break; }
+    return s;
+}
+
+static void with_nest(void) { world(); base.nest_target = base.has_safe = true; base.safe = at(20, 0); beacon_on = true; }
+static float top;
+static int come_down(void)                                               /* how many times it went up again */
+{
+    int ups = 0;
+    top = 0;
+    trino_order_t o = order(TRINO_RETURN);
+    EQ(try_order(o), TRINO_ACCEPTED);
+    nS = 0;
+    for (int i = 0; i < 12000 && C.armed; i++) {
+        run(50);
+        if (!A.landing) continue;
+        if (A.tries > ups) ups = A.tries;
+        if (C.alt > top && A.tries) top = C.alt;
+    }
+    CHECK(!C.armed);
+    run(6000);
+    int data = -1;
+    EQ(result_of(&o, &data), TRINO_FINISHED);
+    EQ(data, ave_distance(C.pos, NEST) > 5);                            /* the server knows that the nest is empty */
+    return ups;
+}
+static void test_nest(void)
+{
+    with_nest(); start(); fly();
+    EQ(come_down(), 0);
+    CHECK(ave_distance(C.pos, NEST) < 1 && C.targets > 40);
+    CHECK(fabsf(A.sight_off - ave_distance(C.pos, NEST)) < 0.05f);      /* its lean does not look like metres */
+    with_nest(); no_metres = true; start(); fly();
+    EQ(come_down(), 0);
+    CHECK(ave_distance(C.pos, NEST) < 1);
+
+    /* the sensor is not in the middle: the nest is under the drone, and not under the sensor */
+    with_nest(); base.sensor_ahead_mm = 90; base.sensor_right_mm = -30; beacon = at(0.03f, 0.09f); start(); fly();
+    EQ(come_down(), 0);
+    CHECK(A.sight_off < 0.05f);
+    /* one end of the strips or the other, whichever is nearer to the wind: the pretend copter faces north and leans to the right and a little ahead */
+    for (int k = 0; k < 2; k++) {
+        with_nest(); base.has_heading = true; base.nest_heading = (uint16_t)(k ? 240 : 60); C.turns = true; start(); fly();
+        EQ(come_down(), 0);
+        EQ(A.stand, 60);
+        CHECK(fabsf(C.heading - 60) < 1 && ave_distance(C.pos, NEST) < 1);
+    }
+
+    /* nobody turned the beacon on: three looks, each one from higher, and to the safe place */
+    with_nest(); beacon_on = false; start(); fly();
+    come_down();
+    CHECK(top > 13 && top < 15);
+    CHECK(ave_distance(C.pos, at(20, 0)) < 1 && C.targets == 0);
+    /* it only sees it from high: it goes up each time, never blind to the ground of the nest */
+    with_nest(); beacon_from = 3; start(); fly();
+    EQ(come_down(), 3);
+    CHECK(ave_distance(C.pos, at(20, 0)) < 1);
+    /* too low to see it any more: it finishes */
+    with_nest(); beacon_from = 0.05f; start(); fly();
+    EQ(come_down(), 0);
+    CHECK(ave_distance(C.pos, NEST) < 1);
+    /* half a metre beside the nest at the end */
+    with_nest(); beacon = at(0.5f, 0); start(); fly();
+    EQ(come_down(), 3);
+    CHECK(ave_distance(C.pos, at(20, 0)) < 1);
+    /* a LAND on the ground of the site needs no beacon */
+    with_nest(); beacon_on = false; start(); fly();
+    EQ(try_order(go(at(100, 100), 30)), TRINO_ACCEPTED); run(60000);
+    EQ(try_order(order(TRINO_LAND)), TRINO_ACCEPTED); run(60000);
+    CHECK(!C.armed && ave_distance(C.pos, at(100, 100)) < 3);
+
+    world(); base.nest_target = true; CHECK(!ave_init(&A, &base, &OPS, NULL, now));                                  /* without a safe place it does not start */
+    base.has_safe = true; base.safe = at(5000, 0); CHECK(!ave_init(&A, &base, &OPS, NULL, now));                     /* outside the limits */
+    with_nest(); start();
+    static const char *bad[] = { "target", "target ", "target 1 2 3", "target 1.3 0 1 0", "target 0 0 1 501", "target 0 0 51 0", "target 0 0 -1 0", "target 0 0 1 0 x", "target nan 0 1 0" };
+    for (size_t i = 0; i < sizeof bad / sizeof *bad; i++) CHECK(!ave_target_line(&A, bad[i]));
+}
+
+/* The server lets go of the drone when a person takes the sticks: it has to know it well before 3 s, whenever it happens */
+static void test_pilot(void)
+{
+    for (int i = 0; i < 20; i++) {
+        world(); start(); fly();
+        CHECK(!newest_state().pilot);
+        run(250 * (uint32_t)i);
+        uint32_t t = now;
+        C.mode = COPTER_LOITER;
+        while (now - t < 3000 && !newest_state().pilot) run(50);
+        CHECK(now - t < 3000);
+        run(20000);
+        CHECK(newest_state().pilot);
+        t = now;
+        C.mode = COPTER_GUIDED;                                         /* and gives it back */
+        while (now - t < 3000 && newest_state().pilot) run(50);
+        CHECK(now - t < 3000);
+        C.mode = COPTER_RTL;                                            /* the autopilot by itself is not a pilot */
+        run(8000);
+        CHECK(!newest_state().pilot);
+    }
+}
+
+/* A state says the second when it was made: with two radios the older one may arrive last. Without a clock it says none */
+static void test_state_time(void)
+{
+    world(); start(); run(10000);
+    trino_state_t first = newest_state();
+    CHECK(first.has_time);
+    run(30000);
+    trino_state_t s = newest_state();
+    uint16_t gone = (uint16_t)(s.time - first.time);
+    CHECK(s.has_time && gone >= 15 && gone <= 45);
+    world(); C.fix = 0; start(); run(10000);
+    CHECK(!newest_state().has_time);
+}
+
+/* Mini, Plus and Pro: what the flock layer does not carry goes by the backbone, and not everything twice */
+static void test_two_radios(void)
+{
+    world(); base.two_radios = true; backbone_up = true; start();
+    run(1200000);
+    int k = said(1, TRINO_STATE, T0);
+    CHECK(k >= 4 && k <= 6);                                            /* all is well: only to prove that the radio works */
+    CHECK(!ave_flock_bad(&A));
+
+    /* the same order by both: obeyed once, and the second answer says what the first was */
+    fly();
+    trino_order_t o = order(TRINO_HOLD);
+    uint8_t b[64];
+    size_t n = raw(&o, b);
+    uint32_t t = now;
+    tell(0, T1, ME, true, TRINO_ORDER, b, n);
+    run(400);
+    tell(1, T1, ME, true, TRINO_ORDER, b, n);
+    run(3000);
+    EQ(count_replies(o.id, TRINO_ACCEPTED), 1);
+    EQ(count_replies(o.id, TRINO_REPEATED), 1);
+    for (int i = 0; i < nS; i++) if (S[i].type == TRINO_REPLY && get_u32(S[i].data + 3) == o.id) EQ(S[i].net, S[i].data[7] == TRINO_REPEATED);
+    CHECK(!ave_flock_bad(&A));
+    /* a GO that comes twice does not begin again */
+    o = go(at(300, 0), 30);
+    n = raw(&o, b);
+    tell(1, T1, ME, true, TRINO_ORDER, b, n);
+    run(400);
+    tell(0, T1, ME, true, TRINO_ORDER, b, n);
+    run(40000);
+    EQ(count_replies(o.id, TRINO_ACCEPTED), 1);
+    EQ(count_replies(o.id, TRINO_FINISHED), 1);
+    CHECK(ave_distance(C.pos, at(300, 0)) < 3);
+    CHECK(ave_flock_bad(&A));                                           /* the first copy came by the backbone: the server may not hear our flock */
+    run(30000);
+    CHECK(!ave_flock_bad(&A));
+
+    /* somebody jams the flock: it goes on with its work, it is heard and it obeys, all by the backbone */
+    t = now;
+    flock_dead = true;
+    run(90000);
+    CHECK(ave_flock_bad(&A));
+    EQ(ave_mode(&A), TRINO_HOLDING);
+    k = said(1, TRINO_STATE, t);
+    CHECK(k >= 3 && k <= 5);
+    CHECK(said(0, TRINO_STATE, t) >= 15);                               /* it goes on trying: that is how the towers know that it works again */
+    CHECK(ave_alert(&A, 1, 90, NEST.lat, NEST.lon, 0, 5));
+    run(20000);
+    EQ(said(1, TRINO_ALERT, t), 3);
+    EQ(said(0, TRINO_ALERT, t), 0);
+    o = go(at(200, 100), 30);
+    n = raw(&o, b);
+    tell(1, T2, ME, true, TRINO_ORDER, b, n);
+    run(40000);
+    EQ(count_replies(o.id, TRINO_FINISHED), 1);
+    for (int i = 0; i < nS; i++) if (S[i].type == TRINO_REPLY && get_u32(S[i].data + 3) == o.id) CHECK(S[i].net == 1 && !memcmp(S[i].dest, T2, 6));
+    /* a new order or mode does not wait for the 20 s */
+    o = order(TRINO_RETURN);
+    run(6000);
+    t = now;
+    n = raw(&o, b);
+    tell(1, T2, ME, true, TRINO_ORDER, b, n);
+    run(2500);
+    EQ(said(1, TRINO_STATE, t), 1);
+    CHECK(newest_state().last_order == o.id);
+    o = order(TRINO_HOLD);
+    n = raw(&o, b);
+    tell(1, T2, ME, true, TRINO_ORDER, b, n);
+    run(2000);
+    /* the module of a node with many neighbours on the backbone speaks less */
+    A.far_peers = 100;
+    flock_dead = false;
+    run(80000);
+    CHECK(!ave_flock_bad(&A));
+    t = now;
+    run(100000);
+    CHECK(said(1, TRINO_STATE, t) <= 1);
+
+    /* the server does not hear our flock, and we do not know: it calls by the backbone with an order that is already late */
+    o = order(TRINO_LOOK);
+    o.lat_e7 = NEST.lat; o.lon_e7 = NEST.lon; o.issued_at -= 600; o.validity_s = 60;
+    const uint32_t last = A.last_order;
+    n = raw(&o, b);
+    t = now;
+    tell(1, T1, ME, true, TRINO_ORDER, b, n);
+    run(8000);
+    EQ(count_replies(o.id, TRINO_EXPIRED), 1);
+    CHECK(ave_flock_bad(&A) && said(1, TRINO_STATE, t) >= 1 && A.last_order == last && !A.looking);
+    run(60000);
+    CHECK(!ave_flock_bad(&A));
+
+    /* the tower does not hear anybody, and we hear it */
+    tower_deaf = true;
+    t = now;
+    run(60000);
+    CHECK(ave_flock_bad(&A) && said(1, TRINO_STATE, t) >= 2);
+    tower_deaf = false;
+    run(12000);
+    CHECK(!ave_flock_bad(&A));
+
+    /* nothing at all: the link is lost, as with one radio */
+    backbone_up = false; link_up = false;
+    run(95000);
+    EQ(ave_mode(&A), TRINO_RETURNING);
+
+    /* a reply that nobody confirms goes by the other radio, once */
+    world(); base.two_radios = true; backbone_up = true; start();
+    o = order(TRINO_HOLD);
+    n = raw(&o, b);
+    flock_dead = true;
+    tell(0, T1, ME, true, TRINO_ORDER, b, n);
+    run(10000);
+    EQ(count_replies(o.id, TRINO_ACCEPTED), 2);
+    EQ(said(1, TRINO_REPLY, T0), 1);
+
+    /* with one radio, never */
+    world(); start();
+    flock_dead = true;
+    run(700000);
+    CHECK(!ave_flock_bad(&A));
+    for (int i = 0; i < nS; i++) EQ(S[i].net, 0);
+}
+
+static trino_state_t last_state(void)
+{
+    trino_state_t s = { .short_id = 0 };
+    nS = 0;
+    run(6000);
+    for (int i = 0; i < nS; i++) if (S[i].type == TRINO_STATE) EQ(trino_state_decode(&s, S[i].data, S[i].len), TRINO_OK);
+    EQ(s.short_id, 7);
+    return s;
+}
+static int celsius = 20;
+static bool charge_says(int state, int why, int pct)
+{
+    char l[48];
+    unsigned x = 0;
+    int n = snprintf(l, sizeof l, "$C,%d,%d,25000,24100,%d,%d", state, why, celsius, pct);
+    for (int i = 1; i < n; i++) x ^= (unsigned char)l[i];
+    snprintf(l + n, sizeof l - (size_t)n, "*%02X\n", x);
+    return ave_charge_line(&A, l);
+}
+
+static void hot_for(int c, int seconds) { celsius = c; for (int i = 0; i < seconds; i++) { charge_says(4, 0, 0); run(1000); } }
+static void test_hot(void)
+{
+    world(); base.hot_c = 40; start();
+    EQ(try_order(go(at(200, 0), 30)), TRINO_LOW_BATTERY);               /* its board says nothing: it does not know */
+    hot_for(41, 3); EQ(try_order(go(at(200, 0), 30)), TRINO_LOW_BATTERY);
+    hot_for(35, 3); EQ(try_order(go(at(200, 0), 30)), TRINO_LOW_BATTERY);        /* not until it is under 35 */
+    hot_for(34, 3); EQ(try_order(go(at(200, 0), 30)), TRINO_ACCEPTED);
+    hot_for(42, 40);
+    CHECK(C.armed && A.goal != AVE_RETURN);                             /* in flight it may be hotter */
+    hot_for(43, 2); EQ(ave_mode(&A), TRINO_RETURNING);
+    hot_for(43, 120); CHECK(!C.armed);
+    celsius = 20;
+}
+static void test_rest(void)
+{
+    world(); base.rest_ms = 45000; start();
+    run(40000); EQ(rests, 0);
+    run(10000); EQ(rests, 1);
+    CHECK(newest_state().short_id == 7);                                /* the radio of the orders goes on */
+    C.no_pos = true; C.fix = 0; run(10000);                             /* what it switched off was the GNSS */
+    trino_order_t o = go(at(200, 0), 30);
+    o.validity_s = 120;
+    send(&o); EQ(wakes_n, 1);
+    int data = -1;
+    EQ(result_of(&o, &data), TRINO_NO_CLOCK); EQ(data, 40);
+    run(5000); nS = 0; send(&o); EQ(result_of(&o, &data), TRINO_NO_CLOCK);       /* still without a position */
+    C.no_pos = false; C.fix = 3; run(30000);
+    nS = 0; send(&o); EQ(result_of(&o, NULL), TRINO_ACCEPTED);          /* the same order */
+    run(60000); EQ(rests, 1); CHECK(C.armed);
+    EQ(try_order(order(TRINO_RETURN)), TRINO_ACCEPTED); run(60000);
+    CHECK(!C.armed); run(50000); EQ(rests, 2);
+    world(); start(); run(600000); EQ(rests, 0);                        /* the others never sleep */
+}
+
+static void test_charge(void)
+{
+    world(); start();
+    uint32_t t = now;
+    CHECK(!newest_state().has_charge);
+    for (int i = 0; i < 60; i++) { CHECK(charge_says(2, 0, 80)); run(1000); }
+    trino_state_t s = newest_state();
+    CHECK(s.has_charge && s.charge == TRINO_CHARGING && s.charge_pct == 80);
+    CHECK(said(0, TRINO_STATE, t) >= 5);                                /* the nest must hear it every 30 s */
+    EQ(nL, 0);
+    /* it lands on the feet just after a state: the news waits 3 s, not half a minute */
+    for (int i = 0; i < 20; i++) {
+        world(); start();
+        for (int k = 0; k < 800 && !said(0, TRINO_STATE, now - 100); k++) run(50);
+        t = now;
+        for (int k = 0; k < 5; k++) { charge_says(2, 0, 80); run(1000); }
+        CHECK(said(0, TRINO_STATE, t) >= 1 && newest_state().has_charge);
+    }
+
+    /* it opens the board before the motors turn */
+    trino_order_t o = go(at(200, 0), 30);
+    send(&o);
+    for (int i = 0; i < 8; i++) { charge_says(2, 0, 80); run(1000); CHECK(!C.armed); }
+    CHECK(nL >= 7 && letters[0] == 'O');
+    charge_says(4, 0, 0);
+    run(3000);
+    CHECK(C.armed);
+    for (int i = 0; i < 40; i++) { charge_says(0, 0, 0); run(1000); }
+    CHECK(!newest_state().has_charge && letters[nL - 1] == 'O');          /* in the air it does not matter to anybody */
+    o = order(TRINO_RETURN);
+    send(&o);
+    for (int i = 0; i < 120 && C.armed; i++) { charge_says(0, 0, 0); run(1000); }
+    CHECK(!C.armed);
+    run(1000);
+    charge_says(4, 0, 0);
+    run(1000);
+    EQ(letters[nL - 1], 'G');
+    charge_says(5, 1, 0);
+    run(33000 / 11);
+    EQ(ave_mode(&A), TRINO_IN_NEST);
+
+    /* a board that has died does not keep it on the ground: its watchdog leaves it open */
+    world(); start();
+    charge_says(2, 0, 100);
+    run(4000);
+    EQ(try_order(go(at(200, 0), 30)), TRINO_ACCEPTED);
+    run(4000);
+    CHECK(C.armed);
+
+    /* with a cold battery it comes home sooner: 5 % more in the reserve */
+    int home_with[2];
+    for (int k = 0; k < 2; k++) {
+        world(); start();
+        celsius = k ? 4 : 20;
+        charge_says(4, 0, 0);
+        fly();
+        for (C.battery = 60; C.battery > 10 && ave_mode(&A) != TRINO_RETURNING; C.battery--) run(3000);
+        home_with[k] = C.battery;
+    }
+    celsius = 20;
+    CHECK(home_with[1] - home_with[0] >= 4 && home_with[1] - home_with[0] <= 6);
+    CHECK(home_with[1] >= 29);
+
+    static const char *const bad[] = { "", "$C", "$C,", "$C,2,0,25000,24100,-3,80", "$C,2,0,25000,24100,-3,80*00\n", "$C,2,0,25000,24100,-3*2D", "$C,,,,,,*00", "eyes ready 1 2", "$C,2,0,25000,24100,-3,80*" };
+    for (size_t i = 0; i < sizeof bad / sizeof *bad; i++) CHECK(!ave_charge_line(&A, bad[i]));
+    CHECK(!charge_says(6, 0, 0) && !charge_says(5, 0, 0) && !charge_says(5, 6, 0) && !charge_says(2, 0, 101) && !charge_says(-1, 0, 0));
 }
 
 static void test_repeater(void)
@@ -1019,15 +1438,6 @@ static void test_module_restarts(void)
 }
 
 /* The camera program: it gets the pose, and the state says if it sees. The flight does not notice it */
-static trino_state_t last_state(void)
-{
-    trino_state_t s = { .short_id = 0 };
-    nS = 0;
-    run(6000);
-    for (int i = 0; i < nS; i++) if (S[i].type == TRINO_STATE) EQ(trino_state_decode(&s, S[i].data, S[i].len), TRINO_OK);
-    EQ(s.short_id, 7);
-    return s;
-}
 static void test_eyes(void)
 {
     world(); start(); fly();
@@ -1239,10 +1649,18 @@ int main(void)
     RUN(test_module_restarts);
     RUN(test_eyes);
     RUN(test_repeater);
+    RUN(test_nest);
+    RUN(test_hot);
+    RUN(test_rest);
+    RUN(test_pilot);
+    RUN(test_state_time);
+    RUN(test_two_radios);
+    RUN(test_charge);
     RUN(test_repeater_way);
     RUN(test_no_fly_orders);
     RUN(test_way_home);
     RUN(test_last_resort);
+    RUN(test_late_position);
     RUN(test_height_home);
     RUN(test_climbs_first);
     RUN(test_who_orders);

@@ -135,29 +135,35 @@ def inside(p, poly):
 
 def landing(nest, bay):
     """The landing place of one drone. The bays of a nest are side by side: World.pad() in apps/server/src/site.ts, with the distances of separation.ts"""
-    off = (bay - (nest["bays"] - 1) / 2) * (10 if nest["size"] == "XS" else 16)
+    off = (bay - (nest["bays"] - 1) / 2) * (10 if nest["size"] == "XS" else 22)
     north, east = {"n": (1, 0), "s": (-1, 0), "e": (0, 1), "w": (0, -1)}[nest["exit"]]
     lat, lon = nest["pos"]
     return [lat + east * off / 111319.5, lon - north * off / 111319.5 / math.cos(math.radians(lat))]
 
 
-# Heights of the server, src/separation.ts: 24 m and every 12 m. And 8 m over an obstacle, src/airspace.ts
-LOWEST_M, APART_M, OVER_M = 24, 12, 8
+# Heights of the server, src/separation.ts: 24 m and every 18 m. And 8 m over an obstacle, src/airspace.ts
+LOWEST_M, APART_M, OVER_M = 24, 18, 8
+
+
+def clear_height(site):
+    """Over every obstacle, with the margin of the server"""
+    return math.ceil(max([LOWEST_M, *(z["heightM"] + OVER_M for z in site["zones"] if z["kind"] == "building")]))
 
 
 def home_heights(site):
     """Where a drone comes home when it is not on its reserved way: between two heights of the server, over every obstacle, and under the limit"""
-    top = max([LOWEST_M, *(z["heightM"] + OVER_M for z in site["zones"] if z["kind"] == "building")])
+    top = clear_height(site)
     return [h for h in range(LOWEST_M + APART_M // 2, site["maxAltM"] - APART_M // 2 + 1, APART_M) if h >= top]
 
 
 # Battery of each model, mAh, from its parts list, less 5 % that it loses with age (assumed). HOME_POWER: against hovering, to come home at home_speed() against the wind limit.
-# From hardware/calc/calc.py, by test/power.py: calculated, and wrong by 20 % perhaps
-CAPACITY_MAH = {m: round(0.95 * c) for m, c in {"QN020": 550, "QN035": 850, "QN060": 5000, "QN100": 10000, "QN210": 22000}.items()}
-HOME_POWER = {"QN020": 1.02, "QN035": 1.76, "QN060": 1.21, "QN100": 1.42, "QN210": 1.23}
+# From hardware/calc/calc.py, by test/power.py: calculated, and wrong by 20 % perhaps. Never under 1: that a drone saves power by moving is not to be counted on before somebody measures it
+CAPACITY_MAH = {m: round(0.95 * c) for m, c in {"QN020": 550, "QN035": 850, "QN060": 5000, "QN100": 15000, "QN210": 22000}.items()}
+HOME_POWER = {"QN020": 1.02, "QN035": 1.61, "QN060": 1.21, "QN100": 1.0, "QN210": 1.28}
 LOW_PCT = 23                                            # under the 25 % that Ave keeps: ArduPilot must not take a healthy drone off its way
 UP_MS, DOWN_MS, LANDING_S, UP_POWER = 2.5, 1.5, 20, 1.4 # ArduPilot's own speeds; the last 10 m, slow; and more power to climb (assumed)
 LEAST_REACH_M = 150
+SENSOR_MM = {"QN035": (6, 0), "QN060": (0, -78)}        # the sensor that looks down, ahead and to the right of the centre. hardware/INTERFACES.md
 
 
 def home_speed(m):
@@ -234,13 +240,20 @@ def ave_conf(folder, site, spec, unit, units):
         out += ["", "# From the server, with their margin", (folder / "no-fly.txt").read_text().strip()]
     out += ["", f"landing = {at(pad)}, 5", f"min_altitude_m = {low}", f"max_altitude_m = {high}"]
     if not indoor:
-        out += ["# Off its reserved way it comes home at this height, over every obstacle. The same as RTL_ALT_M in its .parm", f"home_altitude_m = {home_height(site, spec['id'])}", f"heights_apart_m = {APART_M}"]
+        out += ["# Off its reserved way it comes home at this height, over every obstacle. The same as RTL_ALT_M in its .parm", f"home_altitude_m = {home_height(site, spec['id'])}", f"heights_apart_m = {APART_M}",
+                "# From here up it clears every obstacle, and stays at the height that it has", f"clear_altitude_m = {clear_height(site)}"]
     out += ["",
             "# From spec/fleet.json: targets, not measured. return_ms is half of the cruise speed or less, for the wind", f"cruise_ms = {m['cruise_ms']}", f"max_ms = {m['max_ms']}", f"return_ms = {return_speed(spec['model']):g}",
             f"flight_min = {m['flight_min']}", "reserve_pct = 25", f"signals = {('light' in m['sensors']) + 2 * ('speaker' in m['sensors'])}", "",
             f"repeat_orders = {'yes' if unit.get('repeats') else 'no'}", f"gnss = {'no' if indoor else 'yes'}", f"eyes = {'yes' if m['code'] in EYES else 'no'}", f"two_radios = {'yes' if m['radios'] == 2 else 'no'}"]
     if indoor:
         out.append(f"start = {at(pad)}")
+    if m["code"] == "QN035":                            # its cells and its electronics get too hot in the sun. hardware/INTERFACES.md
+        out += ["# Cells over 40 C: no take-off. On the ground it switches off what heats it", "hot_cells_c = 40", "rest_s = 45"]
+    if spec.get("nestSensor") and m["code"] in SENSOR_MM:                          # only when the sensor is mounted and its program is on board: without it, it would never land on its nest
+        if "safePlace" not in nest or "headingDeg" not in nest:
+            raise Stop(f"{nest['id']} needs its safePlace and its headingDeg in the site: {spec['id']} lands with its sensor")
+        out += ["# It only lands on its nest while it sees its beacon. If not, on the safe place", "nest_target = yes", f"safe_place = {at(nest['safePlace'])}", f"nest_heading = {round(nest['headingDeg']) % 360}", *(f"sensor_{k}_mm = {v}" for k, v in zip(("ahead", "right"), SENSOR_MM[m["code"]]))]
     return "\n".join(out) + "\n"
 
 
@@ -251,6 +264,7 @@ def copter_parm(site, spec):
     level = battery_levels(spec["model"], height or 10)
     rows = [("RTL_ALT_M", height), ("RTL_CLIMB_MIN_M", 0 if indoor else APART_M // 2), ("RTL_CONE_SLOPE", 0), ("RTL_SPEED_MS", home_speed(FLEET[spec["model"]]))] + [("FENCE_ALT_MAX", site["maxAltM"])] * (not indoor)
     rows += [("BATT_CAPACITY", mah), ("BATT_LOW_MAH", mah * level["low"] // 100), ("BATT_FS_LOW_ACT", 2), ("BATT_CRT_MAH", mah * level["critical"] // 100), ("BATT_FS_CRT_ACT", 1)]
+    rows += [("PLND_ENABLED", 1), ("PLND_TYPE", 1), ("PLND_STRICT", 0), ("PLND_LAG", 0.05), ("PLND_CAM_POS_X", 0), ("PLND_CAM_POS_Y", 0)] if spec.get("nestSensor") and spec["model"] in SENSOR_MM else []
     rows += [("MAV_GCS_SYSID", 1), ("FS_GCS_ENABLE", 1), ("FS_GCS_TIMEOUT", 10)]
     return (f"# {spec['name']}, site {site['name']}. Load it after the parameters of its model. Calculated, not measured\n"
             f"# If Ave stops, it comes home after 10 s. If not even that works, at {level['low']} % of battery: enough from {level['reach_m']} m, against the wind limit\n") + "".join(f"{k} {v}\n" for k, v in rows)

@@ -426,7 +426,7 @@ dialog::backdrop{background:rgba(6,5,9,.72)}
 .tabs button{border-radius:3px}.card>header>.tabs{flex:none}
 .drone-card>header{position:relative;min-height:84px;align-items:flex-start}.drone-card>header>div{flex:none;max-width:56%;position:relative;z-index:1}.drone-card h2{font-size:22px;font-weight:500;letter-spacing:-.01em}.drone-card>header .pill{margin-top:9px}
 .drone-card>header img{position:absolute;right:18px;top:-14px;width:min(54%,214px);height:112px;object-fit:contain;filter:drop-shadow(0 10px 14px rgba(0,0,0,.6))}.drone-card>header .icon-btn{position:relative}
-.drone-card .actions{flex-wrap:nowrap}.drone-card .actions button{padding:0 10px;font-size:13px;flex:1 1 auto;white-space:nowrap}
+.drone-card .actions{flex-wrap:nowrap}.drone-card .actions button{padding:0 10px;font-size:13px;flex:1 1 auto;white-space:nowrap}.drone-card .actions:has(button:nth-child(4)){display:grid;grid-template-columns:1fr 1fr}
 .drone-card .figs{border-top:1px solid var(--line);padding-top:12px}
 .eye{position:relative;aspect-ratio:16/9;max-height:26vh;width:100%;margin-top:14px;border-radius:var(--radius);overflow:hidden;background:#101016;border:1px solid var(--line)}
 .eye .picture-note{gap:10px;justify-items:center;font-size:13px}
@@ -536,3 +536,5 @@ p.secret{display:flex;align-items:center;gap:10px;background:var(--bg);border:1p
   .sidenav ul{overflow-x:auto;scrollbar-width:none}.sidenav li{flex:1 0 54px}.sidenav a{font-size:12px}}
 /* A name among figures: in the narrow card it takes two lines instead of pushing the others out. */
 .drone-card .fig.word{min-width:0;flex:0 1 auto}.drone-card .fig.word b{display:block;font-size:15px;font-weight:500;line-height:1.2;letter-spacing:0;white-space:normal;padding-top:3px}
+/* On a phone the orders come before the picture: to take a drone over there is nothing to scroll. */
+@media (max-width:759px){.drone-card{display:flex;flex-direction:column}.drone-card>.eye{order:1;flex:none}.drone-card>.pairs{order:2}}

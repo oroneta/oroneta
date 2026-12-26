@@ -65,6 +65,7 @@ export class Engine {
   order(r: OrderRequest): Order { return this.app.bandada.order(r, this.user); }
   steps(drone: string, size?: 5 | 10 | 25, degrees?: 15 | 45): Record<StepMove, StepCheck> { return this.app.bandada.steps(drone, this.user, size, degrees); }
   step(drone: string, r: StepRequest): Order { return this.app.bandada.step(drone, r, this.user); }
+  take(drone: string): Order { return this.app.bandada.take(drone, this.user); }
   giveBack(drone: string): void { this.app.bandada.giveBack(drone, this.user); }
   decide(incident: string, state: "confirmed" | "dismissed", note?: string): Incident { return this.app.bandada.decide(incident, state, note, this.user); }
   verify(incident: string): Incident { return this.app.bandada.verify(incident, this.user); }

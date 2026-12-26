@@ -5,6 +5,7 @@ import { TYPE, decodeState } from "@oroneta/trino";
 import { arisAvailable } from "../src/node.ts";
 import { dist } from "../src/geo.ts";
 import { bench, open, sim, type Bench } from "./helpers.ts";
+import { TOO_CLOSE_M } from "../src/separation.ts";
 
 const radio = arisAvailable() ? "aris" : "model";
 const at = (b: Bench, x: number, y: number) => b.app.world.frame.toLatLon({ x, y });
@@ -41,7 +42,7 @@ test(`a Centinela goes down: a Plus or a Pro takes its place, and a drone in the
     assert.ok(await b.until(() => m.mode === "nest", 400));
     b.app.cielo!.trigger("reset");
     assert.ok(await b.until(() => relay() === undefined, 60), "with the Centinela back, the relay is free");
-    assert.ok(b.worst.sep >= 5 && b.worst.battery > 5);
+    assert.ok(b.worst.sep >= TOO_CLOSE_M && b.worst.battery > 5);
   } finally { b.app.close(); }
 });
 

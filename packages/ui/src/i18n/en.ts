@@ -57,7 +57,7 @@ export const en = {
   },
   keys: {
     title: "Keyboard shortcuts", mapHelp: "On the map: Shift and drag chooses several drones. Shift and click adds or removes one.",
-    list: [["N", "Next incident"], ["G", "Go (with drones chosen)"], ["W", "Wait"], ["L", "Look"], ["O", "Orbit"], ["R", "Return"], ["M", "Move by steps (with one drone chosen)"], ["Arrows", "In the step pad: forward, back, left, right"], ["Page Up, Page Down", "In the step pad: up, down"], ["C", "Camera of the drone, Centinela or incident"], ["F", "Centre what is chosen"], ["0", "See the whole port"], ["A", "Choose every flying drone"], ["Shift + R", "Return all"], ["1 to 8", "Change screen"], ["Esc", "Close or let go"], ["?", "This help"]] as [string, string][],
+    list: [["N", "Next incident"], ["G", "Go (with drones chosen)"], ["W", "Wait"], ["L", "Look"], ["O", "Orbit"], ["R", "Return"], ["T", "Take over: the drone stops (with one drone chosen)"], ["M", "Move by steps (with one drone chosen)"], ["Arrows", "In the step pad: forward, back, left, right"], ["Page Up, Page Down", "In the step pad: up, down"], ["C", "Camera of the drone, Centinela or incident"], ["F", "Centre what is chosen"], ["0", "See the whole port"], ["A", "Choose every flying drone"], ["Shift + R", "Return all"], ["1 to 8", "Change screen"], ["Esc", "Close or let go"], ["?", "This help"]] as [string, string][],
   },
   map: {
     label: "Map of the port. Arrows move it, plus and minus zoom, zero shows everything. The drones are also in the list.",
@@ -73,6 +73,7 @@ export const en = {
     rounds: (a: number, b: number) => `${a} of ${n(b, "round")}`, notDue: "No round due yet", last: (at: string) => `last at ${at}`, hint: "What really happened, not what was planned", low: "Below 95 %", show: (r: string) => `Show ${r} on the map`,
   },
   steps: {
+    take: "Take over", takeText: "It stops at once, whatever it is doing, and is yours to move.",
     open: "Move by steps", title: (d: string) => `Move ${d} by steps`, size: "Size of the step", pad: "Step pad. Arrows: forward, back, left and right, seen from the drone. Page Up and Page Down: up and down. One press, one step.",
     move: { forward: "Forward", back: "Back", left: "Left", right: "Right", up: "Up", down: "Down", turn_left: "Turn left", turn_right: "Turn right" } as Record<StepMove, string>,
     by: (m: StepMove, size: number) => (m.startsWith("turn") ? "45°" : m === "up" || m === "down" ? "5 m" : `${size} m`),
@@ -91,6 +92,8 @@ export const en = {
     offerRadius: (r: string) => `A circle of ${r}`, offerDrone: (d: string, a: string) => `${d}, ${a} away`, offerPoint: (a: string) => `A point ${a} from there`, send: "Send order", sending: "Sending…",
     sent: "Order sent", to: (c: number) => n(c, "drone"), answered: (a: number, b: number) => `${a} of ${b} answered`, waiting: "Waiting for an answer", noAnswer: "No answer", hops: (c: number) => n(c, "hop"), swallow: "On the map, each swallow is one radio hop the server reported, slowed down so you can follow it.",
     chosen: (c: number) => `${n(c, "drone")} chosen`, dropAll: "Let go of all", dropOne: "Remove from the choice", camera: "Camera", noVideo: "No video", centre: "Centre",
+    pilot: (d: string, s: string) => `A pilot has flown ${d} with a hand controller for ${s}. It takes orders from here again when they give it back.`, pilots: (c: number) => `${n(c, "drone")} flown by hand. No orders until the pilot gives ${c === 1 ? "it" : "them"} back.`,
+    beside: (d: string, nest: string, s: string) => `${d} landed on the safe place next to ${nest}, ${s}. It flies again when somebody puts it back on its nest.`,
     silent: (d: string, t: string) => `Nothing heard from ${d} for ${t}. If it loses the link it returns to its nest by itself.`,
     altitudeNow: "Altitude", speed: "Speed", heading: "Heading", spare: "Flight time to spare", spareNone: "None. It must return", route: "Route", nest: "Nest", heardBy: "Heard by", duty: "Doing",
     tall: (h: string) => `${h} tall`, working_: "Working", down: "Down", network: "Site network", noNetwork: "Radio only", byRadio: "It is off the site network. It gets orders by radio, from the towers next to it.", airtime: "Airtime, last hour", hears: "Hears", serves: "Serving", noTower: "No tower", camera360: "360 camera", size: (s: string) => `size ${s}`, offline: "Offline", charging: "Charging", length: "Length", nobodyHome: "Empty right now.",
@@ -107,7 +110,7 @@ export const en = {
   fleet: {
     byModel: "Filter by model", target: (min: string, wind: string) => `Design target: ${min} of flight, wind up to ${wind}.`, sensors: (s: string) => `Sensors: ${s}.`, drones: (c: number) => n(c, "drone"), all: "All", out: "Out of the nest", nest: "In nest", care: "Needs attention",
     search: "Name or plate", searchLabel: "Search by name or plate", cols: { drone: "Drone", state: "State", battery: "Battery", spare: "Time to spare", health: "Health", link: "Link", altitude: "Altitude", actions: "Actions" },
-    good: "Good", unknown: "Not heard yet", fault: "Fault. Grounded until checked", lost: "No link. Returning by itself", quiet: "Not heard for a while", blind: "Its cameras do not see", low: "Low battery", charging: "Charging", unheard: "Nobody hears it", inNest: "In nest", showOnMap: (d: string) => `See ${d} on the map`, cameraOf: (d: string) => `Camera of ${d}`, none: "No drone matches those filters.", clear: "Clear filters",
+    good: "Good", unknown: "Not heard yet", fault: "Fault. Grounded until checked", lost: "No link. Returning by itself", quiet: "Not heard for a while", beside: "Beside its nest. Put it back", pilot: "Flown by hand", byHand: "By hand", blind: "Its cameras do not see", low: "Low battery", charging: "Charging", unheard: "Nobody hears it", inNest: "In nest", showOnMap: (d: string) => `See ${d} on the map`, cameraOf: (d: string) => `Camera of ${d}`, none: "No drone matches those filters.", clear: "Clear filters",
   },
   routes: {
     label: "Routes", count: (c: number) => n(c, "route"), new: "New", newTitle: "New route", discard: "Discard", name: "Name", nameHint: "Breakwater round", points: (c: number) => n(c, "point"), undo: "Remove last", altitude: "Altitude", stop: "Stop at each point", noStop: "Do not stop", repeat: "Repeat", always: "All the time", every: (d: string) => `Every ${d}`, loop: "Close the loop", drones: "Drones",

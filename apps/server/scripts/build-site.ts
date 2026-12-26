@@ -2,6 +2,7 @@
 import { writeFileSync } from "node:fs";
 import type { LatLon, ModelCode, Zone } from "@oroneta/contract";
 import { Frame, circle, type P, type Poly } from "../src/geo.ts";
+import { HEADING, safePlace } from "./safe-place.ts";
 
 const centre: LatLon = [39.748, -0.17];
 const f = new Frame(centre);
@@ -65,7 +66,10 @@ const sentinels = [cn(1, "North Gate", -1115, 270), cn(2, "Container Terminal", 
 
 /** exit: direction of the approach, always across the row of landing places. */
 const ni = (n: number, name: string, x: number, y: number, size: "XS" | "S" | "M" | "L", bays: number, exit: "n" | "s" | "e" | "w") =>
-  ({ id: `NI-${String(n).padStart(2, "0")}`, name: `Nest ${name}`, pos: L(x, y), size, bays, exit });
+{
+  const safe = safePlace({ x, y }, exit, zones.map((z) => ({ kind: z.kind, poly: z.polygon.map((p) => f.toXY(p)) })));
+  return { id: `NI-${String(n).padStart(2, "0")}`, name: `Nest ${name}`, pos: L(x, y), size, bays, exit, headingDeg: HEADING[exit], ...(safe ? { safePlace: L(safe.x, safe.y) } : {}) };
+};
 const nests = [
   ni(1, "Harbour Control", -760, 60, "L", 1, "n"), ni(2, "South Breakwater", 150, -400, "L", 1, "n"), ni(3, "Yard North", -600, 625, "M", 2, "s"), ni(4, "North Breakwater", 640, 634, "M", 1, "n"),
   ni(5, "South Gate", -1000, -300, "M", 1, "s"), ni(6, "Container Terminal", -580, 400, "S", 3, "s"), ni(7, "Ro-ro", -250, 18, "S", 2, "n"), ni(8, "Fishing Dock", -720, -290, "S", 3, "s"),
@@ -83,10 +87,10 @@ const dr = (model: ModelCode, nest: string, bay: number, layerM: number, battery
 };
 const drones = [
   dr("QN020", "NI-10", 0, 4), dr("QN020", "NI-10", 1, 10, 92),
-  dr("QN035", "NI-06", 0, 24), dr("QN035", "NI-07", 0, 24, 96), dr("QN035", "NI-07", 1, 24), dr("QN035", "NI-09", 0, 36, 88), dr("QN035", "NI-09", 1, 36),
-  dr("QN060", "NI-06", 1, 36), dr("QN060", "NI-06", 2, 48), dr("QN060", "NI-08", 0, 48, 94), dr("QN060", "NI-08", 1, 60), dr("QN060", "NI-08", 2, 60),
-  dr("QN100", "NI-03", 0, 60), dr("QN100", "NI-04", 0, 72), dr("QN100", "NI-05", 0, 72), dr("QN100", "NI-03", 1, 84, 91),
-  dr("QN210", "NI-01", 0, 84), dr("QN210", "NI-02", 0, 84),
+  dr("QN035", "NI-06", 0, 24), dr("QN035", "NI-07", 0, 24, 96), dr("QN035", "NI-07", 1, 24), dr("QN035", "NI-09", 0, 42, 88), dr("QN035", "NI-09", 1, 42),
+  dr("QN060", "NI-06", 1, 42), dr("QN060", "NI-06", 2, 42), dr("QN060", "NI-08", 0, 42, 94), dr("QN060", "NI-08", 1, 60), dr("QN060", "NI-08", 2, 60),
+  dr("QN100", "NI-03", 0, 60), dr("QN100", "NI-04", 0, 78), dr("QN100", "NI-05", 0, 78), dr("QN100", "NI-03", 1, 96, 91),
+  dr("QN210", "NI-01", 0, 96), dr("QN210", "NI-02", 0, 96),
 ];
 
 const route = (n: number, name: string, models: ModelCode[], alt: number, pts: [number, number, number?][], extra: object = {}) =>

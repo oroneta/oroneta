@@ -74,7 +74,7 @@ test("no-fly zones, obstacles, battery, height and an old report", async () => {
     }
     known.xy = real.xy;
     known.state!.battery = 16; assert.match(k.steps(ID, ME).forward.reason!, /battery/i); known.state!.battery = real.battery;
-    known.state!.alt = 108; known.layer = 108; assert.match(k.steps(ID, ME).up.reason!, /highest/); known.state!.alt = 24; known.layer = 24; assert.match(k.steps(ID, ME).down.reason!, /lowest/); known.state!.alt = real.alt!; known.layer = Math.round(real.alt!);
+    known.state!.alt = 114; known.layer = 114; assert.match(k.steps(ID, ME).up.reason!, /highest/); known.state!.alt = 24; known.layer = 24; assert.match(k.steps(ID, ME).down.reason!, /lowest/); known.state!.alt = real.alt!; known.layer = Math.round(real.alt!);
     known.at = k.now - 9000; const s = k.steps(ID, ME); assert.ok(Object.values(s).every((x) => !x.ok && /report is 9 s old/.test(x.reason!)));
     refused(() => k.step(ID, { move: "forward" }, ME), /9 s old/); known.at = real.at;
   } finally { b.app.close(); }
@@ -145,4 +145,52 @@ test("the radio goes in the middle of a step, also of one up: they come home on 
       assert.ok(!sim(b, ID).flying, "home"); assert.ok(worst < 2.5, `${worst}`); assert.ok(await b.until(() => !of(b).manual, 200)); assert.ok(of(b).manualEnded || b.log.some((l) => l.action === "Takes the drone back"));
     } finally { b.app.close(); }
   }
+});
+
+test("a person takes a drone in the middle of its round: it obeys in 3 s, nobody else gives it work, and the first step works", async (t) => {
+  const got: number[] = [], still: number[] = [], moved: number[] = [];
+  for (const seed of [1, 2, 3, 4, 5, 6]) {
+    const b = await bench({ seed });
+    try {
+      const k = b.app.bandada, flies = () => b.app.cielo!.drones.find((d) => d.mode === "route" && d.speed > 8 && d.model.radios === 2 && !d.air.indoor);
+      await b.run(400 + seed * 97);
+      assert.ok(await b.until(() => flies() !== undefined, 900));
+      const d = flies()!, id = d.spec.id, from = b.app.now, s = () => (b.app.now - from) / 1000;
+      const o = k.take(id, ME);
+      assert.ok(await b.until(() => d.mode === "hold", 10)); got.push(s());
+      assert.ok(await b.until(() => d.speed < 0.3 && Object.values(k.steps(id, ME, 5)).some((x) => x.ok), 30)); still.push(s());
+      assert.throws(() => k.take(id, "other@port"), /is moving it/);
+      const at = d.at, go = (["forward", "back", "left", "right", "up", "down"] as const).find((move) => k.steps(id, ME, 5)[move].ok);
+      if (!go) continue; // it stopped over somebody else's nest
+      k.step(id, { move: go, size: 5 }, ME);
+      assert.ok(await b.until(() => Math.hypot(d.at.x - at.x, d.at.y - at.y) > 0.5 || d.speed > 0.3, 15)); moved.push(s());
+      assert.equal(o.status, "done");
+      assert.match(k.drones().find((x) => x.id === id)!.duty!, /Moved by/);
+      k.giveBack(id, ME);
+    } finally { b.app.close(); }
+  }
+  t.diagnostic(JSON.stringify({ got, still, moved }));
+  assert.ok(Math.max(...got) <= 3 && moved.length >= 4, JSON.stringify([got, moved]));
+});
+
+test("a pilot takes it with the hand controller: the server lets go of it at once, makes room around it, and has it again when they give it back", async () => {
+  const b = await bench({ seed: 3 });
+  try {
+    const k = b.app.bandada, flies = () => b.app.cielo!.drones.find((d) => d.mode === "route" && d.speed > 5 && d.model.radios === 2 && !d.air.indoor && k.drones().find((x) => x.id === d.spec.id)!.routeId);
+    assert.ok(await b.until(() => flies() !== undefined, 900));
+    const d = flies()!, id = d.spec.id, view = () => k.drones().find((x) => x.id === id)!;
+    d.sticks(true, b.app.now);
+    assert.ok(await b.until(() => view().pilot !== undefined, 3), "known within 3 s");
+    assert.equal(view().routeId, undefined);
+    assert.match(view().duty!, /Flown by hand/);
+    for (const op of ["HOLD", "RETURN"] as const) assert.throws(() => k.order({ op, to: { drones: [id] } }, ME), /pilot flies it by hand/);
+    assert.throws(() => k.take(id, ME), /pilot/);
+    await b.run(120);
+    assert.equal(d.mode, "hold"); assert.ok(d.pilot, "nobody else has moved it");
+    /* The others that are flying keep clear, or have stopped. */
+    for (const o of b.app.cielo!.drones) if (o !== d && o.mode === "route" && !o.air.indoor && Math.abs(o.alt - d.alt) < 30) assert.ok(Math.hypot(o.at.x - d.at.x, o.at.y - d.at.y) > 40, o.spec.id);
+    d.sticks(false, b.app.now);
+    assert.ok(await b.until(() => view().pilot === undefined, 3));
+    assert.ok(await b.until(() => view().routeId !== undefined || d.mode === "return" || d.mode === "nest", 120), "it has work again, or goes home");
+  } finally { b.app.close(); }
 });

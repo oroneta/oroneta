@@ -13,9 +13,9 @@ enum {
     MAV_HEARTBEAT = 0, MAV_SYS_STATUS = 1, MAV_SYSTEM_TIME = 2, MAV_GPS_RAW_INT = 24, MAV_ATTITUDE = 30, MAV_GLOBAL_POSITION_INT = 33, MAV_MISSION_REQUEST = 40,
     MAV_MISSION_CURRENT = 42, MAV_MISSION_COUNT = 44, MAV_MISSION_CLEAR_ALL = 45, MAV_MISSION_ITEM_REACHED = 46, MAV_MISSION_ACK = 47,
     MAV_SET_GPS_GLOBAL_ORIGIN = 48, MAV_MISSION_REQUEST_INT = 51, MAV_MISSION_ITEM_INT = 73, MAV_COMMAND_LONG = 76, MAV_COMMAND_ACK = 77,
-    MAV_SET_POSITION_TARGET_GLOBAL_INT = 86, MAV_HOME_POSITION = 242
+    MAV_SET_POSITION_TARGET_GLOBAL_INT = 86, MAV_LANDING_TARGET = 149, MAV_HOME_POSITION = 242
 };
-enum { MAV_CMD_WAYPOINT = 16, MAV_CMD_TAKEOFF = 22, MAV_CMD_DO_SET_MODE = 176, MAV_CMD_DO_JUMP = 177, MAV_CMD_DO_CHANGE_SPEED = 178, MAV_CMD_DO_SET_ROI_LOCATION = 195,
+enum { MAV_CMD_WAYPOINT = 16, MAV_CMD_TAKEOFF = 22, MAV_CMD_CONDITION_YAW = 115, MAV_CMD_DO_SET_MODE = 176, MAV_CMD_DO_JUMP = 177, MAV_CMD_DO_CHANGE_SPEED = 178, MAV_CMD_DO_SET_ROI_LOCATION = 195,
        MAV_CMD_ARM = 400, MAV_CMD_SET_MESSAGE_INTERVAL = 511, MAV_CMD_REQUEST_MESSAGE = 512 };
 /* ArduCopter flight modes */
 enum { COPTER_STABILIZE = 0, COPTER_AUTO = 3, COPTER_GUIDED = 4, COPTER_LOITER = 5, COPTER_RTL = 6, COPTER_LAND = 9, COPTER_BRAKE = 17, COPTER_SMART_RTL = 21 };
@@ -47,5 +47,7 @@ size_t mav_command(mav_tx_t *t, uint16_t cmd, const float p[7], uint8_t *out);
 size_t mav_goto(mav_tx_t *t, uint32_t boot_ms, int32_t lat_e7, int32_t lon_e7, float alt_m, uint8_t *out);
 size_t mav_mission_count(mav_tx_t *t, uint16_t n, uint8_t *out);
 size_t mav_mission_item(mav_tx_t *t, uint16_t seq, uint16_t cmd, float p1, float p2, int32_t x, int32_t y, float z, uint8_t *out);
+/** Where the target is, seen from the drone, in radians: x to the right, y behind. metres: how far */
+size_t mav_landing_target(mav_tx_t *t, uint64_t us, float x, float y, float metres, uint8_t *out);
 size_t mav_set_origin(mav_tx_t *t, int32_t lat_e7, int32_t lon_e7, int32_t alt_mm, uint8_t *out);
 #endif

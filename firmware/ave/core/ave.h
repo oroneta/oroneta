@@ -40,11 +40,12 @@ typedef struct {
     uint8_t  no_fly_end[AVE_NO_FLY];                                    /* where each one ends in no_fly[] */
     uint16_t no_fly_version;                                            /* given by the server. 0: nobody has loaded them */
     uint16_t min_alt_m, max_alt_m;                                      /* below the minimum it does not travel: it climbs first */
+    uint16_t clear_alt_m;                                               /* from here up it clears every obstacle of the site: off its reserved way it stays at the height that it has. 0: nobody has said it */
     uint16_t home_alt_m, apart_m;                                       /* off its reserved way it comes home at home_alt_m, or that plus some times apart_m: between two heights of the server, and over every obstacle. 0: at the height it has */
     uint16_t cruise_dms, max_dms;
     uint16_t return_dms;                                                /* ground speed that is sure on the way back, against the wind */
     uint16_t flight_s;                                                  /* what a full battery lasts */
-    uint8_t  reserve_pct;                                               /* never spent on a mission */
+    uint8_t  reserve_pct;                                               /* never spent on a mission. 30 at least with a cold battery */
     uint8_t  signals;                                                   /* bit 0 has a light, bit 1 has a speaker */
     uint32_t state_ms;                                                  /* between states in flight. In the nest, 6 times more */
     uint32_t link_lost_ms;                                              /* this long without any Centinela: the link is lost */
@@ -52,8 +53,16 @@ typedef struct {
     bool     finish;                                                    /* without link, it finishes the lap or the leg first */
     bool     repeat;                                                    /* Plus, Pro: says on the flock layer the orders heard on the backbone */
     bool     gnss;                                                      /* false: the nest gives position and time (Nano) */
+    bool     two_radios;                                                /* Mini, Plus, Pro: the backbone too, for when the flock does not work */
     bool     eyes;                                                      /* it has a camera program: the state says whether it sees */
     ave_place_t start;                                                  /* of the nest, only without GNSS */
+    uint8_t  hot_c;                                                     /* cells hotter than this: it does not take off, until they are 5 C under. 3 C over: it comes home. 0: nobody looks */
+    uint32_t rest_ms;                                                   /* on the ground, after this it switches off what heats it and is not needed: camera, video, GNSS. 0: never */
+    bool     nest_target;                                               /* a sensor that looks down sees the beacon of its nest: it only lands there while it sees it */
+    bool     has_safe, has_heading;
+    ave_place_t safe;                                                   /* flat and free: it lands here if it cannot land on its nest. Obligatory with nest_target */
+    uint16_t nest_heading;                                              /* degrees, along the strips of the nest. It stands like that, or the other way round */
+    int16_t  sensor_ahead_mm, sensor_right_mm;                          /* where the sensor that looks down is, from the centre of the drone */
 } ave_cfg_t;
 
 /* The ways home: the corners to go round, and the best way from each one. Worked out on board, again only if home moves */
@@ -80,13 +89,15 @@ typedef struct {
     void     (*signal)(void *ctx, uint8_t bits, uint8_t message_id);    /* light and speaker. May be NULL */
     void     (*log)(void *ctx, const char *text);                       /* may be NULL */
     void     (*pose)(void *ctx, const char *line);                      /* may be NULL. It must not wait */
+    void     (*charge)(void *ctx, char letter);                         /* to the charge board: 'O' opens it, 'G' lets it charge. May be NULL */
+    void     (*rest)(void *ctx, bool sleeps);                           /* camera, video and GNSS off, or on again. The radio of the orders stays on. May be NULL */
 } ave_ops_t;
 
 typedef enum { AVE_IDLE, AVE_GO, AVE_HOLD, AVE_ORBIT, AVE_ROUTE, AVE_RETURN, AVE_LAND, AVE_OTHER /* somebody else decided: a pilot or the autopilot */ } ave_goal_t;
 typedef enum { AVE_LINK_OK, AVE_LINK_FINISHING, AVE_LINK_HOLDING, AVE_LINK_RETURNING } ave_link_t;
 
 typedef struct {
-    bool     used, reliable, sent;
+    bool     used, reliable, sent, turned;                              /* turned: it goes now by the other radio */
     uint8_t  net, dest[6], len, tries;
     uint16_t type, handle;
     uint32_t at;
@@ -117,6 +128,15 @@ typedef struct {
     uint8_t  eyes_said;                                                 /* trino_eyes_t of its last line */
     uint32_t eyes_at;
 
+    /* the charge board */
+    bool     charge_spoke, charge_say, cold;                            /* cold: its battery was under 5 C the last time that the board said it */
+    uint8_t  charge, charge_pct;                                        /* trino_charge_t */
+    bool     hot, cells_known, resting;
+    int8_t   cells_c;
+    bool     woke;
+    uint32_t awake_until, woke_at;
+    uint32_t charge_at;
+
     /* clock */
     bool     has_time;
     uint32_t unix_s, unix_at;
@@ -142,6 +162,15 @@ typedef struct {
     int      node;                                                      /* on the way home, the node that it goes to. -1: not on it */
     ave_ways_t ways;                                                    /* without a reserved one, Ave chooses */
     bool     landing, last_resort;                                      /* over the nest, down; or Ave cannot do it: ArduPilot alone */
+    enum { DOWN_LOOK, DOWN_GO, DOWN_AWAY } down;                        /* over the nest: it looks for the beacon, it goes down while it sees it, or it goes to the safe place */
+    bool     looks_down, away;                                          /* it is at the height to look; it is over the safe place */
+    uint8_t  tries;                                                     /* times that it did not see it, or lost it */
+    uint32_t down_at;
+    bool     sighted;                                                   /* the sensor that looks down: its last beacon */
+    float    sight_off, sight_m;                                        /* metres to the side, and of distance */
+    uint32_t sight_at, sight_since, lean_at;
+    float    roll, pitch;
+    uint16_t heading_cdeg, stand;                                       /* stand: the heading that it chose for this landing */
     float    back_m, back_best;                                         /* metres to home, -1 no way */
     uint32_t back_at, back_better;
 
@@ -168,7 +197,12 @@ typedef struct {
     uint8_t  mac[6];
     ave_link_t link;
     uint32_t link_at, link_since, peers_at, info_at, state_at, state_last;
-    uint8_t  state_mode;
+    uint8_t  state_mode, far_peers;
+    bool     state_pilot;
+    uint32_t flock_at, called_at, far_at, far_last;                     /* a Centinela by the flock; an order for it by the backbone; the state by the backbone */
+    bool     called, flock_was_bad, far_news;
+    uint16_t deaf;                                                      /* one bit for each tower that hears nobody on the flock */
+    uint32_t deaf_at[AVE_TOWERS];
     int      best_tower;                                                /* index in cfg.towers, -1 none */
     ave_out_t out[AVE_QUEUE];
     int      asking;                                                    /* index in out[] that waits for the module, -1 none, AVE_QUEUE the state */
@@ -192,6 +226,13 @@ bool ave_eyes_line(ave_t *a, const char *line);
 /** Whether there has been a line of it in the last 3 s */
 bool ave_eyes_here(const ave_t *a);
 trino_eyes_t ave_eyes(const ave_t *a);
+/** The line that the charge board says once a second: "$C,state,reason,feet mV,battery mV,C,percent*xx". firmware/charge */
+bool ave_charge_line(ave_t *a, const char *line);
+/** What the sensor that looks down sees, ten times a second or more: "target X Y METRES AGE_MS". X to the right and Y behind, in radians, as it sees them from the drone,
+ *  without correcting its lean. METRES 0: it does not know. It goes to the autopilot */
+bool ave_target_line(ave_t *a, const char *line);
+/** The flock layer does not work for this drone now: it speaks by the backbone. Always false with one radio */
+bool ave_flock_bad(const ave_t *a);
 
 trino_mode_t ave_mode(const ave_t *a);
 /** An order as it arrived. Public for the tests. */

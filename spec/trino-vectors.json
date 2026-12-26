@@ -98,9 +98,9 @@
     "alt_cm": 0,
     "speed_cms": 0,
     "dir_ddeg": 0,
+    "short_id": 7,
     "battery": 100,
     "mode": 3,
-    "short_id": 7,
     "eyes": 2
    }
   },
@@ -113,9 +113,9 @@
     "alt_cm": 0,
     "speed_cms": 0,
     "dir_ddeg": 0,
+    "short_id": 7,
     "battery": 73,
     "mode": 0,
-    "short_id": 7,
     "charge": 2,
     "charge_pct": 100
    }
@@ -129,11 +129,84 @@
     "alt_cm": 0,
     "speed_cms": 0,
     "dir_ddeg": 0,
+    "short_id": 7,
     "battery": 73,
     "mode": 0,
-    "short_id": 7,
     "charge": 11,
     "charge_pct": 0
+   }
+  },
+  {
+   "name": "state with the time when it was made",
+   "type": 1,
+   "msg": "state",
+   "hex": "30e0178397a0ffcf2c0031200fa00f2004b010200a91040053c00002c10007c260000003e9c7203b80",
+   "fields": {
+    "lat_e7": 394500000,
+    "lon_e7": -3200000,
+    "alt_cm": 4000,
+    "speed_cms": 1200,
+    "dir_ddeg": 2705,
+    "battery": 83,
+    "mode": 2,
+    "short_id": 7,
+    "last_order": 1001,
+    "time": 15232
+   }
+  },
+  {
+   "name": "state with a time that would be negative if read signed",
+   "type": 1,
+   "msg": "state",
+   "hex": "30e0178397a0ffcf2c0031200fa00f2004b010200a91040053c00002c10007c260000003e9c720fffe",
+   "fields": {
+    "lat_e7": 394500000,
+    "lon_e7": -3200000,
+    "alt_cm": 4000,
+    "speed_cms": 1200,
+    "dir_ddeg": 2705,
+    "battery": 83,
+    "mode": 2,
+    "short_id": 7,
+    "last_order": 1001,
+    "time": 65534
+   }
+  },
+  {
+   "name": "state made at the second when the time goes round to 0",
+   "type": 1,
+   "msg": "state",
+   "hex": "30e0178397a0ffcf2c0031200fa00f2004b010200a91040053c00002c10007c260000003e9c7200000",
+   "fields": {
+    "lat_e7": 394500000,
+    "lon_e7": -3200000,
+    "alt_cm": 4000,
+    "speed_cms": 1200,
+    "dir_ddeg": 2705,
+    "battery": 83,
+    "mode": 2,
+    "short_id": 7,
+    "last_order": 1001,
+    "time": 0
+   }
+  },
+  {
+   "name": "state of a drone that a pilot flies",
+   "type": 1,
+   "msg": "state",
+   "hex": "30e0178397a0ffcf2c0031200fa00f2004b010200a91040053c00003c10007c260000003e9c7203b80c80001",
+   "fields": {
+    "lat_e7": 394500000,
+    "lon_e7": -3200000,
+    "alt_cm": 4000,
+    "speed_cms": 1200,
+    "dir_ddeg": 2705,
+    "battery": 83,
+    "mode": 3,
+    "short_id": 7,
+    "last_order": 1001,
+    "time": 15232,
+    "pilot": 1
    }
   },
   {
@@ -461,18 +534,6 @@
  ],
  "bad": [
   {
-   "name": "state with 101 % of the charging current",
-   "type": 1,
-   "msg": "state",
-   "hex": "c10007c50002c60065"
-  },
-  {
-   "name": "state with a charge that does not exist",
-   "type": 1,
-   "msg": "state",
-   "hex": "c10007c50005"
-  },
-  {
    "name": "empty order",
    "type": 65296,
    "msg": "order",
@@ -585,6 +646,48 @@
    "why": "without zones it is left out"
   },
   {
+   "name": "state with 101 % of the charging current",
+   "type": 1,
+   "msg": "state",
+   "hex": "c10007c50002c60065",
+   "why": "0 to 100"
+  },
+  {
+   "name": "state with a charge that does not exist",
+   "type": 1,
+   "msg": "state",
+   "hex": "c10007c50005",
+   "why": "unknown charge"
+  },
+  {
+   "name": "state with a time of one byte",
+   "type": 1,
+   "msg": "state",
+   "hex": "c10007c70005",
+   "why": "time always has 2 bytes"
+  },
+  {
+   "name": "state with a time of four bytes",
+   "type": 1,
+   "msg": "state",
+   "hex": "c10007c7606ab13b80",
+   "why": "time always has 2 bytes"
+  },
+  {
+   "name": "state with pilot 0",
+   "type": 1,
+   "msg": "state",
+   "hex": "c10007c80000",
+   "why": "without a pilot it is left out"
+  },
+  {
+   "name": "state with pilot 2",
+   "type": 1,
+   "msg": "state",
+   "hex": "c10007c80002",
+   "why": "only 1 exists"
+  },
+  {
    "name": "alert of class 0",
    "type": 65298,
    "msg": "alert",
@@ -660,7 +763,7 @@
    "name": "state of another maker: spare bytes and unknown quantities",
    "type": 1,
    "msg": "state",
-   "hex": "c80005c1600000000704e0000000000000005001200866c0200003",
+   "hex": "e60005c1600000000704e0000000000000005001200866c0200003",
    "fields": {
     "battery": 80,
     "mode": 3,

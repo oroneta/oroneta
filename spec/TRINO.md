@@ -36,7 +36,7 @@ Chosen with the simulator: [the numbers](../radio/RESULTS.md). Nothing here has 
 * State every 5 s in flight, never less than 3 s. In the nest, every 30 s.
 * A Centinela without airtime left says so, and the server sends the order through another one that hears the drone.
 * A Plus or a Pro does not say again an order that is for itself alone.
-* ARIS HELLO every 30 s. A module near more than 60 nodes needs a table of 128 peers.
+* ARIS HELLO every 60 s. **The peer table of a module counts each neighbour once for each layer.** With the table of 128 of ARIS, no more than 70 drones in one place, if 11 of each 18 have two radios. [Why](../radio/RESULTS.md#two-radios-in-a-drone).
 
 ### Drones with two radios
 
@@ -75,9 +75,16 @@ A drone counts its flock as **bad** if one of these is true:
 | 196 | `eyes` | the camera program: 0 does not see, 1 sees, 2 sees but slower because it is hot, 3 is not looking (starting or on standby) |
 | 197 | `charge` | the charge board, only in the nest: 0 not on the feet, 1 waiting, 2 charging, 3 full, 4 opened by Ave. It does not charge because: 11 battery cold, 12 hot, 13 battery wrong, 14 voltage of the feet wrong, 15 cut-off. Any other value is an error |
 | 198 | `charge_pct` | 0-100: how much of the full current the battery takes now. Always together with `charge` |
+| 199 | `time` | the low 16 bits of the Unix second when the state was made. Always 2 bytes, unsigned. 0 is a time like any other |
+| 200 | `pilot` | 1: a person flies it with a hand controller. Any other value is an error. Nobody flies it: left out |
 
 * ARIS Data writes signed numbers in as few bytes as possible. `short_id` 40000 takes 3 bytes, because in 2 it would be negative.
 * `last_order` is read as unsigned: keep the low 32 bits.
+* A drone without a clock leaves out `time`. Nobody repeats a state, but with two radios the older one can arrive last. So the server compares: `d` = (newest accepted − this) mod 65536. With `d` from 1 to 32767 it drops the content of this one, but it still counts as heard by that radio. Two exceptions, for a clock that jumped:
+  * this one agrees with the clock of the server (15 s behind at most, 5 s ahead at most) and the newest did not;
+  * nothing was accepted from that drone for 60 s, and this one came by the flock layer, which does not keep messages for minutes.
+* A state without `time` is accepted in the order in which it arrives.
+* `pilot` is there while the autopilot is in a flight mode that neither Ave nor ArduPilot chooses by itself, such as LOITER. If the pilot chooses GUIDED, AUTO, RTL, SMART_RTL, LAND or BRAKE it is not there: Ave cannot tell them from its own. The drone says it at once when a person takes it, and when they give it back. Meanwhile it refuses orders with 6, and the server lets go of it.
 * A drone that does not know where it is leaves out `position`. One that has not accepted any order leaves out `last_order`.
 * A drone in its nest that has no no-fly zones on board leaves out `no_fly`. The server compares it with its own version: a drone that is missing it or has another one must not take off until it is loaded again.
 * `altitude` can be negative.
@@ -155,6 +162,14 @@ The last one needs [a change in ARIS](../docs/ARIS-REQUESTS.md#6-an-identity-for
 version (1), short id (2), order id (4), result (1), data (1).
 
 Result: 0 accepted, 1 finished, 2 expired, 3 repeated, 4 outside limits, 5 not enough battery, 6 not supported, 7 no clock or a slow one, 8 malformed, 9 the route or one of its parts is missing. A reply to an order for all waits a random 0-3 s.
+
+| Result | `data` | Means |
+|---|---|---|
+| 1, after RETURN | 1 | It could not land on its nest, and landed on the safe place. The nest is empty: somebody has to fetch it |
+| 3 | 0-9 | What it answered to the first copy |
+| 5 | 0 | Not enough battery, or its cells are too hot, or nobody can read them |
+| 7 | 0 | No clock, or a slow one |
+| 7 | 1-255 | It was asleep and is waking up. The **same order, with the same id**, is good after so many seconds. Give it a validity of 120 s |
 `data` is 0, except: with 3, the first result; with 0, a 1 if LAND was asked for and the drone does RETURN because there is no valid zone below.
 An unknown operation gets a 6. An order too short to read its id gets no reply.
 

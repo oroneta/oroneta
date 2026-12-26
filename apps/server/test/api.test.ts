@@ -186,7 +186,7 @@ test("gateway: a real Centinela signs in with its token, and orders and states g
     const o = await call("POST", "/api/orders", { on: g, token: t, body: { op: "GO", to: { drones: ["mini-5"] }, pos: g.app.world.frame.toLatLon({ x: -620, y: -560 }) } });
     assert.equal(o.status, 200, JSON.stringify(o.json));
     /* First its reserved way home, then the route, because the way out has corners. The order waits until its radio has everything: a drone never takes off without a way home. */
-    const sentOf = (type: number) => c.got.filter((m) => m.t === "tx" && m.type === type), homes = async (from: number) => { for (let n = from; ; n++) { assert.ok(await wait(() => sentOf(TYPE.home).length > n)); const m = sentOf(TYPE.home)[n], h = decodeHomePart(fromHex(m.hex)); assert.equal(h.shortId, d.shortId); assert.equal(sentOf(TYPE.order).length + sentOf(TYPE.route).length, 0); c.ws.send(JSON.stringify({ t: "done", tag: m.tag, ok: true })); if (h.part + 1 === h.parts) return h.wayId; } };
+    const sentOf = (type: number) => c.got.filter((m) => m.t === "tx" && m.type === type), homes = async (from: number) => { for (let n = from; ; n++) { assert.ok(await wait(() => sentOf(TYPE.home).length > n)); const m = sentOf(TYPE.home)[n], h = decodeHomePart(fromHex(m.hex)); assert.equal(h.shortId, d.shortId); assert.equal(sentOf(TYPE.order).length, 0); c.ws.send(JSON.stringify({ t: "done", tag: m.tag, ok: true })); if (h.part + 1 === h.parts) return h.wayId; } };
     const wayId = await homes(0);
     assert.ok(await wait(() => c.got.some((m) => m.t === "tx" && m.type === TYPE.route)));
     const part = c.got.find((m) => m.t === "tx" && m.type === TYPE.route), sent = decodeRoutePart(fromHex(part.hex));

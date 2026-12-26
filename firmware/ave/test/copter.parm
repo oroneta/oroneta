@@ -27,5 +27,10 @@ FENCE_ENABLE 1
 FENCE_TYPE 5
 FENCE_ALT_MAX 120
 FENCE_ACTION 1
+# It lands on what its downward sensor sees, that Ave passes as LANDING_TARGET (1). Without it, Ave decides (STRICT 0): the autopilot does not try again on its own
+PLND_ENABLED 1
+PLND_TYPE 1
+PLND_STRICT 0
+PLND_LAG 0.05
 # Looks for a way round the polygons of its fence also in RTL (2 = Dijkstra)
 OA_TYPE 2

@@ -51,9 +51,11 @@ Losing the link **never** makes it land where it is.
 
 | Case | It does |
 |---|---|
-| Battery at what the way back needs, plus the reserve | Returns |
+| Battery at what the way back needs, plus the reserve: 25 %, or 30 % if its charge board said that it is under 5 C | Returns |
 | Goes out of the fence, or into a no-fly zone | Returns |
-| A pilot takes the sticks | Ave leaves the drone alone. It refuses orders with result 6 until the flight mode is back to one of its own |
+| A pilot takes the sticks | Ave leaves the drone alone. It refuses orders with result 6 until the flight mode is back to one of its own. It tells the server at once, with [`pilot`](../spec/TRINO.md#state-aris-data) in its state |
+| Its cells reach 43 C (`hot_cells_c` 40, only the Micro) | Returns |
+| 45 s on the ground (`rest_s`, only the Micro) | Switches off camera, video and GNSS. The radio of the orders stays on. An order to fly wakes it up: it answers 7, with the seconds to wait |
 | The camera sees something | Sends an ALERT. It **never** changes the flight |
 
 ### What it refuses
@@ -65,10 +67,29 @@ Losing the link **never** makes it land where it is.
 | LOOK outside the fence, or into a no-fly zone | 4 |
 | A place without a way home | 4 |
 | Not enough battery to go and to come back **by the real way** | 5 |
+| To take off with the cells over 40 C, until they are under 35 C, or when nobody can read them (`hot_cells_c`) | 5 |
 | An order with a [reserved way home](../spec/HOME.md) that has not arrived whole | 9 |
 | A reserved way that does not begin here, does not end in its nest, or is not that of the flight | 4 |
 
 The no-fly zones and the list are part of the [configuration](ave/drone.example.conf). The drone says the version of its zones in its nest, so the server can see an old one.
+
+### How it lands on its nest
+
+For a drone with the infrared sensor that looks down (`nest_target`, Micro and Mini). The nest has a [beacon](../hardware/INTERFACES.md#nest-and-feet) of five points.
+
+| Step | |
+|---|---|
+| 1 | Stops 6 m over its nest and turns along the strips, to the end that is nearer to the wind |
+| 2 | Waits until it sees the beacon for 1 s. 8 s without it: that was one try |
+| 3 | Goes down. Ave passes what the sensor sees to ArduCopter, and ArduCopter centres the drone |
+| 4 | Goes up again if it loses the beacon for 0.7 s, or if under 0.35 m it is more than 0.15 m from the centre |
+| 5 | Each new try looks from 4 m higher, where it sees more ground |
+| 6 | After three tries it lands on the **safe place** and says so. It never lands blind on its nest |
+
+* The pilot, the critical battery and ArduPilot alone do not wait for the beacon.
+* If Ave stops, ArduPilot lands where the GNSS says: some metres from the nest are possible.
+* **The program that reads the sensor is not written yet.** It gives Ave a line: `target X Y METRES AGE_MS`. It has to throw away the points that do not blink with the beacon.
+* Without `nestSensor` in the site, the installer leaves all this off, and the drone lands with its GNSS.
 
 ### How it moves
 
@@ -77,7 +98,7 @@ The no-fly zones and the list are part of the [configuration](ave/drone.example.
 * **Home by its reserved way**, if the order brought one. It never takes a short cut: that air may belong to another drone.
 * **If not, up first, and home by a way that is allowed.** It climbs to its own height (`home_altitude_m`), over every obstacle and between two heights of the server. Then it goes round the no-fly zones by the shortest way, and comes down over its nest.
 * **If Ave stops**, ArduPilot does the same with `RTL_ALT_M`. The installer gives both the same height.
-* **The last resort.** Without a position, without a way, or after 30 s without coming closer, ArduPilot does it alone. That is why it also needs the fence and the zones: [the parameters](SITL.md#parameters).
+* **The last resort.** Without a position for 6 s, without a way, or after 30 s without coming closer, ArduPilot does it alone. That is why it also needs the fence and the zones: [the parameters](SITL.md#parameters).
 
 ### Before a real flight
 
@@ -117,7 +138,7 @@ What it tries, what happened and what it needs: **[SITL.md](SITL.md)**.
 
 ### ESP32-S3
 
-It **builds** with ESP-IDF 5.0 (249 KB). It has never run on a board.
+It **builds** with ESP-IDF 5.0 (270 KB). It has never run on a board.
 
 ```bash
 cd ave/port/esp32s3 && idf.py -B ../../../build/esp32s3 build
@@ -130,6 +151,7 @@ cd ave/port/esp32s3 && idf.py -B ../../../build/esp32s3 build
 | Radio, 115200 | D0 sends, D1 receives | Pluma or Pluma Duo |
 | Autopilot, 921600 | D4 sends, D5 receives | TELEM2 |
 | Camera computer, 115200 | D6 sends, D7 receives, 1 k in each wire | A serial port of 3.3 V. Three wires: no power |
+| Charge board, 9600 | D8, one wire for both ways, 1 k | [The board on the drone](charge) that joins the battery to the feet. Ave opens it before the motors turn |
 | USB | | Only to install. Not connected in flight |
 
 It takes its 5 V from the rail of the autopilot, not from that of the computer. The resistors stop a computer without power from being fed through its pins.
@@ -146,7 +168,7 @@ The server knows each tower by its token: `ORONETA_CENTINELAS`, in `apps/server`
 | With the server | Without it |
 |---|---|
 | Passes everything between the server and the radio | Keeps the alerts and answers, up to 5000, and the last state of each drone. They go up when it comes back |
-| Says BEACON with *I have internet* | Says it without. Sends its alerts over the backbone, in case another tower has a server |
+| Says BEACON with *I have internet*, and with *deaf* if no state comes by the flock | Says it without. Sends its alerts over the backbone, in case another tower has a server |
 | Does not repeat orders from the backbone | Repeats them on the flock layer |
 | | After 30 s without any tower connected, keeps the patrols going |
 

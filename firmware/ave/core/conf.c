@@ -61,6 +61,7 @@ static bool value(ave_cfg_t *c, const char *k, size_t n, const char **p)
     NUM("min_altitude_m", min_alt_m, uint16_t, 0, 2, 1000)
     NUM("max_altitude_m", max_alt_m, uint16_t, 0, 2, 1000)
     NUM("home_altitude_m", home_alt_m, uint16_t, 0, 2, 1000)
+    NUM("clear_altitude_m", clear_alt_m, uint16_t, 0, 2, 1000)
     NUM("heights_apart_m", apart_m, uint16_t, 0, 2, 100)
     NUM("cruise_ms", cruise_dms, uint16_t, 1, 1, 1000)
     NUM("max_ms", max_dms, uint16_t, 1, 1, 1000)
@@ -76,7 +77,15 @@ static bool value(ave_cfg_t *c, const char *k, size_t n, const char **p)
     if (word(k, n, "repeat_orders")) return yes_no(p, &c->repeat);
     if (word(k, n, "gnss")) return yes_no(p, &c->gnss);
     if (word(k, n, "eyes")) return yes_no(p, &c->eyes);
+    if (word(k, n, "two_radios")) return yes_no(p, &c->two_radios);
     if (word(k, n, "start")) return place(p, &c->start);
+    if (word(k, n, "hot_cells_c")) { if (!ave_number(p, 0, 20, 70, &v)) return false; c->hot_c = (uint8_t)v; return true; }
+    if (word(k, n, "rest_s")) { if (!ave_number(p, 0, 10, 3600, &v)) return false; c->rest_ms = (uint32_t)v * 1000; return true; }
+    if (word(k, n, "nest_target")) return yes_no(p, &c->nest_target);
+    if (word(k, n, "sensor_ahead_mm")) { if (!ave_number(p, 0, -500, 500, &v)) return false; c->sensor_ahead_mm = (int16_t)v; return true; }
+    if (word(k, n, "sensor_right_mm")) { if (!ave_number(p, 0, -500, 500, &v)) return false; c->sensor_right_mm = (int16_t)v; return true; }
+    if (word(k, n, "safe_place")) return c->has_safe = place(p, &c->safe);
+    if (word(k, n, "nest_heading")) { if (!ave_number(p, 0, 0, 359, &v)) return false; c->nest_heading = (uint16_t)v; return c->has_heading = true; }
     if (word(k, n, "no_fly_version")) { if (!ave_number(p, 0, 1, 65535, &v)) return false; c->no_fly_version = (uint16_t)v; return true; }
     if (word(k, n, "no_fly")) {             /* one zone per line, with all its points */
         int at = c->n_no_fly ? c->no_fly_end[c->n_no_fly - 1] : 0;
@@ -104,7 +113,7 @@ static bool value(ave_cfg_t *c, const char *k, size_t n, const char **p)
 int ave_conf(ave_cfg_t *c, const char *p)
 {
     memset(c, 0, sizeof *c);
-    *c = (ave_cfg_t){ .min_alt_m = 5, .max_alt_m = 100, .apart_m = 12, .reserve_pct = 25, .state_ms = 5000, .link_lost_ms = 30000, .link_hold_ms = 60000, .gnss = true };
+    *c = (ave_cfg_t){ .min_alt_m = 5, .max_alt_m = 100, .apart_m = 18, .reserve_pct = 25, .state_ms = 5000, .link_lost_ms = 30000, .link_hold_ms = 60000, .gnss = true };
     for (int line = 1; *p; line++) {
         p = blank(p);
         if (*p != '#' && *p != '\n' && *p) {

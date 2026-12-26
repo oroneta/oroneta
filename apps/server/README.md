@@ -38,7 +38,8 @@ The server knows only what the radio brings. A drone moves when the bytes arrive
 The reservation has the way there, the work and the way home from every corner. If the radio fails, the drone can still come back without asking.
 **The way home travels to the drone before it leaves**, in the message [HOME](../../spec/HOME.md). Every GO, ORBIT and ROUTE names its HOME, and a drone that does not have it whole refuses: it does not take off.
 In a change, the new HOME goes first, then the order. The old lines are free only when the drone says that it obeys the new one. If the radio fails in between, the old way is still whole and still reserved.
-Lines at one height are 16 m apart; heights are 12 m apart. Both come from the error of the GNSS and the barometer, in [`separation.ts`](src/separation.ts). Those errors are assumed, not measured.
+Lines at one height are 22 m apart; heights are 18 m apart. With the errors of GNSS and barometer added, 10 m are left: [`separation.ts`](src/separation.ts). Those errors are assumed, not measured.
+Before 26 December it was 16 and 12 m, and two drones passed at 9.4 m, one over the other. Every close pass was at a crossing of two heights.
 The server sends every corner. The drone flies straight between them and chooses nothing, so it cannot take another way than the reserved one.
 To get a new order, a drone in flight stops first. That costs a few seconds, and then nobody has to guess where it is.
 An order that is still on the air counts as movement: ARIS repeats a message for seconds and keeps no order between two. Before, a replaced "return" could move a drone after its next lines were chosen. One was 13 m away from them.
@@ -74,21 +75,21 @@ If the four were continuous: time with a drone on its line and in contact, lowes
 
 24 and 28 are the smallest fleets found, not proven to be the smallest, and with the Pro before 25 December. They leave no spare drone for repairs, nor for the daily charge that balances the cells (the hour at full voltage is not simulated).
 
-**What the port keeps of its plan with an incident every 30 minutes.** 30 days of 8 hours for each line. In turns: an intruder, a fire, a Centinela down. A person decides 2 minutes after the proposal. Simulated on 25 December 2026, nothing measured:
+**What the port keeps of its plan with an incident every 30 minutes.** 30 days of 8 hours for each line. In turns: an intruder, a fire, a Centinela down. A person decides 2 minutes after the proposal. Simulated on 26 December 2026, nothing measured:
 
 | | Quays, mean | Quays, worst day | Days under 95 % | Longest gap | North rounds kept, mean and worst day | South | High watch |
 |---|---|---|---|---|---|---|---|
-| 18 drones, 20 C | 98.9 % | 97.9 % | 0 | 3.8 min | 98.1 %, 88.0 % | 96.0 %, 84.0 % | 99.2 %, 93.8 % |
-| 18 drones, 35 C | 96.6 % | 91.4 % | 2 | 9.0 min | 91.1 %, 75.0 % | 83.4 %, 68.0 % | 84.1 %, 64.7 % |
-| 19 drones, 35 C: 1 Mini more at the fishing dock | 99.0 % | 98.1 % | 0 | 2.4 min | 98.1 %, 91.7 % | 96.3 %, 88.5 % | 95.0 %, 81.3 % |
+| 18 drones, 20 C | 99.0 % | 97.7 % | 0 | 2.3 min | 98.1 %, 84.0 % | 99.9 %, 95.8 % | 99.6 %, 93.8 % |
+| 18 drones, 35 C | 99.0 % | 98.2 % | 0 | 2.2 min | 98.6 %, 95.7 % | 99.7 %, 95.8 % | 98.1 %, 87.5 % |
+| 19 drones, 35 C: 1 Mini more at the fishing dock | 99.0 % | 97.5 % | 0 | 2.3 min | 98.3 %, 91.7 % | 99.9 %, 95.8 % | 99.6 %, 93.8 % |
 
-The warehouse and the fishing dock kept every round. With the Pro of 25 December, which charges faster in the heat (65 minutes, before 100).
+The warehouse and the fishing dock kept every round. With `spec/fleet.json` of 26 December: the new Pro, Plus, Mini and Micro.
 
-**The figure to promise, with one incident every 30 minutes or fewer.** Up to 20 C: the quays 97 % of each day, and 95 % of the rounds as the mean of a month. At 35 C, 18 drones keep the quays only 90 % of each day.
-**With one Mini more they are 95 % of each day, also at 35 C,** and the rounds of both perimeters 95 % as the mean of a month. That is 972 EUR of parts (`cost_parts_eur`), and a fourth place in the nest at the fishing dock, which is not in that figure. The high watch then loses one round in twenty.
+**The figure to promise, with one incident every 30 minutes or fewer, up to 35 C.** The quays 97 % of each day, and 95 % of the rounds as the mean of a month. Not of each day: in 1 of 30 the north kept only 84 %.
+**The 19th drone is no longer needed for the heat.** Before 26 December, 18 drones at 35 C kept the quays only 90 % of each day. The new Plus and Micro charge as fast at 35 C as at 20 in the calculations, and rounds are no longer lost for lack of battery at their end.
 Use a month of days for these figures: with two days it is easy to be lucky.
 
-**Stage 1, the first sale.** [`port-llevant-stage1.json`](../../spec/port-llevant-stage1.json) is the same port with 3 Centinelas, 5 nests, 3 Mini and 2 Plus. The other two Mini of the offer are spares on a shelf. It comes from `node scripts/build-stage1.ts`.
+**Stage 1, the first sale.** [`port-llevant-stage1.json`](../../spec/port-llevant-stage1.json) is the same port with 3 Centinelas, 5 nests, 5 Mini and 2 Plus. Two of the Mini are spares, ready in the nests of the container terminal and the fuel terminal. It comes from `node scripts/build-stage1.ts`.
 
 * **Centinelas** at the west gate, the container terminal and the fuel terminal. No place of the fence is more than 760 m from one. The three places of the full port that looked right for this leave 1,000 m.
 * **Mini nests** in the middle of each side of the fence: west, north, south. No alarm is more than 740 m from one in a straight line.
@@ -99,21 +100,31 @@ Alarms come at random, two of three on the fence and the rest in the yard. One o
 
 | Whole days, 24 hours | Drone over the alarm: median, 9 of 10, worst | In 2 min or less | No drone free | Rounds kept | Hours of rounds a day |
 |---|---|---|---|---|---|
-| 20 C, an alarm every 30 min, 30 days | 47 s, 79 s, 186 s | 97.3 % | 0 of 1326 | 100 % | 12.8 |
-| 35 C, an alarm every 30 min, 30 days | 48 s, 82 s, 275 s | 96.8 % | 1 of 1325 | 99.9 % | 12.9 |
-| 20 C, 900 alarms a year, 30 days | 45 s, 77 s, 139 s | 96.1 % | 0 of 76 | 100 % | 12.6 |
-| 35 C, 900 alarms a year, 30 days | 47 s, 81 s, 131 s | 97.4 % | 0 of 76 | 100 % | 12.6 |
-| Wind of 9.5 m/s, 10 days | 49 s, 84 s, 143 s | 96.4 % | 0 of 412 | 100 % | 13.5 |
-| One Centinela down, the worst of the three, 10 days | 48 s, 90 s, 175 s | 96.4 % | 0 of 412 | 99 % | 13.1 |
-| One Plus out, the worst of the two, 10 days | 55 s, 123 s, 613 s | 89.1 % | 1 of 412 | 99 % | 13.0 |
-| One Mini out, the worst of the three, 10 days | 58 s, 127 s, 858 s | 84.5 % | 6 of 412 | 99 % | 12.9 |
-| Only the Plus fly rounds, 10 days | 47 s, 72 s, 133 s | 98.5 % | 0 of 412 | **64 % and 74 %** | 10.1 |
+| 20 C, an alarm every 30 min, 30 days | 44 s, 65 s, 129 s | 99.8 % | 0 of 1326 | 100 % | 12.8 |
+| 35 C, an alarm every 30 min, 30 days | 44 s, 65 s, 129 s | 99.8 % | 0 of 1326 | 100 % | 12.8 |
+| 900 alarms a year, 20 or 35 C, 30 days | 42 s, 66 s, 74 s | 100 % | 0 of 76 | 100 % | 12.6 |
+| Wind of 9.5 m/s, 10 days | 43 s, 66 s, 112 s | 100 % | 0 of 412 | 100 % | 13.5 |
+| One Centinela down, the worst of the three, 10 days | 43 s, 63 s, 107 s | 100 % | 0 of 412 | 100 % | 12.8 |
+| One Plus out, the worst of the two, 10 days | 46 s, 68 s, 126 s | 99.8 % | 0 of 412 | 100 % | 12.8 |
+| One Mini out, the worst of the five, 10 days | 47 s, 70 s, 135 s | 98.5 % | 0 of 412 | 100 % | 12.8 |
+| The pilot: 2 Centinelas, 4 Mini and 1 Plus, 10 days | 47 s, 81 s, 133 s | 98.5 % | 0 of 412 | 99.8 % | 12.8 |
+| Only the Plus fly rounds, 10 days | 44 s, 68 s, 118 s | 100 % | 0 of 412 | 98 % and 99 % | 9.8 |
 
-The figures in one line of "the worst" can come from different drones or towers. The last four are at 20 C with an alarm every 30 minutes.
-Hours in the air a day with that rate: each Plus 4.9, the Mini of the north and the south 4.6, the Mini of the west 1.3.
-Orders answered in 5 s: 99.0 to 99.3 %. The rest took 7 s: they were for a drone on its round, which stops first. With a Centinela down, 92 to 95 %, because the backbone comes second.
-**What to change first: put the two spare Mini in the nests,** one more place at the container terminal and one at the fuel terminal. Then 100 % of the alarms had a drone in 2 minutes, the slowest in 106 s, and with one Mini out still 98.8 % (10 days each, 20 C).
-The Mini are already in the offer. The two places are new: at most 309 EUR of parts each, the whole [Nest S](../../hardware/nest/s/BOM.csv).
+26 December 2026, with `spec/fleet.json` of that day (the new Plus, QN100). Before, with the spares on a shelf and the old Plus: 97.3 % in 2 minutes, 79 s for 9 of 10, and 84.5 % with a Mini out.
+At 35 C it is the same as at 20 C: in the calculations the nest keeps Mini and Plus cool enough to charge at full speed.
+The figures in one line of "the worst" can come from different drones or towers. The last five are at 20 C with an alarm every 30 minutes.
+Hours in the air a day with that rate: each Plus 4.7, the first Mini of the north 4.5 and of the south 3.9, the others 0.4 to 0.8.
+
+**Orders answered in 5 s.** The simple radio model is too kind when a Centinela is down, so this is what counts, with the real ARIS code (16 hours each):
+
+| | Simple model | Real ARIS code |
+|---|---|---|
+| Everything works | 99.7 % | 99.5 % |
+| One Centinela down | 99.4 to 99.8 % | 93 % |
+| The pilot, with 2 Centinelas | 99.1 % | 87 % |
+
+Nearly all the late ones are drones that leave for a round: they need 4 to 6 messages before they go. Orders to come home go by both radios at once, as HOLD does, and were nearly always in time.
+**It is distance.** With a Centinela down, some nests are 960 m or more from the next one. What would help: a fourth Centinela, or giving a nest its next round before the hour. Beginning everything by the backbone does not: tried by the firmware team, and slower.
 Repeat a line: `guard()` in [`test/guard.ts`](test/guard.ts).
 
 **What was really kept** is in the snapshot and in each tick, as `patrols`: percent, minutes measured, and since when a line is empty. A drone on its way does not count.
@@ -127,7 +138,9 @@ A drone that says nothing about its cameras counts as one that sees.
 
 **Two radios.** Mini, Plus and Pro have the flock and the backbone. They speak on the flock, and every 5 minutes on the backbone, to show that it works.
 If the flock fails, they say their state on the backbone every 20 s and the panel warns: "Flock lost, on the backbone". Steps then have to wait for the next report.
-HOLD and RETURN go by both radios at once, with one number, and the drone obeys the first copy. The other orders go by one radio, and by the other if that fails.
+HOLD and RETURN go by both radios at once, with one number, and the drone obeys the first copy. The other orders go by one radio, and also by the other after 1.5 s without a receipt: ARIS needs up to 8 s to say that a message was lost. At most two such copies in the whole site at a time, or a full backbone would get fuller.
+The first radio is the flock. It is the backbone if the flock has not brought the drone for 30 s, or if no working Centinela is within 800 m of it.
+A state says when it was made. One that is older than the last does not move the drone back, by whichever radio it comes.
 A drone may hear the flock without being heard. After 30 s the server calls it by the backbone with an order that is already out of date: it changes nothing in the flight, and the drone goes on by the backbone.
 
 **When a Centinela fails.** Without the site network, it repeats nearby the orders that it hears on the backbone radio.
@@ -137,6 +150,9 @@ If it goes down and leaves an area without radio, a Plus or a Pro goes there and
 A step is an ordinary GO, LOOK or HOLD, with the same checks. One at a time. What does not fit is refused with the reason and the largest size that fits. `GET .../steps` says it before, without sending anything.
 Hold and return always pass. `POST .../give-back` ends it, and so do 3 minutes without a step (`stepTimeoutS` in the site file).
 In simulation with 18 drones, from the click until it moves, median: 7 s for the first step out of a patrol, because it stops first, and 1 s for the next ones.
+**Taking over at once.** `POST /api/drones/:id/take` stops the drone and makes it yours, also in the middle of a round. It obeyed in 1 s in 6 of 6 runs, stood still after 5 s and did its first step after 7 s.
+**With a hand controller** a pilot in sight takes the drone directly, without Oroneta. Its state says so (`pilot`), and the server lets go: no orders, no patrol, and whoever flies within 80 m stops. Tested only in simulation, with a pretend controller.
+**When a drone lands beside its nest,** on the `safePlace` of the site file, it does not fly again until its state says that somebody has put it back.
 
 **Two devices see it, but with the same kind of sensor.** After 3 minutes Oroneta proposes to confirm, says that it is not sure, and a person decides. Before, the check had no end and used up the charged drones.
 

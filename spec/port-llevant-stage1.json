@@ -2588,7 +2588,12 @@
    ],
    "size": "S",
    "bays": 1,
-   "exit": "n"
+   "exit": "n",
+   "headingDeg": 0,
+   "safePlace": [
+    39.748054,
+    -0.1823846
+   ]
   },
   {
    "id": "NI-02",
@@ -2598,8 +2603,13 @@
     -0.1704673
    ],
    "size": "S",
-   "bays": 1,
-   "exit": "n"
+   "bays": 2,
+   "exit": "n",
+   "headingDeg": 0,
+   "safePlace": [
+    39.753453,
+    -0.1704673
+   ]
   },
   {
    "id": "NI-03",
@@ -2609,8 +2619,13 @@
     -0.1718694
    ],
    "size": "S",
-   "bays": 1,
-   "exit": "n"
+   "bays": 2,
+   "exit": "n",
+   "headingDeg": 0,
+   "safePlace": [
+    39.7422951,
+    -0.1718694
+   ]
   },
   {
    "id": "NI-04",
@@ -2621,7 +2636,12 @@
    ],
    "size": "M",
    "bays": 1,
-   "exit": "s"
+   "exit": "s",
+   "headingDeg": 180,
+   "safePlace": [
+    39.7537049,
+    -0.1781785
+   ]
   },
   {
    "id": "NI-05",
@@ -2632,7 +2652,12 @@
    ],
    "size": "M",
    "bays": 1,
-   "exit": "s"
+   "exit": "s",
+   "headingDeg": 180,
+   "safePlace": [
+    39.7454265,
+    -0.1816836
+   ]
   }
  ],
  "drones": [
@@ -2644,7 +2669,7 @@
    "model": "QN060",
    "nest": "NI-01",
    "bay": 0,
-   "layerM": 36,
+   "layerM": 42,
    "battery": 100
   },
   {
@@ -2655,7 +2680,7 @@
    "model": "QN060",
    "nest": "NI-02",
    "bay": 0,
-   "layerM": 48,
+   "layerM": 60,
    "battery": 100
   },
   {
@@ -2664,31 +2689,53 @@
    "dic": "ESP00012-060-0003",
    "name": "Mini 3",
    "model": "QN060",
+   "nest": "NI-02",
+   "bay": 1,
+   "layerM": 42,
+   "battery": 100
+  },
+  {
+   "id": "mini-4",
+   "shortId": 4,
+   "dic": "ESP00012-060-0004",
+   "name": "Mini 4",
+   "model": "QN060",
    "nest": "NI-03",
    "bay": 0,
    "layerM": 60,
    "battery": 100
   },
   {
+   "id": "mini-5",
+   "shortId": 5,
+   "dic": "ESP00012-060-0005",
+   "name": "Mini 5",
+   "model": "QN060",
+   "nest": "NI-03",
+   "bay": 1,
+   "layerM": 42,
+   "battery": 100
+  },
+  {
    "id": "plus-1",
-   "shortId": 4,
+   "shortId": 6,
    "dic": "ESP00012-100-0001",
    "name": "Plus 1",
    "model": "QN100",
    "nest": "NI-04",
    "bay": 0,
-   "layerM": 72,
+   "layerM": 78,
    "battery": 100
   },
   {
    "id": "plus-2",
-   "shortId": 5,
+   "shortId": 7,
    "dic": "ESP00012-100-0002",
    "name": "Plus 2",
    "model": "QN100",
    "nest": "NI-05",
    "bay": 0,
-   "layerM": 84,
+   "layerM": 96,
    "battery": 100
   }
  ],

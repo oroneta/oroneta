@@ -9,7 +9,7 @@ import { offersFor, RADII, type Offer } from "../lib/offers";
 import { airLimit, kept, missing, NEEDS_POINT, orderDrones, orderKey, queue } from "../lib/state";
 import { showSelected } from "../map/actions";
 import { MapView, theMap } from "../map/MapView";
-import { canStep, clearSelection, compose, flying, focusOn, nodeName, onHops, openCamera, selectDrones, stepBy, toast, toggleDrone, useCanAct, useIsOperator, useNow, useStore } from "../store";
+import { canStep, clearSelection, compose, flying, focusOn, nodeName, onHops, openCamera, selectDrones, stepBy, obeys, takeOver, toast, toggleDrone, useCanAct, useIsOperator, useNow, useStore } from "../store";
 import { Charge, DroneGlyph, ModePill, Pill, Row, modelLabel } from "../ui/bits";
 import { Icon, type IconName } from "../ui/Icon";
 import { photoOf } from "../ui/photo";
@@ -146,7 +146,7 @@ function Composer({ request, trial }: { request: OrderRequest | null; trial: Tri
   const near = useMemo(() => {
     if (ids.length || !order.pos) return [];
     const eta = (d: Drone) => dist(d.pos, order.pos!) / (snap.models.find((m) => m.code === d.model)?.cruise_ms ?? 10);
-    return snap.drones.filter((d) => d.link.lastHeard > 0 && d.mode !== "fault" && d.mode !== "lost" && d.spareMin > 0).sort((a, b) => eta(a) - eta(b)).slice(0, 5);
+    return snap.drones.filter((d) => d.link.lastHeard > 0 && d.mode !== "fault" && d.mode !== "lost" && obeys(d) && d.spareMin > 0).sort((a, b) => eta(a) - eta(b)).slice(0, 5);
   }, [ids, order.pos, snap]);
   const cannot = result?.perDrone.filter((r) => !r.ok) ?? [];
   const send = async () => {
@@ -265,12 +265,14 @@ export function DroneEye({ d, small = true }: { d: Drone; small?: boolean }) {
   );
 }
 function DroneCard({ id, page }: { id: string; page?: boolean }) {
-  const snap = useStore((s) => s.snap!), d = snap.drones.find((x) => x.id === id), operator = useIsOperator(), canAct = useCanAct(), me = useStore((s) => s.user?.email);
+  const snap = useStore((s) => s.snap!), d = snap.drones.find((x) => x.id === id), operator = useIsOperator(), canAct = useCanAct(), me = useStore((s) => s.user?.email), [taking, setTaking] = useState(false);
   if (!d) return null;
   const mine = d.manual?.by === me, quiet = snap.now - d.link.lastHeard, route = snap.routes.find((r) => r.id === d.routeId), doing = d.duty ?? route?.name;
   return (
     <section className="card selected drone-card" aria-label={d.name}>
       <header><div><h2>{d.name}</h2><small>{modelLabel(d.model)}</small><ModePill d={d} /></div><img src={photoOf(d.model)} alt={t.card.photo(modelLabel(d.model))} /><CloseButton onClick={clearSelection} /></header>
+      {d.pilot && <p className="notice" role="status"><strong>{t.ops.pilot(d.name, duration(Math.max(0, snap.now - d.pilot.since) / 1000))}</strong></p>}
+      {d.besideNest && <p className="notice" role="alert"><strong>{t.ops.beside(d.name, nodeName(snap, d.homeNest), ago(d.besideNest.since, snap.now))}</strong></p>}
       {d.notSeeing && <p className="notice" role="alert"><strong>{d.notSeeing.text}</strong></p>}
       {[d.link.warning, d.charge?.fault].map((x) => x && <p key={x} className="notice">{x}</p>)}
       {d.manual && <p className="notice">{mine ? t.steps.mine : t.steps.other(d.manual.by)}</p>}
@@ -278,8 +280,8 @@ function DroneCard({ id, page }: { id: string; page?: boolean }) {
       {d.link.lastHeard > 0 && quiet > 10_000 && d.mode !== "nest" && <p className="notice">{t.ops.silent(d.name, duration(quiet / 1000))}</p>}
       <DroneFigures d={d} />
       {d.mode !== "nest" && <DroneEye d={d} />}
-      {operator && <OpButtons disabled={!canAct} />}
-      <div className="actions left">{operator && canStep(d) && <button type="button" disabled={!canAct || (!!d.manual && !mine)} title="M" onClick={() => stepBy(id)}><Icon name="pad" size={16} />{t.steps.open}</button>}<button type="button" onClick={showSelected}><Icon name="frame" size={16} />{t.ops.centre}</button>{page && <button type="button" onClick={() => { location.hash = `/fleet/${encodeURIComponent(d.id)}`; }}><Icon name="fleet" size={16} />{t.card.page}</button>}</div>
+      {operator && obeys(d) && <OpButtons disabled={!canAct} />}
+      <div className="actions left">{operator && canStep(d) && !d.manual && <button type="button" className="primary" disabled={!canAct || taking} title={`${t.steps.takeText} (T)`} onClick={() => { setTaking(true); void takeOver(id).finally(() => setTaking(false)); }}><Icon name="hold" size={16} />{t.steps.take}</button>}{operator && canStep(d) && <button type="button" disabled={!canAct || (!!d.manual && !mine)} title="M" onClick={() => stepBy(id)}><Icon name="pad" size={16} />{t.steps.open}</button>}<button type="button" onClick={showSelected}><Icon name="frame" size={16} />{t.ops.centre}</button>{page && <button type="button" onClick={() => { location.hash = `/fleet/${encodeURIComponent(d.id)}`; }}><Icon name="fleet" size={16} />{t.card.page}</button>}</div>
       <dl className="pairs">
         {doing && <Row label={t.card.doing}>{doing}</Row>}
         <Row label={t.card.via}>{d.link.via ? `${nodeName(snap, d.link.via)} · ${t.ops.hops(d.link.hops)}` : t.common.nobody}</Row>
@@ -302,11 +304,12 @@ function AlertBar({ i, more }: { i: Incident; more: number }) {
 }
 function ManyCard({ ids }: { ids: string[] }) {
   const all = useStore((s) => s.snap!.drones), operator = useIsOperator(), canAct = useCanAct();
-  const list = all.filter((d) => ids.includes(d.id));
+  const list = all.filter((d) => ids.includes(d.id)), byHand = list.filter((d) => d.pilot).length;
   return (
     <section className="card selected" aria-label={t.ops.chosen(list.length)}>
       <header><h2>{t.ops.chosen(list.length)}</h2><CloseButton label={t.ops.dropAll} onClick={clearSelection} /></header>
-      {operator && <OpButtons disabled={!canAct} />}
+      {byHand > 0 && <p className="notice">{t.ops.pilots(byHand)}</p>}
+      {operator && list.some(obeys) && <OpButtons disabled={!canAct} />}
       <ul className="many">{list.map((d) => <li key={d.id}><DroneLine d={d} title={t.ops.dropOne} onClick={() => toggleDrone(d.id)} /></li>)}</ul>
     </section>
   );

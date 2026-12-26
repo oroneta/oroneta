@@ -29,7 +29,7 @@ interface State {
   compose: Compose | null;
   sentOrder: string | null;
   /** The drone that this person moves by steps, and the step that is being considered. */
-  stepping: { drone: string; show: (StepCheck & { move: StepMove; from: LatLon }) | null } | null;
+  stepping: { drone: string; show: (StepCheck & { move: StepMove; from: LatLon }) | null; /** The stop that took it over. */ taken?: string } | null;
   layers: Record<LayerName, boolean>;
   camera: { kind: "drone" | "sentinel"; id: string; look?: LatLon } | null;
   recall: boolean;
@@ -134,6 +134,11 @@ export const toggleDrone = (id: string) => set((s) => ({ focus: null, drones: s.
 export const focusOn = (focus: Focus) => set({ focus, drones: [], compose: null, sentOrder: null, stepping: null });
 export const clearSelection = () => set({ focus: null, drones: [], compose: null, sentOrder: null, stepping: null });
 export const stepBy = (drone: string) => set({ drones: [drone], focus: null, compose: null, sentOrder: null, stepping: { drone, show: null } });
+/** The drone stops at once, whatever it was doing, and the pad opens to move it. */
+export async function takeOver(drone: string) {
+  try { const o = await api.take(drone); stepBy(drone); set({ stepping: { drone, show: null, taken: o.id } }); }
+  catch (e) { toast((e as Error).message, "bad"); }
+}
 export const compose = (c: Partial<Compose> | null) => set((s) => ({ compose: c && { op: null, radius: 40, ...s.compose, ...c }, sentOrder: null, ...(c && { stepping: null }) }));
 export const toggleLayer = (l: LayerName) => set((s) => {
   const layers = { ...s.layers, [l]: !s.layers[l] };
@@ -156,5 +161,7 @@ export function useNow(ms = 1000) {
 export const nodeName = (s: Snapshot, id: string): string =>
   s.drones.find((d) => d.id === id)?.name ?? s.site.sentinels.find((x) => x.id === id)?.name ?? s.site.nests.find((x) => x.id === id)?.name ?? id;
 /** Somebody may move it by steps: it is in the air and on nobody else's way home. */
-export const canStep = (d: Drone) => flying(d) && d.mode !== "lost" && d.mode !== "landing";
+export const canStep = (d: Drone) => flying(d) && !d.pilot && d.mode !== "lost" && d.mode !== "landing";
+/** It takes orders from here: nobody has it on a hand controller, and it is not waiting beside its nest for somebody to put it back. */
+export const obeys = (d: Drone) => !d.pilot && !d.besideNest;
 export const flying = (d: Drone) => d.mode !== "nest" && d.mode !== "fault";

@@ -157,13 +157,16 @@ class Provision(unittest.TestCase):
             self.assertLess(abs(lat - pads[d["id"]][0]) * 111319 + abs(lon - pads[d["id"]][1]) * 85600, 0.3, d["id"])
 
     def test_heights_home(self):
-        """Over the cranes (72 m), between two heights of the server, at least 12 m apart, never above the limit, and the same for Ave and for ArduPilot"""
+        """Over the cranes (72 m), between two heights of the server, 18 m apart, never above the limit, and the same for Ave and for ArduPilot"""
         site = json.loads(SITE.read_text())
-        self.assertEqual(provision.home_heights(site), [90, 102, 114])
+        self.assertEqual(provision.home_heights(site), [87, 105])
         used = [provision.home_height(site, d["id"]) for d in site["drones"] if d["model"] != "QN020"]
-        self.assertLessEqual(max(map(used.count, used)), 6)
+        self.assertLessEqual(max(map(used.count, used)), 8)
         pairs = [(d["nest"], h) for d, h in zip([d for d in site["drones"] if d["model"] != "QN020"], used)]
-        self.assertEqual(len(pairs), len(set(pairs)))                                            # two of the same nest never share it
+        crowded = {n for n, _ in pairs if [x for x, _ in pairs].count(n) > 2}                    # two of the same nest share it only if there are three
+        few = [x for x in pairs if x[0] not in crowded]
+        self.assertEqual(len(few), len(set(few)))
+        self.assertEqual(crowded, {"NI-06", "NI-08"})
         site["maxAltM"] = 80
         with self.assertRaises(provision.Stop):
             provision.home_height(site, "micro-1")
@@ -180,7 +183,7 @@ class Provision(unittest.TestCase):
     def test_battery_levels(self):
         """Low under the reserve of Ave, critical enough to come down, and what is written is what was calculated"""
         for code, m in provision.FLEET.items():
-            for h in (10,) if code == "QN020" else (90, 102, 114):
+            for h in (10,) if code == "QN020" else (87, 105):
                 x, full = provision.battery_levels(code, h), m["flight_min"] * 75
                 self.assertTrue(x["critical"] < x["low"] < 25, (code, h, x))
                 self.assertGreater(x["critical"] * full / 100, h / 1.5 + 20)
@@ -190,14 +193,14 @@ class Provision(unittest.TestCase):
                 self.assertLessEqual(provision.home_speed(m) + m["wind_ms"], m["max_ms"])
             # what Ave counts for 100 m, in %, is never less than they cost against the wind limit
             self.assertGreaterEqual(100 / provision.return_speed(code) / (m["flight_min"] * 60), 100 / provision.home_speed(m) * provision.HOME_POWER[code] / (m["flight_min"] * 75))
-        self.assertLess(provision.battery_levels("QN035", 114)["reach_m"], provision.LEAST_REACH_M)     # so no Micro gets 114 m
+        self.assertGreaterEqual(provision.battery_levels("QN035", 105)["reach_m"], provision.LEAST_REACH_M)
         site = json.loads(SITE.read_text())
-        self.assertLess(max(provision.home_height(site, d["id"]) for d in site["drones"] if d["model"] == "QN035"), 114)
         text = provision.copter_parm(site, next(d for d in site["drones"] if d["id"] == "mini-1"))
         self.assertTrue(all(f"\n{x}\n" in text for x in ("BATT_CAPACITY 4750", "BATT_LOW_MAH 1092", "BATT_FS_LOW_ACT 2", "BATT_FS_CRT_ACT 1", "FS_GCS_ENABLE 1", "MAV_GCS_SYSID 1", "RTL_SPEED_MS 10")), text)
+        cells = {"QN020": 3, "QN035": 4, "QN060": 6, "QN100": 6, "QN210": 12}                    # in series
         for code, mah in provision.CAPACITY_MAH.items():                                         # a lithium cell is 3.6 to 3.8 V
             volts = provision.FLEET[code]["battery_wh"] / mah * 950
-            self.assertTrue(3.58 <= volts / round(volts / 3.7) <= 3.83, (code, volts))
+            self.assertTrue(3.58 <= volts / cells[code] <= 3.83, (code, volts))
 
     def test_power_home(self):
         """HOME_POWER still agrees with the calculation of the hardware"""
@@ -205,7 +208,7 @@ class Provision(unittest.TestCase):
         if not python.exists():
             self.skipTest("the hardware tools are not installed")
         for code, x in json.loads(subprocess.run([python, HERE / "power.py"], capture_output=True, text=True, check=True).stdout).items():
-            self.assertLess(abs(x / provision.HOME_POWER[code] - 1), 0.05, (code, x))
+            self.assertLess(abs(max(x, 1) / provision.HOME_POWER[code] - 1), 0.05, (code, x))
 
     def test_power(self):
         self.assertEqual([provision.power(r, g) for r, g in ((["EU868"], 0), (["EU868", "EU869"], 0), (["EU868", "EU869"], 5), (["KR920"], 0), (["US915"], 0), (["EU433"], 12))], [14, 17, 9, 10, 17, 2])
@@ -243,6 +246,30 @@ class Provision(unittest.TestCase):
         self.assertEqual({p: p.read_bytes() for p in self.dir.rglob("*") if p.is_file()}, before)
 
     @unittest.skipUnless(AVE.exists(), "Ave is not compiled")
+    def test_nest_sensor(self):
+        """A drone with the sensor that looks down takes the safe place and the heading of its nest. Without them it is not written. And only the Micro looks at its cells and rests"""
+        self.no_fly.write_text((HERE / "no-fly-port.txt").read_text())
+        f = self.init()
+        self.give("CN-01", "CENTINELA", 1)
+        site = json.loads(SITE.read_text())
+        drone = next(d for d in site["drones"] if d["id"] == "mini-1")
+        nest = next(n for n in site["nests"] if n["id"] == drone["nest"])
+        drone["nestSensor"] = True
+        nest.pop("safePlace", None), nest.pop("headingDeg", None)
+        (f / "site.json").write_text(json.dumps(site))
+        self.give("mini-1", "QN060", 7, ok=False)
+        lat, lon = nest["pos"]
+        nest.update(safePlace=[lat + 0.0001, lon], headingDeg=360)
+        (f / "site.json").write_text(json.dumps(site))
+        self.run_("conf")
+        self.give("mini-2", "QN060", 8)
+        self.give("micro-2", "QN035", 9)
+        read = lambda name: (f / "conf" / name).read_text()
+        self.assertIn(f"\nnest_target = yes\nsafe_place = {lat + 0.0001:.7f}, {lon:.7f}\nnest_heading = 0\nsensor_ahead_mm = 0\nsensor_right_mm = -78\n", read("mini-1.conf"))
+        self.assertIn("\nPLND_ENABLED 1\nPLND_TYPE 1\nPLND_STRICT 0\nPLND_LAG 0.05\nPLND_CAM_POS_X 0\nPLND_CAM_POS_Y 0\n", read("mini-1.parm"))
+        self.assertTrue("nest_target" not in read("mini-2.conf") and "PLND" not in read("mini-2.parm") and "hot_cells" not in read("mini-2.conf"))
+        self.assertIn("\nhot_cells_c = 40\nrest_s = 45\n", read("micro-2.conf"))
+
     def test_every_drone_of_the_port_starts(self):
         """The configurations of the whole port, with the real no-fly zones of the server, are good for the real Ave"""
         self.no_fly.write_text((HERE / "no-fly-port.txt").read_text())

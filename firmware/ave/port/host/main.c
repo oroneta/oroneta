@@ -130,10 +130,12 @@ static struct sockaddr_in pose_to;
 static void w_pose(void *c, const char *t) { (void)c; if (pose_fd >= 0) sendto(pose_fd, t, strlen(t), 0, (struct sockaddr *)&pose_to, sizeof pose_to); }
 
 /* What is not understood is not written: it can be anything, and as much as the other side wants */
+static void w_rest(void *c, bool sleeps) { (void)c; (void)sleeps; }     /* a computer has no switch: the log says it */
+
 static void on_line(ave_t *a, const char *l)
 {
     static uint32_t bad, said;
-    if (ave_alert_line(a, l) || ave_eyes_line(a, l)) return;
+    if (ave_alert_line(a, l) || ave_eyes_line(a, l) || ave_target_line(a, l)) return;
     if (!bad++ || now_ms() - said > 10000) { said = now_ms(); fprintf(stderr, "not understood: %u lines of the camera program so far\n", (unsigned)bad); }
 }
 
@@ -141,7 +143,7 @@ int main(int argc, char **argv)
 {
     static ave_t a;
     static char text[16384], line[256];
-    static ave_ops_t ops = { w_aris, w_mav, w_random, w_signal, w_log, NULL };
+    static ave_ops_t ops = { w_aris, w_mav, w_random, w_signal, w_log, NULL, NULL, w_rest };
     const char *conf = NULL;
     port_t eyes = { .fd = -1 };
     char eyes_where[32];

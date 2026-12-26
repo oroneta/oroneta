@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { LatLon } from "@oroneta/contract";
 import { bench, open, sim, type Bench } from "./helpers.ts";
+import { TOO_CLOSE_M } from "../src/separation.ts";
 
 const at = (b: Bench, x: number, y: number): LatLon => b.app.world.frame.toLatLon({ x, y });
 
@@ -50,7 +51,7 @@ test("the limit of drones per pilot holds for orders and says so", async () => {
   let most = 0;
   for (let i = 0; i < 300; i++) { await b.run(1); most = Math.max(most, b.app.cielo!.drones.filter((d) => d.flying && !d.air.indoor).length); }
   assert.ok(most > up && most <= limit, `${most} in the air`);
-  assert.ok(b.worst.sep >= 5);
+  assert.ok(b.worst.sep >= TOO_CLOSE_M);
 });
 
 test("return for everyone: broadcast, all answer, and patrols wait ten minutes", async () => {
@@ -138,7 +139,7 @@ test("site_link_down twice: Centinelas alone keep patrols alive, and stored aler
   assert.ok(await b.until(() => b.app.bandada.incidents.length > 0, 90));
   assert.ok(b.app.now - b.app.bandada.incidents[0]!.at > 30_000, "with the time when it happened");
   await b.run(300);
-  assert.ok(b.worst.sep >= 5);
+  assert.ok(b.worst.sep >= TOO_CLOSE_M);
 });
 
 test("low_battery: it comes back by itself and another takes its place", async () => {

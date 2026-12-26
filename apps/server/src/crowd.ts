@@ -3,6 +3,7 @@ import type { LatLon, ModelCode } from "@oroneta/contract";
 import { columnR } from "./airspace.ts";
 import { Frame, circle, dist, distToSegment, edgeDist, inside, type P } from "./geo.ts";
 import { Rng } from "./rng.ts";
+import { SEP_H } from "./separation.ts";
 import type { SiteFile } from "./site.ts";
 
 const PER_NEST = 4;
@@ -17,12 +18,12 @@ export function crowd(site: SiteFile, total: number, up = Math.round(total * 0.4
   const minX = Math.min(...fence.map((p) => p.x)), maxX = Math.max(...fence.map((p) => p.x)), minY = Math.min(...fence.map((p) => p.y)), maxY = Math.max(...fence.map((p) => p.y));
   /* Pads need open ground; the gate in front of them, open air. What is low enough may stay under the drones. */
   const fits = (p: P, dir: P) => {
-    const pads = [-1.5, -0.5, 0.5, 1.5].map((k) => ({ x: p.x + k * 16, y: p.y })), gates = pads.map((q) => ({ x: q.x + dir.x * (reach + 8), y: q.y + dir.y * (reach + 8) }));
+    const pads = [-1.5, -0.5, 0.5, 1.5].map((k) => ({ x: p.x + k * SEP_H, y: p.y })), gates = pads.map((q) => ({ x: q.x + dir.x * (reach + 8), y: q.y + dir.y * (reach + 8) }));
     if (!pads.every((q) => clear(q, 5) && land.some((z) => inside(q, z.poly)))) return false;
     if (at.some((o) => dist(o.p, p) < o.r + reach + 24 || gates.some((g) => dist(g, o.p) < o.r + 12)) || towers.some((t) => dist(t, p) < 40)) return false;
     return gates.every((g, i) => inside(g, fence) && edgeDist(g, fence) > 18 && zones.every((z) => z.kind !== "no_fly" && (z.kind !== "building" || (z.heightM ?? 0) < 12) || (edgeDist(g, z.poly) > 18 && !inside(g, z.poly) && z.poly.every((q) => distToSegment(q, pads[i]!, g) > 18))));
   };
-  const drones: SiteFile["drones"] = [...site.drones], mix: ModelCode[] = ["QN060", "QN100", "QN035", "QN060", "QN210", "QN060", "QN100"], tall: Partial<Record<ModelCode, number>> = { QN035: 24, QN060: 48, QN100: 72, QN210: 84 };
+  const drones: SiteFile["drones"] = [...site.drones], mix: ModelCode[] = ["QN060", "QN100", "QN035", "QN060", "QN210", "QN060", "QN100"], tall: Partial<Record<ModelCode, number>> = { QN035: 24, QN060: 42, QN100: 78, QN210: 96 };
   const names: Partial<Record<ModelCode, string>> = { QN035: "Micro", QN060: "Mini", QN100: "Plus", QN210: "Pro" }, used = new Map<ModelCode, number>();
   for (const d of drones) used.set(d.model, (used.get(d.model) ?? 0) + 1);
   let shortId = Math.max(...drones.map((d) => d.shortId));

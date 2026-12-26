@@ -69,6 +69,8 @@ export const api = {
   order: (o: OrderRequest) => call<Order>("POST", "/orders", o),
   steps: (drone: string, size: number) => call<Record<StepMove, StepCheck>>("GET", `/drones/${encodeURIComponent(drone)}/steps?size=${size}`),
   step: (drone: string, s: StepRequest) => call<Order>("POST", `/drones/${encodeURIComponent(drone)}/step`, s),
+  /** The drone stops at once, and is yours to move by steps. */
+  take: (drone: string) => call<Order>("POST", `/drones/${encodeURIComponent(drone)}/take`, {}),
   giveBack: (drone: string) => call<unknown>("POST", `/drones/${encodeURIComponent(drone)}/give-back`, {}),
   addRoute: (r: Omit<Route, "id">) => call<Route>("POST", "/routes", r),
   removeRoute: (id: string) => call<void>("DELETE", `/routes/${encodeURIComponent(id)}`),

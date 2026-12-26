@@ -5,7 +5,7 @@ import { queue } from "../lib/state";
 import { cameraTarget, showSelected } from "../map/actions";
 import { theMap } from "../map/MapView";
 import { go, useScreen } from "../router";
-import { canOperate, clearSelection, compose, dismissToast, canStep, flying, focusOn, stepBy, openCamera, toast, useCanAct, useStore, type Screen } from "../store";
+import { canOperate, clearSelection, compose, dismissToast, canStep, flying, focusOn, stepBy, obeys, takeOver, openCamera, toast, useCanAct, useStore, type Screen } from "../store";
 import { Dialog } from "../ui/bits";
 import { Icon } from "../ui/Icon";
 
@@ -30,7 +30,7 @@ export function Toasts() {
 
 export function Recall() {
   const drones = useStore((s) => s.snap?.drones), canAct = useCanAct(), [busy, setBusy] = useState(false);
-  const up = (drones ?? []).filter((d) => flying(d) && d.mode !== "return" && d.mode !== "landing").length;
+  const up = (drones ?? []).filter((d) => flying(d) && !d.pilot && d.mode !== "return" && d.mode !== "landing").length;
   const close = () => useStore.setState({ recall: false });
   const send = async () => {
     setBusy(true);
@@ -77,9 +77,10 @@ export function useShortcuts(nav: { id: Screen }[]) {
       } else if (k === "c") { const c = cameraTarget(); if (c) openCamera(c); else toast(t.toast.pickFirst); }
       else if (k === "f") showSelected();
       else if (k === "m" && canAct && st.drones.length === 1) { const d = st.snap.drones.find((x) => x.id === st.drones[0]); if (d && canStep(d)) { go("operations"); stepBy(d.id); } }
+      else if (k === "t" && canAct && !e.repeat && st.drones.length === 1) { const d = st.snap.drones.find((x) => x.id === st.drones[0]); if (d && canStep(d) && !d.manual) { go("operations"); void takeOver(d.id); } }
       else if (k === "0") theMap.current?.goHome();
-      else if (k === "a") { const up = st.snap.drones.filter(flying).map((d) => d.id); if (up.length) { go("operations"); useStore.setState({ drones: up, focus: null, sentOrder: null }); } }
-      else if (k in ORDER_KEY && canAct && st.drones.length) { e.preventDefault(); go("operations"); compose({ op: ORDER_KEY[k as "g"] }); }
+      else if (k === "a") { const up = st.snap.drones.filter((d) => flying(d) && !d.pilot).map((d) => d.id); if (up.length) { go("operations"); useStore.setState({ drones: up, focus: null, sentOrder: null }); } }
+      else if (k in ORDER_KEY && canAct && st.snap.drones.some((d) => st.drones.includes(d.id) && obeys(d))) { e.preventDefault(); go("operations"); compose({ op: ORDER_KEY[k as "g"] }); }
     };
     addEventListener("keydown", on);
     return () => removeEventListener("keydown", on);

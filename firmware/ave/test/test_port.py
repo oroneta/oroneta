@@ -78,8 +78,8 @@ try:
     assert (word, armed) == ("pose", "1") and abs(float(alt) - 8) < 1 and abs(float(yaw) - 270) < 0.2, (word, armed, alt, yaw)
     pose.close()                                    # nobody listens any more: Ave goes on
     vision = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-    run(12, lambda: vision.sendto(b"eyes ready 5.0 61", ("127.0.0.1", eyes)) and heard[-1][0] == STATE and heard[-1][1].endswith(b"\xc4\x00\x01"))
-    run(12, lambda: heard[-1][0] == STATE and heard[-1][1].endswith(b"\xc4\x00\x00"))      # and it stopped talking
+    run(12, lambda: vision.sendto(b"eyes ready 5.0 61", ("127.0.0.1", eyes)) and heard[-1][0] == STATE and b"\xc4\x00\x01" in heard[-1][1])
+    run(12, lambda: heard[-1][0] == STATE and b"\xc4\x00\x00" in heard[-1][1])      # and it stopped talking
     # the camera computer goes mad, and then dies: the order and the way home do not notice
     order_after = None
     for turn in range(40):

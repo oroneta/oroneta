@@ -258,7 +258,7 @@ export class Http {
     if (key === "GET /api/snapshot") { this.need(req, "viewer", from); return this.json(res, 200, b.snapshot(this.o.speed)); }
     if (key === "POST /api/rehearse") { this.need(req, "viewer", from); return this.json(res, 200, b.rehearse((await this.body(req, Order)) as OrderRequest)); }
     if (key === "POST /api/orders") { const u = this.need(req, "operator", from); return this.json(res, 200, b.order((await this.body(req, Order)) as OrderRequest, u.email)); }
-    const move = /^(GET|POST) \/api\/drones\/([\w-]{1,40})\/(steps|step|give-back)$/.exec(key), did = move && `${move[1]} ${move[3]}`;
+    const move = /^(GET|POST) \/api\/drones\/([\w-]{1,40})\/(steps|step|take|give-back)$/.exec(key), did = move && `${move[1]} ${move[3]}`;
     if (did === "GET steps") {
       const u = this.need(req, "operator", from), n = (k: string, or: number) => Number(url.searchParams.get(k) ?? or), size = Size.safeParse(n("size", 10)), degrees = Degrees.safeParse(n("degrees", 45));
       if (!size.success) throw new Bad(400, "Check size: 5, 10 or 25.");
@@ -266,6 +266,7 @@ export class Http {
       return this.json(res, 200, b.steps(move![2]!, u.email, size.data, degrees.data));
     }
     if (did === "POST step") { const u = this.need(req, "operator", from); return this.json(res, 200, b.step(move![2]!, (await this.body(req, Step)) as StepRequest, u.email)); }
+    if (did === "POST take") { const u = this.need(req, "operator", from); return this.json(res, 200, b.take(move![2]!, u.email)); }
     if (did === "POST give-back") { const u = this.need(req, "operator", from); b.giveBack(move![2]!, u.email); return this.json(res, 200, {}); }
     if (key === "POST /api/routes") {
       const u = this.need(req, "operator", from), r = b.addRoute((await this.body(req, RouteBody)) as Omit<Route, "id">, u.email);

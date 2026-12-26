@@ -45,8 +45,11 @@ typedef enum { TRINO_IN_NEST, TRINO_TAKING_OFF, TRINO_EN_ROUTE, TRINO_HOLDING, T
 
 typedef enum { TRINO_BLIND, TRINO_SEES, TRINO_SEES_SLOWLY, TRINO_NOT_LOOKING } trino_eyes_t;
 
+/* The charge board, in the nest. From 11 on, it does not charge, and why */
+typedef enum { TRINO_OFF_FEET, TRINO_CHARGE_WAITS, TRINO_CHARGING, TRINO_FULL, TRINO_OPENED, TRINO_COLD = 11, TRINO_HOT, TRINO_BAD_BATTERY, TRINO_BAD_FEET, TRINO_CUT_OFF } trino_charge_t;
+
 typedef struct {
-    bool     has_position, has_altitude, has_speed, has_direction, has_battery, has_mode, has_order, has_no_fly, has_eyes;
+    bool     has_position, has_altitude, has_speed, has_direction, has_battery, has_mode, has_order, has_no_fly, has_eyes, has_charge, has_time;
     int32_t  lat_e7, lon_e7, alt_cm;
     uint32_t speed_cms;
     uint16_t dir_ddeg;                      /* tenths of a degree, 0-3599 */
@@ -55,6 +58,9 @@ typedef struct {
     uint32_t last_order;
     uint16_t no_fly;                        /* version of the no-fly zones on board, 1-65535 */
     uint8_t  eyes;                          /* trino_eyes_t: only those that have a camera program */
+    uint8_t  charge, charge_pct;            /* trino_charge_t, and the part of the full current that the battery takes now. Both or none */
+    uint16_t time;                          /* low 16 bits of the Unix second when the state was made. 0 is a time like any other */
+    bool     pilot;                         /* a person flies it with a hand controller */
 } trino_state_t;
 
 typedef enum { TRINO_GO = 1, TRINO_HOLD, TRINO_RETURN, TRINO_LAND, TRINO_ORBIT, TRINO_FLY_ROUTE, TRINO_LOOK, TRINO_SIGNAL } trino_op_t;

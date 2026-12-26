@@ -4,12 +4,12 @@
 
     sitl.py AVE --bin ARDUCOPTER       the SITL program of ArduCopter for Linux x86-64, in a container without network
     sitl.py AVE --fake FAKE_COPTER     the pretend copter. It only tests this script: it proves nothing about ArduPilot
-    --only GROUP                       one group of cases
+    --only GROUP                       one group of cases, or some with commas
 
 It downloads nothing. The groups run at the same time, each one with its own drone, all in one container that is removed at the end.
 Every time is of the clock of the simulator. What the autopilot did goes to build/sitl-GROUP.log.
 """
-import argparse, os, pathlib, pty, select, signal, socket, struct, subprocess, sys, tempfile, threading, time
+import argparse, collections, math, os, pathlib, pty, random, select, signal, socket, struct, subprocess, sys, tempfile, threading, time
 
 root = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(root / "centinela"))
@@ -17,10 +17,11 @@ from centinela import BEACON, HOME, ORDER, REPLY, ROUTE, Frames, crc16, frame, s
 
 ME, TOWER = bytes([2, 0, 0, 0, 0, 77]), bytes([2, 0, 0, 0, 0, 1])
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[3] / "tools/provision"))
-from provision import FLEET, battery_levels, home_speed
+from provision import CAPACITY_MAH, FLEET, battery_levels, home_speed, return_speed
+NEW = "QN060"                                                   # the Mini of mini.json: the new one, with its code of today
 LAT, LON = 394500000, -3200000
 MODES = {0: "STABILIZE", 3: "AUTO", 4: "GUIDED", 5: "LOITER", 6: "RTL", 9: "LAND", 17: "BRAKE", 21: "SMART_RTL"}
-CRC = {0: 50, 1: 124, 2: 137, 22: 220, 23: 168, 24: 24, 33: 104, 40: 230, 44: 221, 46: 11, 47: 153, 51: 196, 73: 38, 77: 143, 20: 214, 253: 83}
+CRC = {0: 50, 1: 124, 2: 137, 22: 220, 23: 168, 24: 24, 33: 104, 40: 230, 44: 221, 46: 11, 47: 153, 51: 196, 73: 38, 76: 152, 77: 143, 20: 214, 253: 83, 108: 32}
 ACK = {0: "accepted", 1: "refused for now", 2: "denied", 3: "not supported", 4: "failed", 5: "in progress"}
 IMAGE, CONTAINER = "oroneta/debian12-amd64:sitl", "oroneta-sitl"
 copter, log_file = None, None
@@ -46,7 +47,9 @@ class Copter:
 
     def __init__(self):
         self.buf, self.mode, self.armed, self.lat, self.lon, self.alt, self.battery, self.amps = bytearray(), None, False, 0, 0, 0.0, None, 0.0
+        self.heard = None
         self.reached, self.trail, self.said, self.seq = [], [], [], 0
+        self.sensor = None
         self.boot, self.unix, self.params, self.fence, self.fence_ok, self.first = 0.0, 0, {}, [], None, None      # boot: its clock, in seconds
 
     def feed(self, data):
@@ -90,9 +93,15 @@ class Copter:
             self.write(self.fence_item(struct.unpack("<H", p[:2])[0]))
         elif mid == 33:
             boot, self.lat, self.lon, _, alt = struct.unpack("<Iiiii", p[:20])
+            wall = time.monotonic()
+            if self.heard and wall - self.heard > 1:
+                log(f"no position for {wall - self.heard:.1f} s: this computer stopped, or ArduCopter did")
+            self.heard = wall
             self.tick(boot)
             self.alt = alt / 1000
             self.trail.append((self.lat, self.lon, self.alt))
+        elif mid == 108 and self.sensor:
+            self.sensor.see(struct.unpack("<3f", p[16:28]), *struct.unpack("<f", p[60:64]), *struct.unpack("<ii", p[84:92]))
         elif mid == 46:
             self.reached.append(struct.unpack("<H", p[:2])[0])
             log(f"ArduCopter  reached point {self.reached[-1]} of the route")
@@ -103,7 +112,7 @@ class Copter:
             log(f"ArduCopter  answers the upload of the route: {p[2]} {'(accepted)' if p[2] == 0 else ''}")
         elif mid == 77:
             cmd = struct.unpack("<H", p[:2])[0]
-            if p[2] or cmd not in (511, 176):
+            if p[2] or cmd not in (511, 176, 115):
                 log(f"ArduCopter  command {cmd}: {ACK.get(p[2], p[2])}")
         elif mid == 253:
             self.said.append(p[1:51].split(b"\0")[0].decode("ascii", "replace"))
@@ -128,6 +137,10 @@ class Copter:
 
     def ask_param(self, name):
         self.write(self.pack(20, struct.pack("<hBB16s", -1, 1, 1, name.encode())))
+
+    def set_battery(self, percent):
+        """It believes that this much is left, of the same battery"""
+        self.write(self.pack(76, struct.pack("<7fHBBB", 1, percent, 0, 0, 0, 0, 0, 42651, 1, 1, 0)))
 
     def load_fence(self, polygons):
         """[(inside, points)]: the fence of ArduPilot itself, the second barrier."""
@@ -161,12 +174,16 @@ class Rig:
         self.copter.write = self.write
         conf = pathlib.Path(folder, "drone.conf")
         conf.write_text((root / "ave/drone.example.conf").read_text() + extra)
-        self.ave = subprocess.Popen([a.ave, "--conf", str(conf), "--aris", os.ttyname(self.slave), "--mav", f"tcp:127.0.0.1:{self.server.getsockname()[1]}"], stdin=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True)
+        self.ave = subprocess.Popen([a.ave, "--conf", str(conf), "--aris", os.ttyname(self.slave), "--mav", f"tcp:127.0.0.1:{self.server.getsockname()[1]}"], stdin=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
         self.procs.append(self.ave)
-        threading.Thread(target=lambda: [log(f"Ave         {l.strip()}") for l in self.ave.stderr], daemon=True).start()
+        threading.Thread(target=lambda: [self.heard(l.strip()) for l in self.ave.stderr], daemon=True).start()
         self.cable, _ = self.server.accept()
         threading.Thread(target=self.down, daemon=True).start()
         threading.Thread(target=self.up, daemon=True).start()
+
+    def heard(self, line):
+        self.tries = getattr(self, "tries", 0) + ("up again" in line or "does not see" in line)
+        log(f"Ave         {line}")
 
     # -- the autopilot: (read, write) --
 
@@ -368,16 +385,49 @@ def link_loss(r):
     r.beacons = False
     r.run(45, lambda: r.states[-1][1] == 7)
     log("the drone says: no link")
-    r.run(5)
+    path = []
+    for _ in range(5):
+        r.run(1)
+        path.append((r.copter.lat, r.copter.lon))
     at = (r.copter.lat, r.copter.lon)
-    r.run(5)
-    assert metres(at, (r.copter.lat, r.copter.lon)) < 3, "without link it does not hold"
+    for _ in range(5):
+        r.run(1)
+        path.append((r.copter.lat, r.copter.lon))
+    log("metres in each second since it lost the link: " + ", ".join(f"{metres(p, q):.1f}" for p, q in zip(path, path[1:])))
+    moved = metres(at, (r.copter.lat, r.copter.lon))
+    log(f"moved {moved:.1f} m in 5 s")
+    assert moved < 3, f"without link it does not hold: it moved {moved:.1f} m in 5 s"
     r.run(75, lambda: r.states[-1][1] == 5)
     r.copter.trail.clear()
     r.home()
     went_high(r)
     r.beacons, r.next_beacon = True, 0
     r.run(3)
+
+
+def link_often(r):
+    """The link is lost at six moments of a route, between two corners and near them. Each time it stops soon and stays"""
+    send_route(r)
+    r.answer(r.order(6, struct.pack(">HB", 9, 0)), 0, 5, "ROUTE")
+    r.run(60, lambda: r.copter.mode == 3)
+    r.run(5)
+    bad = []
+    for k in range(6):                                                                          # its battery is not good for more
+        r.next_beacon = 0
+        r.run(3 + 3.6 * k)
+        r.beacons = False
+        r.run(45, lambda: r.states[-1][1] == 7)
+        path = [(r.copter.lat, r.copter.lon)]
+        for _ in range(12):
+            r.run(1)
+            path.append((r.copter.lat, r.copter.lon))
+        steps = [metres(p, q) for p, q in zip(path, path[1:])]
+        log(f"{r.copter.away():.0f} m from its nest. Metres in each second: " + ", ".join(f"{m:.1f}" for m in steps))
+        if sum(steps[7:]) > 3:
+            bad.append(k)
+        r.beacons, r.next_beacon = True, 0
+        r.run(20, lambda: r.copter.mode == 3)
+    assert not bad, f"it did not hold in {len(bad)} of 6"
 
 
 def low_battery(r):
@@ -482,7 +532,7 @@ def last_barrier(r):
     o = r.go(51000, 54000, 24)
     r.answer(o, 0, 5, "GO")
     r.answer(o, 1, 200, "arrival")
-    m, x, full = FLEET["QN050"], battery_levels("QN050", 90), 5000                               # mAh. The drone is that of mini.json: the simulator's own one is not strong enough for this wind
+    m, x, full = FLEET[NEW], battery_levels(NEW, 90), CAPACITY_MAH[NEW]                               # mAh. The drone is that of mini.json: the simulator's own one is not strong enough for this wind
     low, critical = full * x["low"] / 100, full * x["critical"] / 100
     amps = []
     for _ in range(20):
@@ -498,10 +548,10 @@ def last_barrier(r):
     log(f"Ave has been killed, {r.copter.away():.0f} m from the nest. Low {low:.0f} mAh, critical {critical:.0f}: enough from {x['reach_m']} m, says the calculation")
     r.run(15)
     assert r.copter.mode == 4, "something else brought it back"
-    used = (100 - r.copter.battery) / 100 * 5000
+    used = (100 - r.copter.battery) / 100 * 5000                                                # what copter.parm says
     capacity = used + low + 120
     r.copter.set_param("BATT_CAPACITY", capacity)
-    r.run(60, lambda: r.copter.mode == 6)
+    r.run(120, lambda: r.copter.mode == 6)                                                      # 120 mAh, and up to 50 of rounding, at 9 A
     r.copter.trail.clear()
     start, modes = r.copter.battery * capacity / 100, set()
     amps.clear()
@@ -512,6 +562,43 @@ def last_barrier(r):
     assert r.copter.away() < 5, "it did not get home"
     went_high(r)
     assert left > 0, "it would have fallen"
+
+
+def tired(r):
+    """A Mini 730 m away, 12 m/s against, waits there until Ave says that it is time to come home"""
+    o = r.go(51000, 54000, 24)
+    r.answer(o, 0, 5, "GO")
+    r.answer(o, 1, 200, "arrival")
+    x, full = battery_levels(NEW, 90), CAPACITY_MAH[NEW]
+    for name, value in (("RTL_SPEED_MS", home_speed(FLEET[NEW])), ("SIM_WIND_DIR", 219), ("SIM_WIND_SPD", FLEET[NEW]["wind_ms"]), ("BATT_CAPACITY", full), ("BATT_LOW_MAH", full * x["low"] // 100), ("BATT_CRT_MAH", full * x["critical"] // 100)):
+        r.copter.set_param(name, value)
+    r.run(2)
+    r.copter.set_battery(55)
+    r.run(5)
+    assert 50 <= r.copter.battery <= 55, f"the battery was not set: {r.copter.battery} %"
+    r.run(500, lambda: r.states[-1][1] == 5)
+    r.level = r.copter.battery
+    log(f"Ave comes back with {r.level} %, from {r.copter.away():.0f} m")
+
+
+def windy_home(r):
+    """The normal return: the battery sum of Ave, against the wind limit"""
+    tired(r)
+    r.home(400)
+    log(f"it lands with {r.copter.battery} %. The way home took {r.level - r.copter.battery} %")
+    assert r.copter.battery >= 15, "a normal return has to leave 15 %"
+
+
+def windy_alone(r):
+    """The worst that is allowed: Ave stops just when it was time to come home"""
+    tired(r)
+    r.killed = True
+    r.ave.kill()
+    log("Ave has been killed")
+    r.run(30, lambda: r.copter.mode == 6)
+    r.home(400)
+    log(f"it lands with {r.copter.battery} %. The way home took {r.level - r.copter.battery} %")
+    assert r.copter.battery >= 10, "the worst allowed has to leave 10 %"
 
 
 def reserved(r):
@@ -538,6 +625,115 @@ def reserved(r):
     top = max(p[2] for p in r.copter.trail)
     log(f"never higher than {top:.1f} m: the way is at 25")
     assert top < 28, "it left its height"
+
+
+class Sensor:
+    """The infrared sensor that looks down and the beacon of the Nest. It uses where the drone really is, that only the simulator knows, and not where it believes that it is.
+    Figures of the design, not measured: hardware/INTERFACES.md. 50 Hz, 40 ms late, 50 degrees to each side of straight down (the body hides the rest), 0.3 degrees of noise, 1 degree crooked, 78 mm left of the centre, 30 mm over the deck when it stands. The beacon is off for 0.1 s in every second"""
+
+    HZ, LATE, HALF, NOISE, BIAS, FAR, UP = 50, 0.04, math.radians(50), math.radians(0.3), math.radians(1), 15, 0.03
+    AHEAD, RIGHT = 0, -0.078
+
+    def __init__(self, r):
+        self.write, self.on, self.true, self.wait, self.bias, self.seen, self.n = r.ave.stdin, True, None, collections.deque(), (0, 0), 0, 0
+
+    def crooked(self):
+        a = random.uniform(0, 2 * math.pi)
+        self.bias = self.BIAS * math.cos(a), self.BIAS * math.sin(a)
+
+    def see(self, lean, amsl, lat, lon):
+        roll, pitch, yaw = lean
+        self.true = ((lat - LAT) * 0.0111319, (lon - LON) * 0.0111319 * math.cos(math.radians(LAT / 1e7)), amsl - 5, math.degrees(yaw))
+        n, e, z = -self.true[0], -self.true[1], self.true[2] + self.UP
+        x, y = n * math.cos(yaw) + e * math.sin(yaw), -n * math.sin(yaw) + e * math.cos(yaw)
+        x, z = x * math.cos(pitch) - z * math.sin(pitch), x * math.sin(pitch) + z * math.cos(pitch)
+        y, z = y * math.cos(roll) + z * math.sin(roll), -y * math.sin(roll) + z * math.cos(roll)
+        x, y = x - self.AHEAD, y - self.RIGHT
+        far = math.sqrt(x * x + y * y + z * z)
+        line, self.n = None, self.n + 1
+        if self.on and self.n % self.HZ >= self.HZ // 10 and z > 0.03 and far < self.FAR and math.atan2(math.hypot(x, y), z) < self.HALF:
+            ax, ay = (v + b + random.gauss(0, self.NOISE) for v, b in zip((math.atan2(y, z), -math.atan2(x, z)), self.bias))
+            line = f"target {ax:.4f} {ay:.4f} {far * random.gauss(1, 0.02) if far < 2.5 else 0:.2f} {self.LATE * 1000:.0f}\n"        # further away the five points look like one
+        self.wait.append(line)
+        if len(self.wait) > self.LATE * self.HZ:
+            line = self.wait.popleft()
+            if line:
+                self.seen += 1
+                try:
+                    self.write.write(line)
+                    self.write.flush()
+                except (OSError, ValueError):
+                    pass
+
+
+LANDINGS = int(os.environ.get("LANDINGS", 30))
+CAPTURE_MM, TURN = 160, 15                                      # of the feet on the strips of Nest S. hardware/INTERFACES.md
+OLD_MM = 31                                                     # the first Nest S, with cones
+
+
+def landings(wind, gnss):
+    """Many returns to the Nest, each with another GNSS error, and a little crooked sensor"""
+    def many(r):
+        c, rows = r.copter, []
+        random.seed(20261226)
+        c.sensor = s = Sensor(r)
+        c.write(c.pack(76, struct.pack("<7fHBBB", 108, 1e6 / s.HZ, 0, 0, 0, 0, 0, 511, 1, 1, 0)))
+        for name, value in (("SIM_BATT_CAP_AH", 500), ("SIM_WIND_SPD", 0), ("SIM_WIND_TURB", wind / 5), ("SIM_WIND_DIR", 219)):
+            c.set_param(name, value)
+        r.run(3)
+        assert s.true, "the simulator does not say where the drone is"
+        here = (0.0, 0.0)
+        for k in range(LANDINGS):
+            s.crooked()
+            c.set_battery(95)
+            a = random.uniform(0, 2 * math.pi)
+            r.answer(r.go(int(1500 * math.cos(a)), int(1900 * math.sin(a)), 12), 1, 60, "arrival 17 m away")
+            c.set_param("SIM_WIND_SPD", wind)
+            a, far = random.uniform(0, 2 * math.pi), gnss * math.sqrt(random.random())          # the error changes slowly, as the real one: a jump would be thrown away
+            there = far * math.cos(a), far * math.sin(a)
+            for i in range(1, 21 if gnss else 1):
+                now = [p + (q - p) * i / 20 for p, q in zip(here, there)]
+                c.set_param("SIM_GPS1_GLTCH_X", now[0] / 111319)
+                c.set_param("SIM_GPS1_GLTCH_Y", now[1] / 111319 / 0.7722)
+                r.run(1)
+            here, t0 = there, c.boot
+            r.tries, seen = 0, s.seen
+            r.order(3)
+            r.run(300, lambda: not c.armed)
+            r.run(2)
+            miss, turn = math.hypot(*s.true[:2]) * 1000, abs((s.true[3] - 20 + 90) % 180 - 90)
+            rows.append((miss, turn, r.tries))
+            y = math.radians(s.true[3])
+            ahead, right = 1000 * (s.true[0] * math.cos(y) + s.true[1] * math.sin(y)), 1000 * (s.true[1] * math.cos(y) - s.true[0] * math.sin(y))
+            log(f"landing {k + 1}: {miss:.0f} mm from the centre ({ahead:.0f} ahead, {right:.0f} right), {turn:.1f} degrees, {r.tries} times up again, {c.boot - t0:.0f} s, {s.seen - seen} sightings")
+        c.set_param("SIM_WIND_SPD", 0)
+        good = [m <= CAPTURE_MM and t <= TURN for m, t, _ in rows]
+        safe = [m > 5000 for m, *_ in rows]                     # the safe place is 10 m away
+        d = sorted(m for (m, *_), g in zip(rows, good) if g) or [0]
+        log(f"RESULT      {len(rows)} landings: {sum(good)} inside {CAPTURE_MM} mm and {TURN} degrees, {sum(safe)} in the safe place, {len(rows) - sum(good) - sum(safe)} beside the nest. On the nest: half within {d[len(d) // 2]:.0f} mm, all within {d[-1]:.0f}. "
+            f"{sum(m <= OLD_MM for m, *_ in rows)} inside the {OLD_MM} mm of the first design. {sum(t > 0 for *_, t in rows)} needed more than one try. Turned {max(t for _, t, _ in rows):.1f} degrees at most")
+        assert all(g or s for g, s in zip(good, safe)), "it landed beside its nest"
+    many.__doc__, many.__name__ = f"{LANDINGS} landings on the Nest: wind {wind} m/s with gusts, GNSS up to {gnss} m wrong", f"landings_{wind}_{gnss:g}".replace(".", "_")
+    return many
+
+
+def no_beacon(r):
+    """The beacon of the Nest is off: three looks and to the safe place. And off in the middle of the way down"""
+    r.copter.sensor = s = Sensor(r)
+    r.copter.write(r.copter.pack(76, struct.pack("<7fHBBB", 108, 1e6 / s.HZ, 0, 0, 0, 0, 0, 511, 1, 1, 0)))
+    for off_at in (99, 2):
+        s.on, r.tries = off_at < 50, 0
+        r.answer(r.go(1000, 0, 12), 1, 60, "arrival")
+        r.order(3)
+        r.run(200, lambda: r.copter.mode == 9 or not s.on)
+        r.run(60, lambda: s.true[2] < off_at)
+        s.on, low = False, 99
+        while r.copter.armed:
+            r.run(1)
+            low = min(low, s.true[2]) if math.hypot(*s.true[:2]) < 5 else low
+        log(f"beacon off at {off_at if off_at < 50 else 'all times'}: {r.tries} times up, never lower than {low:.1f} m over the nest, and it landed {math.hypot(*s.true[:2]):.1f} m from it")
+        assert abs(math.hypot(*s.true[:2]) - 10) < 3 and low > 0.8, "it did not go to the safe place"
+        r.run(3)
 
 
 def beside(p, a, b):
@@ -570,9 +766,14 @@ def climb_first(r):
         r.answer(o, 1, 150, "the end of " + name)
 
 
-GROUPS = {"flight": ("", (takeoff_go, fence, hold, look, route, back)), "link": ("", (link_loss,)), "battery": (BATTERY_CONF, (low_battery,)),
-          "zone": (ZONE_CONF, (load_fence, zone_refused, behind, around)), "zone-battery": (ZONE_CONF + "flight_min = 8\n", (load_fence, around_battery)), "alone": (ZONE_CONF, (load_fence, behind, ave_dies)), "climb": ("", (climb_first, back)), "level": ("", (last_barrier,)), "reserved": ("", (reserved,))}
-NEEDS_REAL = (last_barrier, low_battery, around_battery, ave_dies)
+MINI_CONF = "".join(f"{k} = {v:g}\n" for k, v in (("flight_min", FLEET[NEW]["flight_min"]), ("cruise_ms", FLEET[NEW]["cruise_ms"]), ("max_ms", FLEET[NEW]["max_ms"]), ("return_ms", return_speed(NEW))))     # as the installer writes it
+NEST_CONF = MINI_CONF + f"nest_target = yes\nnest_heading = 20\nsensor_ahead_mm = 0\nsensor_right_mm = -78\nsafe_place = {(LAT + 900) / 1e7:.7f}, {LON / 1e7:.7f}\n"
+GROUPS = {"land-calm": (NEST_CONF, (landings(0, 0),)), "land-wind": (NEST_CONF, (landings(8, 0),)), "land-gnss": (NEST_CONF, (landings(8, 1.5),)), "land-worst": (NEST_CONF, (landings(12, 2.5),)), "land-blind": (NEST_CONF, (no_beacon,)),
+          "flight": ("", (takeoff_go, fence, hold, look, route, back)), "link": ("", (link_loss,)), "link-often": ("", (link_often,)), "battery": (BATTERY_CONF, (low_battery,)),
+          "zone": (ZONE_CONF, (load_fence, zone_refused, behind, around)), "zone-battery": (ZONE_CONF + "flight_min = 8\n", (load_fence, around_battery)), "alone": (ZONE_CONF, (load_fence, behind, ave_dies)), "climb": ("", (climb_first, back)), "level": ("", (last_barrier,)), "reserved": ("", (reserved,)),
+          "wind": (MINI_CONF, (windy_home,)), "wind-alone": (MINI_CONF, (windy_alone,))}
+MINI = ("land-calm", "land-wind", "land-gnss", "land-worst", "land-blind", "level", "wind", "wind-alone")                              # with the drone of mini.json
+NEEDS_REAL = (*(f for g in GROUPS if g.startswith("land-") for f in GROUPS[g][1]), last_barrier, windy_home, windy_alone, low_battery, around_battery, ave_dies)
 
 
 def params_exist(r):
@@ -632,8 +833,8 @@ def container(binary):
 
 
 def simulator(i):
-    mini = i == list(GROUPS).index("level")
-    subprocess.run(["docker", "exec", "-d", CONTAINER, "bash", "-c", f"mkdir {i}; cd {i}; cp /mini.json .; exec ../ac --model +{':mini.json' if mini else ''} --speedup 1 --defaults /copter.parm,/sitl.parm{',/mini.parm' if micro else ''} --home {LAT / 1e7},{LON / 1e7},5,0 -I{i} >log 2>&1"], check=True)
+    mini = list(GROUPS)[i] in MINI
+    subprocess.run(["docker", "exec", "-d", CONTAINER, "bash", "-c", f"mkdir {i}; cd {i}; cp /mini.json .; exec ../ac --model +{':mini.json' if mini else ''} --speedup 1 --defaults /copter.parm,/sitl.parm{',/mini.parm' if mini else ''} --home {LAT / 1e7},{LON / 1e7},5,0 -I{i} >log 2>&1"], check=True)
     time.sleep(5)
 
 
@@ -643,14 +844,16 @@ def main():
     g = p.add_mutually_exclusive_group(required=True)
     g.add_argument("--bin")
     g.add_argument("--fake")
-    p.add_argument("--only", choices=GROUPS)
+    p.add_argument("--only")
     p.add_argument("--jobs", type=int, default=2, help="groups at the same time. More of them, and the emulated processor falls behind")
     p.add_argument("--inside", action="store_true", help=argparse.SUPPRESS)     # the container is already there
     a = p.parse_args()
+    if wrong := [g for g in (a.only or "").split(",") if g and g not in GROUPS]:
+        p.error(f"no such group: {', '.join(wrong)}")
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(1))         # so that every "finally" runs: an Ave left behind would open the next terminal
     if a.inside:
         return group(a) > 0
-    names = [a.only] if a.only else [g for g in GROUPS if not a.fake or any(c not in NEEDS_REAL for c in GROUPS[g][1])]
+    names = a.only.split(",") if a.only else [g for g in GROUPS if not a.fake or any(c not in NEEDS_REAL for c in GROUPS[g][1])]
     kids = {}
     try:
         if a.bin:

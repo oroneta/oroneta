@@ -121,7 +121,7 @@ export function start() {
     call: async <T,>(method: string, path: string, body?: unknown) => {
       const id = ++calls;
       const r = await new Promise<unknown>((ok, no) => { waiting.set(id, { ok, no }); tell({ t: "call", id, method, path, body }); });
-      if (/^\/drones\/[^/]+\/step$/.test(path)) mine.add(Number((r as Order).id.slice(2)));
+      if (/^\/drones\/[^/]+\/(step|take)$/.test(path)) mine.add(Number((r as Order).id.slice(2)));
       if (path === "/orders") {
         const o = r as Order;
         mine.add(Number(o.id.slice(2)));

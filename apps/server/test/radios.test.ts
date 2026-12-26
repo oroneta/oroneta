@@ -5,6 +5,7 @@ import { TYPE, decodeOrder, decodeReply, encodeAlert, encodeState } from "@orone
 import type { Layer } from "../src/field.ts";
 import type { Send } from "../src/radio.ts";
 import { bench, open, sim, type Bench } from "./helpers.ts";
+import { TOO_CLOSE_M } from "../src/separation.ts";
 
 const at = (b: Bench, x: number, y: number) => b.app.world.frame.toLatLon({ x, y });
 /** What goes on the air, and which layers of which drone are broken: `down` from the port to it, `up` from it. */
@@ -67,7 +68,7 @@ test("nothing works on the flock: it goes on by the backbone, people are told, a
     cut.up.clear(); cut.down.clear();
     assert.ok(await b.until(() => drone(b, "mini-2").link.warning === undefined, 30));
     assert.deepEqual(b.log.filter((e) => e.actor === "Mini 2" && /backbone|Both/.test(e.action)).map((e) => e.action), ["Flock lost, on the backbone", "Both radios are heard"]);
-    assert.ok(b.worst.sep >= 5);
+    assert.ok(b.worst.sep >= TOO_CLOSE_M);
   } finally { b.app.close(); }
 });
 
@@ -172,13 +173,23 @@ test("charge: what the board says is shown, and what stops it is written down on
   } finally { b.app.close(); }
 });
 
-test("an old state that the backbone kept for minutes does not move a drone back, while the flock is heard", async () => {
+test("an old state never moves a drone back, and a clock that is put right does not silence it", async () => {
   const { b } = await out("mini-1");
   try {
     await b.run(20);
-    const k = b.app.bandada.known.get("mini-1")!, old = encodeState({ ...k.state!, lat: 39.75, lon: -0.18, lastOrder: k.state!.lastOrder! - 100 }), was = { ...k.xy! };
-    b.app.field.events.uplink({ sentinel: "CN-01", type: TYPE.state, bytes: old, hops: 1, snr: 30, layer: "troncal", at: b.app.now + 1, latencyMs: 500, from: k.spec.shortId });
-    assert.ok(Math.hypot(k.xy!.x - was.x, k.xy!.y - was.y) < 1, JSON.stringify([k.xy, was]));
+    const k = b.app.bandada.known.get("mini-1")!, now = () => Math.floor(b.app.now / 1000);
+    const say = (time: number | undefined, layer: "bandada" | "troncal", lat = 39.75, more = {}) => { const { time: _, ...s } = k.state!; b.app.field.events.uplink({ sentinel: "CN-01", type: TYPE.state, bytes: encodeState({ ...s, lat, lon: -0.18, ...more, ...(time === undefined ? {} : { time: time & 0xffff }) }), hops: 1, snr: 30, layer, at: b.app.now + 1, latencyMs: 500, from: k.spec.shortId }); return Math.abs(k.state!.lat! - lat) < 1e-6; };
+    for (const ago of [5, 12, 60, 600, 9000]) assert.equal(say(now() - ago, "troncal"), false, `${ago} s old`);
+    assert.equal(say(now() - 600, "bandada"), false);
     assert.equal(b.log.some((e) => e.action === "Drone away from its lines"), false);
+    assert.equal(say(undefined, "troncal", 39.75, { lastOrder: k.state!.lastOrder! - 100 }), false, "without a time, and it follows an older order than the flock says");
+    k.clock = { time: (now() + 5000) & 0xffff, agrees: false };
+    assert.equal(say(now(), "bandada", 39.751), true, "a wrong clock, now right");
+    assert.equal(say(now() - 5000, "bandada", 39.752), false, "it jumps back: not at once");
+    b.app.field.events.uplink = () => {};
+    await b.run(61);
+    b.app.field.events.uplink = (u) => (b.app.bandada as unknown as { uplink(x: typeof u): void }).uplink(u);
+    assert.equal(say(now() - 5000, "troncal", 39.752), false, "the backbone could have kept it");
+    assert.equal(say(now() - 5000, "bandada", 39.752), true, "but the flock not");
   } finally { b.app.close(); }
 });

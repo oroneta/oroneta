@@ -31,9 +31,9 @@ export function FleetList() {
     <Fold id="fleet" title={t.nav.fleet} className="fleet-list" tabs={<Tabs value={show} onChange={setShow} options={{ out: `${w.out} ${drones.filter((d) => d.mode !== "nest").length}`, all: `${w.all} ${drones.length}` }} />}>
       <div className="cols" aria-hidden="true"><span>{w.drone}</span><span>{w.battery}</span><span>{w.height}</span><span>{w.speed}</span></div>
       <ul>{list.map((d) => {
-        const h = health(d, now), tone = h.tone === "bad" || h.tone === "warn" ? h.tone : MODE_TONE[d.mode], home = d.mode === "nest";
+        const h = health(d, now), tone = h.tone === "bad" || h.tone === "warn" || d.pilot ? h.tone : MODE_TONE[d.mode], home = d.mode === "nest";
         return <li key={d.id}><button type="button" className="fleet-row" aria-pressed={chosen.includes(d.id)} onClick={(e) => { if (e.shiftKey) toggleDrone(d.id); else { selectDrones([d.id]); showSelected(); } }}>
-          <DroneGlyph model={d.model} size={22} /><span><strong>{d.name}</strong><small className={tone}>{h.tone === "bad" || h.tone === "warn" ? h.text : t.mode[d.mode]}</small></span>
+          <DroneGlyph model={d.model} size={22} /><span><strong>{d.name}</strong><small className={tone}>{h.tone === "bad" || h.tone === "warn" || d.pilot ? h.text : t.mode[d.mode]}</small></span>
           <span>{d.link.lastHeard ? pct(d.battery) : "–"}</span><span>{home ? "–" : metres(d.alt)}</span><span>{home ? "–" : speed(d.speed)}</span></button></li>;
       })}</ul>
     </Fold>

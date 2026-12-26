@@ -24,6 +24,14 @@ def state(f):
         b += q(194, f["last_order"], 4)
     if "no_fly" in f:
         b += q(195, f["no_fly"])
+    if "eyes" in f:
+        b += q(196, f["eyes"])
+    if "charge" in f:
+        b += q(197, f["charge"]) + q(198, f["charge_pct"])
+    if "time" in f:
+        b += q(199, f["time"], 2)
+    if f.get("pilot"):
+        b += q(200, 1)
     return b
 
 
@@ -71,6 +79,15 @@ ok("state without position or order (Nano indoors)", "state", state, T_STATE, al
 ok("state with extreme values", "state", state, T_STATE, lat_e7=-900000000, lon_e7=-1800000000, alt_cm=-40000, speed_cms=40000, dir_ddeg=3599, battery=0, mode=8, short_id=65534, last_order=0xFFFFFFFE)
 ok("state with the version of the no-fly zones", "state", state, T_STATE, lat_e7=LAT, lon_e7=LON, alt_cm=4000, speed_cms=0, dir_ddeg=0, battery=83, mode=3, short_id=7, last_order=1001, no_fly=12)
 ok("state with the highest version of the no-fly zones", "state", state, T_STATE, alt_cm=0, speed_cms=0, dir_ddeg=0, battery=100, mode=0, short_id=7, no_fly=65535)
+REST = dict(alt_cm=0, speed_cms=0, dir_ddeg=0, short_id=7)
+ok("state of a drone whose camera program is hot", "state", state, T_STATE, **REST, battery=100, mode=3, eyes=2)
+ok("state of a drone that charges in its nest", "state", state, T_STATE, **REST, battery=73, mode=0, charge=2, charge_pct=100)
+ok("state of a drone whose battery is too cold to charge", "state", state, T_STATE, **REST, battery=73, mode=0, charge=11, charge_pct=0)
+FLY = dict(lat_e7=LAT, lon_e7=LON, alt_cm=4000, speed_cms=1200, dir_ddeg=2705, battery=83, mode=2, short_id=7, last_order=1001)
+ok("state with the time when it was made", "state", state, T_STATE, **FLY, time=1790000000 & 0xFFFF)
+ok("state with a time that would be negative if read signed", "state", state, T_STATE, **FLY, time=65534)
+ok("state made at the second when the time goes round to 0", "state", state, T_STATE, **FLY, time=0)
+ok("state of a drone that a pilot flies", "state", state, T_STATE, **{**FLY, "mode": 3}, time=1790000000 & 0xFFFF, pilot=1)
 H = dict(issued_at=1790000000, ttl_s=60)
 ok("GO to one drone", "order", order, T_ORDER, op=1, order_id=1001, dest=1, target=7, lat_e7=LAT, lon_e7=LON, alt_m=40, speed_dms=120, **H)
 ok("HOLD for all", "order", order, T_ORDER, op=2, order_id=1002, dest=0, target=0, **H)
@@ -107,6 +124,12 @@ no("alert with confidence 101", "alert", T_ALERT, g["alert of a person by therma
 no("alert without its position error (22 bytes)", "alert", T_ALERT, g["alert of a person by thermal"][:-2], "bytes missing")
 no("alert with one byte too many", "alert", T_ALERT, g["alert of a person by thermal"] + b"\0", "too many bytes")
 no("state with version 0 of the no-fly zones", "state", T_STATE, q(193, 7) + q(195, 0), "without zones it is left out")
+no("state with 101 % of the charging current", "state", T_STATE, q(193, 7) + q(197, 2) + q(198, 101), "0 to 100")
+no("state with a charge that does not exist", "state", T_STATE, q(193, 7) + q(197, 5), "unknown charge")
+no("state with a time of one byte", "state", T_STATE, q(193, 7) + q(199, 5), "time always has 2 bytes")
+no("state with a time of four bytes", "state", T_STATE, q(193, 7) + q(199, 1790000000, 4), "time always has 2 bytes")
+no("state with pilot 0", "state", T_STATE, q(193, 7) + q(200, 0), "without a pilot it is left out")
+no("state with pilot 2", "state", T_STATE, q(193, 7) + q(200, 2), "only 1 exists")
 no("alert of class 0", "alert", T_ALERT, g["alert of a person by thermal"][:7] + b"\0" + g["alert of a person by thermal"][8:], "unknown class")
 no("route without points", "route", T_ROUTE, rt[:5] + b"\0", "zero points")
 no("route with 13 points", "route", T_ROUTE, rt[:5] + b"\x0d" + rt[6:17] * 13, "more than 12 points")
@@ -120,7 +143,7 @@ no("short beacon", "beacon", T_BEACON, b"\1\0\0\0\0", "bytes missing")
 
 # Valid, but not what our encoder writes: other sizes, other order, quantities that we do not know
 lenient = [{"name": "state of another maker: spare bytes and unknown quantities", "type": T_STATE, "msg": "state",
-            "hex": (q(200, 5) + q(193, 7, 4) + q(4, 80, 8) + q(1, 2150) + q(192, 3, 2)).hex(),
+            "hex": (q(230, 5) + q(193, 7, 4) + q(4, 80, 8) + q(1, 2150) + q(192, 3, 2)).hex(),
             "fields": {"battery": 80, "mode": 3, "short_id": 7}}]
 
 doc = {"_": "Trino v1 vectors, written by firmware/trino/vectors/gen.py. Do not edit by hand.",

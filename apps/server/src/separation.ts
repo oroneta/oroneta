@@ -2,7 +2,7 @@
  * How far apart two drones are planned to fly, and why. This is the only place with these numbers.
  *
  * Every drone follows its line as it measures it. What it measures is wrong by some metres, and never tells.
- * So two planned lines keep the error of both drones, taken together at their worst, plus their bodies.
+ * So two planned lines keep the smallest distance allowed, plus what the errors of both drones can take from it.
  * The simulated sensors (ave.ts) draw their errors from the same table. Assumed from data sheets of the usual parts: to be replaced by measured values.
  *
  * Late positions do not count here: the server never relies on where a drone is now, only on the lines it has reserved for it (corridors.ts).
@@ -17,20 +17,20 @@ export const SENSOR = {
   /** Inside a warehouse: optical flow, marks on the floor and a laser to measure height. */
   indoorM: 0.15, indoorTauS: 60,
 } as const;
-/** Standard deviations covered for each of the two drones. A single one stays inside 99.97 % of the time sideways and 99.99 % in height. */
+/** No two drones come closer than this, centre to centre. The gate for three drones together, in docs/business/roadmap.md, asks for the same. The tests watch the true distance. */
+export const TOO_CLOSE_M = 10;
+/** Standard deviations covered of the difference between the errors of two drones. The errors of one do not depend on the other, so the difference has 1.41 times those of one. Crossings are many: with 3 one in 740 would fail. */
 const SIGMAS = 4;
-/** Side to side of the largest one, with propellers; and its height. */
-const BODY_M = 1.2, BODY_H_M = 0.6;
 
-const sideways = SIGMAS * SENSOR.gnssM + SENSOR.gustM, upright = SIGMAS * SENSOR.baroM + SENSOR.heightHoldM;
-/** Between two lines at the same height: 16 m. */
-export const SEP_H = Math.ceil(2 * sideways + BODY_M);
-/** Between two heights: 12 m. */
-export const SEP_V = Math.ceil(2 * upright + BODY_H_M);
+const wander = (one: number): number => SIGMAS * Math.SQRT2 * one;
+/** Between two lines at the same height: 22 m. */
+export const SEP_H = Math.ceil(TOO_CLOSE_M + wander(SENSOR.gnssM) + 2 * SENSOR.gustM);
+/** Between two heights: 18 m. Drones cross one above the other all the time, so this is the one that decides the closest pass. */
+export const SEP_V = Math.ceil(TOO_CLOSE_M + wander(SENSOR.baroM) + 2 * SENSOR.heightHoldM);
+/** A single drone stays this near to its height 99.99 % of the time. */
+const upright = SIGMAS * SENSOR.baroM + SENSOR.heightHoldM;
 /** Inside a warehouse. */
 export const SEP_INDOOR = 3;
-/** From here down, two drones are too close, whatever the plan said. The tests watch the true distance. */
-export const TOO_CLOSE_M = 5;
 
 const LOWEST_M = 24;
 /** The heights that may be used outdoors, lowest first. */

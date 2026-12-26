@@ -30,15 +30,18 @@ $(B)/homes.h: ../spec/home-vectors.json ave/test/homes_to_c.py | $(B)
 	python3 ave/test/homes_to_c.py $< > $@
 $(B)/test_way: ave/test/test_way.c $(B)/homes.h $(CORE) $(HEAD)
 	$(CC) $(WARN) $(SAN) -I$(B) -o $@ $< $(CORE) -lm
+$(B)/test_pulses: ave/test/test_pulses.c ave/port/pulses.h charge/charge.c charge/charge.h $(CORE) $(HEAD) | $(B)
+	$(CC) $(WARN) $(SAN) -o $@ $< charge/charge.c $(CORE) -lm
 $(B)/ave_san: ave/port/host/main.c $(CORE) $(HEAD) | $(B)
 	$(CC) $(WARN) $(SAN) -o $@ $< $(CORE) -lm
 $(B):
 	mkdir -p $@
 
-test: $(B)/test_trino $(B)/test_ave $(B)/test_way $(B)/ave_san $(B)/fake_copter
+test: $(B)/test_trino $(B)/test_ave $(B)/test_pulses $(B)/test_way $(B)/ave_san $(B)/fake_copter
 	python3 ave/test/mav_check.py
 	$(B)/test_trino
 	$(B)/test_ave
+	$(B)/test_pulses
 	$(B)/test_way
 	python3 centinela/test_centinela.py
 	python3 ave/test/test_port.py $(B)/ave_san $(B)/fake_copter

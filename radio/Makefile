@@ -14,6 +14,10 @@ $(B)/aris-air: src/main.c src/air.c src/air.h Makefile $(ARIS) | $(B)
 	$(CC) $(ALL_C) -o $@ src/main.c src/air.c $(ARIS) -lm
 $(B)/bench: bench/bench.c src/air.c src/air.h Makefile $(ARIS) | $(B)
 	$(CC) $(ALL_C) -o $@ bench/bench.c src/air.c $(ARIS) -lm
+$(B)/two: bench/two.c src/air.c src/air.h Makefile $(ARIS) | $(B)
+	$(CC) $(ALL_C) -o $@ bench/two.c src/air.c $(ARIS) -lm
+$(B)/two240: bench/two.c src/air.c src/air.h Makefile $(ARIS) | $(B)
+	$(CC) $(ALL_C) -UARISR_MAX_PEERS -DARISR_MAX_PEERS=240 -o $@ bench/two.c src/air.c $(ARIS) -lm
 $(B)/bench64: bench/bench.c src/air.c src/air.h Makefile $(ARIS) | $(B)
 	$(CC) $(ALL_C) -UARISR_MAX_PEERS -DARISR_MAX_PEERS=64 -o $@ bench/bench.c src/air.c $(ARIS) -lm
 $(B)/bench240: bench/bench.c src/air.c src/air.h Makefile $(ARIS) | $(B)
@@ -26,7 +30,7 @@ $(B):
 test: $(B)/aris-air $(B)/aris-air-san
 	python3 test/test_air.py $(B)/aris-air
 	python3 test/test_air.py $(B)/aris-air-san
-bench: $(B)/bench $(B)/bench64 $(B)/bench240
+bench: $(B)/bench $(B)/bench64 $(B)/bench240 $(B)/two $(B)/two240
 	python3 bench/run.py
 clean:
 	rm -rf $(B)

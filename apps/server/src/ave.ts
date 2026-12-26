@@ -125,15 +125,23 @@ export class SimDrone {
     return best?.deaf ?? false;
   }
   private get charging(): boolean { return this.mode === "nest" && this.chargePower && this.battery < 100; }
-  private stateBytes(): Uint8Array {
+  /** A person in sight has it on a hand controller, or has just given it back. The controller goes straight to the autopilot, not through Oroneta. */
+  pilot = false;
+  sticks(on: boolean, now: number): void {
+    if (on === this.pilot || this.mode === "nest") return;
+    this.pilot = on; this.farNews = true; this.nextState = Math.min(this.nextState, now);
+    this.route = null; this.way = null; this.leg = [this.at, this.at];
+    this.setMode("hold", now);
+  }
+  private stateBytes(now: number): Uint8Array {
     const [lat, lon] = this.world.frame.toLatLon(this.seenAt);
-    return encodeState({ shortId: this.spec.shortId, mode: this.said, battery: Math.max(0, Math.min(100, Math.floor(this.battery))), lat, lon, alt: this.alt, speed: this.speed, direction: this.heading, ...(this.eyes ? { eyes: this.eyes } : {}), ...(this.lastOrder === undefined ? {} : { lastOrder: this.lastOrder }), ...(this.mode === "nest" && this.noFly ? { noFly: this.noFly } : {}),
+    return encodeState({ shortId: this.spec.shortId, time: Math.floor(now / 1000) & 0xffff, ...(this.pilot ? { pilot: true as const } : {}), mode: this.said, battery: Math.max(0, Math.min(100, Math.floor(this.battery))), lat, lon, alt: this.alt, speed: this.speed, direction: this.heading, ...(this.eyes ? { eyes: this.eyes } : {}), ...(this.lastOrder === undefined ? {} : { lastOrder: this.lastOrder }), ...(this.mode === "nest" && this.noFly ? { noFly: this.noFly } : {}),
       ...(this.mode === "nest" ? { charge: this.charging ? "charging" : this.chargePower ? "full" : "waiting", ...(this.charging ? { chargePct: Math.round((100 * chargeRate(this.model.charge, this.battery)) / chargeRate(this.model.charge, 0)) } : {}) } as const : {}) });
   }
   private reply(order: number, result: number, data = 0, delayMs = 0, all = false): void {
     this.out.push({ all, ...(this.replyTo && !all ? { to: this.replyTo } : {}), layer: this.replyBy, type: TYPE.reply, bytes: encodeReply({ shortId: this.spec.shortId, orderId: order, result, data }), delayMs });
   }
-  private setMode(m: TrinoMode, now: number): void { if (m !== this.mode) { this.mode = m; this.farNews = true; this.nextState = Math.min(this.nextState, now); } }
+  private setMode(m: TrinoMode, now: number): void { if (m !== this.mode) { if (m !== "hold") this.pilot = false; this.mode = m; this.farNews = true; this.nextState = Math.min(this.nextState, now); } }
 
   /** A message from a Centinela. ARIS has already checked who sent it; what is not authenticated never gets here as such. */
   receive(type: number, bytes: Uint8Array, authenticated: boolean, now: number, outsideWind: number, repeater?: string, layer: Layer = "bandada"): void {
@@ -156,6 +164,7 @@ export class SimDrone {
     /* The second copy of a HOLD or a RETURN is no call: a copy only makes longer the one that there is. */
     if (layer === "troncal" && o.dest === "one" && (!this.seen.has(o.id) || now - this.calledAt < CALLED_MS)) this.calledAt = now;
     if (this.repeated(o.id, o.dest === "one")) return;
+    if (this.pilot) { this.answer(o.id, RESULT.unsupported, o.dest !== "one"); return; }
     const s = now / 1000;
     /* From the future: its own clock is slow. It still stops and comes home; for the rest it says so and forgets the number, so that another copy is good later. */
     if (o.issuedAt > s + 5 && o.op !== "HOLD" && o.op !== "RETURN") { this.reply(o.id, RESULT.noTime, 0, o.dest === "all" ? this.rng.range(0, 3000) : 0, o.dest === "all"); return; }
@@ -330,9 +339,9 @@ export class SimDrone {
     }
     if (now >= this.nextState) {
       this.nextState = now + (this.flying ? 5000 : NEST_MS) + this.rng.range(-400, 400);
-      this.out.push({ type: TYPE.state, bytes: this.stateBytes(), delayMs: 0 });
+      this.out.push({ type: TYPE.state, bytes: this.stateBytes(now), delayMs: 0 });
     }
-    if (this.model.radios === 2 && now - this.farSaid >= (!this.flockBad(now) ? FAR_MS : this.farNews ? FAR_NEWS_MS : this.farMs)) { this.farSaid = now; this.farNews = false; this.out.push({ type: TYPE.state, bytes: this.stateBytes(), delayMs: 0, layer: "troncal" }); }
+    if (this.model.radios === 2 && now - this.farSaid >= (!this.flockBad(now) ? FAR_MS : this.farNews ? FAR_NEWS_MS : this.farMs)) { this.farSaid = now; this.farNews = false; this.out.push({ type: TYPE.state, bytes: this.stateBytes(now), delayMs: 0, layer: "troncal" }); }
   }
 
   private fly(dt: number, now: number, windMs: number): void {

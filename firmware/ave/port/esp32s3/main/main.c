@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: MIT */
 /**
- * Ave on an ESP32-S3: UART1 to the ARIS module, UART2 to the autopilot, UART0 to the camera computer, USB to configure it.
+ * Ave on an ESP32-S3: UART1 to the ARIS module, UART2 to the autopilot, UART0 to the camera computer, one wire to the charge board, USB to configure it.
  *
  * The configuration is the same text as on a computer, kept in flash. Over USB, a line each:
  *   conf          begins; then the lines of the file; then a line with only a dot. It is checked, saved, and Ave restarts
@@ -13,11 +13,14 @@
  * Whatever it does, or if it has no power, the radio, the orders and the way home go on.
  */
 #include "../../../core/ave.h"
+#include "../../pulses.h"
 #include "driver/gpio.h"
+#include "driver/rmt_rx.h"
 #include "driver/uart.h"
 #include "driver/usb_serial_jtag.h"
 #include "esp_log.h"
 #include "esp_random.h"
+#include "esp_rom_sys.h"
 #include "esp_system.h"
 #include "esp_task_wdt.h"
 #include "esp_timer.h"
@@ -78,7 +81,76 @@ static void hear_eyes(uint8_t *b)
         else cut = true;
     }
 }
-static const ave_ops_t ops = { w_aris, w_mav, w_random, w_signal, w_log, w_pose };
+
+/* ---- the charge board: 9600 baud on one wire that both ends pull down. There is no serial port left, so the pulse unit measures it ---- */
+
+#define CHARGE_PIN    CONFIG_AVE_CHARGE_PIN
+#define CHARGE_BIT_US 104
+#define PULSES        512               /* a line of the board has 230 at most */
+
+static rmt_channel_handle_t charge_rx;
+static DMA_ATTR rmt_symbol_word_t charge_got[PULSES];
+static volatile size_t charge_n;        /* pulses that wait for the loop. 0: it is listening */
+
+static bool on_pulses(rmt_channel_handle_t ch, const rmt_rx_done_event_data_t *e, void *c)
+{
+    (void)ch;
+    (void)c;
+    charge_n = e->num_symbols ? e->num_symbols : 1;
+    return false;
+}
+static void charge_listen(void)
+{
+    const rmt_receive_config_t r = { .signal_range_min_ns = 2000, .signal_range_max_ns = 5000000 };     /* 5 ms without a change: it has finished */
+    charge_n = 0;
+    if (rmt_receive(charge_rx, charge_got, sizeof charge_got, &r) != ESP_OK) charge_n = 0;
+}
+static void charge_open(void)
+{
+    const rmt_rx_channel_config_t c = { .gpio_num = CHARGE_PIN, .clk_src = RMT_CLK_SRC_DEFAULT, .resolution_hz = 1000000, .mem_block_symbols = PULSES, .flags.with_dma = true };
+    const rmt_rx_event_callbacks_t on = { .on_recv_done = on_pulses };
+    ESP_ERROR_CHECK(rmt_new_rx_channel(&c, &charge_rx));
+    ESP_ERROR_CHECK(rmt_rx_register_event_callbacks(charge_rx, &on, NULL));
+    gpio_set_level(CHARGE_PIN, 1);
+    gpio_set_pull_mode(CHARGE_PIN, GPIO_PULLUP_ONLY);
+    gpio_set_direction(CHARGE_PIN, GPIO_MODE_INPUT_OUTPUT_OD);
+    ESP_ERROR_CHECK(rmt_enable(charge_rx));
+    charge_listen();
+}
+static void on_charge_byte(void *c, char b)
+{
+    static pulses_line_t l;
+    (void)c;
+    if (pulses_line(&l, b)) ave_charge_line(&ave, l.text);
+}
+static void charge_hear(void)
+{
+    const size_t n = charge_n;
+    pulses_t p = { 0 };
+    if (!n) return;
+    for (size_t i = 0; i < n && i < PULSES; i++) {
+        const rmt_symbol_word_t w = charge_got[i];
+        pulses_in(&p, w.level0, w.duration0, CHARGE_BIT_US, on_charge_byte, NULL);
+        if (!w.duration0) break;
+        pulses_in(&p, w.level1, w.duration1, CHARGE_BIT_US, on_charge_byte, NULL);
+        if (!w.duration1) break;
+    }
+    charge_listen();
+}
+/* One letter, 1 ms, bit by bit. If something interrupts it and it comes out wrong, the board ignores it, and Ave says it again in a second */
+static void w_charge(void *c, char letter)
+{
+    (void)c;
+    if (CHARGE_PIN < 0) return;
+    for (int i = 0, bits = pulses_bits(letter); i < 10; i++, bits >>= 1) { gpio_set_level(CHARGE_PIN, bits & 1); esp_rom_delay_us(CHARGE_BIT_US); }
+}
+/* One load switch feeds the GNSS and the remote ID. The camera and the Wi-Fi of the board itself have no program yet: it has to look at ave.resting */
+static void w_rest(void *c, bool sleeps)
+{
+    (void)c;
+    if (CONFIG_AVE_REST_PIN >= 0) gpio_set_level(CONFIG_AVE_REST_PIN, !sleeps);
+}
+static const ave_ops_t ops = { w_aris, w_mav, w_random, w_signal, w_log, w_pose, w_charge, w_rest };
 
 static void open_uart(uart_port_t u, int baud, int tx, int rx)
 {
@@ -153,6 +225,8 @@ void app_main(void)
     open_uart(ARIS_UART, 115200, CONFIG_AVE_ARIS_TX, CONFIG_AVE_ARIS_RX);
     open_uart(MAV_UART, CONFIG_AVE_MAV_BAUD, CONFIG_AVE_MAV_TX, CONFIG_AVE_MAV_RX);
     if (CONFIG_AVE_EYES_TX >= 0) open_uart(EYES_UART, 115200, CONFIG_AVE_EYES_TX, CONFIG_AVE_EYES_RX);
+    if (CHARGE_PIN >= 0) charge_open();
+    if (CONFIG_AVE_REST_PIN >= 0) { gpio_set_level(CONFIG_AVE_REST_PIN, 1); gpio_set_direction(CONFIG_AVE_REST_PIN, GPIO_MODE_OUTPUT); }
     if (CONFIG_AVE_LIGHT_PIN >= 0) gpio_set_direction(CONFIG_AVE_LIGHT_PIN, GPIO_MODE_OUTPUT);
 
     running = load() && ave_conf(&cfg, text) == 0 && ave_init(&ave, &cfg, &ops, NULL, now_ms());
@@ -165,6 +239,7 @@ void app_main(void)
         while ((n = uart_read_bytes(ARIS_UART, b, sizeof b, 0)) > 0) if (running) ave_aris_rx(&ave, b, (size_t)n, now_ms());
         for (int k = 0; k < 8 && (n = uart_read_bytes(MAV_UART, b, sizeof b, 0)) > 0; k++) if (running) ave_mav_rx(&ave, b, (size_t)n, now_ms());
         if (running && CONFIG_AVE_EYES_TX >= 0) hear_eyes(b);
+        if (running && CHARGE_PIN >= 0) charge_hear();
         if (running) ave_tick(&ave, now_ms());
         n = usb_serial_jtag_read_bytes(b, 64, 0);
         for (int i = 0; i < n; i++) {

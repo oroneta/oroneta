@@ -22,7 +22,7 @@ export const DroneGlyph = ({ model, size }: { model: ModelCode; size?: number })
   return <svg className="drone-glyph" width={px} height={px} viewBox="-25 -25 50 50" fill="none" stroke="currentColor" strokeWidth={(1.5 * 50) / px} strokeLinejoin="round" strokeLinecap="round" aria-hidden="true"><path d={g.path} /><path d={NOSE} fill="currentColor" stroke="none" /></svg>;
 };
 export const Pill = ({ tone, children }: { tone: Tone; children: ReactNode }) => <span className={`pill ${tone}`}>{children}</span>;
-export const ModePill = ({ d }: { d: Drone }) => <Pill tone={MODE_TONE[d.mode]}>{t.mode[d.mode]}</Pill>;
+export const ModePill = ({ d }: { d: Drone }) => (d.pilot ? <Pill tone="info">{t.fleet.byHand}</Pill> : <Pill tone={MODE_TONE[d.mode]}>{t.mode[d.mode]}</Pill>);
 export const Battery = ({ value }: { value: number }) => (
   <span className={`battery ${value < 20 ? "bad" : value < 35 ? "warn" : ""}`}><i aria-hidden="true"><b style={{ width: `${Math.max(3, Math.min(100, value))}%` }} /></i>{pct(value)}</span>
 );

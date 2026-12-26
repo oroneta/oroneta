@@ -267,7 +267,7 @@ static int fly(drone_t *d, int n, const flight_t *f, uint16_t way_id)
 }
 
 /* Everybody flies, and at some moment nobody hears anything any more.
- * With astray, `astray` of them, from number `first`, are not on their reserved way either: they come home on their own at 90, 102 or 114 m, or at the height they have */
+ * With astray, `astray` of them, from number `first`, are not on their reserved way either: they come home on their own at 87 or 105 m if the height they have does not clear the cranes (80 m), or always at the height they have */
 static int astray, first_astray;
 static bool own_heights;
 static float all_lost(uint32_t after_ms, bool reserved, float *off)
@@ -278,7 +278,7 @@ static float all_lost(uint32_t after_ms, bool reserved, float *off)
     closest = truly = INFINITY;
     for (int i = 0; i < n; i++) {
         put_drone(&D[i], &FLEET[i]);
-        if (own_heights) { D[i].ave.cfg.max_alt_m = 120; D[i].ave.cfg.apart_m = 12; D[i].ave.cfg.home_alt_m = (uint16_t)(90 + 12 * (i % 3)); }
+        if (own_heights) { D[i].ave.cfg.max_alt_m = 120; D[i].ave.cfg.apart_m = 18; D[i].ave.cfg.home_alt_m = (uint16_t)(87 + 18 * (i % 2)); D[i].ave.cfg.clear_alt_m = 80; }
     }
     run(n, 3000);
     for (int i = 0; i < n; i++) {
@@ -323,8 +323,7 @@ static void test_astray(void)
             close[own] += truly < 5;
         }
         printf("     %d of %d off their way, 28 flights. Closest, true distance: %.1f m at the height that they have (%d flights under 5 m); %.1f m with their own heights (%d under 5 m)\n", k, DRONES, (double)worst[0], close[0], (double)worst[1], close[1]);
-        CHECK(close[1] <= close[0]);
-        if (k == 1) CHECK(close[1] == 0);
+        if (k <= 2) CHECK(close[0] == 0 && close[1] == 0);              /* all of them astray at once: spec/HOME.md says what happens */
     }
     astray = 0; own_heights = false;
 }

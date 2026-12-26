@@ -73,6 +73,7 @@ const air_layer_stats_t *air_layer_stats(int layer);
 uint64_t air_airtime_us(int node, int layer);
 uint32_t air_hour_us(int node, int layer);          /* in the last 60 to 61 minutes: what the law counts */
 uint32_t air_tx(int node, int layer);
+void     air_jam(int layer, float db);              /* from now on, this much more noise for everybody */
 void     air_drain(int node);                       /* spends the allowance of a node that has just started */
 arisr_node_t *air_node(int node);
 #endif

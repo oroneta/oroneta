@@ -27,6 +27,10 @@ export interface Drone {
   relay?: string;
   /** Somebody moves it by steps. `heading`: where "forward" points. `until`: Oroneta takes it back then, if there is no other step. `busy`: a step is on its way, so another one would be refused. */
   manual?: { by: string; until: number; heading: number; busy: boolean };
+  /** It could not land on its nest and is on the safe place next to it. It does not fly until somebody puts it back. */
+  besideNest?: { since: number };
+  /** A person flies it with a hand controller, in sight. It obeys nothing from here until they give it back, and Oroneta keeps the others away. */
+  pilot?: { since: number };
   /** Oroneta took it back by itself: when, and why in one sentence. Until the next order of a person, or ten minutes. */
   manualEnded?: { at: number; why: string };
   /** Its camera program. blind: it does not see. slow: it sees, but slower, because it is hot. off: not looking now. Absent: not known. Only information: it changes no order. */
@@ -144,6 +148,7 @@ export interface Rehearsal { ok: boolean; perDrone: { drone: string; ok: boolean
  * DELETE /api/users/:email/sessions       -> 204             (admin)
  * GET  /api/snapshot                      -> Snapshot
  * POST /api/rehearse OrderRequest         -> Rehearsal
+ * POST /api/drones/:id/take                    -> Order. It stops at once, by both radios, and is yours to move by steps. Later come the steps
  * GET  /api/drones/:id/steps?size=10&degrees=45 -> Record<StepMove, StepCheck>. Sends nothing, logs nothing
  * POST /api/drones/:id/step StepRequest   -> Order, or 409 { error, fits? }. The first one takes the drone out of its patrol
  * POST /api/drones/:id/give-back          -> {}. Oroneta has it again

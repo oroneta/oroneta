@@ -40,7 +40,9 @@ static arisr_link_t link_troncal;
 static uint32_t rnd32(void) { rng ^= rng << 13; rng ^= rng >> 17; rng ^= rng << 5; return rng; }
 
 /* FSK50 is received in 167 kHz, LoRa in its bandwidth. 6 dB of noise figure */
-static float noise_dbm(int layer) { return -174.f + 6.f + 10.f * log10f(layer == BANDADA ? 167e3f : (float)region(layer)->bw_hz); }
+static float jam_db[LAYERS];
+void air_jam(int layer, float db) { jam_db[layer] = db; }
+static float noise_dbm(int layer) { return jam_db[layer] - 174.f + 6.f + 10.f * log10f(layer == BANDADA ? 167e3f : (float)region(layer)->bw_hz); }
 static float floor_db(int layer) { return (layer == BANDADA ? arisr_phy_fsk50.floor_q4 : arisr_snr_floor_q4(7)) / 4.f; }
 
 static float mean_dbm(int a, int b, int layer)
@@ -136,6 +138,7 @@ void air_reset(const air_cfg_t *c, const air_ops_t *o)
     memset(nodes, 0, sizeof nodes);
     memset(txs, 0, sizeof txs);
     memset(lstats, 0, sizeof lstats);
+    memset(jam_db, 0, sizeof jam_db);
     cfg = *c;
     for (int l = 0; l < LAYERS; l++) {
         if (cfg.dbm[l] > region(l)->eirp_dbm) cfg.dbm[l] = region(l)->eirp_dbm;

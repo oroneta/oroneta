@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import type { SimEvent } from "@oroneta/contract";
 import type { SiteFile } from "../src/site.ts";
 import { bench, open } from "./helpers.ts";
+import { TOO_CLOSE_M } from "../src/separation.ts";
 
 const EVENTS: SimEvent[] = ["intruder", "fire", "vessel_dark", "man_overboard", "sentinel_down", "internet_down", "site_link_down", "gnss_jam", "low_battery", "strong_wind"];
 
@@ -20,7 +21,7 @@ export async function soak(seed: number, hours: number, radio: "model" | "aris",
       for (const i of open(b)) if (i.proposal) b.app.bandada.decide(i.id, i.proposal === "confirm" ? "confirmed" : "dismissed", undefined, "test");
     }
     assert.equal(b.app.field.radio().engine, radio);
-    assert.ok(b.worst.sep >= 5, `closest pass ${b.worst.sep.toFixed(2)} m: ${b.worst.pair}`);
+    assert.ok(b.worst.sep >= TOO_CLOSE_M, `closest pass ${b.worst.sep.toFixed(2)} m: ${b.worst.pair}`);
     assert.ok(b.worst.battery > 5, `lowest battery in the air ${b.worst.battery.toFixed(1)} %`);
     assert.ok(b.app.cielo!.drones.every((d) => d.mode !== "fault"));
     assert.ok(most <= 10, `${most} drones in the air`);

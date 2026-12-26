@@ -16,6 +16,7 @@ VERSION = 1
 FLOCK, BACKBONE = 0, 1
 LAYERS = {"bandada": FLOCK, "troncal": BACKBONE}
 NEST, HOLD = 0, 3           # modes of the state
+DEAF_S = 30                 # no state on the flock for this long: our beacon says so, and a drone with two radios speaks by the backbone
 ALONE_S = 30                # nobody has a server for this long: the Centinelas go on by themselves
 STATE, ORDER, REPLY, ALERT, ROUTE, BEACON, HOME = 0x0001, 0xFF10, 0xFF11, 0xFF12, 0xFF13, 0xFF14, 0xFF15
 ALL = b"\xff" * 6
@@ -134,7 +135,9 @@ class Bridge:
         self.backlog = collections.deque(maxlen=5000)   # what the server has not seen: alerts and replies
         self.states = {}                    # origin -> last state, while there is no internet
         self.seen_net = None                # last time that somebody had internet: us, or another tower
-        self.known = {}                     # short id -> (address, when, mode, battery, height), from the states
+        self.known = {}                     # short id -> (address, when, mode, battery, height, when on the flock), from the states
+        self.names = {}                     # address -> [short id, when]: whose radio it is, from its own states
+        self.heard_flock = None             # last state on the flock layer
         self.others = {}                    # address -> when: other Centinelas, from their BEACON
         self.standing, self.standing_at = [], 0
         self.launch = None                  # [parts not yet acknowledged, order, address, until]
@@ -271,8 +274,17 @@ class Bridge:
             return
         if typ == STATE and state(data):
             who, mode, battery, height = state(data)
-            self.known[who] = (origin, now, mode, battery, height)
+            name = self.names.get(origin)
+            if not name or name[0] == who or now - name[1] > 600:   # what a drone says of another one does not change whose radio it is
+                name = self.names[origin] = [who, now]
+            if name[0] == who:
+                near = now if net == FLOCK else self.known[who][5] if who in self.known else -1e9
+                self.known[who] = (origin, now, mode, battery, height, near)
+            if net == FLOCK:
+                self.heard_flock = now
         ev = {"t": "rx", "type": typ, "hex": data.hex(), "hops": min(hops, 15), "snr": 0, "layer": "troncal" if net == BACKBONE else "bandada", "ms": 0, "at": int(unix * 1000), "auth": True}
+        if origin in self.names:
+            ev["from"] = self.names[origin][0]
         if typ == STATE and not self.online:
             self.states[origin] = ev                                # only the last one is worth something
             if len(self.states) > 1000:
@@ -332,11 +344,13 @@ class Bridge:
             while self.air and now - self.air[0][0] > 3600:
                 self.air.popleft()
             self.to_server({"t": "health", "dutyPct": round(min(100, sum(s for _, s in self.air) / 36), 3)})
-        for key, layer, every in (("beacon", FLOCK, 10), ("beacon_far", BACKBONE, 30)):
+        for key, layer, every in (("beacon", FLOCK, 10), ("beacon_far", BACKBONE, 20)):
             if self.mac and now >= self.next[key]:
+                self.heard_flock = now if self.heard_flock is None else self.heard_flock
+                deaf = now - self.heard_flock > DEAF_S
                 self.next[key] = now + every * (0.9 + self.rnd.random() * 0.2)
                 t = int(unix) if unix >= UNIX_2025 else 0
-                self._push(now, layer, ALL, BEACON, struct.pack(">BIB", VERSION, t, self.online), False, None)
+                self._push(now, layer, ALL, BEACON, struct.pack(">BIB", VERSION, t, self.online | deaf << 1), False, None)
         self._stand(now, unix)
         for h in [h for h, (_, until) in self.waiting.items() if now > until]:
             tag, _ = self.waiting.pop(h)
@@ -350,12 +364,16 @@ class Bridge:
                 self.done(item[6], False)
         self._send(now, unix)
 
+    def _layer(self, mac, now):
+        """The flock, and the backbone for a drone that we only hear there. In its nest it speaks every 30 s"""
+        return FLOCK if any(k[0] == mac and now - k[5] < 45 for k in self.known.values()) else BACKBONE
+
     def _stand(self, now, unix):
         """Nobody has a server: keep the patrols going, one drone each. Only the Centinela with the lowest address, so that two do not send two drones."""
         if self.launch:
             parts, order, mac, until = self.launch
             if not parts:
-                self._push(now, FLOCK, mac, ORDER, order, True, None)
+                self._push(now, self._layer(mac, now), mac, ORDER, order, True, None)
                 self.launch = None
             elif now > until:
                 self.launch = None
@@ -374,7 +392,7 @@ class Bridge:
             wrong = next((i for i in s["on"] if fresh[i][2] == HOLD and abs(fresh[i][4] - s["alt"]) >= 5), None)
             if wrong is not None:                                   # it has finished what the server gave it: home, at its own height
                 self.standing_at = now + 20
-                self._push(now, FLOCK, fresh[wrong][0], ORDER, struct.pack(">BBIIHBH", VERSION, 3, self.rnd.getrandbits(32), int(unix), 60, 1, wrong), True, None)
+                self._push(now, self._layer(fresh[wrong][0], now), fresh[wrong][0], ORDER, struct.pack(">BBIIHBH", VERSION, 3, self.rnd.getrandbits(32), int(unix), 60, 1, wrong), True, None)
                 return
             # Only one at a time in the height that is kept for them: the next leaves when the one before is down
             up = [c for c in here if fresh[c[0]][2] != NEST and (c[0] in s["on"] or abs(fresh[c[0]][4] - s["alt"]) < 5)]
@@ -390,7 +408,7 @@ class Bridge:
             parts = [(HOME, b) for b in home] + [(ROUTE, b) for b in parts]
             self.launch = [set(range(len(parts))), order, fresh[who][0], now + 20]
             for n, (typ, b) in enumerate(parts):
-                self._push(now, FLOCK, fresh[who][0], typ, b, True, ("standing", n))
+                self._push(now, self._layer(fresh[who][0], now), fresh[who][0], typ, b, True, ("standing", n))
             return
 
     def _send(self, now, unix):

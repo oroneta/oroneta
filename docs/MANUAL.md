@@ -74,15 +74,28 @@ A new unit has no key, and does nothing by radio. It joins by cable, at the site
 | 5. Then the drones, one by one | `./provision.py unit mini-1 --serial 2601-0007 --port /dev/ttyUSB0` |
 | 6. Load the file of each drone in Ave | `private/SITE/conf/mini-1.conf` |
 | 7. In ArduPilot: `private/SITE/conf/mini-1.parm`, the fence and the zones | [Why, and the other parameters](../firmware/SITL.md#parameters) |
-| 8. Check each unit | One signed message, cut the power, and another one |
+| 8. Only drones with the sensor that looks down | [Measure the nest first](#a-nest-with-a-beacon) |
+| 9. Check each unit | One signed message, cut the power, and another one |
 
 * **A Mini, a Plus, a Pro and a Centinela need a radio module with two radios.** The installer refuses one with a single radio.
-* **All the units of a site have to be set with the same version of the installer.** A site from before 25 December 2026: set every radio again with `--replace`, and load both files again in every drone.
+* **All the units of a site have to be set with the same version of the installer.** A site from before 26 December 2026: set every radio again with `--replace`, and load both files again in every drone.
 * **No more than 70 drones in one place,** if most of them have two radios. [Simulated](../radio/RESULTS.md#where-it-breaks).
 * After adding a Centinela, load the files again in every drone. A drone obeys only the Centinelas of its list.
 * `--repeats`: a Plus or a Pro that repeats orders for others. As few as possible.
 * **The keys** are in `private/`, on that computer. The program never shows them. Keep a copy in a safe place: without it, every unit has to be set by cable again.
 * There are two keys, one for each network. A lost Nano or Micro does not give away the backbone.
+
+## A nest with a beacon
+
+A Micro or a Mini with the infrared sensor lands on Nest S while it sees the beacon. If it does not see it, it lands on the **safe place**. **Leave this off until the program of the sensor exists and you have tried it with a pilot beside you.**
+
+| In the site file, of the nest | Measure |
+|---|---|
+| `pos` | The centre of the deck |
+| `headingDeg` | How the strips lie, in degrees from the north. Either end is good |
+| `safePlace` | A flat and free place, 5 to 30 m from the nest, where a drone can wait for a person. Not in a no-fly zone |
+
+Then `"nestSensor": true` in each drone that has the sensor, and `./provision.py conf` again. Load both files of the drone.
 
 ## Leave a network
 

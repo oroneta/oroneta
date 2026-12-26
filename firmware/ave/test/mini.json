@@ -1,10 +1,10 @@
 {
-  "mass": 1.053,
-  "diagonal_size": 0.22,
+  "mass": 0.988,
+  "diagonal_size": 0.27,
   "refSpd": 22,
-  "refAngle": 20.5,
+  "refAngle": 12.8,
   "refVoltage": 22.2,
-  "refCurrent": 15.4,
+  "refCurrent": 10.2,
   "refAlt": 5,
   "refTempC": 25,
   "maxVoltage": 25.2,
@@ -18,7 +18,7 @@
   "spin_min": 0.15,
   "spin_max": 0.95,
   "slew_max": 0,
-  "disc_area": 0.0507,
+  "disc_area": 0.073,
   "mdrag_coef": 0.1,
   "num_motors": 4
 }

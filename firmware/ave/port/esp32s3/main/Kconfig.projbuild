@@ -22,6 +22,16 @@ menu "Ave"
     config AVE_EYES_RX
         int "Pin: RX from the camera computer"
         default 44
+    config AVE_CHARGE_PIN
+        int "Pin: the one wire of the charge board, -1 if there is none"
+        default 7
+        help
+            Both ends pull it down, 9600 baud. D8 of the XIAO.
+    config AVE_REST_PIN
+        int "Pin: load switch of GNSS and remote ID, -1 if there is none"
+        default -1
+        help
+            1 is on. D6 (43) in the Micro, which has no camera computer: then the two pins of the computer are -1.
     config AVE_LIGHT_PIN
         int "Pin: light, -1 if there is none"
         default -1

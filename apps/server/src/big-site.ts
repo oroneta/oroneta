@@ -21,7 +21,7 @@ export function bigSite({ up, perUp, widthM, depthM }: Size): SiteFile {
     if (n % 6) zones.push(zone(`Building ${n}`, "building", o, rng.pick([15, 30, 55]))); else zones.push(zone(`Closed ${n}`, "no_fly", o));
     obstacles.push(o.map((q) => ({ x: p.x + dx / 2 + (q.x - p.x - dx / 2) * 2.2, y: p.y + dy / 2 + (q.y - p.y - dy / 2) * 2.2 })));
   }
-  const mix: ModelCode[] = ["QN060", "QN100", "QN060", "QN210", "QN060", "QN100", "QN035"], tall: Partial<Record<ModelCode, number>> = { QN035: 24, QN060: 48, QN100: 72, QN210: 84 };
+  const mix: ModelCode[] = ["QN060", "QN100", "QN060", "QN210", "QN060", "QN100", "QN035"], tall: Partial<Record<ModelCode, number>> = { QN035: 24, QN060: 42, QN100: 78, QN210: 96 };
   const drones: SiteFile["drones"] = Array.from({ length: fleet }, (_, n) => { const model = mix[n % mix.length]!; return { id: `d-${n + 1}`, shortId: n + 1, dic: `TEST-${n + 1}`, name: `Drone ${n + 1}`, model, nest: `NI-${Math.floor(n / 4) + 1}`, bay: n % 4, layerM: tall[model]!, battery: Math.round(rng.range(55, 100)) }; });
   /* Two patrols leave their places free for handovers. Neighbours overlap on purpose: their loops cross. */
   const free = (p: P) => Math.abs(p.x) < W - 40 && Math.abs(p.y) < H - 40 && !obstacles.some((o) => inside(p, o)) && !nests.some((n) => { const q = f.toXY(n.pos); return Math.hypot(q.x - p.x, q.y - p.y) < 60; });

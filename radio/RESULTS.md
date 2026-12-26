@@ -7,14 +7,14 @@ Run on 25 December 2026 with `lib-protoarisr-c` at `2c6c58f`, the library of the
 
 ## The answer
 
-**Yes, up to 100 drones over a port of 2.5 × 1.5 km with six Centinelas, but only with these settings:**
+**Yes, up to 70 drones over a port of 2.5 × 1.5 km with six Centinelas,** when Mini, Plus and Pro have two radios: [why](#where-it-breaks). Up to 100 if only one in five has two, or with a bigger table in the module. And only with these settings:
 
 | Setting | Value | If not |
 |---|---|---|
 | Forwarding (`relay`) | Nobody, towers included | If only the towers forward, orders to one drone take 18 s and 7 out of 10 are lost |
 | State | To all, every 5 s | To a single tower, a dead tower hides a drone for up to 121 s |
 | Peer table of the ARIS module | 128 nodes | With the 64 of the F411 module, 100 drones **collapse**: 17 % of the states arrive |
-| HELLO | Every 30 s | Every 15 s fills the backbone and takes from the towers what they need for orders. Every 60 s is lighter, but routes take 3 minutes to notice a dead tower |
+| HELLO | Every 60 s since drones have [two radios](#two-radios-in-a-drone). The other tables here were run with 30 s, which is heavier | Every 15 s fills the backbone and takes from the towers what they need for orders. With 60 s, routes take 3 minutes to notice a dead tower: that is why an order tries another layer or tower |
 | A tower that has spent its allowance | It says so, and the server sends the order through another | In a busy hour, 100 drones lose 26 % of the orders to one (15 s HELLO, no second tower; run with the library of 2.4.0) |
 | BEACON of each tower | Every 10 s | Every 5 s it takes a tower to 0.9 %, its limit |
 | Replies to an order for all | To all, spread over 3 s | To a single tower, 27 % are lost |
@@ -155,6 +155,72 @@ At 100 drones the backbone is 57 % full **even without orders**: they are the HE
 
 This is the number that decides how many towers a client needs, and the one that we know least. **Measure it on the site, with two modules, before giving a price.**
 
+## Two radios in a drone
+
+Mini, Plus and Pro use the backbone [when the flock does not work](../spec/TRINO.md#drones-with-two-radios). Here 11 of each 18 drones have two radios, as in the port of the demo. An order to one Mini every 5 s, and one of each five is urgent.
+HELLO every 60 s. Counted during 10 minutes, after the trouble begins. Three seeds.
+
+| | Orders to one | p95 | Longest silence of a Mini | Backbone in use |
+|---|---|---|---|---|
+| 18 drones, Mini with one radio | 100 % | 0.4 s | 11 s | 9 % |
+| **18 drones, two radios** | 100 % | 0.4 s | 10 s | 15 % |
+| 18, flock jammed, Mini with one radio | **0 %** | | all the time | 7 % |
+| **18, flock jammed, two radios** | **99.7 %** | 3.5 s | 43 s | 44 % |
+| 18, obstructed (3.5), Mini with one radio | 77 % | 37 s | 202 s | 10 % |
+| **18, obstructed (3.5), two radios** | 100 % | 10 s | 39 s | 34 % |
+| 60 drones, Mini with one radio | 100 % | 0.5 s | 15 s | 27 % |
+| **60 drones, two radios** | 100 % | 0.4 s | 11 s | **43 %** |
+| 60, flock jammed, two radios | 92 % | 18 s | 69 s | 79 % |
+| 60, obstructed (3.5), two radios | 93 % | 18 s | 67 s | 85 % |
+
+* **Nothing is sent twice by rule.** 1.24 sends for each order at 60 drones, and 1 of each 5 orders is urgent and goes by both layers.
+* **What fills the backbone is not the orders: it is HELLO.** At 60 drones, 71 % with HELLO every 30 s and 43 % with 60 s. So the installer sets 60 s.
+* Jamming the flock leaves Nano and Micro without orders. They come home by themselves.
+* If both layers are jammed, nothing arrives.
+
+### Where it breaks
+
+| Drones | Table of 128: orders to one | Backbone | Table of 240: orders to one | Backbone |
+|---|---|---|---|---|
+| 60 | 100 % | 43 % | 100 % | 43 % |
+| **70** | **100 %** | 52 % | 100 % | 52 % |
+| 80 | **74 %** | 99 % | 100 % | 62 % |
+| 100 | 10 % | 100 % | 99.7 % | 81 % |
+
+**The limit is 70 drones in one place with this mix.** The peer table of the module counts each neighbour once for each layer. With 70 drones, a module with two radios has up to 124 entries. With 80 it needs 142, and only 128 fit. Then nodes push each other out, and each one that comes back asks again.
+
+* With other mixes: drones + drones with two radios + 2 x towers must stay under 128.
+* With the flock jammed, fewer fit: 92 % of the orders at 60 drones, 85 % at 70.
+* With a table of 240, 100 drones work: [asked of ARIS](../docs/ARIS-REQUESTS.md#1-table-of-128-nodes-in-the-f411-and-of-240-with-two-radios).
+
+**The backbone first, for a drone whose flock is weak: tried and not used.** Weak = fewer than 6 states by the flock in 60 s, or an order that it did not confirm in 60 s. Averages of three seeds, option `-w 1`:
+
+| Case | Orders to one, flock first | Backbone first | Backbone in use, flock first | Backbone first |
+|---|---|---|---|---|
+| 60 drones | 100 % | 100 % | 43 % | 44 % |
+| 60, obstructed 3.5 | 93 % | 89 % | 85 % | 88 % |
+| 60, flock jammed | 92 % | 88 % | 79 % | 77 % |
+| 18, obstructed 3.5 | 100 % | 99 % | 34 % | 35 % |
+| 70 drones | 100 % | 100 % | 52 % | 50 % |
+
+With three seeds the small differences may be chance. But nothing gets better, so the server keeps the flock first.
+
+The rules of the drone, the tower and the server are written again in small in [`bench/two.c`](bench/two.c). It is not the program of the drone.
+
+## Corrections to a drone that lands
+
+A camera in the Nest could look up and tell the drone by radio where it is. Tried: 14 bytes from the nearest tower, 400 m away, on the flock layer, 30 s for each landing. 60 drones, three seeds of 20 minutes counted (`-g` corrections a second, `-G` landings at a time, `-P` seconds of rest).
+
+| Landings | Corrections a second | Arrive | Delay p50 / p95 | Longest gap | Air of the tower |
+|---|---|---|---|---|---|
+| One every 5 minutes | 2 | 74 % | 16 / 2904 ms | 5.0 s | 1.04 % |
+| One every 5 minutes | 5 | 36 % | 16 / 5967 ms | 9.7 s | 1.02 % |
+| One after another | 5 | 11 % | 4629 / 6109 ms | 13.8 s | 1.05 % |
+| Four at a time | 5 | 3 % | 4635 / 6479 ms | a whole landing | 1.08 % |
+| Flock jammed | 5 | 0 % | | | |
+
+**It does not work.** With free air a correction takes 16 ms, but the law gives a tower 1 % of the time. The tower spends it in a few seconds, and ARIS holds the rest. So the drone has to see its Nest by itself.
+
 ## Beyond 100
 
 State every 10 s, table of 240:
@@ -169,7 +235,7 @@ State every 10 s, table of 240:
 
 What to change to go further, in this order:
 
-1. Leave the Plus out of the backbone and keep only a few Pro in it. They fill it with HELLOs.
+1. A table of 240 in the module.
 2. Split the port into sectors, each with its own flock network and frequency. The band 868.0-868.6 MHz has room for few: check the rules.
 3. Ask ARIS for HELLOs that a node without forwarding can space out.
 
@@ -196,6 +262,7 @@ What the model leaves out: walls and ships that hide a drone for seconds, height
 ```bash
 make bench                      # everything, about 15 minutes
 python3 bench/run.py kill loss  # only some tables
+python3 bench/run.py two two-size
 ```
 
 All the numbers of each table end up in `build/results.json`.

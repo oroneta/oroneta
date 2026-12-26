@@ -5,7 +5,7 @@ import { api, ApiError } from "../lib/api";
 import { duration, metres } from "../lib/format";
 import { stepPhase, type StepPhase } from "../lib/state";
 import { theMap } from "../map/MapView";
-import { toast, useCanAct, useNow, useStore } from "../store";
+import { takeOver, toast, useCanAct, useNow, useStore } from "../store";
 import { Charge } from "../ui/bits";
 import { Icon, type IconName } from "../ui/Icon";
 import { Picture, pictureFrom } from "../view/Picture";
@@ -33,7 +33,7 @@ const Dial = ({ heading }: { heading: number }) => (
 export function StepPad({ id }: { id: string }) {
   const d = useStore((s) => s.snap!.drones.find((x) => x.id === id)), stale = useStore((s) => s.conn === "lost"), canAct = useCanAct(), now = useNow();
   const [size, setSize] = useState<Size>(10), [checks, setChecks] = useState<Record<StepMove, StepCheck> | null>(null);
-  const [on, setOn] = useState<StepMove | null>(null), [last, setLast] = useState<{ id: string; hold?: boolean } | null>(null);
+  const [on, setOn] = useState<StepMove | null>(null), [last, setLast] = useState<{ id: string; hold?: boolean } | null>(null), taken = useStore((s) => s.stepping?.taken);
   const [no, setNo] = useState<{ why: string; move?: StepMove; fits?: Size } | null>(null), [sending, setSending] = useState(false);
   const order = useStore((s) => s.snap!.orders.find((o) => o.id === last?.id)), pad = useRef<HTMLDivElement>(null), lock = useRef(false);
   const phase = last ? stepPhase(order, d?.speed ?? 0) : null;
@@ -49,6 +49,10 @@ export function StepPad({ id }: { id: string }) {
     api.steps(id, size).then((c) => { if (!dead) setChecks(c); }, () => { if (!dead) setChecks(null); });
     return () => { dead = true; };
   }, [id, size, heard, waiting, stale]);
+  // Taking over is a stop: the pad follows it like Hold.
+  useEffect(() => { if (taken) { setLast({ id: taken, hold: true }); setNo(null); } }, [taken]);
+  // A pilot took it with the hand controller: nothing to move from here.
+  useEffect(() => { if (d?.pilot) useStore.setState({ stepping: null }); }, [d?.pilot]);
   // What was refused for its old position is over when it speaks again.
   useEffect(() => { setNo((n) => (n?.move ? null : n)); }, [heard]);
   const check = on && !waiting && !old ? checks?.[on] : undefined;
@@ -109,7 +113,7 @@ export function StepPad({ id }: { id: string }) {
         {old ? <p className="quiet" role="status">{w.nextReport(d.name)}</p> : refused?.why ? <p className="bad-text" role="alert">{refused.why}{refused.fits && refused.move && refused.fits < size && <button type="button" disabled={waiting || !canAct} onClick={() => void go(refused.move!, refused.fits!)}>{w.smaller(w.move[refused.move], refused.fits)}</button>}</p>
           : <p className="quiet">{d.manual ? w.until(duration(left > 60 ? Math.ceil(left / 60) * 60 : left)) : !last && !sending ? w.before : ""}</p>}
       </div>
-      <footer className="actions"><button type="button" disabled={!canAct} onClick={() => void order_("RETURN")}><Icon name="back" size={16} />{w.back}</button><button type="button" className="primary" disabled={!canAct || !d.manual} onClick={() => void give()}>{w.give}</button></footer>
+      <footer className="actions"><button type="button" disabled={!canAct} onClick={() => void order_("RETURN")}><Icon name="back" size={16} />{w.back}</button>{d.manual ? <button type="button" className="primary" disabled={!canAct} onClick={() => void give()}>{w.give}</button> : <button type="button" className="primary" disabled={!canAct} title={w.takeText} onClick={() => void takeOver(id)}><Icon name="hold" size={16} />{w.take}</button>}</footer>
     </section>
   );
 }

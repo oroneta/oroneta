@@ -5,7 +5,7 @@ import { dist, toLatLon, toXY } from "./geo";
 export type Offer = { kind: "radius"; radius: number } | { kind: "drone"; drone: string; awayM: number } | { kind: "point"; pos: [number, number]; awayM: number };
 export const RADII = [20, 40, 60, 100];
 /** Whether it can be asked for something now. The server has the last word. */
-export const free = (d: Drone) => d.link.lastHeard > 0 && !["fault", "lost", "landing", "return"].includes(d.mode) && !d.manual && d.spareMin > 0;
+export const free = (d: Drone) => d.link.lastHeard > 0 && !["fault", "lost", "landing", "return"].includes(d.mode) && !d.manual && !d.pilot && !d.besideNest && d.spareMin > 0;
 
 /** What does work when one drone cannot do an order: another radius, another drone, or a point close by. In that order, and at most three. */
 export async function offersFor(req: OrderRequest, snap: Snapshot, rehearse: (r: OrderRequest) => Promise<Rehearsal>, stop: () => boolean = () => false): Promise<Offer[]> {

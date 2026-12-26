@@ -9,7 +9,7 @@ int mav_crc_extra(uint32_t id)
         { MAV_HEARTBEAT, 50 }, { MAV_SYS_STATUS, 124 }, { MAV_SYSTEM_TIME, 137 }, { MAV_GPS_RAW_INT, 24 }, { MAV_ATTITUDE, 39 }, { MAV_GLOBAL_POSITION_INT, 104 },
         { MAV_MISSION_REQUEST, 230 }, { MAV_MISSION_CURRENT, 28 }, { MAV_MISSION_COUNT, 221 }, { MAV_MISSION_CLEAR_ALL, 232 },
         { MAV_MISSION_ITEM_REACHED, 11 }, { MAV_MISSION_ACK, 153 }, { MAV_SET_GPS_GLOBAL_ORIGIN, 41 }, { MAV_MISSION_REQUEST_INT, 196 },
-        { MAV_MISSION_ITEM_INT, 38 }, { MAV_COMMAND_LONG, 152 }, { MAV_COMMAND_ACK, 143 }, { MAV_SET_POSITION_TARGET_GLOBAL_INT, 5 }, { MAV_HOME_POSITION, 104 } };
+        { MAV_MISSION_ITEM_INT, 38 }, { MAV_COMMAND_LONG, 152 }, { MAV_COMMAND_ACK, 143 }, { MAV_SET_POSITION_TARGET_GLOBAL_INT, 5 }, { MAV_LANDING_TARGET, 200 }, { MAV_HOME_POSITION, 104 } };
     for (size_t i = 0; i < sizeof t / sizeof *t; i++) if (t[i].id == id) return t[i].x;
     return -1;
 }
@@ -155,6 +155,18 @@ size_t mav_mission_item(mav_tx_t *t, uint16_t seq, uint16_t cmd, float p1, float
     p[34] = MAV_FRAME_RELATIVE_INT;
     p[36] = 1;                                          /* go on to the next one */
     return mav_pack(t, MAV_MISSION_ITEM_INT, p, 38, out);
+}
+
+size_t mav_landing_target(mav_tx_t *t, uint64_t us, float x, float y, float metres, uint8_t *out)
+{
+    uint8_t p[30] = { 0 };
+    w32(p, (uint32_t)us);
+    w32(p + 4, (uint32_t)(us >> 32));
+    wf(p + 8, x);
+    wf(p + 12, y);
+    wf(p + 16, metres);
+    p[29] = 12;                                         /* MAV_FRAME_BODY_FRD */
+    return mav_pack(t, MAV_LANDING_TARGET, p, 30, out);
 }
 
 size_t mav_set_origin(mav_tx_t *t, int32_t lat, int32_t lon, int32_t alt_mm, uint8_t *out)

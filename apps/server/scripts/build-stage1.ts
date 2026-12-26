@@ -1,16 +1,17 @@
-/** The first sale in the same fictional port: 3 Centinelas, 5 nests, 3 Mini and 2 Plus (two Mini more are spares on a shelf). It takes the ground from spec/port-llevant.json and writes spec/port-llevant-stage1.json. Run: node scripts/build-stage1.ts */
+/** The first sale in the same fictional port: 3 Centinelas, 5 nests, 5 Mini and 2 Plus. Two of the Mini are spares, ready in their nests. It takes the ground from spec/port-llevant.json and writes spec/port-llevant-stage1.json. Run: node scripts/build-stage1.ts */
 import { writeFileSync } from "node:fs";
 import type { ModelCode } from "@oroneta/contract";
 import { Frame } from "../src/geo.ts";
 import { portFile } from "../src/node.ts";
 import type { NestSpec, SiteFile } from "../src/site.ts";
+import { HEADING, safePlace } from "./safe-place.ts";
 
 export type Spot = [name: string, x: number, y: number, exit: NestSpec["exit"], model: "QN060" | "QN100", drones?: number];
 export interface Layout { towers: [name: string, x: number, y: number][]; nests: Spot[]; everyMin: number; roundModels: ModelCode[] }
 
 export const STAGE1: Layout = {
   towers: [["West Gate", -1000, 20], ["Container Terminal", -60, 600], ["Fuel Terminal", -40, -380]],
-  nests: [["West Gate", -1060, 20, "n", "QN060"], ["Container Terminal", -40, 620, "n", "QN060"], ["Fuel Terminal", -160, -620, "n", "QN060"], ["Yard North", -700, 620, "s", "QN100"], ["South Gate", -1000, -300, "s", "QN100"]],
+  nests: [["West Gate", -1060, 20, "n", "QN060"], ["Container Terminal", -40, 620, "n", "QN060", 2], ["Fuel Terminal", -160, -620, "n", "QN060", 2], ["Yard North", -700, 620, "s", "QN100"], ["South Gate", -1000, -300, "s", "QN100"]],
   everyMin: 30, roundModels: ["QN100", "QN060"],
 };
 
@@ -19,13 +20,14 @@ export function stage1(l: Layout = STAGE1): SiteFile {
   const drones: SiteFile["drones"] = [];
   l.nests.forEach(([, , , , model, many = 1], i) => { for (let bay = 0; bay < many; bay++) {
     const n = ++count[model];
-    drones.push({ id: `${names[model].toLowerCase()}-${n}`, shortId: drones.length + 1, dic: `ESP00012-${model.slice(2)}-${String(n).padStart(4, "0")}`, name: `${names[model]} ${n}`, model, nest: `NI-0${i + 1}`, bay, layerM: model === "QN060" ? 36 + 12 * ((n - 1) % 3) : 72 + 12 * ((n - 1) % 2), battery: 100 });
+    drones.push({ id: `${names[model].toLowerCase()}-${n}`, shortId: drones.length + 1, dic: `ESP00012-${model.slice(2)}-${String(n).padStart(4, "0")}`, name: `${names[model]} ${n}`, model, nest: `NI-0${i + 1}`, bay, layerM: model === "QN060" ? 42 + 18 * ((n - 1) % 2) : 78 + 18 * ((n - 1) % 2), battery: 100 });
   } });
+  const zones = port.zones.map((z) => ({ kind: z.kind, poly: z.polygon.map((p) => f.toXY(p)) })), safe = (p: { x: number; y: number }, exit: NestSpec["exit"]) => { const s = safePlace(p, exit, zones); return s ? { safePlace: at(s.x, s.y) } : {}; };
   const route = (n: number, name: string, alt: number, pts: [number, number][]) => ({ id: `RT-0${n}`, name, loop: true, unpredictable: true, models: l.roundModels, drones: [] as string[], points: pts.map(([x, y]) => ({ pos: at(x, y), alt, holdS: 0 })), everyMin: l.everyMin });
   return {
     ...port, id: "port-de-llevant-stage1", name: "Port de Llevant, stage 1",
     sentinels: l.towers.map(([name, x, y], i) => ({ id: `CN-0${i + 1}`, shortId: 201 + i, name: `Centinela ${name}`, pos: at(x, y), heightM: 12 })),
-    nests: l.nests.map(([name, x, y, exit, model, bays = 1], i) => ({ id: `NI-0${i + 1}`, name: `Nest ${name}`, pos: at(x, y), size: model === "QN060" ? "S" : "M", bays, exit })),
+    nests: l.nests.map(([name, x, y, exit, model, bays = 1], i) => ({ id: `NI-0${i + 1}`, name: `Nest ${name}`, pos: at(x, y), size: model === "QN060" ? "S" : "M", bays, exit, headingDeg: HEADING[exit], ...safe({ x, y }, exit) })),
     drones,
     routes: [
       route(1, "Fence north and container yard", 72, [[-1170, 20], [-1180, 350], [-1160, 690], [-900, 710], [-560, 690], [-200, 680], [160, 680], [560, 680], [400, 470], [150, 465], [-150, 465], [-450, 465], [-700, 400], [-1000, 250]]),

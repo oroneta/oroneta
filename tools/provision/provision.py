@@ -249,7 +249,7 @@ def ave_conf(folder, site, spec, unit, units):
     if indoor:
         out.append(f"start = {at(pad)}")
     if m["code"] == "QN035":                            # its cells and its electronics get too hot in the sun. hardware/INTERFACES.md
-        out += ["# Cells over 40 C: no take-off. On the ground it switches off what heats it", "hot_cells_c = 40", "rest_s = 45"]
+        out += ["# Cells over 40 C: no take-off, until they are at 38 C. On the ground it switches off what heats it", "hot_cells_c = 40", "rest_s = 45"]
     if spec.get("nestSensor") and m["code"] in SENSOR_MM:                          # only when the sensor is mounted and its program is on board: without it, it would never land on its nest
         if "safePlace" not in nest or "headingDeg" not in nest:
             raise Stop(f"{nest['id']} needs its safePlace and its headingDeg in the site: {spec['id']} lands with its sensor")

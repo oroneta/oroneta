@@ -67,7 +67,7 @@ Losing the link **never** makes it land where it is.
 | LOOK outside the fence, or into a no-fly zone | 4 |
 | A place without a way home | 4 |
 | Not enough battery to go and to come back **by the real way** | 5 |
-| To take off with the cells over 40 C, until they are under 35 C, or when nobody can read them (`hot_cells_c`) | 5 |
+| To take off with the cells over 40 C, until they are at 38 C, or when nobody can read them (`hot_cells_c`) | 5 |
 | An order with a [reserved way home](../spec/HOME.md) that has not arrived whole | 9 |
 | A reserved way that does not begin here, does not end in its nest, or is not that of the flight | 4 |
 

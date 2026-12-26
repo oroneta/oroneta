@@ -273,7 +273,7 @@ bool ave_charge_line(ave_t *a, const char *l)
     a->cold = v[4] < (a->cold ? COLD_C + 2 : COLD_C);
     a->cells_known = v[4] > -40 && v[4] < 120;
     a->cells_c = (int8_t)(a->cells_known ? v[4] : 0);
-    a->hot = !a->cells_known || a->cells_c > a->cfg.hot_c - (a->hot ? 6 : 0);           /* over it, and until 5 C under it */
+    a->hot = !a->cells_known || a->cells_c > a->cfg.hot_c - (a->hot ? 2 : 0);           /* over it, and until 2 C under it: in air of 35 C the cells do not get much colder */
     if (a->charge != was && !a->armed) {                                /* news for its nest, but never two states within 3 s */
         const uint32_t since = SINCE(a, a->state_last), soon = a->now + (since < 3000 ? 3000 - since : 0) + rnd(a, 1000);
         if ((int32_t)(a->state_at - soon) > 0) a->state_at = soon;

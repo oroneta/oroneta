@@ -675,10 +675,10 @@ def landings(wind, gnss):
     """Many returns to the Nest, each with another GNSS error, and a little crooked sensor"""
     def many(r):
         c, rows = r.copter, []
-        random.seed(20261226)
+        random.seed(int(os.environ.get("SEED", 20261226)))
         c.sensor = s = Sensor(r)
         c.write(c.pack(76, struct.pack("<7fHBBB", 108, 1e6 / s.HZ, 0, 0, 0, 0, 0, 511, 1, 1, 0)))
-        for name, value in (("SIM_BATT_CAP_AH", 500), ("SIM_WIND_SPD", 0), ("SIM_WIND_TURB", wind / 5), ("SIM_WIND_DIR", 219)):
+        for name, value in (("SIM_BATT_CAP_AH", 500), ("SIM_WIND_SPD", 0), ("SIM_WIND_TURB", wind / 5), ("SIM_WIND_DIR", 219), ("SIM_WIND_T", 1)):          # 1: all the wind down to the ground. Without it, at 6 m there is a third
             c.set_param(name, value)
         r.run(3)
         assert s.true, "the simulator does not say where the drone is"

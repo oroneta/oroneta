@@ -41,11 +41,34 @@ It downloads nothing. The whole conversation is left in `build/sitl-GROUP.log`.
 | climb | From 6 m to 40 m with GO, ORBIT and ROUTE | Up first: 0.3 m sideways, at most, before it is at its height |
 | reserved | The radio dies after a flight with a [reserved way home](../spec/HOME.md). The straight way home is free, and is not the reserved one | It comes home by the reserved lines, never more than 1.5 m from them, and never higher than 25.6 m on a way at 25 m. The straight way is up to 81 m away |
 
+## Landing on the nest
+
+A Mini comes home and lands on Nest S with the infrared sensor. [How it lands](README.md#how-it-lands-on-its-nest). The sensor is a pretend one, with the figures of the [design](../hardware/INTERFACES.md#landing-beacon-of-the-nest-s): 50 Hz, 40 ms late, 0.3 degrees of noise, up to 1 degree crooked, 78 mm left of the centre, and it sees 50 degrees to each side. The beacon is off for 0.1 s in every second. **None of that is measured.**
+
+The nest needs the drone within **160 mm** of the centre, and turned by **15 degrees** at most.
+
+| Case | GNSS wrong by up to | Landings | On the nest | Furthest from the centre |
+|---|---|---|---|---|
+| `land-calm` | 0 | 15 | 15 | 38 mm |
+| `land-wind` | 0 | 15 | 15 | 38 mm |
+| `land-gnss` | 1.5 m | 15 | 15 | 45 mm |
+| `land-worst` | 2.5 m | 15 | 15 | 36 mm |
+| `land-blind`: beacon off from the start, or at 2 m | 0 | 2 | None, as it has to be | It tried three times and landed on the safe place, 10 m away |
+
+* **These landings had little wind near the ground.** The simulator weakens it below 60 m: of 8 and 12 m/s, about 2.5 and 4 were left at 6 m of height. The test now asks for all the wind down to the ground (`SIM_WIND_T` 1), and has to be flown again, with 30 landings for each case.
+* The simulator says where the drone is in steps of 11 mm.
+* Not tried: the real sensor, the sun and its reflections, rain, a dirty beacon, the wash of the propellers near the deck, the Micro.
+
+```bash
+LANDINGS=30 python3 ave/test/sitl.py build/ave_san --bin /path/to/arducopter --only land-calm,land-wind,land-gnss,land-worst --jobs 4
+```
+
 ## What it found, and is now corrected in Ave
 
 | It happened | Now |
 |---|---|
 | HOLD took the position of that moment. At speed the drone went past, and came back | It brakes with BRAKE and holds where it stops |
+| `PLND_CAM_POS_X` and `_Y` did almost nothing here. With the sensor 95 mm from the centre, the drone landed 45 to 89 mm beside it | Ave says where the nest is from the centre of the drone |
 | The battery sum believed that landing was quick. ArduCopter waits 5 s over the nest and does the last 10 m at 0.5 m/s. It landed with 0 % | 1.5 m/s to come down, and 20 s more to land |
 | The position stopped for 2 s. On the way home, Ave gave up its way for good and left the drone to ArduPilot, which climbed 6 m more. While stopping, it went back to an old place | It waits up to 6 s for the position. It brakes meanwhile, and goes on by its way |
 

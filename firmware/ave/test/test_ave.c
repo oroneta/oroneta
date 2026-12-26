@@ -1278,8 +1278,15 @@ static void test_hot(void)
     world(); base.hot_c = 40; start();
     EQ(try_order(go(at(200, 0), 30)), TRINO_LOW_BATTERY);               /* its board says nothing: it does not know */
     hot_for(41, 3); EQ(try_order(go(at(200, 0), 30)), TRINO_LOW_BATTERY);
-    hot_for(35, 3); EQ(try_order(go(at(200, 0), 30)), TRINO_LOW_BATTERY);        /* not until it is under 35 */
-    hot_for(34, 3); EQ(try_order(go(at(200, 0), 30)), TRINO_ACCEPTED);
+    hot_for(39, 3); EQ(try_order(go(at(200, 0), 30)), TRINO_LOW_BATTERY);        /* not until it is at 38 */
+    hot_for(38, 3); CHECK(!A.hot);
+    for (int near = 38; near <= 40; near += 2) {                        /* a reading that jumps 1 C to each side does not make it hot and ready in turns */
+        int changes = 0;
+        for (int i = 0; i < 60; i++) { const bool was = A.hot; hot_for(near + i % 3 - 1, 1); changes += A.hot != was; }
+        CHECK(changes <= 1);
+        hot_for(38, 1);
+    }
+    hot_for(38, 3); EQ(try_order(go(at(200, 0), 30)), TRINO_ACCEPTED);
     hot_for(42, 40);
     CHECK(C.armed && A.goal != AVE_RETURN);                             /* in flight it may be hotter */
     hot_for(43, 2); EQ(ave_mode(&A), TRINO_RETURNING);

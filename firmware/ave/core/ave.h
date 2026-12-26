@@ -56,7 +56,7 @@ typedef struct {
     bool     two_radios;                                                /* Mini, Plus, Pro: the backbone too, for when the flock does not work */
     bool     eyes;                                                      /* it has a camera program: the state says whether it sees */
     ave_place_t start;                                                  /* of the nest, only without GNSS */
-    uint8_t  hot_c;                                                     /* cells hotter than this: it does not take off, until they are 5 C under. 3 C over: it comes home. 0: nobody looks */
+    uint8_t  hot_c;                                                     /* cells hotter than this: it does not take off, until they are 2 C under. 3 C over: it comes home. 0: nobody looks */
     uint32_t rest_ms;                                                   /* on the ground, after this it switches off what heats it and is not needed: camera, video, GNSS. 0: never */
     bool     nest_target;                                               /* a sensor that looks down sees the beacon of its nest: it only lands there while it sees it */
     bool     has_safe, has_heading;

@@ -9,7 +9,7 @@ Where a drone lands and charges. Size S has a flat deck of twelve contact strips
 | Size | For | Deck | Foot may miss by | Mass | Parts, one unit | Check |
 |---|---|---|---|---|---|---|
 | XS | Nano | cones | 22 mm | 1.3 kg | 186 EUR | PASS |
-| S | Micro, Mini | **flat strips** | 160 mm | 7.8 kg | 588 EUR | PASS |
+| S | Micro, Mini | **flat strips** | 160 mm | 8.5 kg | 767 EUR | PASS |
 | M | Plus | cones, strips planned | 63 mm | 5.9 kg | 485 EUR | PASS |
 | L | Pro | cones, strips planned | 85 mm | 11.1 kg | 911 EUR | PASS |
 
@@ -34,7 +34,7 @@ The calculation leaves out the air that the propellers throw on the deck: the tr
 * The fifth point tells nose from tail.
 * **Heading**: the nose points along the strips, to either end, within 15 degrees. With 20 degrees it still charges; with more, + and - may come too close, and the Nest gives no voltage. So Ave always lands with one of these two headings, and takes the one that is closer to the wind.
 * We chose this against a camera in the Nest that sends corrections by radio: the radio bench says that the 1 % air time of the band is not enough.
-* **To try first, on a table**: the sensor against sun on wet, shiny strips. This is the least certain part.
+* **To try first, on a table**: the sensor against sun on wet, shiny strips. This is the least certain part: [how](../PRODUCTION.md#step-one-the-landing-sensor-on-a-table).
 
 ## What the installer measures for each Nest
 
@@ -42,6 +42,8 @@ The calculation leaves out the air that the propellers throw on the deck: the tr
 2. Position of the centre, to 0.5 m.
 3. **A safe place**: flat, free, 2 x 2 m or more, beside the Nest and not on it. A drone that cannot land on the deck goes there.
 4. Free sky above, and nothing higher than the deck within 1.5 m.
+5. Way of the cables: mains, and one shielded network cable of 100 m at most.
+6. A post for the two antennas, video and ARIS, 1.5 m or more from the deck and 1 m from each other.
 
 ## Wind on the deck
 
@@ -114,6 +116,10 @@ Files: `dxf/base_plate_3mm.dxf`, `dxf/deck_4mm.dxf`, `dxf/strip_flat_0p8mm.dxf`
 | Nest controller: ESP32-S3, all strips off by default, Ethernet | 1 | 60 g | 45 EUR |
 | Pluma ARIS-compatible radio, 868 MHz, 30x30x6 mm, in the controller box | 1 | 5 g | 25 EUR |
 | 868 MHz whip, quarter wave, IP67, with 1 m cable, beside the deck | 1 | 40 g | 12 EUR |
+| Video radio module, replaceable, Ethernet and PoE, bay of 150x100x35 mm | 1 | 300 g | 90 EUR |
+| 2.4 GHz omni antenna, 5 dBi, N female, outdoor, on a post 1.5 m or more from the deck | 1 | 90 g | 18 EUR |
+| Coaxial cable, low loss, 3 m, N and SMA, outdoor | 1 | 220 g | 16 EUR |
+| Ethernet switch, 3 ports, 24 to 57 V, one port with PoE of 15 W, -20 to 60 C | 1 | 150 g | 55 EUR |
 | Infrared LED 850 nm, one chip, 2.0 V or less at 0.35 A, 90 degrees or wider, on a 10 mm board, potted clear; five in series | 5 | 2 g | 4 EUR |
 | CC/CV charger module, 25.2 V, 8 A, current set per drone by the controller, with an on/off input | 1 | 150 g | 45 EUR |
 | DC supply 28 V 320 W, outdoor, with ventilation or on a heat sink | 1 | 1500 g | 95 EUR |
@@ -133,7 +139,7 @@ Each size has its own `BOM.csv`.
 4. Silicone along the edges of the strips. Do not close the slots.
 5. Glue the five points of light into their holes from below, on the marks. Their pattern must be exact to 0.5 mm.
 6. Join the frame. Foam strip on top, deck on it.
-7. Base plate with fan (blowing up) and controller box from below, 6 x M5x40 through everything.
+7. Base plate with fan (blowing up), video module and controller box from below, 6 x M5x40 through everything.
 8. Glue rim, swallow and lights.
 9. Set the slope of 3 degrees to the tail with the feet. Turn the deck so that the swallow points where the drone's nose can point.
 
@@ -149,5 +155,5 @@ Each size has its own `BOM.csv`.
 
 ## Plan for the other sizes
 
-Not designed. **M is next**, because the first port needs two for the Plus: 13 strips of 47 mm on a deck of about 720 x 690 mm, 13.5 A, 160 mm of catch. Calculated: 95 % of the first tries in 8 m/s, against 36 % with the cones. About 760 EUR instead of 485. **L**: 14 strips of 53 mm on about 880 x 830 mm, about 1300 EUR instead of 911; at 50.4 V and 22 A the switches need 80 V parts, and the leak by salt water doubles. **XS** is for indoors: cones of 22 mm catch only about one landing in four without wind, so it also needs strips, 8 of 27 mm, about 290 EUR instead of 186. Costs are estimates.
+Not designed. **M is next**, because the first port needs two for the Plus: 13 strips of 47 mm on a deck of about 720 x 690 mm, 13.5 A, 160 mm of catch. Calculated: 95 % of the first tries in 8 m/s, against 36 % with the cones. About 760 EUR instead of 485. **L**: 14 strips of 53 mm on about 880 x 830 mm, about 1300 EUR instead of 911; at 50.4 V and 22 A the switches need 80 V parts, and the leak by salt water doubles. **XS** is for indoors: cones of 22 mm catch only about one landing in four without wind, so it also needs strips, 8 of 27 mm, about 290 EUR instead of 186. Each of them also gets the video module, switch, antenna and cable of size S: about 180 EUR more, not in these prices. Costs are estimates.
 

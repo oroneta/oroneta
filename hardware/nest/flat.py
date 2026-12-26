@@ -13,6 +13,9 @@ A.buy("strip", "Contact strip 37x0.8 mm, 510 mm with its two folded ends, brass 
 A.buy("switches", "Strip switch board: 13 half bridges of 40 V, scan of the foot resistor, voltage of each strip, temperature, fan and beacon", 1, 60, 45, "hardware/INTERFACES.md (own design)", "target, board not designed", origin="made by us")
 A.buy("controller", "Nest controller: ESP32-S3, all strips off by default, Ethernet", 1, 60, 45, "hardware/INTERFACES.md (own design)", "target, board not designed", origin="made by us")
 A.buy("pluma", "Pluma ARIS-compatible radio, 868 MHz, 30x30x6 mm, in the controller box", 1, 5, 25, "hardware/pluma (own design)", "target", origin="made by us"); A.buy("ant868", "868 MHz whip, quarter wave, IP67, with 1 m cable, beside the deck", 1, 40, 12, "generic", "estimate")
+A.buy("video", "Video radio module, replaceable, Ethernet and PoE, bay of 150x100x35 mm. First version: 2.4 GHz Wi-Fi access point limited to 100 mW EIRP. The same as in the Centinela", 1, 300, 90, "hardware/INTERFACES.md", "estimate; exact module to choose")
+A.buy("antvideo", "2.4 GHz omni antenna, 5 dBi, N female, outdoor, on a post 1.5 m or more from the deck", 1, 90, 18, "generic", "estimate; lower the module power so that EIRP stays at 100 mW"); A.buy("coax", "Coaxial cable, low loss, 3 m, N and SMA, outdoor", 1, 220, 16, *est)
+A.buy("net", "Ethernet switch, 3 ports, 24 to 57 V, one port with PoE of 15 W, -20 to 60 C", 1, 150, 55, *est)
 A.buy("beacon", "Infrared LED 850 nm, one chip, 2.0 V or less at 0.35 A, 90 degrees or wider, on a 10 mm board, potted clear; five in series", 5, 1.5, 4, "generic", "estimate; eye safety by EN 62471 to check", origin="to choose")
 A.buy("charger", "CC/CV charger module, 25.2 V, 8 A, current set per drone by the controller, with an on/off input", 1, 150, 45, *est); A.buy("supply", "DC supply 28 V 320 W, outdoor, with ventilation or on a heat sink", 1, 1500, 95, "generic", "estimate; sits on the ground, away from the pad")
 A.buy("fan", "Fan 92x92 mm, 12 V, IP67 or better, blows up through the slots", 1, 110, 16, *est); A.buy("lights", "Green and amber status light strip, 12 V, IP67", 2, 15, 6, *est)
@@ -48,6 +51,7 @@ A.add("base_plate", extrude(bot.moved(Location((0, 0, Z0-23.1))), 3, dir=(0, 0, 
 A.unit("fan", "fan", boxc(30, 0, ZB-25, 92, 92, 24.9)-cyl(30, 0, ZB-40, 0, 43)-[cyl(30+a*41.25, b*41.25, ZB-40, 0, 2.2) for a in (1, -1) for b in (1, -1)]+cyl(30, 0, ZB-22, ZB-4, 19), "petg")
 for j, (a, b) in enumerate([(1, 1), (1, -1), (-1, 1), (-1, -1)]): A.add(f"fan_screw_{j}", cyl(30+a*41.25, b*41.25, ZB-27, ZB+3.1, 1.95)+cyl(30+a*41.25, b*41.25, ZB+3.12, ZB+5.4, 3.8), "steel", "fastener")
 A.add("controller_box", box(-150, 0, ZB-30, 130, 150, 29.9, 5), "petg", mass=.01)
+A.unit("video", "video_module", box(165, 0, ZB-35.2, 150, 100, 35, 4), "aluminium")
 for i, (x, y) in enumerate(FB):
     A.add(f"deck_screw_{i+1}", cyl(x, y, ZB-3, .05, 2.45)+cyl(x, y, .06, 2.8, 4.5), "steel", "fastener")
     if i < 4: A.add(f"levelling_foot_{i+1}", cyl(x, y, ZB-46, ZB-38, 15)+cyl(x, y, ZB-38, ZB-3.1, 6), "rubber", mass=0, group="frame")

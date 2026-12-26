@@ -21,7 +21,45 @@ Do not pass a gate because of a date. Each one needs a signed record.
 | **8. Batch of 5** | One model | 100 hours in total, no unexplained fault |
 | **9. Batch of 20** | One model | Radio and EMC tests by a laboratory, legal declarations, ARIS verification if it is to carry the seal |
 
-Start with the **Micro**: it is cheap, light and proves the radio, Ave and the Nest. Then the Mini. The Pro comes last.
+**Before gate 1: step one, below.** Then start with the **Micro**: it is cheap, light and proves the radio, Ave and the Nest. Then the Mini. The Pro comes last.
+
+## Step one: the landing sensor on a table
+
+Micro and Mini land alone only if a small infrared sensor sees five points of light in the Nest. **We have no full data sheet of it.** So this test comes before any other order. **Nobody orders the sensor's board, the strips of the Nest or its switch board before it passes.**
+
+**Buy, about 250 EUR (estimate)**
+
+| What | Pieces | About |
+|---|---|---|
+| PixArt PAJ7025R3, bare sensor or sample kit. **First ask the seller for the full data sheet**: supply voltage, pins, rate | 2 or more | 70 EUR |
+| Adapter board for its case, by the data sheet, and a XIAO ESP32S3 | 1 | 25 EUR |
+| Infrared LED 850 nm, one chip, 2.0 V or less at 0.35 A, 90 degrees or wider, on small boards | 7 | 30 EUR |
+| Supply 12 V and current source of 0.35 A | 1 | 20 EUR |
+| Brass strips 37 x 500 x 0.8 mm, nickel plated: 4 polished, 4 bead blasted | 8 | 60 EUR |
+| Board, pole of 6 m or a ladder, water spray, salt, tape measure, protractor | 1 | 45 EUR |
+
+Put five LED between the strips, in the pattern of [INTERFACES.md](INTERFACES.md). The sensor looks at them from the pole. Do not look into the LED from near.
+
+**Test.** Write 1000 readings at each distance: 0.2, 0.5, 1, 2, 4 and 6 m, straight above and 30 and 60 degrees to the side. The limits below are our targets.
+
+| | Test | It passes when |
+|---|---|---|
+| 1 | Room, no sun | 0.2 to 2 m: enough points to know position and heading in 95 % of the readings. 4 and 6 m: at least one point in 95 % |
+| 2 | Noise, rate, delay | 0.3 degree or less, 30 readings a second or more, 60 ms or less |
+| 3 | Sun at noon, dry strips, both finishes | The same as 1 |
+| 4 | **Sun on wet strips**, sprayed with salt water, with the mirror image of the sun in view | The same as 1, with the program that looks for the pattern and for the pause of 0.1 s. A false target in less than 1 of 1000 readings, and never for more than 0.3 s |
+| 5 | Drops on the lens | The same as 1, in 90 % |
+| 6 | Night, with street lamps and a halogen lamp beside it | The same as 1 |
+| 7 | Sensor moved at 2 m/s | It loses the target for 0.2 s at most |
+
+Test 4 decides the finish of the strips. Keep all readings: Ave is tested with them later.
+
+**If it fails**
+
+1. Too weak: 1 A in short pulses, more LED.
+2. Blinded by the sun: a narrow 850 nm filter in front, matt paint around each LED, only blasted strips.
+3. Still no: another sensor with the same connection to Ave. For the Mini, a small camera with a filter on its computer. The Micro has no computer for that: **then a person puts the Micro on the Nest, and the customer is told so.**
+4. Any change goes into `INTERFACES.md` first.
 
 ## Tools
 
@@ -151,7 +189,7 @@ Parts at the price of one unit, calculated from the `BOM.csv` files. Work is an 
 | Plus | 2986 EUR | 55 h | 12 h |
 | Pro | 8394 EUR | 130 h | 20 h |
 | Centinela | 2565 EUR | 45 h | 14 h, and 1 day to install |
-| Nest XS, S, M, L | 186, 588, 485, 911 EUR | 5, 9, 28, 50 h | 3 to 6 h |
+| Nest XS, S, M, L | 186, 767, 485, 911 EUR | 5, 9, 28, 50 h | 3 to 6 h |
 
 Tests, spoiled parts, tax and transport are not included. Add 30 % for the first five.
 <!-- /cost -->

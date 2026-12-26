@@ -69,14 +69,14 @@
   }
  },
  "cg": [
-  -0.7,
+  7.5,
   -0.0,
-  -11.0
+  -12.7
  ],
- "mass_cad": 5752.5,
+ "mass_cad": 6052.5,
  "ok": true,
- "cost_eur": 588,
- "mass_total": 7787.4,
+ "cost_eur": 767,
+ "mass_total": 8547.4,
  "parts": [
   {
    "name": "deck",
@@ -588,6 +588,13 @@
    "kind": "bought",
    "mat": "petg",
    "mass": 0.01
+  },
+  {
+   "name": "video_module",
+   "pn": "video_module",
+   "kind": "bought",
+   "mat": "aluminium",
+   "mass": 300.0
   },
   {
    "name": "deck_screw_1",

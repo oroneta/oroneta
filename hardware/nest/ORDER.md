@@ -33,7 +33,7 @@ Choose the size of your drone: XS Nano, S Micro and Mini, M Plus, L Pro. **Order
 | 1 | Aluminium profile 20x20 mm with corner brackets and levelling feet | 18 EUR | any | unknown |
 | 1 | Cable, glands, connectors | 6 EUR | any | unknown |
 
-## Size S, flat deck, about 588 EUR
+## Size S, flat deck, about 767 EUR
 
 | File | Pieces | Material |
 |---|---|---|
@@ -63,6 +63,10 @@ Ask for three spare strips without gold, only nickel: compare them for a month o
 |---|---|---|---|---|
 | 12 | Contact strip 37x0.8 mm, 510 mm with its two folded ends, brass CW508L, 5 um nickel and 0.5 um hard gold, holes and folds as in the drawing | 9 EUR | any | to choose |
 | 1 | 868 MHz whip, quarter wave, IP67, with 1 m cable, beside the deck | 12 EUR | any | unknown |
+| 1 | Video radio module, replaceable, Ethernet and PoE, bay of 150x100x35 mm. First version: 2.4 GHz Wi-Fi access point limited to 100 mW EIRP. The same as in the Centinela | 90 EUR | any | unknown |
+| 1 | 2.4 GHz omni antenna, 5 dBi, N female, outdoor, on a post 1.5 m or more from the deck | 18 EUR | any | unknown |
+| 1 | Coaxial cable, low loss, 3 m, N and SMA, outdoor | 16 EUR | any | unknown |
+| 1 | Ethernet switch, 3 ports, 24 to 57 V, one port with PoE of 15 W, -20 to 60 C | 55 EUR | any | unknown |
 | 5 | Infrared LED 850 nm, one chip, 2.0 V or less at 0.35 A, 90 degrees or wider, on a 10 mm board, potted clear; five in series | 4 EUR | any | to choose |
 | 1 | CC/CV charger module, 25.2 V, 8 A, current set per drone by the controller, with an on/off input | 45 EUR | any | unknown |
 | 1 | DC supply 28 V 320 W, outdoor, with ventilation or on a heat sink | 95 EUR | any | unknown |

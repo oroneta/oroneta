@@ -78,6 +78,7 @@ A module, not part of the design. Another band or private 5G can replace it with
 | Plus | 45 x 40 x 11 mm, 4 x M2.5 | USB 3 and 5 V 1.5 A | 2.4 GHz Wi-Fi |
 | Pro | 60 x 45 x 12 mm, 4 x M2.5 | USB 3 and 5 V 2 A, 12 V 1 A spare | 2.4 GHz Wi-Fi |
 | Centinela | 150 x 100 x 35 mm on the spine plate | Ethernet with PoE, 15 W | 2.4 GHz access point |
+| Nest S; M, L and XS planned | 150 x 100 x 35 mm under the deck | The same module, Ethernet with PoE, 15 W | 2.4 GHz access point |
 
 **Limit in the EU: 100 mW EIRP.** That is module power plus antenna gain minus cable loss. With a 5 dBi antenna, set the module to 15 dBm.
 
@@ -169,7 +170,7 @@ The feet are the charging contacts: gold-plated brass domes.
 * A side has two feet. In normal use each carries half: 0.6, 0.9, 3.8, 6.8 and 11 A. **Each contact, wire and pad must carry the whole current**, because one foot can fail. On stiff legs one foot of the four may hang a little: on the strips that is allowed.
 * **Force of the contact.** On the flat strips each foot presses with a quarter of the weight: 0.56 N the Micro, 2.4 N the Mini. With 7.5 A through one foot of the Mini and 10 milliohm (assumed; the calculated value of clean gold on nickel is 2 to 3) it makes 0.6 W. In the cones a spring must be softer than a quarter of the weight, or it lifts the drone: under 0.4 N for the Nano, 6 N for the Plus and 21 N for the Pro.
 * A fan under the deck blows up at the drone while it charges. 12 V, IP67: 60 mm (XS), 92 mm (S, M), 120 mm (L).
-* Mains: 26, 44, 225, 397 and 1270 W, from the Nano to the Pro.
+* Mains: 26, 44, 225, 397 and 1270 W, from the Nano to the Pro. Add about 25 W for the video module, the network switch and the beacon.
 * It cuts in 10 ms if the current jumps, if a contact passes 60 C, or if the drone reports a problem.
 * 50.4 V is close to the limit of what is considered safe to touch when wet. The L size needs an electrical safety review.
 
@@ -234,6 +235,8 @@ Not measured. The sensor's full data sheet is not in our hands: its values are t
 **Leak, calculated.** The strip that is off is metal, so water only has to cross two gaps of 3 mm. At 25.2 V and a film of 0.3 mm: clean rain 6 mA, rain on salt dust 60 mA, sea water 3 A.
 
 **Radio.** The Nest has its own Pluma, 6-pin JST-SH, straight to the controller.
+
+**Network and supply of a Nest.** One outdoor shielded Cat6 cable, 100 m at most, or fibre with a converter if it is longer. A small switch in the Nest splits it: controller, and video module with PoE of 15 W. It all runs from the Nest's 28 V supply: about 250 W of mains while a Mini charges. Antennas of video and ARIS stand on a post, 1.5 m or more from the edge of the deck and 1 m from each other. Estimates.
 
 ### Charge board, one in each drone
 

@@ -40,6 +40,8 @@ export function IncidentCard({ id, onClose, wide }: { id: string; onClose?(): vo
   const [note, setNote] = useState(""), [busy, setBusy] = useState(false);
   if (!i) return <section className="card"><Empty title={t.incident.gone} /></section>;
   const open = isOpen(i), from = open ? viewpoint(i) : null, place = placeOf(i);
+  // Whoever decides has to know that there is nothing to look at.
+  const blind = i.noPicture && <p className="notice no-picture" role="note"><Icon name="camera" size={18} /><strong>{i.noPicture}</strong></p>;
   const run = async (f: () => Promise<unknown>, done: string) => {
     setBusy(true);
     try { await f(); toast(done, "ok"); } catch (e) { toast((e as Error).message, "bad"); }
@@ -50,14 +52,14 @@ export function IncidentCard({ id, onClose, wide }: { id: string; onClose?(): vo
     <section className={`card incident selected ${wide ? "wide" : ""}`} aria-label={t.alert[i.class]}>
       <header><div><h2>{t.alert[i.class]}</h2><small>{place ? `${place} · ` : ""}{clock(i.at)} · {ago(i.at, now)}</small></div>{onClose && <button type="button" className="icon-btn" aria-label={t.common.close} onClick={onClose}><Icon name="close" /></button>}</header>
       <p className="status"><Pill tone={TONE[i.state]}>{t.incidentState[i.state]}</Pill><span>{t.incident.confidence(confidence(i.confidence))}</span></p>
-      <p>{i.summary}</p>
+      <p>{i.noPicture ? i.summary.replace(i.noPicture, "").trim() : i.summary}</p>
       {i.directionOnly ? <p className="notice">{t.incident.onlyWay(nodeName(snap, i.sources[0]?.by ?? ""), i.bearing === undefined ? null : `${degrees(i.bearing)} ${compass(i.bearing)}`)}</p> : i.errorM ? <p className="quiet">{t.incident.within(metres(i.errorM))}</p> : null}
       {from && !camera && (
         <button type="button" className="still" aria-label={t.incident.openCamera} onClick={() => openCamera({ ...from, look: i.pos })}>
           <Picture kind={from.kind} id={from.id} incident={i.id} follow fps={6} /><span className="still-from">{t.incident.from(nodeName(snap, from.id))}<Icon name="look" size={16} /></span>
         </button>
       )}
-      {open && !from && <p className="quiet">{t.incident.noView}</p>}
+      {open && !from && !i.noPicture && <p className="quiet">{t.incident.noView}</p>}
       {i.assigned.length > 0 && open && <p>{t.incident.attending(i.assigned.map((d) => nodeName(snap, d)))}</p>}
       {open && operator && (
         <div className="actions left">
@@ -65,11 +67,13 @@ export function IncidentCard({ id, onClose, wide }: { id: string; onClose?(): vo
           <button type="button" disabled={!canAct} onClick={send}>{t.incident.chosen}</button>
         </div>
       )}
+      {open && !operator && blind}
       <h3>{t.incident.reports(i.sources.length)}</h3>
       <ol className="sources">{i.sources.map((s, n) => <li key={n}><time>{clock(s.at)}</time><span>{nodeName(snap, s.by)}<small>{t.sensor[s.sensor]} · {confidence(s.confidence)}</small></span></li>)}
         {i.decidedAt && <li><time>{clock(i.decidedAt)}</time><span>{t.incident.decidedBy(t.incidentState[i.state], i.decidedBy ?? t.incident.person)}{i.note && <small>{i.note}</small>}</span></li>}</ol>
       {open && operator && (
         <fieldset className="decide"><legend>{t.incident.decision}</legend>
+          {blind}
           {i.proposal && <p>{t.incident.proposal[i.proposal === "confirm" && !agreed(i) ? "unsure" : i.proposal]}</p>}
           <label>{t.incident.note}<textarea rows={2} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} /></label>
           <div className="actions"><button type="button" disabled={!canAct || busy} onClick={() => run(() => api.decide(i.id, "dismissed", note.trim()), t.incident.dismissed)}>{t.incident.falseAlarm}</button><button type="button" disabled={!canAct || busy} onClick={() => run(() => api.decide(i.id, "confirmed", note.trim()), t.incident.confirmed)}><Icon name="check" size={16} />{t.incident.confirm}</button></div>

@@ -14,7 +14,7 @@ const MODELS = {
 const LOOKED_AT = { PLUMA: ["8986f755efe85c84"] };
 /* The model, the picture and the figures of one drone are three files that change at different moments. The page shows them side by side, so they
    go together or the build stops. Look at the drone on the page, compare it with its figures, and then write its new mark here. */
-const TOGETHER = { QN020: ["97ea528ddf3ffae7"], QN035: ["77af60925cadbad0"], QN060: ["6d3eff1038f1b0c0"], QN100: ["d211e2373b62262a"], QN210: ["f988dfc221d30637"] };
+const TOGETHER = { QN020: ["97ea528ddf3ffae7"], QN035: ["8597356d71281840"], QN060: ["9aff3067eaca2461"], QN100: ["d211e2373b62262a"], QN210: ["f988dfc221d30637"] };
 
 const apart = [];
 const sha = (...parts) => { const h = createHash("sha256"); for (const x of parts) h.update(x); return h.digest("hex").slice(0, 16); };
@@ -42,7 +42,4 @@ for (const [id, path] of Object.entries(MODELS)) {
 }
 mkdirSync(new URL("src/generated/", here), { recursive: true });
 writeFileSync(new URL("src/generated/hardware.json", here), JSON.stringify({ files }, null, 1) + "\n");
-/* GPL: whoever receives the WebAssembly must be able to get the sources that are ours. Those of ARIS are at their own address. */
-mkdirSync(new URL("public/aris-air-source/", here), { recursive: true });
-for (const f of ["radio/src/main.c", "radio/src/air.c", "radio/src/air.h", "apps/live/wasm/line.c", "apps/live/wasm/chunks.c", "apps/live/wasm/build.sh", "apps/live/wasm/ARIS-COMMIT"]) copyFileSync(at(f), new URL(`public/aris-air-source/${f.split("/").pop()}`, here));
 console.log(`${Object.keys(files).length} models, ${(Object.values(files).reduce((a, b) => a + b, 0) / 1e6).toFixed(1)} MB, loaded only when they are looked at`);

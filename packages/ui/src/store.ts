@@ -70,7 +70,7 @@ export function startSession(s: Session) {
       if (m.t === "log") { set((x) => ({ ...at, log: [...x.log.filter((e) => e.seq !== m.data.seq), m.data].slice(-500) })); return; }
       if (m.t === "incident" && m.data.state === "new" && !prev?.incidents.some((i) => i.id === m.data.id)) {
         chirp();
-        toast(m.data.summary || t.alert[m.data.class], "info", m.data.id);
+        toast(m.data.summary.replace(m.data.noPicture ?? "", "").trim() || t.alert[m.data.class], "info", m.data.id);
       }
       if (m.t === "tick") for (const d of m.drones) {
         const was = prev?.drones.find((x) => x.id === d.id);

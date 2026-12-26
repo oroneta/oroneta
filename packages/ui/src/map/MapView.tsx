@@ -107,6 +107,7 @@ export function MapView({ pad, rehearsal = null, draft = null, onlyRoute = null,
             {LAYERS.map((l) => (
               <label key={l} title={t.map.layer[l]![1]}><input type="checkbox" checked={layers[l]} onChange={() => toggleLayer(l)} />{t.map.layer[l]![0]}</label>
             ))}
+            {layers.routes && !!snap?.site.noPicture?.length && <p>{t.map.routesKey}</p>}
             {layers.patrol && <p>{t.map.patrolKey}</p>}
             {layers.heard && <p>{t.map.heardKey}</p>}
           </fieldset>

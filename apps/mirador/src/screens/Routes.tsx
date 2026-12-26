@@ -74,11 +74,12 @@ export function RoutesScreen() {
           <section className="card" aria-label={w.label}>
             <header><h2>{w.count(snap.routes.length)}</h2>{operator && <button type="button" className="primary" disabled={!canAct} onClick={() => { setOpen(null); setDraft(blank); }}><Icon name="plus" size={16} />{w.new}</button>}</header>
             {snap.routes.length ? <ul className="route-list">{snap.routes.map((r) => {
-              const on = snap.drones.filter((d) => d.routeId === r.id), who = r.drones.length ? r.drones : on.map((d) => d.id), pts = r.points.map((p) => p.pos);
+              const on = snap.drones.filter((d) => d.routeId === r.id), who = r.drones.length ? r.drones : on.map((d) => d.id), pts = r.points.map((p) => p.pos), dark = (snap.site.noPicture ?? []).reduce((m, x) => m + (x.routeId === r.id ? x.metres : 0), 0);
               return (
                 <li key={r.id} className={open === r.id ? "open" : ""}>
                   <button type="button" className="line" aria-expanded={open === r.id} onClick={() => { const next = open === r.id ? null : r.id; setOpen(next); if (next) theMap.current?.show(pts); }}><span><strong>{r.name}</strong><small>{metres(length(pts, r.loop))} · {r.everyMin ? w.every(duration(r.everyMin * 60)) : w.always}</small><Kept routeId={r.id} /></span>{on.length > 0 && <span className="pill ok">{on.map((d) => d.name).join(", ")}</span>}</button>
                   {open === r.id && <div className="route-more"><p>{w.points(r.points.length)}{r.loop ? `, ${w.closedLoop}` : ""}. {r.unpredictable && `${w.unpredictable} `}{!!r.models?.length && `${w.onlyModels(t.list(r.models.map((m) => MODEL_NAME[m])))} `}{who.length ? w.flownBy(who.map((d) => nodeName(snap, d))) : w.unassigned}</p>
+                    {dark > 0 && <p>{w.noPicture(metres(dark))}</p>}
                     {operator && <RouteFly route={r} preset={who} fly={fly} edit={() => { setOpen(null); setDraft(draftOf(r)); }} drop={() => setDrop(r)} />}</div>}
                 </li>);
             })}</ul> : <Empty title={w.empty}><p>{operator ? w.emptyOperator : w.emptyViewer}</p></Empty>}

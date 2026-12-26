@@ -478,6 +478,12 @@ export class PortMap {
       g.strokeStyle = hot ? C.road : "rgba(25,200,135,.24)";
       g.lineWidth = hot ? 2.5 : 1.3;
       g.stroke();
+      // Where no live picture arrives, dashes on top.
+      const dark = s.site.noPicture?.filter((x) => x.routeId === r.id);
+      if (!dark?.length) continue;
+      g.strokeStyle = hot ? C.amber : "rgba(255,181,71,.6)"; g.lineWidth = hot ? 3 : 2; g.setLineDash([7, 6]);
+      for (const x of dark) { this.trace(g, x.line, false); g.stroke(); }
+      g.setLineDash([]);
     }
     if (v.layers.vessels) for (const b of s.vessels) this.vessel(g, b, this.isFocus("vessel", b.id), v.layers.labels);
     for (const n of s.site.nests) {

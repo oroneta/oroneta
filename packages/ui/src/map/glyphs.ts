@@ -9,8 +9,8 @@ const arms = (x0: number, y0: number, x1: number, y1: number) =>
 export const DRONE_GLYPH: Record<ModelCode, { path: string; px: number }> = {
   // Ducts that touch: it bumps into things and keeps flying.
   QN020: { px: 19, path: four(10.5, 10.5, 9.5) + c(0, 0, 3.5) },
-  // A thin racing cross.
-  QN035: { px: 21, path: four(16, 15, 5.5) + arms(2.5, 4, 12, 11) + "M0 -8L3.5 -2V6H-3.5V-2Z" },
+  // A long body with a dark window at the front, and two fins on a pointed tail.
+  QN035: { px: 22, path: four(16, 11.4, 5.5) + arms(4.5, 3.4, 11.5, 8.2) + "M-2 -17.8H2L3.5 -17L4.6 -13V13L1.3 20.9H-1.3L-4.6 13V-13L-3.5 -17Z" + "M-4.6 -4.8H4.6M3.2 11L4.8 19M-3.2 11L-4.8 19" },
   // A ray: the body is the wing, and its tips are the antennas.
   QN060: { px: 29, path: four(16.5, 16, 5.5) + arms(6.5, 7.5, 12.5, 12) + "M0 -21C3.5 -21 4.5 -16 5.5 -11C7 -5 14 -4 22 2C14 1 7.5 4 5 11C3.5 16 2.5 19 0 19C-2.5 19 -3.5 16 -5 11C-7.5 4 -14 1 -22 2C-14 -4 -7 -5 -5.5 -11C-4.5 -16 -3.5 -21 0 -21Z" },
   // A wide body with a flat nose and two fins. The ball at the front is the upper 360 camera.

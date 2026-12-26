@@ -538,3 +538,5 @@ p.secret{display:flex;align-items:center;gap:10px;background:var(--bg);border:1p
 .drone-card .fig.word{min-width:0;flex:0 1 auto}.drone-card .fig.word b{display:block;font-size:15px;font-weight:500;line-height:1.2;letter-spacing:0;white-space:normal;padding-top:3px}
 /* On a phone the orders come before the picture: to take a drone over there is nothing to scroll. */
 @media (max-width:759px){.drone-card{display:flex;flex-direction:column}.drone-card>.eye{order:1;flex:none}.drone-card>.pairs{order:2}}
+/* Nothing to look at: next to the decision, and short on the alert bar. */
+.no-picture{display:flex;gap:10px;align-items:flex-start}.no-picture svg{flex:none;color:var(--amber);margin-top:1px}.notice.no-picture{margin:0 0 12px}.decide .no-picture{background:var(--surface)}.alert-bar .no-picture{gap:6px;font-size:13px}

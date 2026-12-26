@@ -8,6 +8,8 @@ export type PartTone = "ok" | "on" | "warn" | "bad" | "idle";
 /** Newer models name each unit ("battery_cells"); the older ones only the material ("body_battery"). */
 const PART: [RegExp, PartId][] = [[/^(body_)?battery/, "battery"], [/^(body_motor|motor_\d)/, "motors"], [/^computer_/, "computer"], [/^(body_rubber|radio_|antenna_)/, "radio"], [/^(body_lens|camera_|thermal_|eye_|gimbal_lens)/, "eye"]];
 const OLD_COMPUTER = /^body_(pcb|chip)/;
+/** Without a computer for the cameras, the board that follows the orders is the one to show. */
+const SMALL_COMPUTER = /^(ave|autopilot)_/;
 const TONE: Record<PartTone, number> = { ok: 0x01b574, on: 0x8f7dff, warn: 0xffb547, bad: 0xf5535a, idle: 0x5c6478 };
 /** Edges only: what faces you is clear, what turns away shines. */
 const ghost = (color: number, gain: number) => new THREE.ShaderMaterial({
@@ -59,11 +61,11 @@ export class XRay {
     g.position.sub(b.getCenter(new THREE.Vector3())); this.radius = b.getSize(new THREE.Vector3()).length() / 2;
     const boxes = new Map<PartId, THREE.Box3>();
     g.updateMatrixWorld(true);
-    const units = !!g.getObjectByName("computer_pcb"), blades = new Set<THREE.Object3D>();
+    const own = !!g.getObjectByName("computer_pcb"), units = own || !!g.getObjectByName("ave_pcb"), blades = new Set<THREE.Object3D>();
     this.pairs = units ? /_[12](_|$)/ : /_[14](_|$)/;
     g.traverse((o) => {
       if (!(o instanceof THREE.Mesh)) return;
-      const name = o.name || o.parent?.name || "", part = PART.find(([r]) => r.test(name))?.[1] ?? (!units && OLD_COMPUTER.test(name) ? "computer" : null);
+      const name = o.name || o.parent?.name || "", part = PART.find(([r]) => r.test(name))?.[1] ?? ((units ? !own && SMALL_COMPUTER.test(name) : OLD_COMPUTER.test(name)) ? "computer" : null);
       this.meshes.push({ o, own: o.material, part, prop: /^prop/.test(name) });
       if (/^prop/.test(name)) blades.add(o.parent && /^prop/.test(o.parent.name) ? o.parent : o);
       if (part) { const x = boxes.get(part) ?? new THREE.Box3(); x.expandByObject(o); boxes.set(part, x); }

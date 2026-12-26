@@ -9,7 +9,10 @@ SRC=(); for f in arisr_frame arisr_node arisr_region arisr_sec lib_arisr lib_ari
 $ZIG cc -target wasm32-wasi -mexec-model=reactor -std=gnu11 -Oz -flto -s -Wall -Wextra \
   -DARISR_MAX_PEERS=128 -DARISR_TX_SLOTS=4 -DARISR_RX_SLOTS=6 -DARISR_AIRQ=12 \
   -I "$ARIS_HOME/include" -I ../../../radio/src line.c chunks.c "${SRC[@]}" -o ../public/aris-air.wasm
-cp ../../../radio/LICENSE ../public/aris-air.LICENSE.txt
 git -C "$ARIS_HOME" rev-parse HEAD > ARIS-COMMIT
 grep -q "$(cat ARIS-COMMIT)" ../PUBLIC.md || echo "PUBLIC.md has another commit of ARIS: write $(cat ARIS-COMMIT)"
+cp ../../../radio/LICENSE ../public/aris-air.LICENSE.txt
+# GPL: whoever receives the WebAssembly gets the sources that it was built from. Copied here, and only here, so that they never move without it.
+mkdir -p ../public/aris-air-source
+cp ../../../radio/src/{main.c,air.c,air.h} line.c chunks.c build.sh ARIS-COMMIT ../public/aris-air-source/
 ls -l ../public/aris-air.wasm

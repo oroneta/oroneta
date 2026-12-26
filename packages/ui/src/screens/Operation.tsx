@@ -298,6 +298,7 @@ function AlertBar({ i, more }: { i: Incident; more: number }) {
     <section className={`card alert-bar ${i.state}`} aria-label={t.incident.urgent}>
       <button type="button" className="alert-what" onClick={open}><Icon name="alert" size={26} /><span><strong>{t.alert[i.class]}</strong><small>{[place, ago(i.at, now), confidence(i.confidence)].filter(Boolean).join(" · ")}</small></span></button>
       {i.assigned.length > 0 && <p>{t.incident.attending(i.assigned.map((d) => nodeName(names, d)))}</p>}
+      {i.noPicture && <p className="no-picture"><Icon name="camera" size={16} />{t.incident.noPicture}</p>}
       <div className="alert-do">{operator && !i.directionOnly && <button type="button" className="primary" disabled={!canAct || busy || i.state === "verifying"} onClick={() => void check()}>{i.state === "verifying" ? t.incident.verifying : t.incident.verify}</button>}<button type="button" onClick={open}>{t.incident.open_}{more > 0 && <kbd title={t.ops.next}>N · {more}</kbd>}</button></div>
     </section>
   );
@@ -337,7 +338,7 @@ function PlaceCard({ kind, id }: { kind: "sentinel" | "nest" | "vessel"; id: str
     return (
       <section className="card selected" aria-label={n.name}>
         <header><div><h2>{n.name}</h2><small>{n.id} · {t.ops.size(n.size)}</small></div>{close}</header>
-        <p className="status"><Pill tone={n.online ? "ok" : "bad"}>{n.online ? t.ops.working_ : t.ops.offline}</Pill>{n.charging && <Pill tone="info">{t.ops.charging}</Pill>}</p>
+        <p className="status"><Pill tone={n.online ? "ok" : "bad"}>{n.online ? t.ops.working_ : t.ops.offline}</Pill>{n.charging && <Pill tone="info">{t.ops.charging}</Pill>}{n.video && <Pill tone="idle">{t.ops.videoHere}</Pill>}</p>
         {here.length ? <ul className="many">{here.map((d) => <li key={d.id}><DroneLine d={d} onClick={() => selectDrones([d.id])} /></li>)}</ul> : <p className="quiet">{t.ops.nobodyHome}</p>}
       </section>
     );

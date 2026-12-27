@@ -52,7 +52,7 @@ One product takes from 2 to 10 minutes.
 
 ## What is missing
 
-* Boards: Pluma Duo and the Nest controller are not designed. Halt, its switch and the charge board are being designed in `boards`. None has been built.
+* Boards: Pluma Duo and the Nest controller are not designed, and the Halt switch of the Plus has no layout yet. The others are drawn and checked: [state of each one](../docs/status/boards.md). None has been built.
 * Landing on a Nest: beacon and sensor are in the models of Nano, Micro, Mini, Plus and the Nests S and M. The strip switch board is drawn, never built. Nest L still has cones.
 * The parachute of the Plus: a pod is drawn as an option, no product is chosen.
 * Every measurement.

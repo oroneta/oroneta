@@ -46,7 +46,10 @@ export interface Nest { id: string; name: string; pos: LatLon; size: "S" | "M" |
   /** Landing places, when there is more than one, and who is in them. `occupant` is the first. */
   bays?: number; occupants?: string[];
   /** It has a network cable and carries a video module, like a Centinela: drones near it send their picture. */
-  video?: boolean }
+  video?: boolean;
+  /** Its landing places that have a real controller (spec/NEST.md), and how each one is. */
+  places?: NestPlace[] }
+export interface NestPlace { bay: number; online: boolean; charging: boolean; /** A person has to look at it. */ fault: boolean; /** Ready to show. */ why?: string; /** Who it says is on it. */ shortId?: number; amps?: number }
 export interface Zone { id: string; name: string; kind: "land" | "water" | "geofence" | "no_fly" | "restricted" | "building"; polygon: LatLon[]; heightM?: number }
 export interface Vessel { id: string; name: string; pos: LatLon; heading: number; lengthM: number }
 export interface Site { id: string; name: string; fictional: true; centre: LatLon; zones: Zone[]; sentinels: Sentinel[]; nests: Nest[]; maxAltM: number;

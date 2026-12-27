@@ -19,7 +19,7 @@ Mirador ──internet──> Server ──site net──> Centinela ──ARIS�
 |---|---|---|
 | **QingNiao (QN)** | The drones. The code is the propeller diameter in tenths of an inch: QN020 is 2.0" | `hardware/qn*` |
 | **Centinela** | Tower shaped like a street lamp: ARIS radio, 360 camera, internet | `hardware/centinela` |
-| **Nest** | Pad where a drone lands and charges | `hardware/nest` |
+| **Nest** | Pad where a drone lands and charges. [Its controller](NEST.md) | `hardware/nest` |
 | **Pluma** | Our own small radio board, ARIS compatible | `hardware/pluma` |
 | **Trino** | Oroneta's messages, carried inside ARIS | `spec/TRINO.md` |
 | **Ave** | On-board program: obeys, checks limits, decides when left alone | `firmware/ave` |

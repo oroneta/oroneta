@@ -34,13 +34,16 @@ const sealKey = secret("ORONETA_SEAL_KEY", 32), totpKey = secret("ORONETA_TOTP_K
 /* Real Centinelas: ORONETA_CENTINELAS={"CN-01":"token", ...}. Without it, the simulator. */
 const centinelas = env.ORONETA_CENTINELAS ? (JSON.parse(env.ORONETA_CENTINELAS) as Record<string, string>) : undefined;
 if (centinelas && Object.values(centinelas).some((t) => typeof t !== "string" || t.length < 24)) throw new Error("Every Centinela needs a token of 24 characters or more");
+/* Real Nests: ORONETA_NESTS={"NI-01":"token", "NI-06/2":"token", ...}. They charge without it. */
+const nests = env.ORONETA_NESTS ? (JSON.parse(env.ORONETA_NESTS) as Record<string, string>) : undefined;
+if (nests && (!centinelas || Object.values(nests).some((t) => typeof t !== "string" || t.length < 24))) throw new Error("Real nests need real Centinelas, and a token of 24 characters or more each");
 if (made.length) { mkdirSync(dirname(envFile), { recursive: true }); appendFileSync(envFile, `${made.join("\n")}\n`, { mode: 0o600 }); chmodSync(envFile, 0o600); }
 
 const host = env.ORONETA_HOST ?? "127.0.0.1";
 const r = await serve({
   host, port: number("ORONETA_PORT", 4100, 0, 65535), db, sealKey, totpKey,
   ...(env.ORONETA_REMOTE_PORT ? { remotePort: number("ORONETA_REMOTE_PORT", 0, 1, 65535) } : {}), remoteSessionHours: number("ORONETA_REMOTE_SESSION_HOURS", 8, 0.1, 24), remoteIdleMin: number("ORONETA_REMOTE_IDLE_MIN", 30, 1, 480), radio, users, speed: number("ORONETA_SPEED", 1, 0.1, 50), seed: number("ORONETA_SEED", 7, 0, 2 ** 31),
-  sessionHours: number("ORONETA_SESSION_HOURS", 12, 0.1, 720), origins: (env.ORONETA_ORIGINS ?? "").split(",").map((x) => x.trim()).filter(Boolean), dist: env.ORONETA_DIST ?? here("../../mirador/dist"), ...(centinelas ? { centinelas } : {}),
+  sessionHours: number("ORONETA_SESSION_HOURS", 12, 0.1, 720), origins: (env.ORONETA_ORIGINS ?? "").split(",").map((x) => x.trim()).filter(Boolean), dist: env.ORONETA_DIST ?? here("../../mirador/dist"), ...(centinelas ? { centinelas } : {}), ...(nests ? { nests } : {}),
 });
 console.log(`Oroneta is listening on http://${host}:${r.port} (radio: ${r.app.field.radio().engine})`);
 if (r.remotePort) console.log(`The door for the remote proxy is on http://127.0.0.1:${r.remotePort}`);

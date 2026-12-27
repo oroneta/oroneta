@@ -4,7 +4,7 @@
  */
 import { LEVEL, MOVES, STEP, ahead, turned } from "./steps.ts";
 import { PatrolLog } from "./watch.ts";
-import type { AlertClass, Drone, Incident, LatLon, Live, Nest, Order, OrderRequest, PatrolWatch, Rehearsal, StepCheck, StepMove, StepRequest, Route, Sensor, Sentinel, SimEvent, Site, Snapshot } from "@oroneta/contract";
+import type { AlertClass, Drone, Incident, LatLon, Live, Nest, NestPlace, Order, OrderRequest, PatrolWatch, Rehearsal, StepCheck, StepMove, StepRequest, Route, Sensor, Sentinel, SimEvent, Site, Snapshot } from "@oroneta/contract";
 import { DIRECTION_ONLY, RESULT, TYPE, TrinoError, decodeAlert, decodeReply, decodeState, encodeHome, encodeRoute, type Alert, type OrderBody, type RoutePoint, type State, type TrinoCharge } from "@oroneta/trino";
 import { type Airspace, AirspaceBook } from "./airspace.ts";
 import { CoverageMap } from "./coverage.ts";
@@ -1248,12 +1248,20 @@ export class Bandada {
       };
     });
   }
+  /** How the real nests are. Absent: in the simulator. */
+  places?: (nest: string, now: number) => NestPlace[] | undefined;
   nests(): Nest[] {
     return this.world.file.nests.map((n) => {
       const home = [...this.known.values()].filter((k) => k.spec.nest === n.id && k.state?.mode === "nest"), occupants = home.map((k) => k.spec.id);
-      return { id: n.id, name: n.name, pos: n.pos, size: n.size, ...(n.indoor ? { indoor: true as const } : {}), bays: n.bays, occupants, ...(occupants[0] ? { occupant: occupants[0] } : {}), charging: home.some((k) => k.state!.battery < 100), online: true, ...(n.video ? { video: true } : {}) };
+      return { id: n.id, name: n.name, pos: n.pos, size: n.size, ...(n.indoor ? { indoor: true as const } : {}), bays: n.bays, occupants, ...(occupants[0] ? { occupant: occupants[0] } : {}), ...this.placed(n.id, home.some((k) => k.state!.battery < 100)), ...(n.video ? { video: true } : {}) };
     });
   }
+  private placed(id: string, low: boolean): Pick<Nest, "charging" | "online" | "places"> {
+    const places = this.places?.(id, this.now);
+    return places ? { charging: places.some((p) => p.charging), online: places.some((p) => p.online), places } : { charging: low, online: true };
+  }
+  /** On their way to their nest, for its landing light. */
+  coming(): { nest: string; bay: number; shortId: number }[] { return [...this.known.values()].filter((k) => k.state?.mode === "return" || k.state?.mode === "landing").map((k) => ({ nest: k.spec.nest, bay: k.spec.bay, shortId: k.spec.shortId })); }
   setDuty(id: string, pct: number): void { const s = this.sentinels.find((x) => x.id === id); if (s) s.dutyPct = pct; }
   sentinelList(): Sentinel[] { return this.sentinels; }
   /** Routes with the drones on them now, so the panel can show who patrols what. */

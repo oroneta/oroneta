@@ -207,6 +207,30 @@ test("gateway: a real Centinela signs in with its token, and orders and states g
     c.ws.close(); assert.ok(await wait(() => !g.app.bandada.sentinelList().find((s) => s.id === "CN-06")!.online));
   } finally { await g.stop(); }
 });
+test("a real nest signs in with its token, says how it is, and hears who is coming", async () => {
+  const secret = randomBytes(24).toString("base64url"), tower = randomBytes(24).toString("base64url"), g = await serve(settings({ centinelas: { "CN-06": tower }, nests: { "NI-06/2": secret }, auto: true }));
+  const nest = () => g.app.bandada.nests().find((n) => n.id === "NI-06")!, place = () => nest().places![0]!;
+  try {
+    assert.equal(await ws(g.port, "/api/nest", { authorization: "Bearer nope" }), 401);
+    assert.equal(await ws(g.port, "/api/nest", { authorization: `Bearer ${tower}` }), 401, "the token of a tower is not that of a nest");
+    assert.equal(await ws(r.port, "/api/nest", { authorization: `Bearer ${secret}` }), 404, "not with the simulator");
+    assert.deepEqual([nest().online, place()], [false, { bay: 1, online: false, charging: false, fault: false }]);
+    const c = await ws(g.port, "/api/nest", { authorization: `Bearer ${secret}` }); assert.ok(typeof c !== "number");
+    const say = (m: object) => c.ws.send(JSON.stringify({ t: "nest", state: "charge", reason: 0, ...m }));
+    c.ws.send("rubbish"); say({ state: "party" }); say({ amps: 900 }); await new Promise((x) => setTimeout(x, 100)); assert.equal(place().online, false, "rubbish is not a sign of life");
+    say({ model: "QN060", drone: 7, volts: 24.1, amps: 7.4, contactMohm: 32, stripC: 31, boardC: 38 });
+    assert.ok(await wait(() => place().charging)); assert.deepEqual(place(), { bay: 1, online: true, charging: true, fault: false, shortId: 7, amps: 7.4 }); assert.ok(nest().online && nest().charging);
+    say({ state: "fault", reason: 20 }); assert.ok(await wait(() => place().fault)); assert.equal(place().why, "A strip switch is broken"); assert.equal(nest().charging, false);
+    /* The drone of that place flies home: its landing light. The other places have nobody to tell. */
+    const d = g.app.world.drones.find((x) => x.nest === "NI-06" && x.bay === 1)!, t = await ws(g.port, "/api/centinela", { authorization: `Bearer ${tower}` }), [lat, lon] = g.app.world.frame.toLatLon({ x: -300, y: 300 });
+    assert.ok(typeof t !== "number");
+    t.ws.send(JSON.stringify({ t: "rx", type: TYPE.state, hex: toHex(encodeState({ shortId: d.shortId, mode: "return", battery: 40, lat, lon, alt: 40, speed: 8, direction: 0 })), hops: 1, snr: 9, layer: "bandada", ms: 20, at: Date.now(), auth: true }));
+    assert.ok(await wait(() => c.got.length > 0)); assert.deepEqual(c.got[0], { t: "expect", drone: d.shortId, s: 60 });
+    c.ws.close(); assert.ok(await wait(() => !place().online));
+    t.ws.close();
+    await assert.rejects(serve(settings({ centinelas: { "CN-06": tower }, nests: { "NI-06/9": secret } })), /no landing place/);
+  } finally { await g.stop(); }
+});
 test("moving by steps over HTTP: who may, what is checked, and what a refusal carries", async () => {
   const at = () => r.app.bandada.drones().find((d) => d.id === "mini-5")!, post = (p: string, body: unknown, role: Role = "operator") => call("POST", `/api/drones/mini-5/${p}`, { token: token[role], body });
   for (const [m, p] of [["GET", "steps"], ["POST", "step"], ["POST", "give-back"]] as const) { assert.equal((await call(m, `/api/drones/mini-5/${p}`)).status, 401); assert.equal((await call(m, `/api/drones/mini-5/${p}`, { token: token.viewer, ...(m === "POST" ? { body: { move: "up" } } : {}) })).status, 403); }

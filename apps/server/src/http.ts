@@ -15,6 +15,7 @@ import { z } from "zod";
 import type { App } from "./app.ts";
 import { Refused } from "./bandada.ts";
 import type { Gateway } from "./gateway.ts";
+import type { Nests } from "./nests.ts";
 import { ONE_TIME_MS, oneTime, weak } from "./people.ts";
 import { address, base32 } from "./second.ts";
 import { type From, Limiter, type Session, type Store } from "./store.ts";
@@ -52,7 +53,7 @@ export function isLocal(ip: string): boolean {
 }
 
 export interface Remote { sessionHours: number; idleMin: number }
-export interface HttpOptions { app: App; store: Store; speed: number; sessionHours: number; remote: Remote; origins: string[]; dist: string; gateway?: Gateway; log(actor: string, action: string, detail: Record<string, unknown>): void }
+export interface HttpOptions { app: App; store: Store; speed: number; sessionHours: number; remote: Remote; origins: string[]; dist: string; gateway?: Gateway; nests?: Nests; log(actor: string, action: string, detail: Record<string, unknown>): void }
 class Bad extends Error { readonly status: number; readonly more: Record<string, unknown>; constructor(status: number, message: string, more: Record<string, unknown> = {}) { super(message); this.status = status; this.more = more; } }
 /** Requests that the panel makes by itself. They do not mean that somebody is there. */
 const BY_ITSELF = /^(GET \/api\/(snapshot|session|drones\/[^/]+\/steps)|POST \/api\/live-ticket)$/;
@@ -340,6 +341,13 @@ export class Http {
       if (!g) return refuse("404 Not Found");
       if (!id) return refuse("401 Unauthorized");
       this.wss.handleUpgrade(req, socket, head, (ws) => { ws.on("error", () => {}); this.o.log(id, "Centinela connected", {}); g.attach(id, ws); });
+      return;
+    }
+    if (url.pathname === "/api/nest" && !remote) {
+      const n = this.o.nests, id = n?.who(this.bearer(req));
+      if (!n) return refuse("404 Not Found");
+      if (!id) return refuse("401 Unauthorized");
+      this.wss.handleUpgrade(req, socket, head, (ws) => { ws.on("error", () => {}); const [nest = "", bay] = id.split("/"); this.o.log(nest, "Nest connected", { place: Number(bay) + 1 }); n.attach(id, ws, () => this.o.app.now); });
       return;
     }
     if (url.pathname !== "/api/live") return refuse("404 Not Found");

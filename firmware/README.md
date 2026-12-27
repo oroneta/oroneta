@@ -54,7 +54,7 @@ Losing the link **never** makes it land where it is.
 | Battery at what the way back needs, plus the reserve: 25 %, or 30 % if its charge board said that it is under 5 C | Returns |
 | Goes out of the fence, or into a no-fly zone | Returns |
 | A pilot takes the sticks | Ave leaves the drone alone. It refuses orders with result 6 until the flight mode is back to one of its own. It tells the server at once, with [`pilot`](../spec/TRINO.md#state-aris-data) in its state |
-| Its cells reach 43 C (`hot_cells_c` 40, only the Micro) | Returns |
+| Its cells reach 43 C (`hot_cells_c` 40, only the Nano and the Micro) | Returns |
 | 45 s on the ground (`rest_s`, only the Micro) | Switches off camera, video and GNSS. The radio of the orders stays on. An order to fly wakes it up: it answers 7, with the seconds to wait |
 | The camera sees something | Sends an ALERT. It **never** changes the flight |
 
@@ -75,7 +75,7 @@ The no-fly zones and the list are part of the [configuration](ave/drone.example.
 
 ### How it lands on its nest
 
-For a drone with the infrared sensor that looks down (`nest_target`, Micro and Mini). The nest has a [beacon](../hardware/INTERFACES.md#nest-and-feet) of five points.
+For a drone with the infrared sensor that looks down (`nest_target`, Nano, Micro and Mini). The nest has a [beacon](../hardware/INTERFACES.md#nest-and-feet) of five points.
 
 | Step | |
 |---|---|
@@ -90,6 +90,23 @@ For a drone with the infrared sensor that looks down (`nest_target`, Micro and M
 * If Ave stops, ArduPilot lands where the GNSS says: some metres from the nest are possible.
 * **The program that reads the sensor is not written yet.** It gives Ave a line: `target X Y METRES AGE_MS`. It has to throw away the points that do not blink with the beacon.
 * Without `nestSensor` in the site, the installer leaves all this off, and the drone lands with its GNSS.
+
+### Open rings
+
+The Nano has rings round its propellers and nothing above them. [`rings.lua`](../tools/provision/rings.lua) runs inside ArduCopter, so it also works when a pilot flies or Ave has stopped. The installer writes it, its limits and its checksum. **Without it, or with another version, ArduPilot does not arm.**
+
+| Case | It does |
+|---|---|
+| A push of more than 30 m/s2 that does not come from the propellers: about 0.5 m/s against a wall | Motors off at once. The drone falls |
+| It leans more than 40 degrees for 0.1 s. ArduPilot may lean it 20 at most | Motors off |
+| After either of them | The motors stay off until a person looks at it and restarts it. Ave asks again while it takes off, and is refused |
+| Its sensor does not see the ground at 6 cm or less, it leans, or it trembles: somebody holds it | No motors |
+| Less than 10 s on the floor, still | No motors: time to take the hand away |
+| Somebody lifts it while the motors turn slowly | Motors off |
+
+* ArduCopter's own crash check stays on. Alone it is not enough: [what it did](SITL.md#open-rings).
+* **It does not see a hand.** A hand that comes from above in flight is only noticed when it touches. Keep everybody at arm's length.
+* All the limits are assumed. [What only a real flight can prove](SITL.md#open-rings).
 
 ### How it moves
 

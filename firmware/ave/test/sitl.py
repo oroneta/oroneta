@@ -17,11 +17,11 @@ from centinela import BEACON, HOME, ORDER, REPLY, ROUTE, Frames, crc16, frame, s
 
 ME, TOWER = bytes([2, 0, 0, 0, 0, 77]), bytes([2, 0, 0, 0, 0, 1])
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[3] / "tools/provision"))
-from provision import CAPACITY_MAH, FLEET, battery_levels, home_speed, return_speed
+from provision import CAPACITY_MAH, FLEET, RINGS_LUA, battery_levels, home_speed, return_speed, rings_parm
 NEW = "QN060"                                                   # the Mini of mini.json: the new one, with its code of today
 LAT, LON = 394500000, -3200000
 MODES = {0: "STABILIZE", 3: "AUTO", 4: "GUIDED", 5: "LOITER", 6: "RTL", 9: "LAND", 17: "BRAKE", 21: "SMART_RTL"}
-CRC = {0: 50, 1: 124, 2: 137, 22: 220, 23: 168, 24: 24, 33: 104, 40: 230, 44: 221, 46: 11, 47: 153, 51: 196, 73: 38, 76: 152, 77: 143, 20: 214, 253: 83, 108: 32}
+CRC = {0: 50, 1: 124, 2: 137, 22: 220, 23: 168, 24: 24, 33: 104, 132: 85, 40: 230, 44: 221, 46: 11, 47: 153, 51: 196, 73: 38, 76: 152, 77: 143, 20: 214, 253: 83, 108: 32}
 ACK = {0: "accepted", 1: "refused for now", 2: "denied", 3: "not supported", 4: "failed", 5: "in progress"}
 IMAGE, CONTAINER = "oroneta/debian12-amd64:sitl", "oroneta-sitl"
 copter, log_file = None, None
@@ -635,14 +635,18 @@ class Sensor:
     AHEAD, RIGHT = 0, -0.078
 
     def __init__(self, r):
-        self.write, self.on, self.true, self.wait, self.bias, self.seen, self.n = r.ave.stdin, True, None, collections.deque(), (0, 0), 0, 0
+        self.gap, self.last = 0, time.monotonic()
+        self.write, self.on, self.true, self.wait, self.bias, self.seen, self.n, self.leans = r.ave.stdin, True, None, collections.deque(), (0, 0), 0, 0, []
 
     def crooked(self):
         a = random.uniform(0, 2 * math.pi)
         self.bias = self.BIAS * math.cos(a), self.BIAS * math.sin(a)
 
     def see(self, lean, amsl, lat, lon):
+        self.gap, self.last = max(self.gap, time.monotonic() - self.last), time.monotonic()
         roll, pitch, yaw = lean
+        if 0.5 < amsl - 5 < 3:
+            self.leans.append(math.degrees(math.hypot(roll, pitch)))
         self.true = ((lat - LAT) * 0.0111319, (lon - LON) * 0.0111319 * math.cos(math.radians(LAT / 1e7)), amsl - 5, math.degrees(yaw))
         n, e, z = -self.true[0], -self.true[1], self.true[2] + self.UP
         x, y = n * math.cos(yaw) + e * math.sin(yaw), -n * math.sin(yaw) + e * math.cos(yaw)
@@ -667,8 +671,8 @@ class Sensor:
 
 
 LANDINGS = int(os.environ.get("LANDINGS", 30))
+STALL_S = 0.3                                                   # Ave uses a real clock: for it, a computer that stops for longer is a lost beacon. That landing does not count, for good or for bad
 CAPTURE_MM, TURN = 160, 15                                      # of the feet on the strips of Nest S. hardware/INTERFACES.md
-OLD_MM = 31                                                     # the first Nest S, with cones
 
 
 def landings(wind, gnss):
@@ -683,7 +687,9 @@ def landings(wind, gnss):
         r.run(3)
         assert s.true, "the simulator does not say where the drone is"
         here = (0.0, 0.0)
-        for k in range(LANDINGS):
+        for k in range(2 * LANDINGS):
+            if sum(gap <= STALL_S for *_, gap in rows) == LANDINGS:
+                break
             s.crooked()
             c.set_battery(95)
             a = random.uniform(0, 2 * math.pi)
@@ -697,22 +703,27 @@ def landings(wind, gnss):
                 c.set_param("SIM_GPS1_GLTCH_Y", now[1] / 111319 / 0.7722)
                 r.run(1)
             here, t0 = there, c.boot
-            r.tries, seen = 0, s.seen
+            r.tries, seen, s.leans, s.gap = 0, s.seen, [], 0
             r.order(3)
             r.run(300, lambda: not c.armed)
             r.run(2)
             miss, turn = math.hypot(*s.true[:2]) * 1000, abs((s.true[3] - 20 + 90) % 180 - 90)
-            rows.append((miss, turn, r.tries))
+            rows.append((miss, turn, r.tries, s.gap))
             y = math.radians(s.true[3])
             ahead, right = 1000 * (s.true[0] * math.cos(y) + s.true[1] * math.sin(y)), 1000 * (s.true[1] * math.cos(y) - s.true[0] * math.sin(y))
-            log(f"landing {k + 1}: {miss:.0f} mm from the centre ({ahead:.0f} ahead, {right:.0f} right), {turn:.1f} degrees, {r.tries} times up again, {c.boot - t0:.0f} s, {s.seen - seen} sightings")
+            log(f"landing {k + 1}: {miss:.0f} mm from the centre ({ahead:.0f} ahead, {right:.0f} right), {turn:.1f} degrees, {r.tries} times up again, {c.boot - t0:.0f} s, {s.seen - seen} sightings, leans {sum(s.leans) / max(1, len(s.leans)):.1f} degrees against the wind in the last 3 m, longest stop of the computer {s.gap:.2f} s{' DOES NOT COUNT' if s.gap > STALL_S else ''}")
         c.set_param("SIM_WIND_SPD", 0)
-        good = [m <= CAPTURE_MM and t <= TURN for m, t, _ in rows]
-        safe = [m > 5000 for m, *_ in rows]                     # the safe place is 10 m away
-        d = sorted(m for (m, *_), g in zip(rows, good) if g) or [0]
-        log(f"RESULT      {len(rows)} landings: {sum(good)} inside {CAPTURE_MM} mm and {TURN} degrees, {sum(safe)} in the safe place, {len(rows) - sum(good) - sum(safe)} beside the nest. On the nest: half within {d[len(d) // 2]:.0f} mm, all within {d[-1]:.0f}. "
-            f"{sum(m <= OLD_MM for m, *_ in rows)} inside the {OLD_MM} mm of the first design. {sum(t > 0 for *_, t in rows)} needed more than one try. Turned {max(t for _, t, _ in rows):.1f} degrees at most")
-        assert all(g or s for g, s in zip(good, safe)), "it landed beside its nest"
+        def result(name, rows):
+            good = [m <= CAPTURE_MM and t <= TURN for m, t, *_ in rows]
+            safe = [m > 5000 for m, *_ in rows]                 # the safe place is 10 m away
+            d = sorted(m for (m, *_), g in zip(rows, good) if g) or [0]
+            log(f"{name:12}{len(rows)} landings: {sum(good)} inside {CAPTURE_MM} mm and {TURN} degrees, {sum(safe)} in the safe place, {len(rows) - sum(good) - sum(safe)} beside the nest. On the nest: half within {d[len(d) // 2]:.0f} mm, all within {d[-1]:.0f}. "
+                f"{sum(g and not n for g, (_, _, n, _) in zip(good, rows))} on the nest at the first try, {sum(n for _, _, n, _ in rows)} times up again in all. Turned {max((t for (_, t, *_), g in zip(rows, good) if g), default=0):.1f} degrees at most")
+            return all(g or s for g, s in zip(good, safe))
+        fair = [x for x in rows if x[3] <= STALL_S]
+        well = result("ALL", rows), result("RESULT", fair)
+        assert all(well), "it landed beside its nest"
+        assert len(fair) == LANDINGS, f"only {len(fair)} landings count: the computer was too busy"
     many.__doc__, many.__name__ = f"{LANDINGS} landings on the Nest: wind {wind} m/s with gusts, GNSS up to {gnss} m wrong", f"landings_{wind}_{gnss:g}".replace(".", "_")
     return many
 
@@ -734,6 +745,169 @@ def no_beacon(r):
         log(f"beacon off at {off_at if off_at < 50 else 'all times'}: {r.tries} times up, never lower than {low:.1f} m over the nest, and it landed {math.hypot(*s.true[:2]):.1f} m from it")
         assert abs(math.hypot(*s.true[:2]) - 10) < 3 and low > 0.8, "it did not go to the safe place"
         r.run(3)
+
+
+# ---- open rings: tools/provision/rings.lua, inside ArduCopter ----
+
+class Lidar:
+    """The sensor that looks down, by MAVLink. held: this much higher than its feet say, because somebody has it in the hand"""
+    def __init__(self, r):
+        self.c, self.held, self.tilt, self.high, self.floor = r.copter, 0, 0, 0, None
+        r.copter.sensor = self
+        r.copter.write(r.copter.pack(76, struct.pack("<7fHBBB", 108, 20000, 0, 0, 0, 0, 0, 511, 1, 1, 0)))
+
+    def see(self, lean, amsl, lat, lon):
+        self.floor = amsl if self.floor is None else self.floor           # it starts on its feet
+        self.tilt, self.high = math.degrees(math.acos(math.cos(lean[0]) * math.cos(lean[1]))), amsl - self.floor
+        cm = round(100 * (max(0, self.high) + 0.01 + self.held))
+        self.c.write(self.c.pack(132, struct.pack("<IHHHBBBB", int(self.c.boot * 1000), 2, 600, min(cm, 601), 0, 0, 25, 0)))
+
+
+def arm(r):
+    """Orders the motors as any ground station does, without Ave. True if they turn"""
+    r.copter.write(r.copter.pack(76, struct.pack("<7fHBBB", 1, 0, 0, 0, 0, 0, 0, 400, 1, 1, 0)))
+    r.run(2)
+    return r.copter.armed
+
+
+def hurt(r, what, seconds=8, **params):
+    """Pushes or turns the drone, and says after how long the motors stop. None: they do not"""
+    c = r.copter
+    tilt, stop = [0], lambda: tilt.append(c.sensor.tilt) or not c.armed or any("motors off" in s for s in c.said[was:])
+    for name, v in params.items():
+        c.set_param("SIM_" + name, v)
+    t0, was = time.monotonic(), len(c.said)
+    try:
+        r.run(seconds, stop)
+        t, high = time.monotonic() - t0, c.sensor.high
+        r.run(3, lambda: not c.armed)                           # its heartbeat comes once a second
+    except AssertionError:
+        t, high = None, c.sensor.high
+    log(f"{what}: {'the motors go on' if t is None else f'motors off after {t:.2f} s, from the order to the simulator until the autopilot says it'}, {max(tilt):.0f} degrees at most, {high:.1f} m high. {[s for s in c.said[was:] if 'Rings' in s or 'Crash' in s]}")
+    return t
+
+
+def stays_off(r):
+    """After that, Ave and any other cannot switch the motors on again"""
+    r.run(25)
+    assert not r.copter.armed and not arm(r) and any("Check, restart" in s for s in r.copter.said), "the motors can turn again"
+
+
+def held(r):
+    """In a hand, trembling, or lifted with the motors on: no take-off. On the floor, still: it flies"""
+    r.copter.sensor = s = Lidar(r)
+    s.held = 0.8
+    r.run(5)
+    r.go(1000, 0, 5)
+    for _ in range(50):                                         # Ave asks for 45 s
+        r.run(1)
+        assert not r.copter.armed, "motors on in a hand"
+    assert not arm(r), "motors on in a hand"
+    assert any("not on the ground" in t for t in r.copter.said)
+    s.held = 0
+    r.run(5)
+    s.held = 0.3                                                # and up again before it was on the floor for 10 s
+    r.run(3)
+    s.held = 0
+    r.run(2)
+    assert not arm(r), "motors on when it was just put down"
+    r.run(12)
+    for name in ("SIM_GYR1_BIAS_X", "SIM_GYR2_BIAS_X"):         # the simulator does not let a drone on the floor tremble: its gyroscopes say 6 degrees a second
+        r.copter.set_param(name, 0.1)
+    r.run(1)
+    r.copter.said.clear()
+    assert not arm(r) and any("somebody moves it" in t for t in r.copter.said), "motors on while somebody moves it"
+    for name in ("SIM_GYR1_BIAS_X", "SIM_GYR2_BIAS_X"):
+        r.copter.set_param(name, 0)
+    r.run(20)
+    assert arm(r), "it does not arm on the floor"
+    s.held = 0.5
+    t0 = time.monotonic()
+    r.run(5, lambda: not r.copter.armed)
+    log(f"lifted with the motors turning slowly: off after {time.monotonic() - t0:.2f} s")
+    s.held = 0
+    r.run(12)
+    r.answer(r.go(1000, 0, 5), 1, 60, "arrival")
+    r.order(3)
+    r.home()
+    r.run(12)
+    r.answer(r.go(1000, 0, 5), 1, 60, "a second flight: a normal landing counts as a hit")
+
+
+def up5(r):
+    Lidar(r)
+    r.run(12)
+    r.answer(r.go(1000, 0, 5), 1, 60, "arrival")
+
+
+def hit(r):
+    """A soft touch does nothing. A hard one, 1 m/s against a wall, stops the motors"""
+    up5(r)
+    assert hurt(r, "touch of 0.2 m/s", SHOVE_X=10, SHOVE_TIME=20) is None, "a soft touch stops it"
+    t = hurt(r, "touch of 1 m/s", SHOVE_X=50, SHOVE_TIME=20)
+    assert t is not None and t < 0.5, t
+    stays_off(r)
+
+
+def flies(r):
+    """A Nano flies at 3 m/s with 3 m/s of wind and gusts, brakes, comes home and lands: its script does not touch the motors"""
+    r.copter.sensor = s = Lidar(r)
+    for name, v in (("SIM_WIND_T", 1), ("SIM_WIND_DIR", 0), ("SIM_WIND_SPD", 3), ("SIM_WIND_TURB", 1)):
+        r.copter.set_param(name, v)
+    r.run(12)
+    most, watch = [0], lambda f: (lambda: most.append(s.tilt) or f())
+    for north, east in ((5000, 0), (0, 5000), (5000, 5000)):
+        o = r.go(north, east, 5)
+        r.run(90, watch(lambda: 1 in r.answers.get(o, [])))
+    for _ in range(3):                                          # brakes in the middle of a leg
+        r.go(-5000, 0, 5)
+        r.run(8)
+        r.order(2)
+        t = r.copter.boot + 5
+        r.run(20, watch(lambda: r.copter.boot > t))
+        r.go(5000, 0, 5)
+        r.run(8)
+    log(f"it leans {max(most):.0f} degrees at most")
+    r.answer(r.go(1000, 0, 5), 1, 90, "arrival")                # so near, it does not climb to come home
+    r.order(3)
+    r.run(120, watch(lambda: not r.copter.armed))
+    r.run(2)
+    assert not any("motors off" in t for t in r.copter.said) and r.copter.away() < 5, "the script stops a normal flight"
+    log(f"with the landing, {max(most):.0f} degrees at most")
+    assert max(most) < 30, "too near the limit of 40"
+
+
+def climbing_hit(r):
+    """A hard touch while Ave takes off: Ave orders the motors again, and they stay off"""
+    Lidar(r)
+    r.run(12)
+    r.go(1000, 0, 5)
+    r.run(40, lambda: r.copter.sensor.high > 0.8)
+    t = hurt(r, "touch of 1 m/s in the take-off", SHOVE_Y=50, SHOVE_TIME=20)
+    assert t is not None and t < 0.5, t
+    stays_off(r)
+
+
+def tilt(r):
+    """A motor fails: it goes over, and the motors stop"""
+    up5(r)
+    t = hurt(r, "a motor fails", ENGINE_MUL=0, ENGINE_FAIL=1)
+    assert t is not None and t < 2, t
+    stays_off(r)
+
+
+def bare(r):
+    """The same without the script: what ArduCopter does by itself"""
+    up5(r)
+    hurt(r, "touch of 1 m/s", SHOVE_X=50, SHOVE_TIME=20)
+    hurt(r, "a motor fails", 40, ENGINE_MUL=0, ENGINE_FAIL=1)
+
+
+def no_script(r):
+    """The script is not in the card: it does not arm"""
+    Lidar(r)
+    r.run(12)
+    assert not arm(r) and any("CRC" in t for t in r.copter.said), r.copter.said[-5:]
 
 
 def beside(p, a, b):
@@ -768,12 +942,14 @@ def climb_first(r):
 
 MINI_CONF = "".join(f"{k} = {v:g}\n" for k, v in (("flight_min", FLEET[NEW]["flight_min"]), ("cruise_ms", FLEET[NEW]["cruise_ms"]), ("max_ms", FLEET[NEW]["max_ms"]), ("return_ms", return_speed(NEW))))     # as the installer writes it
 NEST_CONF = MINI_CONF + f"nest_target = yes\nnest_heading = 20\nsensor_ahead_mm = 0\nsensor_right_mm = -78\nsafe_place = {(LAT + 900) / 1e7:.7f}, {LON / 1e7:.7f}\n"
+NANO_CONF = "".join(f"{k} = {v:g}\n" for k, v in (("cruise_ms", FLEET["QN020"]["cruise_ms"]), ("max_ms", FLEET["QN020"]["max_ms"]), ("return_ms", return_speed("QN020"))))
 GROUPS = {"land-calm": (NEST_CONF, (landings(0, 0),)), "land-wind": (NEST_CONF, (landings(8, 0),)), "land-gnss": (NEST_CONF, (landings(8, 1.5),)), "land-worst": (NEST_CONF, (landings(12, 2.5),)), "land-blind": (NEST_CONF, (no_beacon,)),
           "flight": ("", (takeoff_go, fence, hold, look, route, back)), "link": ("", (link_loss,)), "link-often": ("", (link_often,)), "battery": (BATTERY_CONF, (low_battery,)),
           "zone": (ZONE_CONF, (load_fence, zone_refused, behind, around)), "zone-battery": (ZONE_CONF + "flight_min = 8\n", (load_fence, around_battery)), "alone": (ZONE_CONF, (load_fence, behind, ave_dies)), "climb": ("", (climb_first, back)), "level": ("", (last_barrier,)), "reserved": ("", (reserved,)),
-          "wind": (MINI_CONF, (windy_home,)), "wind-alone": (MINI_CONF, (windy_alone,))}
+          "wind": (MINI_CONF, (windy_home,)), "wind-alone": (MINI_CONF, (windy_alone,)),
+          "rings-fly": (NANO_CONF, (flies,)), "rings-held": ("", (held,)), "rings-hit": ("", (hit,)), "rings-climb": ("", (climbing_hit,)), "rings-tilt": ("", (tilt,)), "rings-bare": ("", (bare,)), "rings-lost": ("", (no_script,))}
 MINI = ("land-calm", "land-wind", "land-gnss", "land-worst", "land-blind", "level", "wind", "wind-alone")                              # with the drone of mini.json
-NEEDS_REAL = (*(f for g in GROUPS if g.startswith("land-") for f in GROUPS[g][1]), last_barrier, windy_home, windy_alone, low_battery, around_battery, ave_dies)
+NEEDS_REAL = (*(f for g in GROUPS if g.startswith("land-") for f in GROUPS[g][1]), last_barrier, windy_home, windy_alone, low_battery, around_battery, ave_dies, flies, held, hit, climbing_hit, tilt, bare, no_script)
 
 
 def params_exist(r):
@@ -827,14 +1003,18 @@ def container(binary):
     start = "cp /arducopter ac && chmod 700 ac && sleep 7200"
     subprocess.run(["docker", "run", "-d", "--rm", "--pull", "never", "--platform", "linux/amd64", "--name", CONTAINER, "--network", "none", "--memory", "1500m", "--cap-drop", "ALL", "--security-opt", "no-new-privileges",
                     "--read-only", "--tmpfs", "/run/sitl:uid=1000,exec", "--user", "1000", "-w", "/run/sitl", "-v", f"{pathlib.Path(binary).resolve()}:/arducopter:ro", "-v", f"{here.with_name('copter.parm')}:/copter.parm:ro", "-v", f"{here.with_name('sitl.parm')}:/sitl.parm:ro",
-                    "-v", f"{here.with_name('mini.json')}:/mini.json:ro", "-v", f"{here.with_name('mini.parm')}:/mini.parm:ro",
+                    "-v", f"{here.with_name('mini.json')}:/mini.json:ro", "-v", f"{here.with_name('mini.parm')}:/mini.parm:ro", "-v", f"{RINGS_LUA}:/rings.lua:ro",
                     IMAGE, "bash", "-c", start], check=True, stdout=subprocess.DEVNULL)
     time.sleep(3)
 
 
 def simulator(i):
-    mini = list(GROUPS)[i] in MINI
-    subprocess.run(["docker", "exec", "-d", CONTAINER, "bash", "-c", f"mkdir {i}; cd {i}; cp /mini.json .; exec ../ac --model +{':mini.json' if mini else ''} --speedup 1 --defaults /copter.parm,/sitl.parm{',/mini.parm' if mini else ''} --home {LAT / 1e7},{LON / 1e7},5,0 -I{i} >log 2>&1"], check=True)
+    name = list(GROUPS)[i]
+    mini, rings = name in MINI, name.startswith("rings-")
+    # The parameters that the installer writes for a Nano, and its sensor that looks down. Without the script, only in the case that wants it
+    parm = "".join(f"{k} {v}\n" for k, v in [("RNGFND1_TYPE", 10), ("RNGFND1_ORIENT", 25), ("RNGFND1_MIN", 0.02), ("RNGFND1_MAX", 6), *(rings_parm("QN020") if name != "rings-bare" else [])]) if rings else ""
+    script = "mkdir scripts; cp /rings.lua scripts/;" if rings and name not in ("rings-bare", "rings-lost") else ""
+    subprocess.run(["docker", "exec", "-d", CONTAINER, "bash", "-c", f"mkdir {i}; cd {i}; cp /mini.json .; printf '{parm}' >rings.parm; {script} exec ../ac --model +{':mini.json' if mini else ''} --speedup 1 --defaults /copter.parm,/sitl.parm{',/mini.parm' if mini else ''}{',rings.parm' if rings else ''} --home {LAT / 1e7},{LON / 1e7},5,0 -I{i} >log 2>&1"], check=True)
     time.sleep(5)
 
 

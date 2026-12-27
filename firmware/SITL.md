@@ -12,7 +12,7 @@ ArduPilot SITL is the code of the autopilot with simulated motors, sensors and a
 | Simulated drone | The `+` quadcopter of ArduPilot, without wind. In `level`, `wind` and `wind-alone`, one with the calculated mass, speed and consumption of the Mini QN060, and 12 m/s of wind |
 
 ```bash
-make sitl SITL=/path/to/arducopter                                       # every group, about 70 minutes, one by one
+make sitl SITL=/path/to/arducopter                                       # every group, about 2 hours, two at a time
 python3 ave/test/sitl.py build/ave_san --bin /path/to/arducopter --only zone      # one
 ```
 
@@ -47,20 +47,58 @@ A Mini comes home and lands on Nest S with the infrared sensor. [How it lands](R
 
 The nest needs the drone within **160 mm** of the centre, and turned by **15 degrees** at most.
 
-| Case | GNSS wrong by up to | Landings | On the nest | Furthest from the centre |
-|---|---|---|---|---|
-| `land-calm` | 0 | 15 | 15 | 38 mm |
-| `land-wind` | 0 | 15 | 15 | 38 mm |
-| `land-gnss` | 1.5 m | 15 | 15 | 45 mm |
-| `land-worst` | 2.5 m | 15 | 15 | 36 mm |
-| `land-blind`: beacon off from the start, or at 2 m | 0 | 2 | None, as it has to be | It tried three times and landed on the safe place, 10 m away |
+Flown in the night of 26 December 2026. 30 landings that count for each case.
 
-* **These landings had little wind near the ground.** The simulator weakens it below 60 m: of 8 and 12 m/s, about 2.5 and 4 were left at 6 m of height. The test now asks for all the wind down to the ground (`SIM_WIND_T` 1), and has to be flown again, with 30 landings for each case.
+| Case | Wind, with gusts | GNSS wrong by up to | On the nest | At the first try | Safe place | Furthest from the centre | Turned, at most |
+|---|---|---|---|---|---|---|---|
+| `land-calm` | 0 | 0 | 30 of 30 | 30 | 0 | 38 mm | 1.1 degrees |
+| `land-wind` | 8 m/s | 0 | 30 of 30 | 30 | 0 | 45 mm | 1.8 degrees |
+| `land-gnss` | 8 m/s | 1.5 m | 30 of 30 | 30 | 0 | 38 mm | 1.0 degrees |
+| `land-worst` | 12 m/s | 2.5 m | 30 of 30 | 29. One went up again once | 0 | 38 mm | 1.0 degrees |
+| `land-blind`, flown before: beacon off from the start, or at 2 m | 0 | 0 | None of 2, as it has to be | 0 | 2, after three tries | 10 m away | |
+
+* **All the wind down to the ground** (`SIM_WIND_T` 1). By itself, the simulator leaves a third of it at 6 m. Checked in the drone: it leans about 4.5 degrees at 8 m/s and 7 at 12 m/s, down to the deck.
+* **A landing does not count, good or bad, if the computer stopped for more than 0.3 s.** Ave uses a real clock, and takes that for a lost beacon. The rule was written before these flights. The log has all of them.
+* **17 did not count**: 5 in `land-calm`, 11 in `land-gnss`, 1 in `land-worst`. The Mac was busy with other work. All 17 also landed on the nest, at 38 mm at most, but 6 of them went up again once. **With them: 137 of 137 on the nest, 130 at the first try, 95 %.** The clock of the simulator went at 0.987 to 0.999 of a real one.
+* **The design counts on 96 % at the first try for a Mini in 8 m/s.** Here it was 60 of 60 in the two cases with that wind. That agrees with 96 % and does not prove it: with 60 landings, the true figure can be as low as 95 %.
 * The simulator says where the drone is in steps of 11 mm.
 * Not tried: the real sensor, the sun and its reflections, rain, a dirty beacon, the wash of the propellers near the deck, the Micro.
 
 ```bash
-LANDINGS=30 python3 ave/test/sitl.py build/ave_san --bin /path/to/arducopter --only land-calm,land-wind,land-gnss,land-worst --jobs 4
+LANDINGS=30 python3 ave/test/sitl.py build/ave_san --bin /path/to/arducopter --only land-calm,land-wind,land-gnss,land-worst --jobs 2
+```
+
+## Open rings
+
+The Nano, with [its script](README.md#open-rings) and the parameters that `tools/provision` writes. The simulated drone is the standard one, not a Nano, with GNSS. The test plays the sensor that looks down. 27 December 2026.
+
+| Group | What | ArduCopter alone (`rings-bare`) | With the script |
+|---|---|---|---|
+| `rings-hit` | A soft push, 0.2 m/s | | Goes on flying |
+| | A hard one, 1 m/s in 20 ms, in flight | Goes on flying | Order to stop in 0.05 s. It falls |
+| `rings-climb` | The same while Ave takes off | | 0.10 s. Ave orders the motors again, and they stay off |
+| `rings-tilt` | A motor fails, 5 m high | **Falls over and does not stop the motors in 40 s**, also on the floor | 0.35 s, at 67 degrees |
+| `rings-held` | In a hand, 0.8 m high, with an order to fly | | No motors |
+| | Just put down, or trembling at 6 degrees a second | | No motors |
+| | Lifted while the motors turn slowly | | Motors off |
+| | On the floor, still | | Flies, lands, and can fly again |
+| `rings-fly` | 3 m/s with 3 m/s of wind and gusts, braking three times | | It leans 20 degrees at most, and the script does nothing |
+| `rings-lost` | The script is not in the card | | It does not arm |
+
+* The crash check of ArduCopter waits for 2 s of tilt without acceleration. A drone that bounces on the floor does not give it that. Its vibration failsafe changes how it flies, and does not stop the motors. It has no check for a person who holds it.
+* The times are to the order, not to a propeller that stands still.
+
+**Only a real drone can prove:**
+
+* That the shaking of its own propellers never looks like a touch, and what a real wall gives. 30 m/s2 is assumed. First in a net, on a cord, with the log.
+* How long a propeller turns after the order.
+* What its sensor says on its feet, over a Nest and over a dark or shiny floor. Under 2 cm it may say nothing: then the drone does not arm.
+* That a steady hand trembles more than 2 degrees a second. A hand under the sensor looks like a floor: then only this is left, and the 10 s.
+* That the program keeps its pace in the real autopilot, and that its card does not come loose.
+* All of it without GNSS.
+
+```bash
+python3 ave/test/sitl.py build/ave_san --bin /path/to/arducopter --only rings-fly,rings-held,rings-hit,rings-climb,rings-tilt,rings-bare,rings-lost --jobs 2
 ```
 
 ## What it found, and is now corrected in Ave
@@ -108,7 +146,7 @@ ArduPilot's own, for when Ave does nothing. `tools/provision` writes them for ea
 
 | Model | Low: comes home | Critical: comes down where it is | Low is enough from | Speed home |
 |---|---|---|---|---|
-| Nano | 23 % | 9 % | 220 m | 5 m/s |
+| Nano | 23 % | 6 % | 480 m | 5 m/s |
 | Micro | 23 % | 11 to 12 % | 190 to 270 m | 10 m/s |
 | Mini (QN060) | 23 % | 6 to 7 % | 1850 to 2110 m | 10 m/s |
 | Plus | 23 % | 6 % | 2140 to 2240 m | 8 m/s |
@@ -133,7 +171,7 @@ ArduPilot's own, for when Ave does nothing. `tools/provision` writes them for ea
 
 ## Not tried
 
-* Wind, except in `level`, `wind` and `wind-alone`. Gusts. A wrong position, a bad compass, a motor that fails.
+* Wind, except in `level`, `wind`, `wind-alone`, `rings-fly` and the landings. Gusts. A wrong position, a bad compass, a motor that fails.
 * The real weight, speed and consumption of any Oroneta drone.
 * A return from below the lowest height, and landing in a place that is not the nest.
 * Other versions of ArduCopter. After changing it, all this has to run again.

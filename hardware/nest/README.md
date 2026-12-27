@@ -10,13 +10,13 @@ Where a drone lands and charges. Sizes S and M have a flat deck of twelve or thi
 
 | Size | For | Deck | Foot may miss by | Mass | Parts, one unit | Check |
 |---|---|---|---|---|---|---|
-| S | Nano, Micro, Mini | **flat strips** | 160 mm | 8.5 kg | 767 EUR | PASS |
-| M | Plus | **flat strips** | 160 mm | 13.5 kg | 999 EUR | PASS |
+| S | Nano, Micro, Mini | **flat strips** | 160 mm | 8.5 kg | 797 EUR | PASS |
+| M | Plus | **flat strips** | 160 mm | 13.5 kg | 1029 EUR | PASS |
 | L | Pro | cones, strips planned | 85 mm | 11.1 kg | 911 EUR | PASS |
 
 `python nest/model.py S all`, or `M all`, makes the flat deck from `flat.py`. The same with L makes the cones.
 
-**Indoors, for the Nano: the same Nest S, about 725 EUR.** It needs no antenna on a post with its cable, and no sealing against weather. The video module then uses its own small antenna. The deck and the rest are the same.
+**Indoors, for the Nano: the same Nest S, about 755 EUR.** It needs no antenna on a post with its cable, and no sealing against weather. The video module then uses its own small antenna. The deck and the rest are the same.
 
 ## Why a flat deck
 
@@ -151,7 +151,7 @@ Files: `dxf/base_plate_3mm.dxf`, `dxf/deck_5mm.dxf`, `dxf/strip_flat_0p8mm.dxf`
 | Part | Pieces | Mass each | Price each |
 |---|---|---|---|
 | Contact strip 37x0.8 mm, 506 mm flat length with the two ends that are folded, brass CW508L, 5 um nickel and 0.5 um hard gold, holes and folds as in the drawing | 12 | 126 g | 9 EUR |
-| Strip switch board: 13 half bridges of 40 V, scan of the foot resistor, voltage of each strip, temperature, fan and beacon | 1 | 60 g | 45 EUR |
+| Strip switch board: 13 half bridges of 40 V, scan of the foot resistor, voltage of each strip, temperature, fan and beacon | 1 | 60 g | 75 EUR |
 | Nest controller: ESP32-S3, all strips off by default, Ethernet | 1 | 60 g | 45 EUR |
 | Pluma ARIS-compatible radio, 868 MHz, 30x30x6 mm, in the controller box | 1 | 5 g | 25 EUR |
 | 868 MHz whip, quarter wave, IP67, with 1 m cable, beside the deck | 1 | 40 g | 12 EUR |
@@ -173,7 +173,7 @@ Files: `dxf/base_plate_3mm.dxf`, `dxf/deck_5mm.dxf`, `dxf/strip_flat_0p8mm.dxf`
 | Part | Pieces | Mass each | Price each |
 |---|---|---|---|
 | Contact strip 47x0.8 mm, 626 mm flat length with the two ends that are folded, brass CW508L, 5 um nickel and 0.5 um hard gold, holes and folds as in the drawing | 13 | 198 g | 13 EUR |
-| Strip switch board: 13 half bridges of 40 V, scan of the foot resistor, voltage of each strip, temperature, fan and beacon | 1 | 60 g | 45 EUR |
+| Strip switch board: 13 half bridges of 40 V, scan of the foot resistor, voltage of each strip, temperature, fan and beacon | 1 | 60 g | 75 EUR |
 | Nest controller: ESP32-S3, all strips off by default, Ethernet | 1 | 60 g | 45 EUR |
 | Pluma ARIS-compatible radio, 868 MHz, 30x30x6 mm, in the controller box | 1 | 5 g | 25 EUR |
 | 868 MHz whip, quarter wave, IP67, with 1 m cable, beside the deck | 1 | 40 g | 12 EUR |

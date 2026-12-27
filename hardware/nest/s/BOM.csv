@@ -7,7 +7,7 @@ logo_inlay,"printed part, ASA white, glued; or white paint",1,0.1,2.0,"own part,
 base_plate,"cut part, aluminium composite panel 3 mm: closes the air box; five drain holes at the tail",1,1109.4,31.64,"own part, dxf/",calculated mass; price is an estimate,made by us,
 fasteners,"modelled screws, inserts and spacers (42 pieces), see README",1,75.2,8.04,generic metric stock,calculated mass; price is an estimate,unknown,any metric supplier
 strip,"Contact strip 37x0.8 mm, 506 mm flat length with the two ends that are folded, brass CW508L, 5 um nickel and 0.5 um hard gold, holes and folds as in the drawing",12,126,9,generic,mass from volume; price is an estimate for 12,to choose,
-switches,"Strip switch board: 13 half bridges of 40 V, scan of the foot resistor, voltage of each strip, temperature, fan and beacon",1,60,45,hardware/INTERFACES.md (own design),"target, board drawn, never built",made by us,
+switches,"Strip switch board: 13 half bridges of 40 V, scan of the foot resistor, voltage of each strip, temperature, fan and beacon",1,60,75,hardware/INTERFACES.md (own design),"parts 66 USD at LCSC in December 2026, board and assembly estimated; drawn, never built",made by us,
 controller,"Nest controller: ESP32-S3, all strips off by default, Ethernet",1,60,45,hardware/INTERFACES.md (own design),"target, board not designed",made by us,
 pluma,"Pluma ARIS-compatible radio, 868 MHz, 30x30x6 mm, in the controller box",1,5,25,hardware/pluma (own design),target,made by us,
 ant868,"868 MHz whip, quarter wave, IP67, with 1 m cable, beside the deck",1,40,12,generic,estimate,unknown,

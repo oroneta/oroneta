@@ -14,4 +14,4 @@ Different printed parts: 4
    logo_inlay x1: [20.0, 13.4, 0.8] mm, 0.1 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=0.46 mm, overhang>45deg=0.0 cm2
 Mass of the modelled parts: 6028 g. Centre of gravity: x=7.6 y=-0.0 z=-12.7 mm
 RESULT: PASS
-Take-off mass (modelled + BOM): 8523 g. Parts cost estimate: 767 EUR
+Take-off mass (modelled + BOM): 8523 g. Parts cost estimate: 797 EUR

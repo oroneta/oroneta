@@ -6,7 +6,7 @@ from .ksym import Library, dump, get, parse
 HERE = os.path.dirname(os.path.abspath(__file__)); SHARED = os.path.dirname(os.path.dirname(HERE)) + "/shared"; ROOT = os.environ["ORO"]          # ORO: folder of the board
 SHARE = os.environ.get("KICAD_SHARE", "/Applications/KiCad/KiCad.app/Contents/SharedSupport")
 LIB = Library(SHARE + "/symbols")
-NAME, SHEET = "", ""
+NAME, SHEET, PAPER = "", "", '"A3"'
 uid = lambda *a: str(uuid.uuid5(uuid.UUID(SHEET), "/".join(map(str, a))))
 C4, R4 = "Capacitor_SMD:C_0402_1005Metric", "Resistor_SMD:R_0402_1005Metric"
 C6 = "Capacitor_SMD:C_0603_1608Metric"
@@ -134,6 +134,6 @@ def end(title, rev, date):
     import shutil; [shutil.copy("%s/3d/%s.step" % (SHARED, m), ROOT + "/lib/3d/") for f, m in MODELS.items() if os.path.exists("%s/lib/oro.pretty/%s.kicad_mod" % (ROOT, f))]; shutil.copy(SHARED + "/oro.kicad_sym", ROOT + "/lib/oro.kicad_sym")
     with open(ROOT + "/sym-lib-table", "w") as fh: fh.write('(sym_lib_table\n  (version 7)\n  (lib (name "oro")(type "KiCad")(uri "${KIPRJMOD}/lib/oro.kicad_sym")(options "")(descr "Oroneta parts"))\n)\n')
     with open("%s/%s.kicad_sch" % (ROOT, NAME), "w", encoding="utf-8") as fh:
-        fh.write('(kicad_sch (version 20231120) (generator "eeschema") (generator_version "8.0")\n(uuid "%s")\n(paper "A3")\n(title_block (title "%s") (date "%s") (rev "%s") (company "Oroneta") (comment 1 "CERN-OHL-S-2.0") (comment 2 "Designed and checked by tools only: never built or measured"))\n(lib_symbols\n%s)\n%s\n(sheet_instances (path "/" (page "1"))))\n' % (
-            SHEET, title, date, rev, "\n".join(dump(s) for s in libs.values()), "\n".join(out)))
+        fh.write('(kicad_sch (version 20231120) (generator "eeschema") (generator_version "8.0")\n(uuid "%s")\n(paper %s)\n(title_block (title "%s") (date "%s") (rev "%s") (company "Oroneta") (comment 1 "CERN-OHL-S-2.0") (comment 2 "Designed and checked by tools only: never built or measured"))\n(lib_symbols\n%s)\n%s\n(sheet_instances (path "/" (page "1"))))\n' % (
+            SHEET, PAPER, title, date, rev, "\n".join(dump(s) for s in libs.values()), "\n".join(out)))
     print(NAME, len([p for p in pos if p[0] != "#"]), "parts")

@@ -22,6 +22,9 @@ def route(B, X0, Y0, grid=.05):
         if t.GetShape() in (pcbnew.PAD_SHAPE_CUSTOM, pcbnew.PAD_SHAPE_TRAPEZOID):
             q = t.GetBoundingBox(); x0, y0, x1, y1 = q.GetLeft() / 1e6 - X0, q.GetTop() / 1e6 - Y0, q.GetRight() / 1e6 - X0, q.GetBottom() / 1e6 - Y0; return [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
         w, h = t.GetSize().x / 2e6, t.GetSize().y / 2e6; o = t.ShapePos(); x, y = c(o); a = -math.radians(t.GetOrientationDegrees())
+        if getattr(d, "ROUND", 0) and t.GetShape() in (pcbnew.PAD_SHAPE_CIRCLE, pcbnew.PAD_SHAPE_OVAL):                   # pins and rings: not their square
+            r, u, v = min(w, h), max(w - h, 0), max(h - w, 0); X, Y_ = u * math.cos(a) - v * math.sin(a), u * math.sin(a) + v * math.cos(a); n = math.atan2(Y_, X) if u or v else 0
+            return ring(x + X, y + Y_, r, n - math.pi / 2, 13) + ring(x - X, y - Y_, r, n + math.pi / 2, 13)
         return [(x + u * math.cos(a) - v * math.sin(a), y + u * math.sin(a) + v * math.cos(a)) for u, v in ((-w, -h), (w, -h), (w, h), (-w, h))]
 
     def write(net, mask, kind, group, extra, pts): out.append("%d %d %d %d %.3f %d %s" % (net, mask, kind, group, extra, len(pts), " ".join("%.4f %.4f" % p for p in pts)))

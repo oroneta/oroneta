@@ -85,3 +85,14 @@ print("  balance: %.0f mA per cell, %.2f W with the six working" % (4.2 / (100 +
 for n, rid in (("4.7k", 4.7e3), ("10k", 10e3)):
     v = lambda x: 3.3 * x / (x + 10e3); lo, hi = v(par(rid, 1.1e6, 1e6) * .99), v(rid * 1.01); print("  ID %s: %.3f V, %.3f to %.3f with 1 %% parts, dividers and leakage; %.0f mW at 25.2 V" % (n, v(rid), lo, hi, 25.2 ** 2 / rid * 1e3))
 print("  cut-off: 6 V of COUT gives %.2f V on OV (threshold 1.17 to 1.33 V)" % (6 * 47 / 147))
+print("== nest-strips")
+hot = 1.3                                                             # the copper of the board: tools/copper.py
+for n, i, rs in (("Nest S", 7.5, 5e-3), ("Nest M", 13.5, 3e-3)):
+    p, q, k = i * i * 3.6e-3 * hot, i * i * 1.4e-3 * hot, i * i * 1.4e-3 * hot
+    print("  %s, %g A: %.2f W in the + transistor of the strip, %.2f W in the - one, %.2f W in the common one, %.2f W in the shunt: %.2f W" % (n, i, p, q, k, i * i * rs, p + q + k + i * i * rs))
+    print("    limit %.1f to %.1f A, fast trip at %.0f to %.0f A within 1.2 us; current reading %.1f mA for each step, up to %.1f A" % (48.5e-3 / rs, 61.5e-3 / rs, 80e-3 / rs, 130e-3 / rs, 5 / 4096 / 50 / rs * 1e3, 4.9 / 50 / rs))
+up = lambda a, b, vt: vt * (1 + a / b)
+print("  opens under %.1f to %.1f V, closes again only over %.1f V; opens over %.1f to %.1f V" % (up(100e3, 36e3, 2.45) * .99, up(100e3, 36e3, 2.55) * 1.01, up(100e3, 36e3, 2.5) + 21e-6 * 100e3, up(100e3, 10e3, 2.4) * .98, up(100e3, 10e3, 2.6) * 1.02))
+print("  limits its current for %.1f to %.1f ms, then opens (100 nF); power limit of the common transistor %.0f W (S, 36k)" % (100e-9 * 3.76 / 120e-6 * 1e3, 100e-9 * 4.16 / 51e-6 * 1e3, 36e3 / (1.3e5 * 5e-3) + 1.18e-3 * 25.2 / 5e-3))
+print("  the beat may stop for %.0f to %.0f ms (680k, 100 nF 10 %%)" % (680 * .1 * .89, 680 * .1 * 1.21))
+print("  a strip at 25.2 V reads %.2f V, one step is %.0f mV; TEST gives %.0f mA; beacon %.0f mA, headroom at 11.4 V with 10.5 V of LED %.2f V" % (25.2 * 15 / 115, 5 / 4096 * 115 / 15 * 1e3, .65 / 15 * 1e3, .1 / .3 * 1e3, 11.4 - 10.5 - .1 - .333 * (.6 + .25)))

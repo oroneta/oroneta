@@ -40,5 +40,33 @@ if b == "charge-6s":
         lo = "B%d" % (i - 1) if i > 1 else G; M["U%d" % (3 + i)] = {2: "BV%d" % i, 3: lo, 6: "BG%d" % i}
         M.setdefault("Q%d" % (3 + (i - 1) // 2), {}).update({2: "BG%d" % i, 1: lo, 6: "BD%d" % i} if i % 2 else {5: "BG%d" % i, 4: lo, 3: "BD%d" % i})
     for u, m in M.items(): WANT.update({(u, p): n for p, n in m.items()})
+if b == "nest-strips":
+    G, V, T = "GND", "+5V", "+3V3"; n = 13; at = lambda u, p: net.get((u, str(p)))
+    M = {"U28": {1: "SNS", 2: "VIN", 3: "UV", 4: "OV", 5: G, 6: "TIM", 7: "PLIM", 8: "GOOD", 9: "PWR", 10: "GM"}, "Q34": {1: "PWR", 2: "PWR", 3: "PWR", 4: "GM", 5: "SNS"},      # TI SNVS452G
+         "U29": {1: G, 2: G, 3: V, 4: "VIN", 5: "SNS", 6: "ISENSE"}, "U24": {1: G, 2: "BEAT5", 3: V, 4: G, 5: "ALIVE", 6: "WC", 7: "WRC", 8: V}, "U31": {1: "LSW", 2: G, 3: "BEACON", 4: "LEDA", 5: "+12V"}, "U30": {1: G, 2: "+12V", 3: V},
+         "Q36": {1: "UVG", 2: "VIN", 3: "UVS"}, "Q35": {2: "MAIN", 1: "UVX", 6: "UVD", 5: "ALIVE", 4: G, 3: "UVX"}, "Q40": {1: "PB", 2: "PWR", 3: "PE"}, "Q41": {1: "PE", 2: "VIN", 3: "PB"}, "Q39": {1: "FANG", 2: G, 3: "FAN_D"}, "Q38": {1: "SG", 2: "+12V", 3: "SD"},
+         "J1": dict(enumerate((T, G, "SCK", G, "MOSI", "MISO", "CS1", "CS2", "CS3", "LATCH", "BEAT", "CHAIN", "GOOD", G), 1)), "U23": {1: G, 4: G, 10: G, 13: G, 7: G, 14: V, 2: "SCK", 3: "SCK5", 5: "MOSI", 6: "MOSI5", 9: "LATCH", 8: "LATCH5", 12: "BEAT", 11: "BEAT5"}}
+    for u in ("U25", "U26", "U27"): M[u] = {1: "CS%d" % (int(u[1:]) - 24), 2: V, 3: G, 12: G, 13: T, 14: "MOSI", 15: "DOUT", 16: "SCK"}
+    for u in ("U19", "U20", "U21", "U22"): M[u] = {8: G, 10: "ALIVE", 11: "SCK5", 12: "LATCH5", 13: "ALIVE", 16: V}
+    for i in range(1, n + 1): M["Q%d" % i] = {1: "PWR", 2: "PWR", 3: "PWR", 4: "GP%d" % i, 5: "S%d" % i}; M["Q%d" % (n + i)] = {1: G, 2: G, 3: G, 4: "GN%d" % i, 5: "S%d" % i}; M["P%d" % i] = {1: "S%d" % i}; M["D%d" % i] = {1: "S%d" % i, 2: G}
+    for u, m in M.items(): WANT.update({(u, p): x for p, x in m.items()})
+    # the gates, solved from the netlist alone: no order of any kind may put + and - on one strip or on neighbours
+    import itertools
+    out = {at("U%d" % u, y): ("and", [at("U%d" % u, p) for p in a]) for u in range(1, 14) for a, y in (((1, 2, 4, 5), 6), ((9, 10, 12, 13), 8))}
+    out.update({at("U%d" % u, y): ("not", [at("U%d" % u, a)]) for u in range(14, 19) for a, y in ((1, 2), (3, 4), (5, 6), (9, 8), (11, 10), (13, 12)) if at("U%d" % u, a) != G})
+    gate = {}
+    for i in range(1, n + 1):
+        q = next(r for (r, p), x in net.items() if x == "DP%d" % i and r[0] == "Q"); half = next(int(p) for (r, p), x in net.items() if x == "DP%d" % i and r == q); gate["+", i] = at(q, {6: 2, 3: 5}[half])
+        r_ = next(r for (r, p), x in net.items() if x == "GN%d" % i and r[0] == "R" and any(net.get((r, k), "").startswith("LS") for k in "12")); gate["-", i] = next(net[r_, k] for k in "12" if net[r_, k].startswith("LS"))
+    def value(x, bits): return x == V if x in (V, G) else bits[x] if x in bits else all(value(a, bits) for a in out[x][1]) if out[x][0] == "and" else not value(out[x][1][0], bits)
+    names = ["C%s%d" % (k, i) for i in range(1, n + 1) for k in "PN"]; wrong = 0; tried = 0
+    for i in range(1, n + 1):
+        near = [j for j in (i - 2, i - 1, i, i + 1, i + 2) if 1 <= j <= n]
+        for v in itertools.product((0, 1), repeat=2 * len(near)):
+            bits = dict.fromkeys(names, 0); bits.update({"C%s%d" % (k, j): v[2 * a + (k == "N")] for a, j in enumerate(near) for k in "PN"}); tried += 1
+            up = value(gate["+", i], bits); want = bits["CP%d" % i] and not any(bits.get("CN%d" % j) for j in (i - 1, i, i + 1)); down = value(gate["-", i], bits); want2 = bits["CN%d" % i] and not any(bits.get("CP%d" % j) for j in (i - 1, i, i + 1))
+            wrong += bool(up) != bool(want) or bool(down) != bool(want2) or (up and any(value(gate["-", j], bits) for j in (i - 1, i, i + 1) if 1 <= j <= n))
+    print("orders tried on the gates:", tried, "wrong:", wrong)
+    if wrong: sys.exit(1)
 bad = ["%s.%s is %s, expected %s" % (r, p, net.get((r, str(p))), n) for (r, p), n in WANT.items() if net.get((r, str(p))) != n]
 print(b, "pins", "\n  ".join(["DIFFER"] + bad) if bad else "ok (%d checked)" % len(WANT)); sys.exit(bool(bad))

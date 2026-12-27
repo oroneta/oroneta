@@ -180,7 +180,7 @@ class Board:
                     if all(not q.GetEffectiveShape(L).Collide(s, mm(.17)) for q in others) and self.inside(qx, qy, .5): out.append((-math.dist((qx, qy), (x, y)) + d * 6, qx, qy))
             if out: _, qx, qy = min(out); self.circle(qx, qy, .075, S_, w=.15, fill=True)
         if ref[0] == "D" and len(pads) == 2 and "LED" not in fp.GetFPID().GetLibItemName().c_str():                # bar on the cathode side
-            p = pads["1"].GetPosition(); dx, dy = p.x / 1e6 - X0 - x, p.y / 1e6 - Y0 - y; L = math.hypot(dx, dy); ux, uy = dx / L, dy / L; e = L + 1.0
+            p = pads["1"].GetPosition(); dx, dy = p.x / 1e6 - X0 - x, p.y / 1e6 - Y0 - y; L = math.hypot(dx, dy); ux, uy = dx / L, dy / L; e = L + getattr(self.d, "BAR", 1.0)
             self.line([(x + ux * e - uy * .6, y + uy * e + ux * .6), (x + ux * e + uy * .6, y + uy * e - ux * .6)], pcbnew.B_SilkS if fp.IsFlipped() else pcbnew.F_SilkS)
 
     def legal(self, fps):
@@ -277,8 +277,13 @@ class Board:
 
     def finish(self):
         b = self.b = pcbnew.LoadBoard(self.pcb); self.areas = json.load(open(self.work + "/areas.json"))
-        route(self, X0, Y0)
-        self.scan(); k = 0
+        route(self, X0, Y0, getattr(self.d, "GRID", .05)); self.complete()
+
+    def complete(self):
+        """What comes after the tracks: fence, stitching, fills."""
+        b = self.b; k = 0; extra = []
+        for net, layer, w, p, q in getattr(self.d, "PATCH", ()): t = pcbnew.PCB_TRACK(b); t.SetStart(P(*p)); t.SetEnd(P(*q)); t.SetWidth(mm(w)); t.SetLayer(layer); t.SetNet(b.FindNet(net)); t.SetLocked(True); b.Add(t)       # fills a thin notch that the check of KiCad finds
+        self.scan()
         for (x1, y1), (x2, y2) in zip(getattr(self.d, "RF", ()), getattr(self.d, "RF", ())[1:]):           # fence along the antenna line, below lambda/20 at the 3rd harmonic
             L = math.dist((x1, y1), (x2, y2)); m = int(L / .5) + 1
             for i in range(m + 1):
@@ -289,5 +294,16 @@ class Board:
         st = getattr(self.d, "STITCH", 2.5)
         for i in range(int(self.W / st) + 1):
             for j in range(int(self.H / st) + 1): k += not any(x0 < st / 2 + st * i < x1 and y0 < st / 2 + st * j < y1 for x0, y0, x1, y1 in getattr(self.d, "NOSTITCH", ())) and self.via(st / 2 + st * i, st / 2 + st * j, "GND", .25)
-        pcbnew.ZONE_FILLER(b).Fill(b.Zones()); pcbnew.SaveBoard(self.pcb, b); print(self.name, "stitching vias", k)
+        for net, layers, (x0, y0, x1, y1), step in getattr(self.d, "FILLS", ()):                          # copper of a supply after the tracks, with its own vias: joins what the tracks cut in its plane
+            self.pour(net, layers, [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]); z = b.Zones()[len(b.Zones()) - 1]; z.SetAssignedPriority(3); z.SetPadConnection(pcbnew.ZONE_CONNECTION_THERMAL); z.SetLocalClearance(mm(.2)); z.SetThermalReliefGap(mm(.25)); z.SetThermalReliefSpokeWidth(mm(.3)); m = 0
+            for i in range(int((x1 - x0) / step)):
+                for j in range(int((y1 - y0) / step)):
+                    if self.via(x0 + step * (i + .5), y0 + step * (j + .5), net, .2): m += 1; extra.append(self.items[-1])
+            print(net, "vias", m)
+        pcbnew.ZONE_FILLER(b).Fill(b.Zones())
+        for _ in range(4 if extra else 0):                                                               # a via of a fill that joins less than two layers does nothing
+            idle = [v for v in extra if sum(any(z.IsOnLayer(l) and z.GetNetname() == v.GetNetname() and z.HitTestFilledArea(l, v.GetPosition()) for z in b.Zones()) for l in (F, pcbnew.In1_Cu, pcbnew.In2_Cu, B)) < 2]
+            if not idle: break
+            print("idle vias out", len(idle)); extra = [v for v in extra if v not in idle]; [b.Delete(v) for v in idle]; pcbnew.ZONE_FILLER(b).Fill(b.Zones())
+        pcbnew.SaveBoard(self.pcb, b); print(self.name, "stitching vias", k)
 

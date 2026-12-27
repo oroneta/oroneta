@@ -4,7 +4,7 @@
 
 Choose the size of your drone: S Nano, Micro and Mini, M Plus, L Pro. **Order size S first**, after the table test of the landing sensor. For a Nest S indoors leave out the antenna on a post, its cable and the sealing. **Do not order L yet**: it will get the flat deck of size S, see [README.md](README.md#plan-for-size-l).
 
-## Size S, flat deck, about 767 EUR
+## Size S, flat deck, about 797 EUR
 
 | File | Pieces | Material |
 |---|---|---|
@@ -47,7 +47,7 @@ Ask for three spare strips without gold, only nickel: compare them for a month o
 | 1 | Cable, glands, connectors, 24 ring terminals | 12 EUR | any | unknown |
 | 1 | EPDM foam strip 10x2 mm for the air box, neutral silicone along the edges of the strips | 8 EUR | any | unknown |
 
-## Size M, flat deck, about 999 EUR
+## Size M, flat deck, about 1029 EUR
 
 | File | Pieces | Material |
 |---|---|---|

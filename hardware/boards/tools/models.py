@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""models.py   Writes shared/3d: simple 3D models of the JST SH connectors, which KiCad 8 does not bring. RFM95W.step is the one of ARIS (CERN-OHL-S-2.0)."""
+"""models.py   Writes shared/3d: simple 3D models of the parts that KiCad 8 does not bring. RFM95W.step is the one of ARIS (CERN-OHL-S-2.0)."""
 import math, os
 SHARED = os.path.dirname(os.path.dirname(os.path.abspath(__file__))) + "/shared"
 
@@ -77,3 +77,15 @@ for n in (3, 5):
     m = Step(); w = (n - 1) / 2 + 1.5; shell(m, -w, w, 1.675, -2.575, 2.95, .5, .45, [i - (n - 1) / 2 for i in range(n)], .25, 1.3, 2.5)
     for x in (-1, 1): m.prism([(x * (w - .2) - .35, -2.4), (x * (w - .2) + .35, -2.4), (x * (w - .2) + .35, -1.2), (x * (w - .2) - .35, -1.2)], 0, .25, STEEL)
     m.save("JST_SH%d" % n)
+
+BODY, TIN = (.045, .045, .05), (.80, .81, .82); box = lambda a, b, c, d: [(a, c), (b, c), (b, d), (a, d)]
+m = Step(); m.prism(box(-2.95, 2.95, -2.6, 2.6), .12, 1.04, BODY); m.prism(box(-1.1, 2.6, -1.9, 1.9), 0, .12, TIN)                      # PowerPAK SO-8 of Vishay: pin 1 at the left, above
+for y in (-1.905, -.635, .635, 1.905): m.prism(box(-3.08, -2.4, y - .2, y + .2), 0, .25, TIN); m.prism(box(2.6, 3.08, y - .2, y + .2), 0, .25, TIN)
+m.prism(rrect(.5, .5, .249, cx=-2.3, cy=1.95), 1.04, 1.05, (.75, .75, .72)); m.save("POWERPAK_SO8")
+m = Step(); m.prism(box(-1.25, 1.25, -2.25, 2.25), .05, 1.5, BODY); m.prism(box(-2.1, 2.1, -.2, .2), 0, .4, TIN)
+for x in (-1, 1):
+    for y in (-1.5, 1.5): m.prism(box(min(x * 1.25, x * 2.1), max(x * 1.25, x * 2.1), y - .2, y + .2), 0, .4, TIN)
+m.save("SOT89_5")
+m = Step(); m.prism(box(-1.75, 1.75, -1.6, 1.6), .1, .95, (.10, .22, .12))
+for x in (-1, 1): m.prism(box(min(x * 1.75, x * 2.25), max(x * 1.75, x * 2.25), -1.6, 1.6), 0, .95, TIN)
+m.save("FUSE_1812")

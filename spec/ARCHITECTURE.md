@@ -104,6 +104,5 @@ ARIS published rules for products of third parties. We design to meet all of the
 
 ## Working rules
 
-- `~/aris` belongs to another team: **read only**. `~/aris/strategy` is private: do not read or copy it.
-- The old repositories in `~/oroneta/*` are not modified. No commits, no pushes.
+- [ARIS](https://github.com/aris-radio) belongs to another team: we use it, and send requests, never changes.
 - Measured is called measured, calculated is called calculated, assumed is called a target. Nothing is certified and nothing has flown.

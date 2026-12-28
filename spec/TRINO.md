@@ -155,7 +155,7 @@ ARIS authenticates the address of the origin, with the key that the whole networ
 | A repeater of the list that somebody controls | **No.** Its orders are obeyed, inside the fence and out of the zones. List as few as possible |
 | Somebody who takes the key out of a lost drone and writes the address of a Centinela | **No**, until the key is changed. That is why a lost drone means a new key the same day |
 
-The last one needs [a change in ARIS](../docs/ARIS-REQUESTS.md#6-an-identity-for-each-node).
+The last one needs a change in ARIS.
 
 ## REPLY
 

@@ -27,7 +27,7 @@ Board 1 goes without its radio module until step 4.
 11. **Heat.** 30 minutes at the highest duty the region allows, in air at 45 C. No part above 85 C.
 12. **In a drone, without propellers.** Repeat step 10 with the video link on, then with the motors running. Compare `arisr stats` with the bench. This is the test that decides.
 13. **Vibration.** After the first hover, look at both plugs, the crystal and the solder of the module.
-14. **Read protection.** On one board, set level 1 (RDP 1, **never 2**) with STM32CubeProgrammer. Then try to read the flash by SWD and by J1 with BT: both must refuse. Without it, the network key can be read through J1. See [ARIS-COMPLIANCE](../ARIS-COMPLIANCE.md).
+14. **Read protection.** On one board, set level 1 (RDP 1, **never 2**) with STM32CubeProgrammer. Then try to read the flash by SWD and by J1 with BT: both must refuse. Without it, the network key can be read through J1.
 15. **Power cuts.** Cut the supply 100 times while it sends. The counter must never go back.
 
 Keep one board untouched as a reference. Send the results to ARIS too: nobody has built any of their boards yet.

@@ -114,7 +114,7 @@ The keys inside are fixed and public. They are for the simulation only.
 |---|---|---|---|
 | Soldering | None by USB | The holes of its serial port may come without pins: ask before buying | A board to order, and its radio |
 | Extra parts | None | USB to serial adapter of 3.3 V | The same adapter |
-| Nodes that it remembers | 128 | 128 | 64 today: [request 1](../docs/ARIS-REQUESTS.md) |
+| Nodes that it remembers | 128 | 128 | 64 today: request 1 |
 | Radios | 1 | 1 | 1 |
 | Size | 50 x 26 x 10 mm | 30 x 60 mm | 30 x 30 mm |
 | Mass | The maker does not say: weigh it | The maker does not say: weigh it | 4 to 4.5 g, estimate |

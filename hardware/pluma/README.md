@@ -45,11 +45,11 @@ Both have the same copper, holes and parts. Only the white ink of the underside 
 | Set | On the underside | When |
 |---|---|---|
 | `outputs/prototype` | PROTOTYPE, NOT VERIFIED | **Now.** Tests and development. Not for sale |
-| `outputs/verified` | Seal of the ARIS Alliance | **Not yet.** Only after the ARIS Alliance has verified `PLUMA rev A` and put it in its public list. Today it verifies nobody |
+| With the seal, not published | Seal of the ARIS Alliance | **Not yet.** Only after the ARIS Alliance has verified `PLUMA rev A` and put it in its public list. Today it verifies nobody |
 
 The seal means *verified*. Putting it on a board that is not would be false, also on a sample or in a photo for a customer. Until then you may say "works with ARIS", once the tests show it.
 
-Each set has gerbers and drill, positions, and its ERC and DRC reports. `renders/pluma-verified-bottom.png` shows how the seal will look: do not publish it before then.
+The set has gerbers and drill, positions, and its ERC and DRC reports.
 
 ## Files
 
@@ -57,7 +57,6 @@ Each set has gerbers and drill, positions, and its ERC and DRC reports. `renders
 |---|---|
 | `pluma.kicad_pro` | Open it with KiCad 8 |
 | `outputs/` | Schematic (PDF), parts list, STEP, and the two sets below |
-| [ARIS-COMPLIANCE.md](ARIS-COMPLIANCE.md) | The ARIS requirements, point by point: by design, to test, missing |
 | `renders/` | Pictures and `pluma.glb` |
 | [docs/DESIGN.md](docs/DESIGN.md) | Why it is like this: parts, supply, antenna line, and the two-radio question |
 | [docs/BRING-UP.md](docs/BRING-UP.md) | First five boards, step by step |

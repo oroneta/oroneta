@@ -1,0 +1,28 @@
+# Drones
+
+One family, five sizes. The code is the diameter of the propeller in tenths of an inch.
+
+| | Nano | Micro | Mini | Plus | Pro |
+|---|---|---|---|---|---|
+| Code | QN020 | QN035 | QN060 | QN100 | QN210 |
+| For | Indoors: holds, warehouses, containers | A fast first look between obstacles | Rounds and alarm checks | 360° perimeter patrol | Long watch from high above |
+| Weight | 153 g | 227 g | 990 g | 2.9 kg | 8.4 kg |
+| Time in the air | 8 min | 12 min | 24 min | 26 min | 46 min |
+| Cruise speed | 3 m/s | 9 m/s | 12 m/s | 12 m/s | 14 m/s |
+| Wind | 3 m/s | 8 m/s | 12 m/s | 12 m/s | 14 m/s |
+| Cameras | Day | Day | Day, thermal | 360°, thermal | 360°, zoom, thermal |
+| Also | Distance sensor | Satellite position | Light | Light, speaker, precise position | Lidar, light, speaker, parachute |
+| Radios | 1 | 1 | 2 | 2 | 2 |
+| Nest | S | S | S | M | L |
+
+Time in the air is hovering until 20 % of the battery is left, without wind. All figures are calculated.
+
+## Which one goes
+
+* **Nano** goes where the others do not fit.
+* **Micro** arrives with the first picture.
+* **Mini** arrives, confirms with its thermal camera and does most of the rounds.
+* **Plus** patrols with a view all around, and can repeat orders for the small ones.
+* **Pro** stays for a long time and carries the radio further.
+
+The names come from QingNiao, the blue bird that carried messages in Chinese legend. QN is short for it.

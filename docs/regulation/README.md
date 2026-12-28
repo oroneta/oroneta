@@ -237,8 +237,8 @@ Costs and times are **estimates**, except AESA's six months. We have no quotes y
 | 2 | Register as operator, pass A1/A3 | Each pilot | 1 week | €0-100 |
 | 3 | Liability insurance | Management | 1 week | €300-1,500 a year |
 | 4 | Remote identification on every outdoor drone | Hardware | 2 weeks | €50-150 each |
-| 5 | Fly a Mini in sight, below 120 m, over 150 m from built-up or industrial areas, after checking the official map ([ENAIRE Drones](https://drones.enaire.es)) | Flight | 4 weeks | See the [roadmap](../business/roadmap.md) |
-| 6 | Three drones with **three pilots**, one each. First ask AESA whether a shared order changes anything | Flight | 4 weeks | See the roadmap |
+| 5 | Fly a Mini in sight, below 120 m, over 150 m from built-up or industrial areas, after checking the official map ([ENAIRE Drones](https://drones.enaire.es)) | Flight | 4 weeks | Own equipment |
+| 6 | Three drones with **three pilots**, one each. First ask AESA whether a shared order changes anything | Flight | 4 weeks | Own equipment |
 | 7 | Nano inside an empty building | Flight | 2 weeks | Rent |
 
 ### Before a pilot project in a port

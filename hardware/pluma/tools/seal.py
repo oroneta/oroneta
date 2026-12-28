@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """seal.py <alliance-seal.svg>   Writes lib/alliance-seal.json: the seal of the ARIS Alliance as filled outlines, unchanged in shape. Needs fonttools and shapely.
-The seal may be printed only on a model that the ARIS Alliance has verified: see ARIS-COMPLIANCE.md"""
+The seal may be printed only on a model that the ARIS Alliance has verified."""
 import json, os, re, sys
 import xml.etree.ElementTree as ET
 import numpy as np

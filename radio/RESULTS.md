@@ -65,11 +65,11 @@ It has again a tenth of its hour to spend at once. The same busy hour, and every
 * **Drones stay inside the law** also with a restart every 10 minutes, as when a battery is changed.
 * **A tower does not, in a busy hour.** One restart is enough. In a normal hour it has room: 0.72 %, and a restart adds 0.1 % at most (calculated).
 * So nothing of ours restarts a module: Ave and the Centinela never send it a configuration, only the installer does. And closing the port leaves its lines still, because in many USB boards they are wired to the reset.
-* Whoever restarts a tower by hand in a busy hour should know it. [Asked of ARIS](../docs/ARIS-REQUESTS.md#9-airtime-that-survives-a-restart).
+* Whoever restarts a tower by hand in a busy hour should know it. Asked of ARIS.
 
 ### In a busy hour
 
-What to do about it: do not send the same order from a tower that is at its limit, keep orders for all for what matters, and ask ARIS for [a reserve for urgent messages](../docs/ARIS-REQUESTS.md).
+What to do about it: do not send the same order from a tower that is at its limit, keep orders for all for what matters, and ask ARIS for a reserve for urgent messages.
 
 ## How often can a drone say where it is
 
@@ -191,7 +191,7 @@ HELLO every 60 s. Counted during 10 minutes, after the trouble begins. Three see
 
 * With other mixes: drones + drones with two radios + 2 x towers must stay under 128.
 * With the flock jammed, fewer fit: 92 % of the orders at 60 drones, 85 % at 70.
-* With a table of 240, 100 drones work: [asked of ARIS](../docs/ARIS-REQUESTS.md#1-table-of-128-nodes-in-the-f411-and-of-240-with-two-radios).
+* With a table of 240, 100 drones work: asked of ARIS.
 
 **The backbone first, for a drone whose flock is weak: tried and not used.** Weak = fewer than 6 states by the flock in 60 s, or an order that it did not confirm in 60 s. Averages of three seeds, option `-w 1`:
 

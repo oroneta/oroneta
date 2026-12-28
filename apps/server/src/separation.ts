@@ -17,7 +17,7 @@ export const SENSOR = {
   /** Inside a warehouse: optical flow, marks on the floor and a laser to measure height. */
   indoorM: 0.15, indoorTauS: 60,
 } as const;
-/** No two drones come closer than this, centre to centre. The gate for three drones together, in docs/business/roadmap.md, asks for the same. The tests watch the true distance. */
+/** No two drones come closer than this, centre to centre. The gate for three drones together asks for the same. The tests watch the true distance. */
 export const TOO_CLOSE_M = 10;
 /** Standard deviations covered of the difference between the errors of two drones. The errors of one do not depend on the other, so the difference has 1.41 times those of one. Crossings are many: with 3 one in 740 would fail. */
 const SIGMAS = 4;

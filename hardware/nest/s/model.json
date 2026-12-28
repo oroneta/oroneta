@@ -1,10 +1,14 @@
 {
+ "height_mm": 138,
+ "charger_air_l_s": 4.9,
+ "charger_air_rise_c": 3.7,
+ "strip_wire_max_mm": 420.0,
  "capture_mm": 160.0,
  "feet": [
   50.0,
   62.0
  ],
- "glb_mb": 0.72,
+ "glb_mb": 1.72,
  "interferences": 0,
  "printed": {
   "terminal_bar": {
@@ -66,17 +70,92 @@
    "mass": 0.1,
    "mat": "logo",
    "note": "ASA white, glued; or white paint"
+  },
+  "controller_box": {
+   "n": 1,
+   "size": [
+    217.0,
+    225.0,
+    30.5
+   ],
+   "watertight": true,
+   "fits": true,
+   "wall_p3": 2.5,
+   "overhang_cm2": 6.6,
+   "mass": 223.6,
+   "mat": "petg",
+   "note": "ASA or PETG, 5 walls, solid roof: no board heat goes through a fan. Test it with a hose before the boards go in"
+  },
+  "charger_cover": {
+   "n": 1,
+   "size": [
+    143.0,
+    183.0,
+    51.0
+   ],
+   "watertight": true,
+   "fits": true,
+   "wall_p3": 2.0,
+   "overhang_cm2": 36.8,
+   "mass": 146.5,
+   "mat": "petg",
+   "note": "ASA, 4 walls: rain and splash cover of the charger, and the way of its air to the fan"
+  },
+  "charger_drawer": {
+   "n": 1,
+   "size": [
+    135.0,
+    50.5,
+    157.6
+   ],
+   "watertight": true,
+   "fits": true,
+   "wall_p3": 1.8,
+   "overhang_cm2": 70.2,
+   "mass": 95.0,
+   "mat": "petg",
+   "note": "ASA, 4 walls: tray, front and hood of the air inlet in one piece. Drill the four holes with the charger as a guide"
+  },
+  "cable_collar": {
+   "n": 2,
+   "size": [
+    34.0,
+    34.0,
+    7.9
+   ],
+   "watertight": true,
+   "fits": true,
+   "wall_p3": 2.98,
+   "overhang_cm2": 0.0,
+   "mass": 2.9,
+   "mat": "petg",
+   "note": "PETG, glued on the base plate: keeps the water out of the cable hole"
+  },
+  "fan_collar": {
+   "n": 1,
+   "size": [
+    94.0,
+    94.0,
+    7.9
+   ],
+   "watertight": true,
+   "fits": true,
+   "wall_p3": 2.98,
+   "overhang_cm2": 0.0,
+   "mass": 8.6,
+   "mat": "petg",
+   "note": "PETG, glued on the base plate: the water runs to the drains and not into the fan"
   }
  },
  "cg": [
-  7.6,
-  -0.0,
-  -12.7
+  -6.9,
+  10.2,
+  -19.8
  ],
- "mass_cad": 6028.4,
+ "mass_cad": 8034.4,
  "ok": true,
- "cost_eur": 797,
- "mass_total": 8523.4,
+ "cost_eur": 924,
+ "mass_total": 11074.4,
  "parts": [
   {
    "name": "deck",
@@ -538,14 +617,14 @@
    "pn": "frame",
    "kind": "bought",
    "mat": "aluminium",
-   "mass": 980.0
+   "mass": 1460.0
   },
   {
    "name": "base_plate",
    "pn": "base_plate",
    "kind": "cut",
    "mat": "back",
-   "mass": 1109.41
+   "mass": 1105.98
   },
   {
    "name": "fan",
@@ -583,11 +662,375 @@
    "mass": 3.63
   },
   {
+   "name": "controller_board",
+   "pn": "controller_board",
+   "kind": "bought",
+   "mat": "pcb",
+   "mass": 47.5
+  },
+  {
+   "name": "controller_parts",
+   "pn": "controller_parts",
+   "kind": "bought",
+   "mat": "chip",
+   "mass": 47.5
+  },
+  {
+   "name": "strip_board",
+   "pn": "strip_board",
+   "kind": "bought",
+   "mat": "pcb",
+   "mass": 30.0
+  },
+  {
+   "name": "strip_board_parts",
+   "pn": "strip_board_parts",
+   "kind": "bought",
+   "mat": "chip",
+   "mass": 30.0
+  },
+  {
+   "name": "pluma",
+   "pn": "pluma",
+   "kind": "bought",
+   "mat": "pcb",
+   "mass": 5.0
+  },
+  {
    "name": "controller_box",
    "pn": "controller_box",
+   "kind": "printed",
+   "mat": "petg",
+   "mass": 223.65
+  },
+  {
+   "name": "controller_box_seal",
+   "pn": "controller_box_seal",
+   "kind": "bought",
+   "mat": "rubber",
+   "mass": 15.0
+  },
+  {
+   "name": "controller_box_lid",
+   "pn": "controller_box_lid",
+   "kind": "cut",
+   "mat": "aluminium",
+   "mass": 216.91
+  },
+  {
+   "name": "lid_screw_1",
+   "pn": "lid_screw_1",
+   "kind": "fastener",
+   "mat": "steel",
+   "mass": 0.92
+  },
+  {
+   "name": "lid_screw_2",
+   "pn": "lid_screw_2",
+   "kind": "fastener",
+   "mat": "steel",
+   "mass": 0.92
+  },
+  {
+   "name": "lid_screw_3",
+   "pn": "lid_screw_3",
+   "kind": "fastener",
+   "mat": "steel",
+   "mass": 0.92
+  },
+  {
+   "name": "lid_screw_4",
+   "pn": "lid_screw_4",
+   "kind": "fastener",
+   "mat": "steel",
+   "mass": 0.92
+  },
+  {
+   "name": "lid_screw_5",
+   "pn": "lid_screw_5",
+   "kind": "fastener",
+   "mat": "steel",
+   "mass": 0.92
+  },
+  {
+   "name": "lid_screw_6",
+   "pn": "lid_screw_6",
+   "kind": "fastener",
+   "mat": "steel",
+   "mass": 0.92
+  },
+  {
+   "name": "lid_screw_7",
+   "pn": "lid_screw_7",
+   "kind": "fastener",
+   "mat": "steel",
+   "mass": 0.92
+  },
+  {
+   "name": "lid_screw_8",
+   "pn": "lid_screw_8",
+   "kind": "fastener",
+   "mat": "steel",
+   "mass": 0.92
+  },
+  {
+   "name": "lid_screw_9",
+   "pn": "lid_screw_9",
+   "kind": "fastener",
+   "mat": "steel",
+   "mass": 0.92
+  },
+  {
+   "name": "board_screw_1",
+   "pn": "board_screw_1",
+   "kind": "fastener",
+   "mat": "steel",
+   "mass": 0.57
+  },
+  {
+   "name": "board_screw_2",
+   "pn": "board_screw_2",
+   "kind": "fastener",
+   "mat": "steel",
+   "mass": 0.57
+  },
+  {
+   "name": "board_screw_3",
+   "pn": "board_screw_3",
+   "kind": "fastener",
+   "mat": "steel",
+   "mass": 0.57
+  },
+  {
+   "name": "board_screw_4",
+   "pn": "board_screw_4",
+   "kind": "fastener",
+   "mat": "steel",
+   "mass": 0.57
+  },
+  {
+   "name": "board_screw_5",
+   "pn": "board_screw_5",
+   "kind": "fastener",
+   "mat": "steel",
+   "mass": 0.57
+  },
+  {
+   "name": "board_screw_6",
+   "pn": "board_screw_6",
+   "kind": "fastener",
+   "mat": "steel",
+   "mass": 0.57
+  },
+  {
+   "name": "board_screw_7",
+   "pn": "board_screw_7",
+   "kind": "fastener",
+   "mat": "steel",
+   "mass": 0.57
+  },
+  {
+   "name": "board_screw_8",
+   "pn": "board_screw_8",
+   "kind": "fastener",
+   "mat": "steel",
+   "mass": 0.57
+  },
+  {
+   "name": "box_screw_1",
+   "pn": "box_screw_1",
+   "kind": "fastener",
+   "mat": "steel",
+   "mass": 3.15
+  },
+  {
+   "name": "box_spacer_1",
+   "pn": "box_spacer_1",
+   "kind": "fastener",
+   "mat": "petg",
+   "mass": 0.18
+  },
+  {
+   "name": "box_screw_2",
+   "pn": "box_screw_2",
+   "kind": "fastener",
+   "mat": "steel",
+   "mass": 3.15
+  },
+  {
+   "name": "box_spacer_2",
+   "pn": "box_spacer_2",
+   "kind": "fastener",
+   "mat": "petg",
+   "mass": 0.18
+  },
+  {
+   "name": "box_screw_3",
+   "pn": "box_screw_3",
+   "kind": "fastener",
+   "mat": "steel",
+   "mass": 3.15
+  },
+  {
+   "name": "box_spacer_3",
+   "pn": "box_spacer_3",
+   "kind": "fastener",
+   "mat": "petg",
+   "mass": 0.18
+  },
+  {
+   "name": "box_screw_4",
+   "pn": "box_screw_4",
+   "kind": "fastener",
+   "mat": "steel",
+   "mass": 3.15
+  },
+  {
+   "name": "box_spacer_4",
+   "pn": "box_spacer_4",
+   "kind": "fastener",
+   "mat": "petg",
+   "mass": 0.18
+  },
+  {
+   "name": "cable_glands",
+   "pn": "cable_glands",
    "kind": "bought",
    "mat": "petg",
-   "mass": 0.01
+   "mass": 130.0
+  },
+  {
+   "name": "charger_cover",
+   "pn": "charger_cover",
+   "kind": "printed",
+   "mat": "petg",
+   "mass": 146.45
+  },
+  {
+   "name": "cover_screw_1",
+   "pn": "cover_screw_1",
+   "kind": "fastener",
+   "mat": "steel",
+   "mass": 2.78
+  },
+  {
+   "name": "cover_screw_2",
+   "pn": "cover_screw_2",
+   "kind": "fastener",
+   "mat": "steel",
+   "mass": 2.78
+  },
+  {
+   "name": "cover_screw_3",
+   "pn": "cover_screw_3",
+   "kind": "fastener",
+   "mat": "steel",
+   "mass": 2.78
+  },
+  {
+   "name": "cover_screw_4",
+   "pn": "cover_screw_4",
+   "kind": "fastener",
+   "mat": "steel",
+   "mass": 2.78
+  },
+  {
+   "name": "charger_drawer",
+   "pn": "charger_drawer",
+   "kind": "printed",
+   "mat": "petg",
+   "mass": 94.97
+  },
+  {
+   "name": "drawer_screw_1",
+   "pn": "drawer_screw_1",
+   "kind": "fastener",
+   "mat": "steel",
+   "mass": 4.78
+  },
+  {
+   "name": "drawer_insert_1",
+   "pn": "drawer_insert_1",
+   "kind": "fastener",
+   "mat": "brass",
+   "mass": 0.61
+  },
+  {
+   "name": "drawer_screw_2",
+   "pn": "drawer_screw_2",
+   "kind": "fastener",
+   "mat": "steel",
+   "mass": 4.78
+  },
+  {
+   "name": "drawer_insert_2",
+   "pn": "drawer_insert_2",
+   "kind": "fastener",
+   "mat": "brass",
+   "mass": 0.61
+  },
+  {
+   "name": "charger",
+   "pn": "charger",
+   "kind": "bought",
+   "mat": "chip",
+   "mass": 100.0
+  },
+  {
+   "name": "charger_fan",
+   "pn": "charger_fan",
+   "kind": "bought",
+   "mat": "petg",
+   "mass": 100.0
+  },
+  {
+   "name": "charger_panel",
+   "pn": "charger_panel",
+   "kind": "bought",
+   "mat": "petg",
+   "mass": 100.0
+  },
+  {
+   "name": "strip_wires",
+   "pn": "strip_wires",
+   "kind": "bought",
+   "mat": "rubber",
+   "mass": 60.0
+  },
+  {
+   "name": "strip_cables",
+   "pn": "strip_cables",
+   "kind": "bought",
+   "mat": "rubber",
+   "mass": 60.0
+  },
+  {
+   "name": "charger_cables",
+   "pn": "charger_cables",
+   "kind": "bought",
+   "mat": "rubber",
+   "mass": 60.0
+  },
+  {
+   "name": "cable_collar_1",
+   "pn": "cable_collar",
+   "kind": "printed",
+   "mat": "petg",
+   "mass": 2.92
+  },
+  {
+   "name": "cable_collar_-1",
+   "pn": "cable_collar",
+   "kind": "printed",
+   "mat": "petg",
+   "mass": 2.92
+  },
+  {
+   "name": "fan_collar",
+   "pn": "fan_collar",
+   "kind": "printed",
+   "mat": "petg",
+   "mass": 8.58
   },
   {
    "name": "video_module",

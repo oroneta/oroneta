@@ -1,17 +1,26 @@
-NEST-M landing and charging pad. Automatic check, 2026-12-26 22:30
+NEST-M landing and charging pad. Automatic check, 2026-12-28 17:57
+Charger: 28 W. The fan draws 5.0 l/s through its cover (curve of the fan assumed): the air gets 5 C warmer, 10 C with half of that air. At 45 C outside that leaves 25 C for the charger itself, up to its limit of 80 C
+Water: lowest point of the charger cover 59 mm over the ground, charger 66 mm. Rain has to climb 22 mm at the inlet. Drain holes of the base plate free: yes, 65 mm or more beside the controller box
+Height of the deck over the ground 138 mm, level. Longest wire from the board to a strip 450 mm
+Drawer of the charger: front 146 mm inside the edge, two thumb screws, comes out to the side; nothing above the deck changed
 Capture radius (foot centre may miss by): 160 mm, turned by up to 15 degrees. Flat deck: nothing has to slide
 Headings that charge anywhere inside 160 mm: nose within 17 degrees of the line of the strips, to either end
 Docking QN100: any place within 160 mm and 15 degrees of turn: every foot on a strip = yes, strips left off between + and -: 3 or more, body 17 mm over the strips and 37 mm or more over the rim: OK
-GLB: 0.83 MB
-Valid solids: 97/97
-Interferences over 1 mm3: 0 (pairs tested: 223)
-Different printed parts: 6
+GLB: 1.84 MB
+Valid solids: 149/149
+Interferences over 1 mm3: 0 (pairs tested: 437)
+Different printed parts: 11
    terminal_bar x4: [12.0, 248.2, 14.0] mm, 52.0 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=7.51 mm, overhang>45deg=1.2 cm2
    terminal_bar_mid x2: [12.0, 149.7, 14.0] mm, 31.3 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=3.4 mm, overhang>45deg=0.7 cm2
    rim_side x4: [206.8, 9.0, 7.0] mm, 6.3 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=7.0 mm, overhang>45deg=0.0 cm2
    rim_side_mid x2: [206.8, 9.0, 7.0] mm, 6.2 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=7.0 mm, overhang>45deg=0.0 cm2
    rim_end x6: [9.0, 224.3, 7.0] mm, 6.8 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=7.0 mm, overhang>45deg=0.0 cm2
    logo_inlay x1: [20.0, 13.4, 0.8] mm, 0.1 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=0.46 mm, overhang>45deg=0.0 cm2
-Mass of the modelled parts: 9759 g. Centre of gravity: x=4.5 y=-0.0 z=-11.8 mm
+   controller_box x1: [217.0, 225.0, 30.5] mm, 223.6 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=2.5 mm, overhang>45deg=6.6 cm2
+   charger_cover x1: [143.0, 183.0, 51.0] mm, 146.5 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=2.0 mm, overhang>45deg=36.8 cm2
+   charger_drawer x1: [135.0, 50.5, 157.6] mm, 95.0 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=1.8 mm, overhang>45deg=70.2 cm2
+   cable_collar x2: [34.0, 34.0, 7.9] mm, 2.9 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=2.98 mm, overhang>45deg=0.0 cm2
+   fan_collar x1: [94.0, 94.0, 7.9] mm, 8.6 g, watertight=yes, fits bed=yes, thinnest wall (3rd percentile)=2.98 mm, overhang>45deg=0.0 cm2
+Mass of the modelled parts: 11865 g. Centre of gravity: x=-5.9 y=7.4 z=-17.1 mm
 RESULT: PASS
-Take-off mass (modelled + BOM): 13464 g. Parts cost estimate: 1029 EUR
+Take-off mass (modelled + BOM): 14905 g. Parts cost estimate: 1046 EUR

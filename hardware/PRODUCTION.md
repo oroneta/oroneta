@@ -189,7 +189,7 @@ Parts at the price of one unit, calculated from the `BOM.csv` files. Work is an 
 | Plus | 3000 EUR | 55 h | 12 h |
 | Pro | 8394 EUR | 130 h | 20 h |
 | Centinela | 3068 EUR | 45 h | 14 h, and 1 day to install |
-| Nest S, M, L | 797, 1029, 911 EUR | 9, 28, 50 h | 3 to 6 h |
+| Nest S, M, L | 924, 1046, 911 EUR | 9, 28, 50 h | 3 to 6 h |
 
 Tests, spoiled parts, tax and transport are not included. Add 30 % for the first five.
 <!-- /cost -->

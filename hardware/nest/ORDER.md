@@ -4,7 +4,7 @@
 
 Choose the size of your drone: S Nano, Micro and Mini, M Plus, L Pro. **Order size S first**, after the table test of the landing sensor. For a Nest S indoors leave out the antenna on a post, its cable and the sealing. **Do not order L yet**: it will get the flat deck of size S, see [README.md](README.md#plan-for-size-l).
 
-## Size S, flat deck, about 797 EUR
+## Size S, flat deck, about 924 EUR
 
 | File | Pieces | Material |
 |---|---|---|
@@ -14,14 +14,20 @@ Choose the size of your drone: S Nano, Micro and Mini, M Plus, L Pro. **Order si
 
 Ask for three spare strips without gold, only nickel: compare them for a month outdoors. If nickel is enough, gold is not needed.
 
-* Frame: aluminium profile 20 x 20 mm, 2 pieces of 548 mm and 2 of 505 mm, 4 corner brackets, 4 levelling feet M6.
-* Screws, stainless: 24 x M3x8, 8 x M3x12 countersunk, 6 x M5x40 with nuts, 4 x M4x35 with nuts. Neutral silicone, foam strip 10 x 2 mm, 3M VHB tape.
-* The strip switch board is our own: [its files](../boards/nest-strips/README.md). The controller is not drawn. Until then, test with a laboratory supply and a person present.
+* Frame: aluminium profile 20 x 20 mm, 2 pieces of 548 mm and 2 of 505 mm, 4 corner brackets, 4 levelling feet M12 x 130, stainless, with a pad of 30 mm.
+* Controller box: `s/dxf/controller_box_lid_2mm.dxf`, aluminium 5754, 2 mm, 1 piece, and `s/dxf/controller_box_seal_1p5mm.dxf`, EPDM foam 1.5 mm, 1 piece.
+* Screws, stainless: 24 x M3x8, 8 x M3x12 countersunk, 6 x M5x40 with nuts, 4 x M4x35 with nuts (fan), 4 x M4x16 with nuts and spacers of 4 mm (controller box), 4 x M4x12 with nuts (charger cover), 2 thumb screws M4x12 with heat inserts (drawer), 4 x M3x8 (charger), for plastic 9 of 3 x 12 mm with sealing washer (lid) and 8 of 3 x 6 mm (boards). Neutral silicone, foam strip 10 x 2 mm, 3M VHB tape.
+* Two boards are our own: [strip switch](../boards/nest-strips/README.md) and [controller](../boards/nest-controller/README.md). Drawn, never built. Until they are tested, test with a laboratory supply and a person present.
 
 | File | Pieces | Settings |
 |---|---|---|
 | **PETG black, FDM** | | |
 | `s/stl/terminal_bar.stl` | 4 | solid: holds and insulates the ends of the strips |
+| `s/stl/controller_box.stl` | 1 | 5 walls, solid roof: no board heat goes through a fan. Test it with a hose before the boards go in |
+| `s/stl/charger_cover.stl` | 1 | 4 walls: rain and splash cover of the charger, and the way of its air to the fan |
+| `s/stl/charger_drawer.stl` | 1 | 4 walls: tray, front and hood of the air inlet in one piece. Drill the four holes with the charger as a guide |
+| `s/stl/cable_collar.stl` | 2 | glued on the base plate: keeps the water out of the cable hole |
+| `s/stl/fan_collar.stl` | 1 | glued on the base plate: the water runs to the drains and not into the fan |
 | **ASA, violet close to `#4318FF`, FDM. No carbon, no metal pigment** | | |
 | `s/stl/rim_side.stl` | 4 | 4 walls, 30 % infill; tape 3M VHB and silicone |
 | `s/stl/rim_end.stl` | 4 | 4 walls, 30 % infill; tape 3M VHB and silicone |
@@ -39,15 +45,17 @@ Ask for three spare strips without gold, only nickel: compare them for a month o
 | 1 | Coaxial cable, low loss, 3 m, N and SMA, outdoor | 16 EUR | any | unknown |
 | 1 | Ethernet switch, 3 ports, 24 to 57 V, one port with PoE of 15 W, -20 to 60 C | 55 EUR | any | unknown |
 | 5 | Infrared LED 850 nm, one chip, 2.0 V or less at 0.35 A, 90 degrees or wider, on a 10 mm board, potted clear; five in series | 4 EUR | any | to choose |
-| 1 | CC/CV charger module, 25.2 V, 8 A, current set per drone by the controller, with an on/off input | 45 EUR | any | unknown |
-| 1 | DC supply 28 V 320 W, outdoor, with ventilation or on a heat sink | 95 EUR | any | unknown |
+| 1 | Charger module Sinilink XY-6020L, 6 to 70 V in, 60 V and 20 A out, orders by Modbus, with its own fan; 109x72x42 mm and a panel of 79x43x27 mm. It stands in its own cover beside the fan, on a drawer | 25 EUR | [shop or maker](https://laskakit.cz/user/related_files/xy6020l.pdf) | China |
+| 1 | DC supply 36 V 480 W, Mean Well HLG-480H-36A, IP65, 262x125x44 mm | 118 EUR | [shop or maker](https://www.meanwell.com/webapp/product/search.aspx?prod=HLG-480H) | Taiwan |
 | 1 | Fan 92x92 mm, 12 V, IP67 or better, blows up through the slots | 16 EUR | any | unknown |
 | 2 | Green and amber status light strip, 12 V, IP67 | 6 EUR | any | unknown |
-| 1 | Aluminium profile 20x20 mm with corner brackets and levelling feet | 28 EUR | any | unknown |
-| 1 | Cable, glands, connectors, 24 ring terminals | 12 EUR | any | unknown |
+| 1 | Aluminium profile 20x20 mm with corner brackets and four levelling feet M12 x 130, stainless, pad of 30 mm | 40 EUR | any | unknown |
+| 1 | Cable, connectors, 24 ring terminals | 12 EUR | any | unknown |
 | 1 | EPDM foam strip 10x2 mm for the air box, neutral silicone along the edges of the strips | 8 EUR | any | unknown |
+| 1 | Cable glands IP68, polyamide: 7 x M20, six of them with an insert of four holes, 3 x M16, one with four holes, 3 x M12, and one M12 vent with a membrane | 30 EUR | any | unknown |
+| 1 | EPDM foam 1.5 mm, one sheet for the seal of the controller box and the joints of the charger cover, and stainless mesh of 1 mm, 75 x 25 mm | 6 EUR | any | unknown |
 
-## Size M, flat deck, about 1029 EUR
+## Size M, flat deck, about 1046 EUR
 
 | File | Pieces | Material |
 |---|---|---|
@@ -57,15 +65,21 @@ Ask for three spare strips without gold, only nickel: compare them for a month o
 
 Ask for three spare strips without gold, only nickel: compare them for a month outdoors. If nickel is enough, gold is not needed.
 
-* Frame: aluminium profile 20 x 20 mm, 2 pieces of 668 mm and 2 of 675 mm, 4 corner brackets, 4 levelling feet M6.
-* Screws, stainless: 26 x M3x8, 12 x M3x12 countersunk, 6 x M5x45 with nuts, 4 x M4x35 with nuts. Neutral silicone, foam strip 10 x 2 mm, 3M VHB tape.
-* The strip switch board is our own: [its files](../boards/nest-strips/README.md). The controller is not drawn. Until then, test with a laboratory supply and a person present.
+* Frame: aluminium profile 20 x 20 mm, 2 pieces of 668 mm and 2 of 675 mm, 4 corner brackets, 4 levelling feet M12 x 130, stainless, with a pad of 30 mm.
+* Controller box: `m/dxf/controller_box_lid_2mm.dxf`, aluminium 5754, 2 mm, 1 piece, and `m/dxf/controller_box_seal_1p5mm.dxf`, EPDM foam 1.5 mm, 1 piece.
+* Screws, stainless: 26 x M3x8, 12 x M3x12 countersunk, 6 x M5x45 with nuts, 4 x M4x35 with nuts (fan), 4 x M4x16 with nuts and spacers of 4 mm (controller box), 4 x M4x12 with nuts (charger cover), 2 thumb screws M4x12 with heat inserts (drawer), 4 x M3x8 (charger), for plastic 9 of 3 x 12 mm with sealing washer (lid) and 8 of 3 x 6 mm (boards). Neutral silicone, foam strip 10 x 2 mm, 3M VHB tape.
+* Two boards are our own: [strip switch](../boards/nest-strips/README.md) and [controller](../boards/nest-controller/README.md). Drawn, never built. Until they are tested, test with a laboratory supply and a person present.
 
 | File | Pieces | Settings |
 |---|---|---|
 | **PETG black, FDM** | | |
 | `m/stl/terminal_bar.stl` | 4 | solid: holds and insulates the ends of the strips |
 | `m/stl/terminal_bar_mid.stl` | 2 | solid: holds and insulates the ends of the strips |
+| `m/stl/controller_box.stl` | 1 | 5 walls, solid roof: no board heat goes through a fan. Test it with a hose before the boards go in |
+| `m/stl/charger_cover.stl` | 1 | 4 walls: rain and splash cover of the charger, and the way of its air to the fan |
+| `m/stl/charger_drawer.stl` | 1 | 4 walls: tray, front and hood of the air inlet in one piece. Drill the four holes with the charger as a guide |
+| `m/stl/cable_collar.stl` | 2 | glued on the base plate: keeps the water out of the cable hole |
+| `m/stl/fan_collar.stl` | 1 | glued on the base plate: the water runs to the drains and not into the fan |
 | **ASA, violet close to `#4318FF`, FDM. No carbon, no metal pigment** | | |
 | `m/stl/rim_side.stl` | 4 | 4 walls, 30 % infill; tape 3M VHB and silicone |
 | `m/stl/rim_side_mid.stl` | 2 | 4 walls, 30 % infill; tape 3M VHB and silicone |
@@ -84,13 +98,15 @@ Ask for three spare strips without gold, only nickel: compare them for a month o
 | 1 | Coaxial cable, low loss, 3 m, N and SMA, outdoor | 16 EUR | any | unknown |
 | 1 | Ethernet switch, 3 ports, 24 to 57 V, one port with PoE of 15 W, -20 to 60 C | 55 EUR | any | unknown |
 | 5 | Infrared LED 850 nm, one chip, 2.0 V or less at 0.35 A, 90 degrees or wider, on a 10 mm board, potted clear; five in series | 4 EUR | any | to choose |
-| 1 | CC/CV charger module, 25.2 V, 15 A, current set per drone by the controller, with an on/off input | 80 EUR | any | unknown |
-| 1 | DC supply 28 V 600 W, outdoor, with ventilation or on a heat sink | 170 EUR | any | unknown |
+| 1 | Charger module Sinilink XY-6020L, 6 to 70 V in, 60 V and 20 A out, orders by Modbus, with its own fan; 109x72x42 mm and a panel of 79x43x27 mm. It stands in its own cover beside the fan, on a drawer | 25 EUR | [shop or maker](https://laskakit.cz/user/related_files/xy6020l.pdf) | China |
+| 1 | DC supply 36 V 480 W, Mean Well HLG-480H-36A, IP65, 262x125x44 mm | 118 EUR | [shop or maker](https://www.meanwell.com/webapp/product/search.aspx?prod=HLG-480H) | Taiwan |
 | 1 | Fan 92x92 mm, 12 V, IP67 or better, blows up through the slots | 16 EUR | any | unknown |
 | 2 | Green and amber status light strip, 12 V, IP67 | 6 EUR | any | unknown |
-| 1 | Aluminium profile 20x20 mm with corner brackets and levelling feet | 32 EUR | any | unknown |
-| 1 | Cable, glands, connectors, 26 ring terminals | 18 EUR | any | unknown |
+| 1 | Aluminium profile 20x20 mm with corner brackets and four levelling feet M12 x 130, stainless, pad of 30 mm | 44 EUR | any | unknown |
+| 1 | Cable, connectors, 26 ring terminals | 18 EUR | any | unknown |
 | 1 | EPDM foam strip 10x2 mm for the air box, neutral silicone along the edges of the strips | 8 EUR | any | unknown |
+| 1 | Cable glands IP68, polyamide: 7 x M20, six of them with an insert of four holes, 3 x M16, one with four holes, 3 x M12, and one M12 vent with a membrane | 30 EUR | any | unknown |
+| 1 | EPDM foam 1.5 mm, one sheet for the seal of the controller box and the joints of the charger cover, and stainless mesh of 1 mm, 75 x 25 mm | 6 EUR | any | unknown |
 
 ## Size L, about 911 EUR
 

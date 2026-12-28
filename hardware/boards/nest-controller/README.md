@@ -82,7 +82,7 @@ The charger is a Sinilink XY-6020L: 6 to 70 V in, up to 20 A out. The most it gi
 
 The strip board and the charge board of the Plus are made for 13.5 A: a better module can use it later.
 
-The module is 42 mm high and has a fan. It does not go into the controller box: it stands in the air of the Nest's fan, with a cover against rain. The box for this board, the strip board and Pluma is about 140 x 210 x 30 mm outside.
+The module is 42 mm high and has a fan. It does not go into the controller box: it stands in the air of the Nest's fan, with a cover against rain. The box for this board, the strip board and Pluma is 200 x 200 x 34 mm outside: [Nest](../../nest/README.md#under-the-deck-sizes-s-and-m).
 
 ## Radio
 

@@ -235,7 +235,7 @@ Not measured. The sensor's full data sheet is not in our hands: its values are t
 
 **Radio.** The Nest has its own Pluma, 6-pin JST-SH, straight to the controller.
 
-**Controller.** Drawn, never built: [the board](boards/nest-controller/README.md), 134 x 90 mm. Pins, charger and rules: [spec/NEST.md](../spec/NEST.md). With the strip switch board and the radio it needs a box of about 140 x 210 x 30 mm. **The charger module is 42 mm high and makes 21 W (S) or 28 W (M) of heat: it stands outside that box, in the air of the fan, under its own cover.**
+**Controller.** Drawn, never built: [the board](boards/nest-controller/README.md), 134 x 90 mm. Pins, charger and rules: [spec/NEST.md](../spec/NEST.md). With the strip switch board, the radio and the room for the plugs its box is 200 x 200 x 34 mm. **The charger module is 42 mm high and makes 21 W (S) or 28 W (M) of heat: it stands outside that box, in the air of the fan, on a drawer in its own cover.** [Under the deck](nest/README.md#under-the-deck-sizes-s-and-m).
 
 **Network and supply of a Nest.** One outdoor shielded Cat6 cable, 100 m at most, or fibre with a converter if it is longer. A small switch in the Nest splits it: controller, and video module with PoE of 15 W. It all runs from the Nest's 36 V supply (the charger module needs 29.9 V or more to give 25.2 V): about 280 W of mains while a Mini charges, 350 W a Plus, with the video module. Antennas of video and ARIS stand on a post, 1.5 m or more from the edge of the deck and 1 m from each other. Estimates.
 

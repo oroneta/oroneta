@@ -20,3 +20,4 @@ hardware/concepts/**/*.npz
 hardware/concepts/**/*.glb
 hardware/concepts/**/*.stl
 hardware/qn050/concept/
+docs/site/dist/

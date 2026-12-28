@@ -17,12 +17,36 @@ One family, five sizes. The code is the diameter of the propeller in tenths of a
 
 Time in the air is hovering until 20 % of the battery is left, without wind. All figures are calculated.
 
-## Which one goes
+## Nano
 
-* **Nano** goes where the others do not fit.
-* **Micro** arrives with the first picture.
-* **Mini** arrives, confirms with its thermal camera and does most of the rounds.
-* **Plus** patrols with a view all around, and can repeat orders for the small ones.
-* **Pro** stays for a long time and carries the radio further.
+![Nano in the studio](../images/product/nano.jpg)
+
+Goes where the others do not fit. Rings around its propellers, and a sensor that measures the distance to walls and shelves.
+
+## Micro
+
+![Micro in the studio](../images/product/micro.jpg)
+
+Arrives with the first picture. Small, fast, and at home between obstacles.
+
+## Mini
+
+![Mini in the studio](../images/product/mini.jpg)
+
+Arrives, confirms with its thermal camera, and does most of the rounds.
+
+## Plus
+
+![Plus over a port at dusk](../images/product/port-blue-hour.jpg)
+
+Patrols with a view all around, and can repeat orders for the small ones.
+
+## Pro
+
+![The camera of the Pro](../images/product/pro-detail.jpg)
+
+Stays for a long time and carries the radio further.
 
 The names come from QingNiao, the blue bird that carried messages in Chinese legend. QN is short for it.
+
+The pictures are renders of the design, not photographs.

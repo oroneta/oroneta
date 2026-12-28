@@ -7,9 +7,9 @@ For whoever installs and operates a site. **Draft for prototypes: nothing here h
 | Model | Name | For | Radios | Weight | Hover, 20 % of battery kept | Nest |
 |---|---|---|---|---|---|---|
 | QN020 | Nano | Indoors | 1 | 153 g | 8 min | S |
-| QN035 | Micro | A fast first look | 1 | 243 g | 11 min | S |
-| QN060 | Mini | Rounds and alarm checks | 2 | 989 g | 24 min | S |
-| QN100 | Plus | 360° patrol. Can repeat orders | 2 | 2923 g | 26 min | M |
+| QN035 | Micro | A fast first look | 1 | 227 g | 12 min | S |
+| QN060 | Mini | Rounds and alarm checks | 2 | 990 g | 24 min | S |
+| QN100 | Plus | 360° patrol. Can repeat orders | 2 | 2924 g | 26 min | M |
 | QN210 | Pro | Long watch. Can repeat orders | 2 | 8416 g | 46 min | L |
 | Centinela | - | The tower. Joins the drones to the site's network | 2 | - | - | - |
 

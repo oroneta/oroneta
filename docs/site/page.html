@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; font-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<title>{{title}}</title>
+<meta name="description" content="{{about}}">
+<meta name="theme-color" content="#0c0b10">
+<link rel="icon" href="icon.png">
+<link rel="preload" href="fonts/PlusJakartaDisplay-Regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="site.css">
+<script src="site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to the content</a>
+<header>
+  <button id="open" type="button" aria-expanded="false" aria-controls="menu">Menu</button>
+  <a class="brand" href="index.html"><img src="icon.png" width="22" height="22" alt="">Oroneta <span>Docs</span></a>
+  <div class="find" role="search">
+    <input id="q" type="search" placeholder="Search" aria-label="Search the documentation" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="hits">
+    <kbd>/</kbd>
+    <div id="hits" role="listbox" aria-label="Results" hidden></div>
+  </div>
+  <a class="demo" href="../">Open the demo</a>
+</header>
+<div class="frame">
+  <nav id="menu" aria-label="Pages">{{menu}}</nav>
+  <main id="content" tabindex="-1">
+    <p class="group">{{group}}</p>
+    <article>{{content}}</article>
+    <nav class="turn" aria-label="Before and next">{{turn}}</nav>
+    <footer><a href="{{source}}">See this page on GitHub</a><span>© Oroneta</span></footer>
+  </main>
+  <nav id="toc" aria-label="On this page">{{toc}}</nav>
+</div>
+</body>
+</html>

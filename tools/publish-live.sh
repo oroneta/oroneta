@@ -1,5 +1,5 @@
 #!/bin/bash
-# Publishes Oroneta Live in the branch gh-pages of this repository.
+# Publishes the demo, and the documentation in docs/, in the branch gh-pages of this repository.
 # Usage: tools/publish-live.sh          (builds and tests the last commit, then pushes)
 set -euo pipefail
 cd "$(dirname "$0")/.."; HERE=$PWD
@@ -15,7 +15,7 @@ pnpm --filter ./apps/live test:browser
 if grep -rlIE '/Users/|/home/' apps/live/dist; then echo "Private paths in the site: not published"; exit 1; fi
 # Only the last commit and no files: the site is written again complete.
 git clone -q --branch gh-pages --single-branch --depth 1 --filter=blob:none --no-checkout "$REPO" "$SITE"
-cp -R apps/live/dist/. "$SITE/"; cp apps/live/PUBLIC.md "$SITE/README.md"; touch "$SITE/.nojekyll"
+cp -R apps/live/dist/. "$SITE/"; node docs/site/build.mjs "$SITE/docs"; cp apps/live/PUBLIC.md "$SITE/README.md"; touch "$SITE/.nojekyll"
 cd "$SITE"; git symbolic-ref HEAD refs/heads/gh-pages; git add -A
 git diff --cached --quiet && { echo "Nothing new"; exit 0; }
 # This repository is public: it must never carry a private address.

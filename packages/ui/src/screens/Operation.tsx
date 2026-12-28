@@ -1,15 +1,15 @@
-import type { Drone, Incident, OrderOp, OrderRequest, RadioHop, Rehearsal, Snapshot } from "@oroneta/contract";
+import type { Drone, OrderOp, OrderRequest, RadioHop, Rehearsal, Snapshot } from "@oroneta/contract";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { t } from "../i18n";
 import { api } from "../lib/api";
-import { ago, confidence, degrees, duration, latency, metres, ORDER_TONE, pct } from "../lib/format";
+import { ago, degrees, duration, latency, metres, ORDER_TONE, pct } from "../lib/format";
 import { dist } from "../lib/geo";
 import { trail } from "../lib/hops";
 import { offersFor, RADII, type Offer } from "../lib/offers";
 import { airLimit, kept, missing, NEEDS_POINT, orderDrones, orderKey, queue } from "../lib/state";
 import { showSelected } from "../map/actions";
 import { MapView, theMap } from "../map/MapView";
-import { canStep, clearSelection, compose, flying, focusOn, nodeName, onHops, openCamera, selectDrones, stepBy, obeys, takeOver, toast, toggleDrone, useCanAct, useIsOperator, useNow, useStore } from "../store";
+import { canStep, clearSelection, compose, flying, focusOn, hold, nodeName, onHops, openCamera, selectDrones, stepBy, obeys, takeOver, toast, toggleDrone, useCanAct, useIsOperator, useStore } from "../store";
 import { Charge, DroneGlyph, ModePill, Pill, Row, modelLabel } from "../ui/bits";
 import { Icon, type IconName } from "../ui/Icon";
 import { photoOf } from "../ui/photo";
@@ -17,7 +17,8 @@ import type { Seen } from "../view/eye";
 import { Hud } from "../view/Hud";
 import { Picture, pictureFrom } from "../view/Picture";
 import { StepPad } from "./StepPad";
-import { IncidentCard, IncidentLine, placeOf } from "./Incidents";
+import { AlertBar } from "./Decide";
+import { IncidentCard, IncidentLine } from "./Incidents";
 import { EventLog, FleetList } from "./Watch";
 
 /** The part of the map that panels leave free. */
@@ -29,8 +30,10 @@ function useWidth() {
 }
 /** full: the header and the panels float over the map. */
 export function usePad(full = false) {
-  const w = useWidth();
-  return useMemo(() => (full && w >= 760 ? { top: 96, right: w < 1100 ? 336 : w < WIDE ? 384 : 444, bottom: 28, left: w < WIDE ? 64 : 420 } : w < 760 ? { top: 24, right: 24, bottom: 30, left: 56 } : { top: 28, right: w < 1100 ? 336 : 384, bottom: 28, left: 64 }), [w, full]);
+  const w = useWidth(), wide = useStore((s) => !!s.stepping);
+  // The panel, and half the name of a tower that stands at the edge. The step pad needs its full width on a small screen too: `.side:has(.stepper)` in styles.css.
+  const right = w < 1100 ? (wide ? 420 : 378) : full && w >= WIDE ? 490 : 424;
+  return useMemo(() => (w < 760 ? { top: 24, right: 24, bottom: 30, left: 56 } : full ? { top: 96, right, bottom: 28, left: w < WIDE ? 64 : 420 } : { top: 28, right, bottom: 28, left: 64 }), [w, full, right]);
 }
 
 type Trial = { key: string; result?: Rehearsal; error?: string } | null;
@@ -50,7 +53,7 @@ export function Operation({ inPage }: { inPage?: boolean } = {}) {
       <MapView pad={pad} inPage={inPage} orders={operator} rehearsal={trial?.result ?? null} />
       {wide && <aside className="wing" aria-label={t.nav.fleet}><FleetList /><EventLog /></aside>}
       <aside className="side" aria-label={t.ops.detail}>
-        {first && <AlertBar i={first} more={open.length - 1} />}
+        {first && <AlertBar i={first} more={open.length - 1} onOpen={() => { focusOn({ kind: "incident", id: first.id }); showSelected(); }} />}
         {order && operator ? <Composer request={request} trial={trial} />
           : stepping && operator && drones.length === 1 && drones[0] === stepping ? <StepPad key={stepping} id={stepping} />
           : sent ? <Tracker id={sent} />
@@ -129,14 +132,19 @@ function InTheAir() {
   );
 }
 
+/** Hold is first: it is the one that somebody needs in a hurry. */
 const OPS: { op: OrderOp; icon: IconName; key: string }[] = [
-  { op: "GO", icon: "goto", key: "G" }, { op: "HOLD", icon: "hold", key: "W" }, { op: "LOOK", icon: "look", key: "L" }, { op: "ORBIT", icon: "orbit", key: "O" }, { op: "RETURN", icon: "back", key: "R" },
+  { op: "HOLD", icon: "hold", key: "H" }, { op: "GO", icon: "goto", key: "G" }, { op: "LOOK", icon: "look", key: "L" }, { op: "ORBIT", icon: "orbit", key: "O" }, { op: "RETURN", icon: "back", key: "R" },
 ];
-const OpButtons = ({ value, disabled }: { value?: OrderOp | null; disabled?: boolean }) => (
-  <div className="ops" role="group" aria-label={t.ops.order}>
-    {OPS.map((o) => <button key={o.op} type="button" aria-pressed={value === undefined ? undefined : value === o.op} disabled={disabled} title={`${t.op[o.op]} (${o.key})`} onClick={() => compose({ op: o.op })}><Icon name={o.icon} />{t.op[o.op]}</button>)}
-  </div>
-);
+/** Hold goes at once, without a rehearsal: it only stops who is flying. The others open the order. */
+function OpButtons({ ids, value, disabled }: { ids: string[]; value?: OrderOp | null; disabled?: boolean }) {
+  const up = useStore((s) => s.snap!.drones.some((d) => ids.includes(d.id) && flying(d) && obeys(d)));
+  return (
+    <div className="ops" role="group" aria-label={t.ops.order}>
+      {OPS.map((o) => { const stop = o.op === "HOLD"; return <button key={o.op} type="button" className={stop ? "stop" : undefined} aria-pressed={value === undefined || stop ? undefined : value === o.op} disabled={disabled || (stop && !up)} title={`${t.op[o.op]} (${o.key})`} onClick={() => (stop ? void hold(ids) : compose({ op: o.op }))}><Icon name={o.icon} />{t.op[o.op]}</button>; })}
+    </div>
+  );
+}
 const CloseButton = ({ label = t.common.close, onClick }: { label?: string; onClick(): void }) => <button type="button" className="icon-btn" aria-label={label} onClick={onClick}><Icon name="close" /></button>;
 
 function Composer({ request, trial }: { request: OrderRequest | null; trial: Trial }) {
@@ -160,7 +168,7 @@ function Composer({ request, trial }: { request: OrderRequest | null; trial: Tri
     <section className="card composer selected" aria-label={t.ops.newOrder}>
       <header><h2>{t.ops.newOrder}</h2><CloseButton label={t.ops.cancelOrder} onClick={() => compose(null)} /></header>
       {ids.length > 0 && <div className="chips">{ids.map((id) => <button key={id} type="button" className="chip" aria-label={t.ops.remove(nodeName(snap, id))} onClick={() => toggleDrone(id)}>{nodeName(snap, id)}<Icon name="close" size={12} /></button>)}</div>}
-      <OpButtons value={order.op} disabled={!canAct} />
+      <OpButtons ids={ids} value={order.op} disabled={!canAct} />
       {!ids.length && near.length > 0 && (
         <div className="near"><p>{t.ops.whichDrone}</p>
           {near.map((d) => <DroneLine key={d.id} d={d} extra={t.ops.away(metres(dist(d.pos, order.pos!)))} onClick={() => toggleDrone(d.id)} />)}
@@ -280,26 +288,12 @@ function DroneCard({ id, page }: { id: string; page?: boolean }) {
       {d.link.lastHeard > 0 && quiet > 10_000 && d.mode !== "nest" && <p className="notice">{t.ops.silent(d.name, duration(quiet / 1000))}</p>}
       <DroneFigures d={d} />
       {d.mode !== "nest" && <DroneEye d={d} />}
-      {operator && obeys(d) && <OpButtons disabled={!canAct} />}
+      {operator && obeys(d) && <OpButtons ids={[id]} disabled={!canAct} />}
       <div className="actions left">{operator && canStep(d) && !d.manual && <button type="button" className="primary" disabled={!canAct || taking} title={`${t.steps.takeText} (T)`} onClick={() => { setTaking(true); void takeOver(id).finally(() => setTaking(false)); }}><Icon name="hold" size={16} />{t.steps.take}</button>}{operator && canStep(d) && <button type="button" disabled={!canAct || (!!d.manual && !mine)} title="M" onClick={() => stepBy(id)}><Icon name="pad" size={16} />{t.steps.open}</button>}<button type="button" onClick={showSelected}><Icon name="frame" size={16} />{t.ops.centre}</button>{page && <button type="button" onClick={() => { location.hash = `/fleet/${encodeURIComponent(d.id)}`; }}><Icon name="fleet" size={16} />{t.card.page}</button>}</div>
       <dl className="pairs">
         {doing && <Row label={t.card.doing}>{doing}</Row>}
         <Row label={t.card.via}>{d.link.via ? `${nodeName(snap, d.link.via)} · ${t.ops.hops(d.link.hops)}` : t.common.nobody}</Row>
       </dl>
-    </section>
-  );
-}
-/** The most urgent open incident. It stays on top whatever else is selected. */
-function AlertBar({ i, more }: { i: Incident; more: number }) {
-  const now = useNow(), canAct = useCanAct(), operator = useIsOperator(), place = placeOf(i), names = useStore((s) => s.snap!), [busy, setBusy] = useState(false);
-  const open = () => { focusOn({ kind: "incident", id: i.id }); showSelected(); };
-  const check = async () => { setBusy(true); try { await api.verify(i.id); toast(t.incident.looking, "ok"); } catch (e) { toast((e as Error).message, "bad"); } setBusy(false); };
-  return (
-    <section className={`card alert-bar ${i.state}`} aria-label={t.incident.urgent}>
-      <button type="button" className="alert-what" onClick={open}><Icon name="alert" size={26} /><span><strong>{t.alert[i.class]}</strong><small>{[place, ago(i.at, now), confidence(i.confidence)].filter(Boolean).join(" · ")}</small></span></button>
-      {i.assigned.length > 0 && <p>{t.incident.attending(i.assigned.map((d) => nodeName(names, d)))}</p>}
-      {i.noPicture && <p className="no-picture"><Icon name="camera" size={16} />{t.incident.noPicture}</p>}
-      <div className="alert-do">{operator && !i.directionOnly && <button type="button" className="primary" disabled={!canAct || busy || i.state === "verifying"} onClick={() => void check()}>{i.state === "verifying" ? t.incident.verifying : t.incident.verify}</button>}<button type="button" onClick={open}>{t.incident.open_}{more > 0 && <kbd title={t.ops.next}>N · {more}</kbd>}</button></div>
     </section>
   );
 }
@@ -310,7 +304,7 @@ function ManyCard({ ids }: { ids: string[] }) {
     <section className="card selected" aria-label={t.ops.chosen(list.length)}>
       <header><h2>{t.ops.chosen(list.length)}</h2><CloseButton label={t.ops.dropAll} onClick={clearSelection} /></header>
       {byHand > 0 && <p className="notice">{t.ops.pilots(byHand)}</p>}
-      {operator && list.some(obeys) && <OpButtons disabled={!canAct} />}
+      {operator && list.some(obeys) && <OpButtons ids={ids} disabled={!canAct} />}
       <ul className="many">{list.map((d) => <li key={d.id}><DroneLine d={d} title={t.ops.dropOne} onClick={() => toggleDrone(d.id)} /></li>)}</ul>
     </section>
   );

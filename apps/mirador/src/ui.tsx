@@ -1,4 +1,5 @@
-/** Charts in the way of the original panel: a thin ring with round words inside, and soft areas over dashed lines. */
+import { useLayoutEffect, useRef, useState } from "react";
+/** Charts in the way of the original panel: a thin ring with round words inside, and thin bars over dashed lines. */
 const arc = (r: number, from: number, to: number) => {
   const at = (a: number) => `${(60 + r * Math.sin((a * Math.PI) / 180)).toFixed(2)} ${(60 - r * Math.cos((a * Math.PI) / 180)).toFixed(2)}`;
   return `M${at(from)}A${r} ${r} 0 ${to - from > 180 ? 1 : 0} 1 ${at(to)}`;
@@ -13,25 +14,32 @@ export const Gauge = ({ value }: { value: number }) => (
   <svg viewBox="0 0 120 68" aria-hidden="true"><path d={arc(54, -90, 90)} fill="none" stroke="#24232b" strokeWidth="9" />{value > 0 && <path d={arc(54, -90, -90 + 180 * share(value))} fill="none" stroke="var(--violet)" strokeWidth="9" />}</svg>
 );
 
-/** A smooth line that never goes past its own points, so it cannot show less than nothing. */
-function smooth(p: [number, number][]) {
-  const m = p.map((q, i) => {
-    const a = p[i - 1], b = p[i + 1];
-    if (!a || !b) return 0;
-    const l = (q[1] - a[1]) / (q[0] - a[0]), r = (b[1] - q[1]) / (b[0] - q[0]);
-    return l * r <= 0 ? 0 : (2 * l * r) / (l + r);
-  });
-  return p.map((q, i) => { if (!i) return `M${q[0]} ${q[1]}`; const a = p[i - 1]!, h = (q[0] - a[0]) / 3; return `C${a[0] + h} ${a[1] + m[i - 1]! * h} ${q[0] - h} ${q[1] - m[i]! * h} ${q[0]} ${q[1]}`; }).join("");
+/** The width that an element really has, so that a drawing is made for it and its letters are never stretched. */
+export function useSize<T extends HTMLElement>() {
+  const ref = useRef<T>(null), [width, setWidth] = useState(0);
+  useLayoutEffect(() => { const el = ref.current!, see = new ResizeObserver(() => setWidth(Math.floor(el.clientWidth))); setWidth(Math.floor(el.clientWidth)); see.observe(el); return () => see.disconnect(); }, []);
+  return [ref, width] as const;
 }
-export function Area({ series, labels, label }: { series: { values: number[]; color: string }[]; labels: string[]; label: string }) {
-  const W = 700, H = 230, L = 34, B = 24, top = Math.max(4, ...series.flatMap((s) => s.values)), step = Math.ceil(top / 4), max = step * 4;
-  const x = (i: number) => L + (i * (W - L - 8)) / Math.max(1, labels.length - 1), y = (v: number) => 8 + (1 - v / max) * (H - B - 8);
+export interface Slot { from: string; to: string; orders: number; alerts: number }
+const H = 230, L = 34, B = 24, TOP = 16;
+/** Orders and alerts of each hour, side by side. An alert also has a mark on top, so that its colour is not all that tells it. */
+export function Hours({ slots, names, label }: { slots: Slot[]; names: { orders: string; alerts: string; hour: string }; label: string }) {
+  const [ref, W] = useSize<HTMLDivElement>(), [on, setOn] = useState<number | null>(null);
+  const step = Math.ceil(Math.max(4, ...slots.flatMap((s) => [s.orders, s.alerts])) / 4), max = step * 4, one = (W - L) / slots.length, bar = Math.min(18, Math.max(5, one * 0.32));
+  const y = (v: number) => TOP + (1 - v / max) * (H - B - TOP), every = Math.max(1, Math.ceil(46 / one)), s = on === null ? null : slots[on]!;
+  const column = (x: number, v: number, fill: string) => { const t = y(v), r = Math.min(3, bar / 2, y(0) - t); return v > 0 && <path d={`M${x} ${y(0)}V${t + r}q0 ${-r} ${r} ${-r}h${bar - 2 * r}q${r} 0 ${r} ${r}V${y(0)}Z`} fill={fill} />; };
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" aria-label={label}>
-      <defs>{series.map((s, n) => <linearGradient key={n} id={`area-${n}`} x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor={s.color} stopOpacity=".62" /><stop offset="1" stopColor={s.color} stopOpacity=".04" /></linearGradient>)}</defs>
-      {[0, 1, 2, 3, 4].map((n) => <g key={n}><line x1={L} x2={W - 8} y1={y(n * step)} y2={y(n * step)} stroke="#56555f" strokeDasharray="5 5" /><text x={L - 10} y={y(n * step) + 3} textAnchor="end">{n * step}</text></g>)}
-      {series.map((s, n) => { const line = smooth(s.values.map((v, i) => [x(i), y(v)])); return <g key={n}><path d={`${line}L${x(s.values.length - 1)} ${y(0)}L${x(0)} ${y(0)}Z`} fill={`url(#area-${n})`} /><path d={line} fill="none" stroke={s.color} strokeWidth="2.6" vectorEffect="non-scaling-stroke" /></g>; })}
-      {labels.map((l, i) => <text key={i} x={x(i)} y={H - 4} textAnchor="middle">{l}</text>)}
-    </svg>
+    <div className="hours" ref={ref} onPointerLeave={() => setOn(null)}>
+      {W > 0 && <svg width={W} height={H} role="img" aria-label={label}>
+        {[0, 1, 2, 3, 4].map((n) => <g key={n}><line x1={L} x2={W} y1={y(n * step)} y2={y(n * step)} /><text x={L - 10} y={y(n * step) + 4} textAnchor="end">{n * step}</text></g>)}
+        {slots.map((h, i) => { const mid = L + (i + 0.5) * one; return (
+          <g key={h.from} onPointerEnter={() => setOn(i)}><rect x={L + i * one} y={TOP} width={one} height={H - TOP} className={on === i ? "on" : ""} />
+            {column(mid - bar - 1, h.orders, "var(--violet)")}{column(mid + 1, h.alerts, "var(--red)")}
+            {h.alerts > 0 && <path d={`M${mid + 1 + bar / 2} ${y(h.alerts) - 12}l5.5 9h-11z`} fill="var(--red)" />}
+            {(slots.length - 1 - i) % every === 0 && <text x={Math.min(mid, W - 16)} y={H - 4} textAnchor="middle">{h.from}</text>}</g>); })}
+      </svg>}
+      {s && <p className="hour" style={{ left: Math.max(L, Math.min(W - 150, L + (on! + 0.5) * one - 75)) }}><strong>{s.from} to {s.to}</strong><span>{s.orders} {names.orders.toLowerCase()}</span><span className="b">{s.alerts} {names.alerts.toLowerCase()}</span></p>}
+      <table className="sr"><caption>{label}</caption><thead><tr><th>{names.hour}</th><th>{names.orders}</th><th>{names.alerts}</th></tr></thead><tbody>{slots.map((h) => <tr key={h.from}><th>{h.from} to {h.to}</th><td>{h.orders}</td><td>{h.alerts}</td></tr>)}</tbody></table>
+    </div>
   );
 }

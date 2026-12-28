@@ -41,6 +41,8 @@ const Login = z.strictObject({ email: z.string().min(3).max(200), password: z.st
 const Role_ = z.enum(["viewer", "operator", "admin"]), Pass = z.string().min(1).max(200);
 const NewPerson = z.strictObject({ email: z.string().trim().toLowerCase().max(200).pipe(z.email()), name: z.string().trim().min(1).max(80), role: Role_, password: Pass }), NewRole = z.strictObject({ role: Role_, password: Pass }), NewPassword = z.strictObject({ old: Pass, password: Pass });
 const Password = z.strictObject({ password: z.string().min(1).max(200) }), Code = z.strictObject({ code: z.string().min(1).max(40) });
+/** One line: what happened. */
+const Closing = z.strictObject({ note: z.string().trim().min(1).max(200) });
 const Decision = z.strictObject({ state: z.enum(["confirmed", "dismissed"]), note: z.string().trim().max(500).optional() });
 const Sim = z.strictObject({ event: z.enum(["intruder", "fire", "vessel_dark", "man_overboard", "sentinel_down", "internet_down", "site_link_down", "gnss_jam", "low_battery", "strong_wind", "reset"]) });
 
@@ -278,10 +280,11 @@ export class Http {
     }
     const route = /^DELETE \/api\/routes\/([\w-]{1,40})$/.exec(key);
     if (route) { const u = this.need(req, "operator", from); b.removeRoute(route[1]!, u.email); store.remove("route", route[1]!); store.put("removed", { id: route[1]! }); this.push({ t: "snapshot", data: b.snapshot(this.o.speed) }); return this.json(res, 204); }
-    const incident = /^POST \/api\/incidents\/([\w-]{1,40})\/(decision|verify)$/.exec(key);
+    const incident = /^POST \/api\/incidents\/([\w-]{1,40})\/(decision|verify|close)$/.exec(key);
     if (incident) {
       const u = this.need(req, "operator", from);
       if (incident[2] === "verify") return this.json(res, 200, b.verify(incident[1]!, u.email));
+      if (incident[2] === "close") return this.json(res, 200, b.close(incident[1]!, (await this.body(req, Closing)).note, u.email));
       const d = await this.body(req, Decision);
       return this.json(res, 200, b.decide(incident[1]!, d.state, d.note, u.email));
     }

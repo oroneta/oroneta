@@ -6,7 +6,7 @@ import { health } from "../src/lib/health";
 import { LEG_MS, LINGER_MS, schedule, trail } from "../src/lib/hops";
 import { brokenLink, detailText, happenings } from "../src/lib/log";
 import { openEdges } from "../src/lib/site";
-import { agreed, airLimit, applyLive, kept, missing, queue, remoteAccess, stepPhase } from "../src/lib/state";
+import { agreed, airLimit, applyLive, kept, isOpen, missing, queue, remoteAccess, statusOf, stepPhase } from "../src/lib/state";
 
 const centre: [number, number] = [39.748, -0.17], size = { w: 1000, h: 600 };
 const hop = (from: string, to: string, at: number, extra: Partial<RadioHop> = {}): RadioHop => ({ from, to, at, layer: "troncal", ok: true, kind: "order", ...extra });
@@ -49,6 +49,7 @@ describe("formatting", () => {
   });
   it("describes a log entry without coordinates", () => {
     expect(detailText({ op: "GO", drones: ["mini-1"], pos: [1, 2], ok: true }, (id) => (id === "mini-1" ? "Mini 1" : id))).toBe("Go · Mini 1 · ok yes");
+    expect(detailText({ remote: true }, String)).toBe("from outside"); expect(detailText({ incident: "I-0007", order: "O-1", note: "Put out" }, String)).toBe("Put out");
   });
 });
 describe("live state", () => {
@@ -62,6 +63,12 @@ describe("live state", () => {
   });
   it("puts unattended incidents first and leaves closed ones out", () => {
     expect(queue([incident("old", 1), incident("closed", 9, "dismissed"), incident("checking", 8, "verifying"), incident("new", 5)]).map((i) => i.id)).toEqual(["new", "old", "checking"]);
+  });
+  it("keeps a confirmed incident open until a person closes it", () => {
+    const going: Incident = { ...incident("going", 9, "confirmed"), inProgress: true }, over: Incident = { ...incident("over", 9, "confirmed"), closedBy: "ana", closedAt: 10, outcome: "Put out" };
+    expect(queue([over, going, incident("checking", 2, "verifying"), incident("new", 1)]).map((i) => i.id)).toEqual(["new", "checking", "going"]);
+    expect([isOpen(going), isOpen(over)]).toEqual([true, false]);
+    expect(statusOf(going)).toEqual({ text: "Confirmed, in progress", tone: "bad" }); expect(statusOf(over)).toEqual({ text: "Closed", tone: "ok" });
   });
   it("says what an order still needs", () => {
     expect(missing("GO", [], true)).toMatch(/drones/); expect(missing("GO", ["a"], false)).toMatch(/map/); expect(missing("HOLD", ["a"], false)).toBeNull();
@@ -143,6 +150,12 @@ describe("the event list", () => {
     expect(happenings(all, name)[0]!.result!.text).toBe("Accepted");
     all.push(e(4, "Micro 1", "Order not carried out", { order: "O-1", reason: "Low battery" }));
     expect(happenings(all, name)).toMatchObject([{ text: "Micro 1, Micro 2 · Low battery", result: { text: "1 of 2 accepted", tone: "bad" } }]);
+  });
+  it("says when an incident was closed", () => {
+    const all = [e(1, "CN-01", "Incident opened", { incident: "I-1", class: "fire", confidence: 90, where: "Yard" }), e(2, "ana", "Incident confirmed", { incident: "I-1" })];
+    expect(happenings(all, name)[0]!.result!.tone).toBe("bad");
+    all.push(e(3, "ana", "Incident closed", { incident: "I-1", note: "Put out" }));
+    expect(happenings(all, name)).toMatchObject([{ title: "Fire", result: { tone: "ok" } }]); expect(happenings(all, name)[0]!.result!.text).toMatch(/closed/i);
   });
   it("tells an incident once, with the last look and the decision", () => {
     const all = [e(1, "CN-01", "Incident opened", { incident: "I-1", class: "person", confidence: 55, where: "near Yard" }), e(2, "Plus 1", "Alert added to incident", { incident: "I-1", confidence: 90 }), e(3, "Bandada", "Second look agrees", { incident: "I-1" })];

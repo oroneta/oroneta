@@ -75,6 +75,7 @@ export const api = {
   addRoute: (r: Omit<Route, "id">) => call<Route>("POST", "/routes", r),
   removeRoute: (id: string) => call<void>("DELETE", `/routes/${encodeURIComponent(id)}`),
   decide: (id: string, state: "confirmed" | "dismissed", note?: string) => call<Incident>("POST", `/incidents/${encodeURIComponent(id)}/decision`, { state, ...(note && { note }) }),
+  close: (id: string, note: string) => call<Incident>("POST", `/incidents/${encodeURIComponent(id)}/close`, { note }),
   verify: (id: string) => call<Incident>("POST", `/incidents/${encodeURIComponent(id)}/verify`, {}),
   log: (after: number, limit: number) => call<LogEntry[]>("GET", `/log?after=${after}&limit=${limit}`),
   verifyLog: () => call<{ ok: boolean; entries: number; brokenAt?: number }>("GET", "/log/verify"),

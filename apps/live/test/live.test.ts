@@ -74,6 +74,21 @@ describe("the port in the page", () => {
     expect(b.snap().incidents.find((x) => x.id === i.id)!.state).toBe("dismissed");
   }, 60_000);
 
+  it("keeps a confirmed incident open until somebody says what happened", async () => {
+    const b = await bench();
+    await b.host.open("port", 5);
+    b.call("POST", "/sim", { event: "fire" });
+    for (let t = 0; t < 180 && !b.snap().incidents.length; t += 5) await b.run(5);
+    const { id } = b.snap().incidents[0]!, now = () => b.snap().incidents.find((x) => x.id === id)!;
+    b.call("POST", `/incidents/${id}/decision`, { state: "confirmed" });
+    await b.run(20);
+    expect(now()).toMatchObject({ state: "confirmed", inProgress: true });
+    expect(() => b.call("POST", `/incidents/${id}/close`, { note: " " })).toThrow();
+    b.call("POST", `/incidents/${id}/close`, { note: "Put out" });
+    expect(now()).toMatchObject({ state: "confirmed", outcome: "Put out" });
+    expect(now().inProgress).toBeUndefined();
+  }, 60_000);
+
   it("shows a Centinela down, the internet down, and calm again", async () => {
     const b = await bench();
     await b.host.open("port", 5);

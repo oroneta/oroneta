@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { ago, airLimit, CameraView, clock, Fig, flying, Help, kept, pct, Icon, NavIcon, type IconName, Incidents, openCamera, Operation, queue, Recall, type Screen, setSound, signOut, soundOn, speed, t, Tile, Toasts, useCanAct, useIsOperator, useNow, usePart, useScreen, useShortcuts, useStore, Wordmark } from "@oroneta/ui";
+import { ago, airLimit, Alarm, CameraView, clock, Dialog, Fig, flying, Help, kept, pct, Icon, NavIcon, type IconName, Incidents, openCamera, Operation, queue, Recall, type Screen, setSound, signOut, soundAsked, soundOn, speed, t, Tile, Toasts, useCanAct, useIsOperator, useNow, go, showSelected, theMap, usePart, useScreen, useShortcuts, useStore, Wordmark } from "@oroneta/ui";
 import { BlackBox } from "./screens/BlackBox";
 import { Dashboard } from "./screens/Dashboard";
 import { DronePage } from "./screens/DronePage";
@@ -15,12 +15,13 @@ const NAV: { id: Screen; icon: IconName; system?: boolean; operator?: boolean }[
   { id: "operations", icon: "map" }, { id: "incidents", icon: "alert" }, { id: "fleet", icon: "fleet" }, { id: "routes", icon: "route" },
   { id: "network", icon: "network", system: true }, { id: "blackbox", icon: "box" }, { id: "simulator", icon: "sim", operator: true }, { id: "people", icon: "user" },
 ];
+const BAR: Screen[] = ["dashboard", "operations", "incidents", "fleet"];
 const Fleet = () => { const id = usePart(); return id ? <DronePage key={id} id={id} /> : <FleetScreen />; };
 const SCREEN: Record<Screen, () => React.ReactNode> = { dashboard: Dashboard, operations: Operation, incidents: Incidents, fleet: Fleet, routes: RoutesScreen, network: Network, blackbox: BlackBox, simulator: Simulator, people: People };
 
 export function App() {
   const user = useStore((s) => s.user), oneTime = useStore((s) => s.oneTime);
-  return <>{user && !oneTime ? <Shell /> : <SignIn />}<Toasts /></>;
+  return <>{user && !oneTime ? <Shell /> : <SignIn />}<Toasts alarm={!!user && !oneTime} /></>;
 }
 
 function Shell() {
@@ -32,8 +33,11 @@ function Shell() {
   // Somebody who does not manage people only finds the own account there.
   const name = (id: Screen) => (id === "people" && !admin ? t.nav.account : t.nav[id]);
   useShortcuts(nav);
-  // On a phone the bar is wider than the screen.
-  useEffect(() => { document.querySelector(".sidenav [aria-current]")?.scrollIntoView({ block: "nearest", inline: "nearest" }); }, [shown]);
+  const [more, setMore] = useState(false), [sound, setOn] = useState(soundOn), [asked, setAsked] = useState(soundAsked);
+  const hear = (on: boolean) => { setSound(on); setOn(on); setAsked(true); };
+  /** On a phone the bar has room for four screens. The rest are behind More. */
+  const inBar = (id: Screen) => BAR.includes(id);
+  useEffect(() => setMore(false), [wanted, part]);
   useEffect(() => openCamera(null), [wanted, part]);
   useEffect(() => { document.title = `${open ? `(${open}) ` : ""}${name(shown)} · Mirador`; }, [open, shown]);
   return (
@@ -43,7 +47,7 @@ function Shell() {
         <div className="brand"><Tile /><Wordmark /></div>
         <ul>
           {nav.map((n) => (
-            <li key={n.id}>
+            <li key={n.id} className={inBar(n.id) ? undefined : "rest"}>
               {n.system && <span className="group">{t.nav.system}</span>}
               <a href={`#/${n.id}`} aria-current={n.id === shown ? "page" : undefined} title={name(n.id)}>
                 <i><NavIcon name={n.icon} /></i><span className="long">{name(n.id)}</span><span className="short" aria-hidden="true">{n.id === "people" ? name(n.id) : t.nav.short[n.id]}</span>
@@ -51,17 +55,21 @@ function Shell() {
               </a>
             </li>
           ))}
+          <li className="more"><button type="button" aria-expanded={more} aria-current={inBar(shown) ? undefined : "page"} onClick={() => setMore(true)}><i><Icon name="more" /></i><span className="short">{t.nav.more}</span></button></li>
         </ul>
         <button type="button" className="keys" title={t.nav.shortcuts} onClick={() => useStore.setState({ help: true })}><Icon name="keyboard" /><span className="long">{t.nav.shortcuts}</span></button>
       </nav>
       <div className="body">
-        <Header title={name(shown)} mission={shown === "operations"} />
+        <Header title={name(shown)} mission={shown === "operations"} sound={sound} setSound={hear} />
         <Connection />
+        {ready && !asked && <div className="ask-sound" role="region" aria-label={t.top.soundLabel}><Icon name="mute" size={18} /><p>{t.top.askSound}</p><button type="button" onClick={() => hear(false)}>{t.top.askSoundNo}</button><button type="button" className="primary" onClick={() => hear(true)}>{t.top.askSoundYes}</button></div>}
+        {ready && shown !== "operations" && <Alarm open={(id) => { if (shown === "incidents") return; go("operations"); const i = useStore.getState().snap?.incidents.find((x) => x.id === id); if (i) requestAnimationFrame(() => (theMap.current ? showSelected() : undefined)); }} />}
         <main id="content" tabIndex={-1} className={shown}>{ready ? <Current /> : <Opening />}</main>
       </div>
       {camera && ready && <CameraView key={camera.kind + camera.id} {...camera} />}
       {recall && <Recall />}
-      {help && <Help />}
+      {help && <Help screens={nav.length} />}
+      {more && <Dialog title={t.nav.moreTitle} onClose={() => setMore(false)}><ul className="more-list">{nav.filter((n) => !inBar(n.id)).map((n) => <li key={n.id}><a href={`#/${n.id}`} aria-current={n.id === shown ? "page" : undefined} onClick={() => setMore(false)}><NavIcon name={n.icon} />{name(n.id)}</a></li>)}</ul></Dialog>}
     </div>
   );
 }
@@ -85,10 +93,9 @@ function Mission() {
     </div>
   );
 }
-function Header({ title, mission }: { title: string; mission?: boolean }) {
+function Header({ title, mission, sound, setSound }: { title: string; mission?: boolean; sound: boolean; setSound(on: boolean): void }) {
   const user = useStore((s) => s.user), wind = useStore((s) => s.snap?.windMs), site = useStore((s) => s.snap?.site.name), sim = useStore((s) => s.snap?.simulated);
   const canAct = useCanAct(), operator = useIsOperator(), now = useNow();
-  const [sound, set] = useState(soundOn);
   return (
     <header className="topbar">
       <div className="crumb">
@@ -99,7 +106,7 @@ function Header({ title, mission }: { title: string; mission?: boolean }) {
       <div className="facts">
         {wind !== undefined && <span className="wind" title={t.top.wind}><Icon name="wind" size={16} />{speed(wind)}</span>}
         <time title={t.top.time}>{clock(now)}</time>
-        <button type="button" className="icon-btn" aria-pressed={sound} title={sound ? t.top.soundOn : t.top.soundOff} aria-label={t.top.soundLabel} onClick={() => { setSound(!sound); set(!sound); }}><Icon name={sound ? "sound" : "mute"} /></button>
+        <button type="button" className={sound ? "icon-btn" : "muted"} aria-pressed={sound} title={sound ? t.top.soundOn : t.top.soundOff} aria-label={t.top.soundLabel} onClick={() => setSound(!sound)}><Icon name={sound ? "sound" : "mute"} />{!sound && <span>{t.top.muted}</span>}</button>
         <a className="who" href="#/people" title={t.people.you}><Icon name="user" size={16} /><span>{user?.name}</span></a>
         <button type="button" className="icon-btn" aria-label={t.top.signOut} title={t.top.signOut} onClick={() => signOut()}><Icon name="out" /></button>
         {operator && <button type="button" className="recall" disabled={!canAct} title="Shift + R" onClick={() => useStore.setState({ recall: true })}><Icon name="back" size={16} />{t.recall.button}</button>}

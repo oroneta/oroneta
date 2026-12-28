@@ -3,7 +3,10 @@ import { t } from "../i18n";
 import { confidence } from "./format";
 
 export const actionText = (a: string) => a.replace(/[._-]/g, " ").replace(/^./, (c) => c.toUpperCase());
-const words: Record<string, string> = { ...t.op, ...t.alert, ...t.incidentState };
+const words: Record<string, string> = { ...t.op, ...t.alert, ...t.incidentState, ...t.layer };
+/** Numbers that only the program needs. The entry keeps them, and its tooltip shows them. */
+const INSIDE = new Set(["order", "incident"]);
+export const insideText = (d: Record<string, unknown>) => Object.entries(d).filter(([k, v]) => INSIDE.has(k) && typeof v === "string").map(([, v]) => v as string).join(" · ");
 /** Details in one readable line. Positions stay out; the entry itself keeps them. */
 export function detailText(d: Record<string, unknown>, name: (id: string) => string): string {
   const show = (v: unknown): string =>
@@ -12,7 +15,8 @@ export function detailText(d: Record<string, unknown>, name: (id: string) => str
       : typeof v === "boolean" ? (v ? t.log.yes : t.log.no)
       : Array.isArray(v) ? (v.every((x) => typeof x === "number") ? "" : v.map(show).filter(Boolean).join(", "))
       : v && typeof v === "object" ? pairs(v as Record<string, unknown>, " ") : "";
-  const pairs = (o: Record<string, unknown>, sep: string) => Object.entries(o).map(([k, v]) => {
+  const pairs = (o: Record<string, unknown>, sep: string) => Object.entries(o).filter(([k]) => !INSIDE.has(k)).map(([k, v]) => {
+    if (k === "remote" && typeof v === "boolean") return v ? t.log.outside : t.log.atSite;
     const text = show(v);
     return !text ? "" : typeof v === "number" || typeof v === "boolean" ? `${k} ${text}` : text;
   }).filter(Boolean).join(sep);
@@ -51,9 +55,9 @@ export function happenings(entries: LogEntry[], name: (id: string) => string): H
       cases.set(d.incident, one); out.push(one);
     } else if (c) {
       if (e.action === "Alert added to incident") { if (typeof d.confidence === "number") c.text = c.text.replace(/\d+ ?%/, confidence(d.confidence)); }
-      else c.result = { text: e.action === "Incident confirmed" ? w.confirmed : e.action === "Incident dismissed" ? w.dismissed : actionText(e.action), tone: e.action === "Incident confirmed" ? "bad" : e.action === "Second look agrees" ? "info" : "" };
+      else c.result = { text: e.action === "Incident confirmed" ? w.confirmed : e.action === "Incident dismissed" ? w.dismissed : e.action === "Incident closed" ? w.closed : actionText(e.action), tone: e.action === "Incident confirmed" ? "bad" : e.action === "Incident closed" ? "ok" : e.action === "Second look agrees" ? "info" : "" };
     } else {
-      one.text = [name(e.actor), detailText(d, name).replace(/ ?·? ?\bO-\d+/g, "")].filter(Boolean).join(" · ");
+      one.text = [name(e.actor), detailText(d, name)].filter(Boolean).join(" · ");
       out.push(one);
     }
   }

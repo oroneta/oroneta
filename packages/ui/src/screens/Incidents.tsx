@@ -1,84 +1,67 @@
 import type { Incident } from "@oroneta/contract";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { t } from "../i18n";
 import { api } from "../lib/api";
-import { ago, clock, compass, confidence, degrees, metres, type Tone } from "../lib/format";
-import { agreed, isOpen, queue } from "../lib/state";
+import { ago, compass, confidence, degrees, metres, when } from "../lib/format";
+import { canCheck, isOpen, queue, statusOf, undecided } from "../lib/state";
 import { theMap } from "../map/MapView";
 import { go } from "../router";
-import { compose, focusOn, nodeName, openCamera, toast, useCanAct, useIsOperator, useNow, useStore } from "../store";
+import { compose, focusOn, markOpened, nodeName, openCamera, placeOf, useCanAct, useIsOperator, useNow, useStore } from "../store";
 import { Empty, Pill } from "../ui/bits";
 import { Icon } from "../ui/Icon";
-import { Picture, pictureFrom } from "../view/Picture";
-
-const TONE: Record<Incident["state"], Tone> = { new: "bad", verifying: "warn", confirmed: "ok", dismissed: "idle" };
-export const placeOf = (i: Incident) => useStore.getState().snap?.site.zones.find((x) => x.id === i.zone)?.name ?? i.zone;
+import { Picture, useViews } from "../view/Picture";
+import { Decision, useRun } from "./Decide";
 
 export function IncidentLine({ i, onOpen, current }: { i: Incident; onOpen(): void; current?: boolean }) {
-  const now = useNow(), place = placeOf(i);
+  const now = useNow(), place = placeOf(i), s = statusOf(i);
   return (
     <button type="button" className={`line incident-line ${i.state}`} aria-current={current || undefined} onClick={onOpen}>
-      <span><strong>{t.alert[i.class]}</strong><small>{place ? `${place} · ` : ""}{ago(i.at, now)}</small></span><Pill tone={TONE[i.state]}>{t.incidentState[i.state]}</Pill>
+      <span><strong>{t.alert[i.class]}</strong><small>{place ? `${place} · ` : ""}{ago(i.at, now)}</small></span><Pill tone={s.tone}>{s.text}</Pill>
     </button>
   );
 }
 
-/** The best place to look from: something with a 360 camera that is on the case, then a tower that reported it, then a small drone. */
-function viewpoint(i: Incident) {
-  const snap = useStore.getState().snap!, ids = [...i.assigned, ...i.sources.map((s) => s.by).reverse()];
-  const all = ids.flatMap((id) => {
-    const d = snap.drones.find((x) => x.id === id), kind = d ? ("drone" as const) : ("sentinel" as const);
-    return pictureFrom(kind, id).ok ? [{ kind, id, turns: !d || !!snap.models.find((m) => m.code === d.model)?.camera360 }] : [];
-  });
-  const best = all.find((x) => x.turns) ?? all[0];
-  return best ? { kind: best.kind, id: best.id } : null;
-}
-
 export function IncidentCard({ id, onClose, wide }: { id: string; onClose?(): void; wide?: boolean }) {
   const i = useStore((s) => s.snap!.incidents.find((x) => x.id === id)), snap = useStore((s) => s.snap!), camera = useStore((s) => s.camera);
-  const operator = useIsOperator(), canAct = useCanAct(), now = useNow();
-  const [note, setNote] = useState(""), [busy, setBusy] = useState(false);
+  const operator = useIsOperator(), canAct = useCanAct(), now = useNow(), open = !!i && isOpen(i), views = useViews(open ? i : undefined);
+  const [picked, setPicked] = useState<string | null>(null), [busy, run] = useRun(), kept = useRef<string | null>(null);
+  // Somebody has seen it: the alarm no longer has to stand on every screen.
+  useEffect(() => { if (i) markOpened(id); }, [id, !!i]);
   if (!i) return <section className="card"><Empty title={t.incident.gone} /></section>;
-  const open = isOpen(i), from = open ? viewpoint(i) : null, place = placeOf(i);
-  // Whoever decides has to know that there is nothing to look at.
-  const blind = i.noPicture && <p className="notice no-picture" role="note"><Icon name="camera" size={18} /><strong>{i.noPicture}</strong></p>;
-  const run = async (f: () => Promise<unknown>, done: string) => {
-    setBusy(true);
-    try { await f(); toast(done, "ok"); } catch (e) { toast((e as Error).message, "bad"); }
-    setBusy(false);
-  };
+  // The picture stays where it is while it is as good as the best one.
+  const stay = views.find((v) => v.id === kept.current), best = stay && (stay.clear || !views[0]?.clear) ? stay : views[0], from = views.find((v) => v.id === picked) ?? best, place = placeOf(i), s = statusOf(i);
+  kept.current = best?.id ?? null;
   const send = () => { useStore.setState({ focus: null, drones: [] }); compose({ op: "LOOK", ...(!i.directionOnly && { pos: i.pos }) }); go("operations"); };
+  const see = from ? () => openCamera({ kind: from.kind, id: from.id, incident: i.id }) : undefined;
+  // As it happened: who saw it, in the order in which they did, and then what people decided.
+  const story = [...i.sources.map((x) => ({ at: x.first ?? x.at, who: nodeName(snap, x.by), what: `${t.sensor[x.sensor]} · ${confidence(x.confidence)}`, more: x.first !== undefined && x.at - x.first > 1000 ? t.incident.first(when(x.first, now), when(x.at, now)) : "" })),
+    ...(i.decidedAt ? [{ at: i.decidedAt, who: t.incident.decidedBy(t.incidentState[i.state], i.decidedBy ?? t.incident.person), what: i.note ?? "", more: "" }] : []),
+    ...(i.closedAt ? [{ at: i.closedAt, who: t.incident.closedBy(i.closedBy ?? t.incident.person), what: i.outcome ?? "", more: "" }] : [])].sort((a, b) => a.at - b.at);
   return (
     <section className={`card incident selected ${wide ? "wide" : ""}`} aria-label={t.alert[i.class]}>
-      <header><div><h2>{t.alert[i.class]}</h2><small>{place ? `${place} · ` : ""}{clock(i.at)} · {ago(i.at, now)}</small></div>{onClose && <button type="button" className="icon-btn" aria-label={t.common.close} onClick={onClose}><Icon name="close" /></button>}</header>
-      <p className="status"><Pill tone={TONE[i.state]}>{t.incidentState[i.state]}</Pill><span>{t.incident.confidence(confidence(i.confidence))}</span></p>
+      <header><div><h2>{t.alert[i.class]}</h2><small>{place ? `${place} · ` : ""}{when(i.at, now)} · {ago(i.at, now)}</small></div>{onClose && <button type="button" className="icon-btn" aria-label={t.common.close} onClick={onClose}><Icon name="close" /></button>}</header>
+      <p className="status"><Pill tone={s.tone}>{s.text}</Pill><span>{t.incident.confidence(confidence(i.confidence))}</span></p>
+      {i.outcome && <p><strong>{i.outcome}</strong></p>}
       <p>{i.noPicture ? i.summary.replace(i.noPicture, "").trim() : i.summary}</p>
       {i.directionOnly ? <p className="notice">{t.incident.onlyWay(nodeName(snap, i.sources[0]?.by ?? ""), i.bearing === undefined ? null : `${degrees(i.bearing)} ${compass(i.bearing)}`)}</p> : i.errorM ? <p className="quiet">{t.incident.within(metres(i.errorM))}</p> : null}
-      {from && !camera && (
-        <button type="button" className="still" aria-label={t.incident.openCamera} onClick={() => openCamera({ ...from, look: i.pos })}>
+      {from && !camera && <>
+        <button type="button" className="still" aria-label={t.incident.openCamera} onClick={see}>
           <Picture kind={from.kind} id={from.id} incident={i.id} follow fps={6} /><span className="still-from">{t.incident.from(nodeName(snap, from.id))}<Icon name="look" size={16} /></span>
         </button>
-      )}
+        {views.length > 1 && <div className="tabs views" role="group" aria-label={t.incident.view}>{views.slice(0, 4).sort((a, b) => a.id.localeCompare(b.id)).map((v) => <button key={v.id} type="button" aria-pressed={v.id === from.id} onClick={() => setPicked(v.id)}>{nodeName(snap, v.id).replace("Centinela ", "")}</button>)}</div>}
+      </>}
       {open && !from && !i.noPicture && <p className="quiet">{t.incident.noView}</p>}
-      {i.assigned.length > 0 && open && <p>{t.incident.attending(i.assigned.map((d) => nodeName(snap, d)))}</p>}
-      {open && operator && (
+      {i.assigned.length > 0 && undecided(i) && <p>{t.incident.attending(i.assigned.map((d) => nodeName(snap, d)))}</p>}
+      {undecided(i) && operator && (
         <div className="actions left">
-          {!i.directionOnly && <button type="button" className="primary" disabled={!canAct || busy || i.state === "verifying"} onClick={() => run(() => api.verify(i.id), t.incident.looking)}>{i.state === "verifying" ? t.incident.verifying : t.incident.verify}</button>}
+          {canCheck(i) && <button type="button" className={i.proposal ? "" : "primary"} disabled={!canAct || busy} onClick={() => void run(() => api.verify(i.id), t.incident.looking)}>{t.incident.verify}</button>}
           <button type="button" disabled={!canAct} onClick={send}>{t.incident.chosen}</button>
         </div>
       )}
-      {open && !operator && blind}
-      <h3>{t.incident.reports(i.sources.length)}</h3>
-      <ol className="sources">{i.sources.map((s, n) => <li key={n}><time>{clock(s.at)}</time><span>{nodeName(snap, s.by)}<small>{t.sensor[s.sensor]} · {confidence(s.confidence)}</small></span></li>)}
-        {i.decidedAt && <li><time>{clock(i.decidedAt)}</time><span>{t.incident.decidedBy(t.incidentState[i.state], i.decidedBy ?? t.incident.person)}{i.note && <small>{i.note}</small>}</span></li>}</ol>
-      {open && operator && (
-        <fieldset className="decide"><legend>{t.incident.decision}</legend>
-          {blind}
-          {i.proposal && <p>{t.incident.proposal[i.proposal === "confirm" && !agreed(i) ? "unsure" : i.proposal]}</p>}
-          <label>{t.incident.note}<textarea rows={2} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} /></label>
-          <div className="actions"><button type="button" disabled={!canAct || busy} onClick={() => run(() => api.decide(i.id, "dismissed", note.trim()), t.incident.dismissed)}>{t.incident.falseAlarm}</button><button type="button" disabled={!canAct || busy} onClick={() => run(() => api.decide(i.id, "confirmed", note.trim()), t.incident.confirmed)}><Icon name="check" size={16} />{t.incident.confirm}</button></div>
-        </fieldset>
-      )}
+      {open && !operator && i.noPicture && <p className="notice no-picture" role="note"><Icon name="camera" size={18} /><strong>{i.noPicture}</strong></p>}
+      <details className="reports" open={!open}><summary>{t.incident.reports(i.sources.length)}<Icon name="chevron" size={14} /></summary>
+        <ol className="sources">{story.map((x, n) => <li key={n}><time>{when(x.at, now)}</time><span>{x.who}{x.what && <small>{x.what}</small>}{x.more && <small>{x.more}</small>}</span></li>)}</ol></details>
+      <Decision i={i} camera={see} />
     </section>
   );
 }

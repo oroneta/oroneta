@@ -185,7 +185,10 @@ The Docker setup does not carry this door.
 * Passwords: 12 characters or more, not a common one. No rules about capitals or signs.
 * Everybody changes their own with the old one, and their other sessions end. After that, the passwords in `.env` are no longer the ones in use.
 
-**After a restart** the server still has the incidents without a decision, the orders on their way and the routes.
+**A confirmed incident goes on** until a person closes it: `POST /api/incidents/:id/close` with `note`, one line of what happened. It needs the same right as deciding, and the black box keeps who, when and the line. Confirming does not change what the drones do: the one above stays for its time and returns.
+Before 28 December confirming also closed. In an old database, what was confirmed less than 12 h before the start is open again. The rest stays closed.
+
+**After a restart** the server still has the incidents without a decision, the confirmed ones that nobody has closed, the orders on their way and the routes.
 
 **An alert that knows only the direction** opens an incident with a bearing and no place. No drone goes until another alert gives the place.
 

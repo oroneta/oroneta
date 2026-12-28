@@ -69,8 +69,8 @@ try {
   await test("an order travels in slow motion and is answered", async () => {
     // This browser draws by software, where one camera picture would stop the page for minutes.
     await press("Choose a drone for me"); await until("a sentence instead of the camera", `/needs a graphics card/.test(${text(".picture-note")})`, 10);
-    await press("Wait"); await until("rehearsal", `[...document.querySelectorAll("button")].some((b) => b.textContent.trim() === "Send order" && !b.disabled)`, 15);
-    await press("Send order"); await until("slow motion", `/Following your order/.test(${text(".slow-key")})`, 10);
+    // Hold is one click: nothing to rehearse and nothing to send afterwards.
+    await press("Hold", ".side"); await until("slow motion", `/Following your order/.test(${text(".slow-key")})`, 10);
     await until("answer", `/1 of 1 answered/.test(${text(".stage")})`, 30); await until("real time again, without a long wait", `!document.querySelector(".slow-key")`, 8);
     await until("the bytes of that order", `/yours/.test(${text("#order")}) && document.querySelectorAll("#order .bytes b").length > 80 && /answer came back/.test(${text("#order")})`, 10);
   });
@@ -95,12 +95,12 @@ try {
     await shot("step-there");
     const cut = await run(`(() => { const s = document.querySelector(".side").getBoundingClientRect(); return [".pad .hold", ".stepper footer"].filter((q) => { const r = document.querySelector(q).getBoundingClientRect(); return r.top < s.top || r.bottom > s.bottom + 1; }).join(); })()`);
     if (cut) throw new Error(`not in view: ${cut}`);
-    await press("Hold", ".pad"); await until("holding", `/Holding its place/.test(${text(".step-said")})`, 20);
-    await press("Give back to Oroneta", ".stepper"); await until("given back", `!document.querySelector(".stepper") && /has .* again/.test(${text(".toasts")})`, 10);
+    await press("Hold", ".pad"); await until("holding", `/Holding/.test(${text(".step-said")})`, 20);
+    await press("Give back to Oroneta", ".stepper"); await until("given back", `!document.querySelector(".stepper") && /is flying .* again/.test(${text(".toasts")})`, 10);
   });
   await test("takes over a drone", async () => {
     await press("Choose a drone for me"); await press("Take over", ".side");
-    await until("it stops, and the pad is open", `/Holding its place/.test(${text(".step-said")})`, 10); await shot("taken");
+    await until("it stops, and the pad is open", `/Holding/.test(${text(".step-said")})`, 10); await shot("taken");
     await press("Give back to Oroneta", ".stepper"); await until("given back", `!document.querySelector(".stepper")`, 10);
   });
   await press("10x");
@@ -139,6 +139,17 @@ try {
       for (const id of ["port", "how", "order", "drones", "things", "project"]) { await run(`document.getElementById("${id}").scrollIntoView()`); await wait(500); await shot(`${w}-${id}`); }
       const over = await run(`(() => { const m = document.getElementById("content"); return Math.max(m.scrollWidth - m.clientWidth, document.documentElement.scrollWidth - innerWidth); })()`);
       if (over > 1) throw new Error(`${over} px too wide at ${w}`);
+    }
+  });
+  await test("nothing goes past the edge of the panel", async () => {
+    await run(`document.getElementById("port").scrollIntoView()`);
+    const past = async (what) => { const x = await run(`(() => { const s = document.querySelector(".side"), r = s.getBoundingClientRect(); return [...s.querySelectorAll("button,input,select,.pill,.fig")].filter((e) => { const q = e.getBoundingClientRect(); return q.width && (q.right > r.right + 1 || q.left < r.left - 1); }).map((e) => e.textContent || e.ariaLabel).join(", "); })()`); if (x) throw new Error(`${what}: ${x}`); };
+    if (await run(`[...document.querySelectorAll("#port button")].some((b) => b.textContent.trim() === "Go on")`)) await press("Go on", "#port");
+    for (const [w, h] of [[1024, 768], [390, 844]]) {
+      await size(w, h, w < 700); await wait(500);
+      await press("Choose a drone for me"); await wait(500); await past(`the drone at ${w}`);
+      await press("Move by steps", ".side"); await until("the pad", `!!document.querySelector(".side .pad")`, 10); await wait(300); await past(`the steps at ${w}`); await shot(`${w}-steps`);
+      await run(`document.querySelector('.side .stepper button[aria-label="Close"]').click()`);
     }
   });
   await test("nothing asked from outside", async () => { if (outside.size || missing.length) throw new Error([...outside, ...missing].join(", ")); });

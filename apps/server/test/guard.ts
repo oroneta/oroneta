@@ -67,7 +67,7 @@ export async function guard({ seed, hours, everyMin, site, hot = false, radio = 
       for (const i of open(b)) if (i.proposal) { if (!proposed.has(i.id)) proposed.set(i.id, b.app.now); else if (b.app.now - proposed.get(i.id)! >= 120_000) engine.decide(i.id, i.proposal === "confirm" ? "confirmed" : "dismissed", undefined, "test"); }
     }
     for (const id of rounds.keys()) gone(id, b.app.now);
-    for (const a of alarms) a.noDrone = b.log.some((e) => e.action === "No drone free to check" && e.detail.duty === `Checking ${a.id}`);
+    for (const a of alarms) a.noDrone = b.log.some((e) => e.action === "No drone free to check" && e.detail.incident === a.id);
     /* From the order until the first answer of its drone, a refusal too. */
     const said = new Set(Object.values(RESULT_TEXT)), all = [...orders.values()].filter((o) => "drones" in o.to && o.at < b.app.now - 120_000).map((o) => Math.min(Infinity, ...o.replies.filter((r) => said.has(r.result)).map((r) => r.at - o.at)));
     return { hours, alarms: alarms.map(({ xy: _xy, id: _id, ...a }) => a), rounds: Object.fromEntries([...rounds].map(([id, { done, missed, longestMin }]) => [id, { done, missed, longestMin }])), roundH: roundS / 3600, flownH: Object.fromEntries([...flown].map(([n, s]) => [n, s / 3600])), orders: { n: all.length, in5s: all.filter((ms) => ms <= 5000).length, never: all.filter((ms) => ms === Infinity).length }, sep: b.worst.sep, battery: b.worst.battery };

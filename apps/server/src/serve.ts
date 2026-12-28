@@ -1,6 +1,7 @@
 /** Starts everything from settings. main.ts reads them from the environment; the tests give their own. */
 import type { Live } from "@oroneta/contract";
 import { type App, STEP_MS } from "./app.ts";
+import { mayGoOn, unfinished } from "./bandada.ts";
 import { Gateway } from "./gateway.ts";
 import { Http } from "./http.ts";
 import { createApp } from "./node.ts";
@@ -24,7 +25,7 @@ export async function serve(s: Settings): Promise<Running> {
   app = await createApp({
     seed: s.seed, now: Date.now(), radio: s.radio, push, log, ...(gateway ? { field: gateway } : {}),
     saveIncident: (i) => store.put("incident", i), saveOrder: (o) => store.put("order", o), saveLeases: (id, list) => (list.length ? store.put("leases", { id, list }) : store.remove("leases", id)),
-    incidents: store.all("incident").slice(-200), routes: store.all("route"), removedRoutes: store.all("removed").map((r) => r.id), orders: orders.slice(-50),
+    incidents: store.all("incident").filter((i, n, all) => n >= all.length - 200 || unfinished(i) || mayGoOn(i, Date.now())), routes: store.all("route"), removedRoutes: store.all("removed").map((r) => r.id), orders: orders.slice(-50),
     /* The drones of the simulator start again in their nests, so they have no lines. The real ones are where they were. */
     leases: gateway ? store.all("leases").flatMap((l) => l.list) : [],
   });

@@ -1,9 +1,8 @@
 import type { ModelCode } from "@oroneta/contract";
 import { DroneGlyph, Fig, Row, t, Tabs } from "@oroneta/ui";
 import { useState } from "react";
-import family1600 from "../assets/family-1600.avif";
-import family800 from "../assets/family-800.avif";
 import fleet from "../../../../spec/fleet.json";
+import { Shot, WIDE } from "./Pictures";
 import { files, Viewer } from "./Viewer";
 
 /* spec/fleet.json carries the calculated figures: the simulator flies with the same ones. */
@@ -18,7 +17,7 @@ export function Drones() {
     <>
       <h2>Five sizes, one flock</h2>
       <p className="lead">They all speak the same radio and obey the same orders, so one site can mix them. The models below are the design files, drawn from the same source as the parts to print.</p>
-      <img className="family" src={family1600} srcSet={`${family800} 800w, ${family1600} 1600w`} sizes="(max-width:759px) calc(100vw - 32px), (max-width:1799px) calc(100vw - 160px), 1576px" width={1600} height={608} loading="lazy" decoding="async" alt="The five drones on one floor at the same scale: the Pro behind, and the Mini, the Micro, the Nano and the Plus in front of it" />
+      <Shot className="family" of={WIDE} />
       <div className="show">
         <Viewer ids={on === "all" ? drones.map((d) => d.code) : [on]} cell={0.1} names={names} label={on === "all" ? "The drones side by side at the same scale" : `3D model of the ${names[on]}`} />
         <section className="card" aria-live="polite">

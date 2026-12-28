@@ -86,12 +86,19 @@ export interface Order extends OrderRequest { id: string; by: string; at: number
   /** This order is a step of somebody who moves the drone by hand. op is GO, or LOOK for a turn. */
   step?: StepRequest }
 
-/** An alert becomes an incident. Only a person closes it. */
+/** An alert becomes an incident. A person decides what it is, and what is confirmed stays in progress until a person closes it. */
 export interface Incident {
   id: string; class: AlertClass; confidence: number; pos: LatLon; at: number; zone?: string;
   state: "new" | "verifying" | "confirmed" | "dismissed";
-  sources: { by: string; sensor: Sensor; confidence: number; at: number }[];
+  /** at: when this one saw it last. first: when it saw it first, if that was another moment. */
+  sources: { by: string; sensor: Sensor; confidence: number; at: number; first?: number }[];
   assigned: string[]; decidedBy?: string; decidedAt?: number; note?: string; summary: string;
+  /** Confirmed and not over: show it as open. Gone when a person closes it. */
+  inProgress?: true;
+  /** Who said that it was over, when, and what happened in one line. Confirmed without this and without inProgress: from before 28 December 2026, when confirming also closed. */
+  closedBy?: string; closedAt?: number; outcome?: string;
+  /** Confirmed, with a drone above: until when it stays. POST verify makes it five minutes from now. */
+  stayUntil?: number;
   /** What Oroneta would answer after the second look. A person decides. */
   proposal?: "confirm" | "dismiss";
   /** How far from `pos` it can be, in metres. Missing: not known. */
@@ -165,6 +172,7 @@ export interface Rehearsal { ok: boolean; perDrone: { drone: string; ok: boolean
  * POST /api/routes Omit<Route,"id">       -> Route           (operator)
  * DELETE /api/routes/:id                  -> 204             (operator)
  * POST /api/incidents/:id/decision {state:"confirmed"|"dismissed", note?} -> Incident (operator)
+ * POST /api/incidents/:id/close {note}    -> Incident        (operator) one line of 200 characters at most: what happened. 409 if it is not confirmed, or is closed already
  * POST /api/incidents/:id/verify          -> Incident        (operator) sends the best drone to look
  * GET  /api/log?after=seq&limit=          -> LogEntry[]
  * GET  /api/log/verify                    -> { ok, entries, brokenAt? }

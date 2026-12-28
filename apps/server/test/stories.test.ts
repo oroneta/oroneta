@@ -21,7 +21,15 @@ for (const [event, classes] of stories) for (const seed of [5, 6, 7]) test(`${ev
   assert.ok(new Set(i.sources.map((s) => s.sensor)).size > 1);
   assert.ok(i.confidence >= 80);
   b.app.bandada.decide(i.id, "confirmed", "Patrol car on its way", "operator");
-  assert.throws(() => b.app.bandada.decide(i.id, "dismissed", undefined, "other"), /already closed/);
+  assert.throws(() => b.app.bandada.decide(i.id, "dismissed", undefined, "other"), /operator already confirmed/);
   assert.ok(await b.until(() => i.assigned.length === 0, 400), "the drone is free again");
+  assert.equal(i.inProgress, true, "it is not over because the drone went home");
+  const drones = b.app.bandada.drones().map((d) => `${d.id} ${d.mode} ${d.duty}`);
+  assert.throws(() => b.app.bandada.close(i.id, "  ", "operator"), /one line/);
+  b.app.bandada.close(i.id, "Checked by the patrol car.\nNothing left to do", "operator");
+  assert.deepEqual([i.state, i.inProgress, i.closedBy, i.outcome], ["confirmed", undefined, "operator", "Checked by the patrol car. Nothing left to do"]);
+  assert.deepEqual(b.app.bandada.drones().map((d) => `${d.id} ${d.mode} ${d.duty}`), drones, "closing moves no drone");
+  assert.throws(() => b.app.bandada.close(i.id, "Again", "other"), /operator already closed/);
+  assert.throws(() => b.app.bandada.verify(i.id, "other"), /already closed/);
   assert.ok(b.worst.sep >= TOO_CLOSE_M && b.worst.battery > 5);
 });

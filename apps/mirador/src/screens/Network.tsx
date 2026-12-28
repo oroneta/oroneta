@@ -1,13 +1,16 @@
 import { useMemo } from "react";
+import { useSize } from "../ui";
 import { DUTY_LIMIT, Fig, fit, flying, focusOn, go, Ground, Icon, latency, nodeName, pct, Pill, project, remoteAccess, t, toXY, useStore, whole } from "@oroneta/ui";
 
-const W = 860, H = 460, w = t.network, short = (n: string) => n.replace("Centinela ", "");
+const w = t.network, short = (n: string) => n.replace("Centinela ", "");
 export function Network() {
   const snap = useStore((s) => s.snap!), { sentinels, radioRegions } = snap.site, r = snap.radio;
+  // Drawn at the size it is shown, so that the names are as large as all others.
+  const [box, W] = useSize<HTMLElement>(), H = Math.round(Math.max(300, Math.min(560, W * 0.56))), side = W < 520 ? 54 : 100;
   const { at, cam } = useMemo(() => {
-    const p = sentinels.map((s) => toXY(s.pos, snap.site.centre)), size = { w: W, h: H }, cam = fit(p, size, { top: 60, right: 110, bottom: 80, left: 110 });
+    const p = sentinels.map((s) => toXY(s.pos, snap.site.centre)), size = { w: W, h: H }, cam = fit(p, size, { top: 40, right: side, bottom: 66, left: side });
     return { cam, at: new Map(sentinels.map((s, i) => [s.id, project(p[i]!, cam, size)])) };
-  }, [sentinels, snap.site.centre]);
+  }, [sentinels, snap.site.centre, W, H, side]);
   const remote = remoteAccess(snap), total = r.delivered + r.lost, net = sentinels.filter((s) => s.online && s.internet).length, byId = new Map(sentinels.map((s) => [s.id, s]));
   const edges = sentinels.flatMap((a) => a.neighbours.filter((n) => byId.has(n) && (a.id < n || !byId.get(n)!.neighbours.includes(a.id))).map((n) => [a.id, n] as const));
   const limit = DUTY_LIMIT[radioRegions?.bandada ?? "EU868"]?.limit;
@@ -23,15 +26,15 @@ export function Network() {
       <div className="split even">
         <section className="card topology" aria-label={w.whoLabel}>
           <header><h2>{w.who}</h2></header>
-          <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={sentinels.map((s) => (s.online ? w.hears(s.name, t.list(s.neighbours.map((n) => nodeName(snap, n)))) : w.off(s.name))).join(". ")}>
+          <figure ref={box}>{W > 0 && <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={sentinels.map((s) => (s.online ? w.hears(s.name, t.list(s.neighbours.map((n) => nodeName(snap, n)))) : w.off(s.name))).join(". ")}>
             <Ground site={snap.site} cam={cam} size={{ w: W, h: H }} />
             {edges.map(([a, b]) => { const p = at.get(a)!, q = at.get(b)!; return <line key={a + b} x1={p.x} y1={p.y} x2={q.x} y2={q.y} className={byId.get(a)!.online && byId.get(b)!.online ? "edge" : "edge off"} />; })}
             {sentinels.map((s) => { const p = at.get(s.id)!, n = snap.drones.filter((d) => d.link.via === s.id && flying(d)).length; return (
               <g key={s.id} transform={`translate(${p.x} ${p.y})`} className={`node ${s.online ? (s.internet ? "" : "radio") : "off"}`}>
                 <circle r="17" /><path d="M0 9V-2M0 -7.5a2.5 2.5 0 1 0 0 5a2.5 2.5 0 1 0 0 -5M-6 -10a7 7 0 0 0 0 10M6 -10a7 7 0 0 1 0 10" />
-                <text y="36">{short(s.name)}</text><text y="53" className="sub">{!s.online ? w.down : !s.internet ? w.offNetwork : n ? w.serves(n) : ""}</text>
+                <text y="33">{short(s.name)}</text><text y="48" className="sub">{!s.online ? w.down : !s.internet ? w.offNetwork : n && W >= 520 ? w.serves(n) : ""}</text>
               </g>); })}
-          </svg>
+          </svg>}</figure>
           <p className="legend"><span><i className="a" />{w.keyNetwork}</span><span><i className="b" />{w.keyRadio}</span><span><i className="c" />{w.keyDown}</span></p>
         </section>
         <section className="card airtime" aria-label={w.airtime}>

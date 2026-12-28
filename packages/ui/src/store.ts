@@ -1,9 +1,10 @@
-import type { Drone, LatLon, LogEntry, OrderOp, RadioHop, Snapshot, StepCheck, StepMove } from "@oroneta/contract";
+import type { Drone, Incident, LatLon, LogEntry, OrderOp, RadioHop, Snapshot, StepCheck, StepMove } from "@oroneta/contract";
 import { useEffect, useState } from "react";
 import { create } from "zustand";
 import { api, connectLive, setOnExpired, setOnOneTime, setToken, type Session, type User } from "./lib/api";
 import { t } from "./i18n";
 import { setZone } from "./lib/format";
+import type { Pending } from "./decisions";
 import { applyLive } from "./lib/state";
 import { chirp } from "./lib/sound";
 
@@ -31,10 +32,15 @@ interface State {
   /** The drone that this person moves by steps, and the step that is being considered. */
   stepping: { drone: string; show: (StepCheck & { move: StepMove; from: LatLon }) | null; /** The stop that took it over. */ taken?: string } | null;
   layers: Record<LayerName, boolean>;
-  camera: { kind: "drone" | "sentinel"; id: string; look?: LatLon } | null;
+  camera: { kind: "drone" | "sentinel"; id: string; /** Opens looking at this one, with its decision at hand. */ incident?: string } | null;
   recall: boolean;
   help: boolean;
   toasts: Toast[];
+  /** Decisions that wait for their last chance to be undone, and why the last one of an incident did not go. See decisions.ts. */
+  pending: Record<string, Pending>;
+  unsent: Record<string, string>;
+  /** Incidents that this person has opened: their alarm no longer needs to stand on every screen. */
+  opened: string[];
 }
 
 const LAYERS_KEY = "mirador.layers", SESSION_KEY = "mirador.session";
@@ -44,7 +50,7 @@ const readJson = <T,>(raw: string | null): T | null => { try { return raw ? (JSO
 const initial: State = {
   user: null, outside: null, oneTime: null, conn: "connecting", lastAt: 0, offset: 0, snap: null, log: [], drones: [], focus: null, compose: null, sentOrder: null, stepping: null,
   layers: { ...defaults, ...readJson<Partial<State["layers"]>>(localStorage.getItem(LAYERS_KEY)) },
-  camera: null, recall: false, help: false, toasts: [],
+  camera: null, recall: false, help: false, toasts: [], pending: {}, unsent: {}, opened: [],
 };
 export const useStore = create<State>(() => initial);
 const { getState: get, setState: set } = useStore;
@@ -134,6 +140,16 @@ export const toggleDrone = (id: string) => set((s) => ({ focus: null, drones: s.
 export const focusOn = (focus: Focus) => set({ focus, drones: [], compose: null, sentOrder: null, stepping: null });
 export const clearSelection = () => set({ focus: null, drones: [], compose: null, sentOrder: null, stepping: null });
 export const stepBy = (drone: string) => set({ drones: [drone], focus: null, compose: null, sentOrder: null, stepping: { drone, show: null } });
+/** Hold needs no question and no rehearsal: the drones stop where they are. */
+export async function hold(ids: string[]) {
+  const s = get().snap, to = ids.filter((id) => s?.drones.some((d) => d.id === id && flying(d) && obeys(d)));
+  if (!to.length) return;
+  try {
+    const o = await api.order({ op: "HOLD", to: { drones: to } });
+    set({ compose: null, stepping: null, sentOrder: o.id });
+    if (get().camera) toast(t.steps.holdSent(t.list(to.map((id) => nodeName(s!, id)))), "ok");
+  } catch (e) { toast((e as Error).message, "bad"); }
+}
 /** The drone stops at once, whatever it was doing, and the pad opens to move it. */
 export async function takeOver(drone: string) {
   try { const o = await api.take(drone); stepBy(drone); set({ stepping: { drone, show: null, taken: o.id } }); }
@@ -145,6 +161,7 @@ export const toggleLayer = (l: LayerName) => set((s) => {
   localStorage.setItem(LAYERS_KEY, JSON.stringify(layers));
   return { layers };
 });
+export const markOpened = (id: string) => { if (!get().opened.includes(id)) set((s) => ({ opened: [...s.opened, id].slice(-200) })); };
 export const openCamera = (camera: State["camera"]) => set({ camera });
 
 export const canOperate = (u: User | null) => u?.role === "operator" || u?.role === "admin";
@@ -158,8 +175,11 @@ export function useNow(ms = 1000) {
   useEffect(() => { const id = setInterval(() => setNow(serverNow()), ms); return () => clearInterval(id); }, [ms]);
   return now;
 }
+/** How the black box signs what nobody in particular did. */
+const ACTOR: Record<string, string> = { Bandada: "Oroneta", server: "Server" };
+export const placeOf = (i: Incident) => get().snap?.site.zones.find((x) => x.id === i.zone)?.name ?? i.zone;
 export const nodeName = (s: Snapshot, id: string): string =>
-  s.drones.find((d) => d.id === id)?.name ?? s.site.sentinels.find((x) => x.id === id)?.name ?? s.site.nests.find((x) => x.id === id)?.name ?? id;
+  ACTOR[id] ?? s.drones.find((d) => d.id === id)?.name ?? s.site.sentinels.find((x) => x.id === id)?.name ?? s.site.nests.find((x) => x.id === id)?.name ?? id;
 /** Somebody may move it by steps: it is in the air and on nobody else's way home. */
 export const canStep = (d: Drone) => flying(d) && !d.pilot && d.mode !== "lost" && d.mode !== "landing";
 /** It takes orders from here: nobody has it on a hand controller, and it is not waiting beside its nest for somebody to put it back. */

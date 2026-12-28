@@ -10,7 +10,7 @@ export function cameraTarget(): Parameters<typeof openCamera>[0] {
   if (focus?.kind === "incident") {
     const i = snap.incidents.find((x) => x.id === focus.id);
     const by = i && [...i.assigned, ...i.sources.map((s) => s.by).reverse()].find((id) => snap.drones.some((d) => d.id === id && d.video) || snap.site.sentinels.some((s) => s.id === id && s.online));
-    if (i && by) return { kind: snap.drones.some((d) => d.id === by) ? "drone" : "sentinel", id: by, look: i.pos };
+    if (i && by) return { kind: snap.drones.some((d) => d.id === by) ? "drone" : "sentinel", id: by, incident: i.id };
   }
   return null;
 }

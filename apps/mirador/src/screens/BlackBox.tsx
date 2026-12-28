@@ -1,6 +1,6 @@
 import type { LogEntry } from "@oroneta/contract";
 import { useEffect, useMemo, useState } from "react";
-import { actionText, api, brokenLink, dateTime, detailText, Empty, Icon, nodeName, t, useStore } from "@oroneta/ui";
+import { actionText, api, brokenLink, dateTime, detailText, Empty, Icon, insideText, nodeName, t, useStore } from "@oroneta/ui";
 
 const PAGE = 200, w = t.log;
 export function BlackBox() {
@@ -23,7 +23,7 @@ export function BlackBox() {
   };
   const all = useMemo(() => [...new Map([...past, ...live].map((e) => [e.seq, e])).values()].sort((a, b) => b.seq - a.seq), [past, live]);
   const name = (id: string) => nodeName(snap, id), q = text.trim().toLowerCase();
-  const shown = q ? all.filter((e) => `${name(e.actor)} ${actionText(e.action)} ${detailText(e.detail, name)}`.toLowerCase().includes(q)) : all;
+  const shown = q ? all.filter((e) => `${name(e.actor)} ${actionText(e.action)} ${detailText(e.detail, name)} ${insideText(e.detail)}`.toLowerCase().includes(q)) : all;
   const verify = async () => {
     setCheck({ busy: true });
     try {
@@ -41,7 +41,7 @@ export function BlackBox() {
         {loading && !all.length ? <p className="quiet">{w.loading}</p> : error && !all.length ? <Empty title={w.failed}><p>{error}</p><button type="button" onClick={load}>{t.common.retry}</button></Empty>
           : shown.length ? (
             <table className="table log"><thead><tr><th>{w.cols.seq}</th><th>{w.cols.time}</th><th>{w.cols.who}</th><th>{w.cols.what}</th><th>{w.cols.hash}</th></tr></thead>
-              <tbody>{shown.slice(0, 600).map((e) => <tr key={e.seq}><td>{e.seq}</td><td data-l={w.cols.time}><time>{dateTime(e.at)}</time></td><td data-l={w.cols.who}>{name(e.actor)}</td><td data-l={w.cols.what}><span>{actionText(e.action)}<small>{detailText(e.detail, name)}</small></span></td><td data-l={w.cols.hash}><code title={e.hash}>{e.hash.slice(0, 10)}</code></td></tr>)}</tbody></table>
+              <tbody>{shown.slice(0, 600).map((e) => <tr key={e.seq}><td>{e.seq}</td><td data-l={w.cols.time}><time>{dateTime(e.at)}</time></td><td data-l={w.cols.who}>{name(e.actor)}</td><td data-l={w.cols.what}><span title={insideText(e.detail) || undefined}>{actionText(e.action)}<small>{detailText(e.detail, name)}</small></span></td><td data-l={w.cols.hash}><code title={e.hash}>{e.hash.slice(0, 10)}</code></td></tr>)}</tbody></table>
           ) : <Empty title={q ? w.none : w.empty} />}
         {first > 0 && !loading && <footer className="actions"><button type="button" onClick={older}>{w.older}</button></footer>}
       </section>

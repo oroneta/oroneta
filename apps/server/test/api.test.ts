@@ -45,7 +45,7 @@ const wait = async (what: () => boolean) => { for (let i = 0; i < 100 && !what()
 
 test("health is public; everything else needs a session", async () => {
   assert.deepEqual((await call("GET", "/api/health")).json, { ok: true, radio: "model", remote: false });
-  for (const [m, p] of [["GET", "/api/snapshot"], ["POST", "/api/rehearse"], ["POST", "/api/orders"], ["POST", "/api/routes"], ["DELETE", "/api/routes/RT-01"], ["POST", "/api/incidents/I-0001/decision"], ["POST", "/api/incidents/I-0001/verify"], ["GET", "/api/log"], ["GET", "/api/log/verify"], ["POST", "/api/sim"]] as const) {
+  for (const [m, p] of [["GET", "/api/snapshot"], ["POST", "/api/rehearse"], ["POST", "/api/orders"], ["POST", "/api/routes"], ["DELETE", "/api/routes/RT-01"], ["POST", "/api/incidents/I-0001/decision"], ["POST", "/api/incidents/I-0001/close"], ["POST", "/api/incidents/I-0001/verify"], ["GET", "/api/log"], ["GET", "/api/log/verify"], ["POST", "/api/sim"]] as const) {
     const a = await call(m, p); assert.equal(a.status, 401, p); assert.equal(typeof a.json.error, "string");
     assert.equal((await call(m, p, { token: "x".repeat(43) })).status, 401, p);
   }
@@ -53,7 +53,7 @@ test("health is public; everything else needs a session", async () => {
 
 test("a viewer looks but does not order", async () => {
   for (const p of ["/api/snapshot", "/api/log", "/api/log/verify"]) assert.equal((await call("GET", p, { role: "viewer" })).status, 200);
-  for (const [m, p] of [["POST", "/api/orders"], ["POST", "/api/routes"], ["DELETE", "/api/routes/RT-01"], ["POST", "/api/incidents/I-0001/decision"], ["POST", "/api/incidents/I-0001/verify"], ["POST", "/api/sim"]] as const) assert.equal((await call(m, p, { role: "viewer", body: {} })).status, 403, p);
+  for (const [m, p] of [["POST", "/api/orders"], ["POST", "/api/routes"], ["DELETE", "/api/routes/RT-01"], ["POST", "/api/incidents/I-0001/decision"], ["POST", "/api/incidents/I-0001/close"], ["POST", "/api/incidents/I-0001/verify"], ["POST", "/api/sim"]] as const) assert.equal((await call(m, p, { role: "viewer", body: {} })).status, 403, p);
 });
 
 test("the snapshot has the whole port", async () => {
@@ -81,9 +81,16 @@ test("orders, routes and incidents through the API", async () => {
   const d = await call("POST", `/api/incidents/${id}/decision`, { role: "operator", body: { state: "confirmed", note: "Patrol sent" } });
   assert.equal(d.status, 200); assert.equal(d.json.decidedBy, "operator@test.example");
   assert.equal((await call("POST", `/api/incidents/${id}/decision`, { role: "admin", body: { state: "dismissed" } })).status, 409);
+  assert.equal(d.json.inProgress, true);
+  const close = (role: Role, body: unknown) => call("POST", `/api/incidents/${id}/close`, { role, body });
+  assert.equal((await close("viewer", { note: "Over" })).status, 403);
+  for (const x of [{}, { note: " " }, { note: "a".repeat(201) }]) assert.equal((await close("operator", x)).status, 400);
+  const end = await close("operator", { note: "A driver was lost" });
+  assert.deepEqual([end.status, end.json.state, end.json.inProgress, end.json.closedBy, end.json.outcome], [200, "confirmed", undefined, "operator@test.example", "A driver was lost"]);
+  assert.equal((await close("admin", { note: "Again" })).status, 409);
   assert.equal((await call("POST", "/api/incidents/I-9999/verify", { role: "operator" })).status, 404);
   const log = (await call("GET", "/api/log?limit=1000", { role: "viewer" })).json as { action: string; actor: string }[];
-  for (const a of ["Order given", "Order accepted", "Incident opened", "Incident confirmed", "Signed in", "Route created"]) assert.ok(log.some((e) => e.action === a), a);
+  for (const a of ["Order given", "Order accepted", "Incident opened", "Incident confirmed", "Incident closed", "Signed in", "Route created"]) assert.ok(log.some((e) => e.action === a), a);
   assert.equal((await call("GET", "/api/log/verify", { role: "viewer" })).json.ok, true);
 });
 

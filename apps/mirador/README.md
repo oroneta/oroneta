@@ -30,13 +30,15 @@ The map, the panels, the 360 view and the styles are in `packages/ui`, because O
 
 | Screen | What it is for |
 |---|---|
-| Operations | The map. Choose a drone, mark a place, read the rehearsal, send the order. |
-| Incidents | What was detected, by whom, the picture, and your decision with a note. |
+| Operations | The map. Choose a drone, mark a place, read the rehearsal, send the order. Hold needs no rehearsal: one click, or the H key. |
+| Incidents | What was detected, by whom, the picture, and your decision with a note. A confirmed one stays open and red until a person closes it with one line of what happened. |
 | Fleet | Every drone: battery, health, link. |
 | Routes | Draw a round. Once saved, Oroneta flies it on its own. |
 | Network | Which towers hear each other, airtime, and whether the site network and the internet are up. |
 | Black box | Everything that happened. "Check the chain" proves nobody changed it. |
 | Simulator | Causes faults in the simulated port. |
+
+**A decision can be undone for 5 seconds.** It is sent after that, not before. If the page closes, the connection drops or the server does not answer, the panel says that it was not sent, on the incident and in a notice, also when it is opened again.
 
 Press `?` for the keyboard shortcuts.
 

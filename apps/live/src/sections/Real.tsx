@@ -1,11 +1,7 @@
+import { Shot, THREE, WIDE } from "./Pictures";
+
 /* The tone is open on purpose: it must stay true as the project moves, without dates or states to update.
-   What works here is a fact. What comes is written as a goal. "Simulated" stays in the header. */
-const HERE: [string, string][] = [
-  ["The radio code", "The C of ARIS and of our simulator of the air, compiled to WebAssembly. For the same input it gives the same output, to the byte, as the program that our server uses."],
-  ["The brain", "The engine of the server: who flies, where, how far apart, what happens when something breaks. The same one, not a copy for the web."],
-  ["The panel", "The map, the orders and the cameras are those of Mirador, our control panel."],
-  ["The messages", "Encrypted, signed and numbered, as between two radios."],
-];
+   What works here is a fact. What comes is written as a goal. "Simulated" stays in the header, and each picture says what it is. */
 const NEXT: [string, string][] = [
   ["From the screen to the sky", "Five drones designed as one family, from the palm of a hand to 21-inch propellers. Each flight in the simulator prepares the ones outside."],
   ["A radio of our own", "Pluma puts ARIS in 30 by 30 mm, so that even the smallest drone is part of the flock."],
@@ -17,12 +13,10 @@ const NEXT: [string, string][] = [
 export function Real() {
   return (
     <>
-      <h2>A flock that sees first and always returns</h2>
+      <figure className="hero"><Shot of={WIDE} /><figcaption><h2>Sees first.<strong>Always returns.</strong></h2><small>{WIDE.note}</small></figcaption></figure>
       <p className="lead">We want large places to be safer without filling them with people or fences: drones and towers that work together, understand each other by radio and keep going when the internet does not. This page is where you can already try it.</p>
-      <div className="split halves">
-        <section className="card"><h2>What you can try here</h2><dl className="truth">{HERE.map(([a, b]) => <div key={a}><dt>{a}</dt><dd>{b}</dd></div>)}</dl></section>
-        <section className="card"><h2>Where we are going</h2><dl className="truth">{NEXT.map(([a, b]) => <div key={a}><dt>{a}</dt><dd>{b}</dd></div>)}</dl></section>
-      </div>
+      <ul className="three">{THREE.map((x) => <li key={x.title} className="card"><Shot of={x} /><h3>{x.title}</h3><p>{x.text}</p><small>{x.note}</small></li>)}</ul>
+      <section className="card"><h2>Where we are going</h2><dl className="truth">{NEXT.map(([a, b]) => <div key={a}><dt>{a}</dt><dd>{b}</dd></div>)}</dl></section>
       <p className="lead">Do you look after a port or another large site, build hardware or work with radio? <a href="https://github.com/oroneta">Come and build it with us</a>.</p>
       <footer className="colophon">
         <p><strong>About this page.</strong> A simulation: Port de Llevant, the flights, the camera pictures and the radio waves are models, and the software is ours. It runs in your browser, with no accounts and no cookies, and it sends nothing anywhere.</p>

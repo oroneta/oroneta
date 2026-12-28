@@ -73,6 +73,18 @@ export class Eye {
     this.yaw = turn(this.pose.heading, (Math.atan2(d.x, -d.z) * 180) / Math.PI);
     this.pitch = (Math.atan2(d.y, Math.hypot(d.x, d.z)) * 180) / Math.PI;
   }
+  /** Whether this place has a clear view of the incident, without going there. A camera that looks forward also needs it in front. */
+  clear(p: Pose, i: Incident): boolean {
+    if (!this.snap || i.directionOnly) return false;
+    const c = this.snap.site.centre, sea = i.class === "vessel" || i.class === "object_in_water", from = v3(toXY(p.pos, c), Math.max(1.6, p.alt)), to = v3(toXY(i.pos, c), (sea ? SEA_Y : 0) + BODY[i.class][1] / 2);
+    if (p.fixed) {
+      this.probe.position.copy(from); this.probe.rotation.set((-14 * Math.PI) / 180, (-p.heading * Math.PI) / 180, 0, "YXZ"); this.probe.updateMatrixWorld();
+      const q = to.clone().project(this.probe);
+      if (q.z >= 1 || Math.abs(q.x) > 0.95 || Math.abs(q.y) > 0.95) return false;
+    }
+    return !this.hit(from, to);
+  }
+  private readonly probe = new THREE.PerspectiveCamera(62, 16 / 9, 0.5, 5000);
   /** Turn to an incident. When only its direction is known, turn that way and invent no place. */
   aim(i: Incident) {
     if (!i.directionOnly) return this.lookAt(i.pos, 1);
@@ -192,10 +204,10 @@ export class Eye {
         continue;
       }
       const [bw, bh] = BODY[i.class], base = i.class === "vessel" || i.class === "object_in_water" ? SEA_Y : 0;
-      const mid = v3(toXY(i.pos, c), base + bh / 2), q = mid.clone().project(this.cam), away = mid.distanceTo(this.at);
+      const mid = v3(toXY(i.pos, c), base + bh / 2), q = mid.clone().project(this.cam);
       if (q.z < 1 && Math.abs(q.x) < 1 && Math.abs(q.y) < 1) {
-        const px = h / (2 * Math.tan((this.cam.fov * Math.PI) / 360)) / away, bx = Math.max(26, bw * px * 1.25), by = Math.max(26, bh * px * 1.25);
-        boxes.push({ id: i.id, x: ((q.x + 1) / 2) * w - bx / 2, y: ((1 - q.y) / 2) * h - by / 2, w: bx, h: by, hidden: this.blocked(i.id, mid, away, now), incident: i });
+        const px = h / (2 * Math.tan((this.cam.fov * Math.PI) / 360)) / mid.distanceTo(this.at), bx = Math.max(26, bw * px * 1.25), by = Math.max(26, bh * px * 1.25);
+        boxes.push({ id: i.id, x: ((q.x + 1) / 2) * w - bx / 2, y: ((1 - q.y) / 2) * h - by / 2, w: bx, h: by, hidden: this.blocked(i.id, mid, now), incident: i });
       } else {
         const d = mid.sub(this.at);
         aside.push({ incident: i, turn: turn(yaw, (Math.atan2(d.x, -d.z) * 180) / Math.PI) });
@@ -203,13 +215,18 @@ export class Eye {
     }
     return { boxes, aside, heading: ((yaw % 360) + 360) % 360, pitch, fov: this.cam.fov };
   }
-  private blocked(id: string, to: THREE.Vector3, away: number, now: number) {
+  /** Something solid between the two. Towers do not count. */
+  private hit(from: THREE.Vector3, to: THREE.Vector3) {
+    this.ray.set(from, to.clone().sub(from).normalize());
+    this.ray.near = 1; this.ray.far = Math.max(1, from.distanceTo(to) - 4);
+    this.ray.camera = this.cam;
+    this.solid.updateMatrixWorld();
+    return this.ray.intersectObjects(this.solid.children.filter((o) => o instanceof THREE.Mesh && !o.userData.self), false).length > 0;
+  }
+  private blocked(id: string, to: THREE.Vector3, now: number) {
     const was = this.hidden.get(id);
     if (was && now - was.at < 400) return was.v;
-    this.ray.set(this.at, to.clone().sub(this.at).normalize());
-    this.ray.near = 1; this.ray.far = Math.max(1, away - 4);
-    this.ray.camera = this.cam;
-    const v = this.ray.intersectObjects(this.solid.children.filter((o) => o instanceof THREE.Mesh && !o.userData.self), false).length > 0;
+    const v = this.hit(this.at, to);
     this.hidden.set(id, { at: now, v });
     return v;
   }

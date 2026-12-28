@@ -358,8 +358,6 @@ export class PortMap {
       g.fillStyle = C.building; g.fill(); g.strokeStyle = C.edge; g.lineWidth = 1; g.stroke();
     }
     if (v.layers.zones) for (const z of of("geofence")) { this.trace(g, z.polygon); g.strokeStyle = "rgba(157,141,255,.6)"; g.lineWidth = 1.2; g.setLineDash([10, 6]); g.stroke(); g.setLineDash([]); }
-    this.names = [];
-    if (v.layers.labels) this.zoneLabels(g);
     if (v.stale) { g.fillStyle = "rgba(12,11,16,.45)"; g.fillRect(0, 0, this.size.w, this.size.h); }
   }
   /** The view from above. Three corners say where each picture goes; the finer ones come later and lie on top. */
@@ -420,9 +418,12 @@ export class PortMap {
     if (this.cam.k <= 0.22) return [];
     return this.view!.snap.site.sentinels.flatMap((s): Rect[] => { const q = this.at(s.pos), w = (s.name.length - 8) * 3.7; return [[q.x - w, q.y + 11, q.x + w, q.y + (s.online && !s.internet ? 41 : 28)], [q.x - 12, q.y - 12, q.x + 12, q.y + 12]]; });
   }
+  /** Where the name of each zone was, so that it moves only when a drone comes over it. */
+  private nameAt = new Map<string, number>();
   private zoneLabels(g: CanvasRenderingContext2D) {
+    const over = this.view!.snap.drones.flatMap((d): Rect[] => { const s = this.shown.get(d.id); if (!s) return []; const p = project(s, this.cam, this.size), r = DRONE_GLYPH[d.model].px / 2 + 2; return [[p.x - r, p.y - r, p.x + r, p.y + r]]; }).concat(this.view!.snap.incidents.filter(isOpen).map((i): Rect => { const p = this.mark(i); return [p.x - 14, p.y - 14, p.x + 14, p.y + 32]; }), this.view!.snap.site.nests.map((n): Rect => { const p = this.at(n.pos); return [p.x - 10, p.y - 9, p.x + 10, p.y + 9]; }));
     const taken = this.towerLabels(), towers = taken.length, rank = { land: 9, water: 1, restricted: 2, no_fly: 2, building: 3, geofence: 9 };
-    g.font = `600 12px ${FONT}`;
+    g.font = `700 12px ${FONT}`;
     for (const z of [...this.view!.snap.site.zones].sort((a, b) => rank[a.kind] - rank[b.kind])) {
       if (z.kind === "geofence" || z.kind === "land" || !z.name) continue;
       const q = z.polygon.map((p) => this.at(p)), c = centroid(q);
@@ -430,10 +431,16 @@ export class PortMap {
       const span = Math.max(...q.map((p) => p.x)) - Math.min(...q.map((p) => p.x));
       if (z.kind === "building" && (span < w * 0.75 || (this.view!.layers.photo && this.cam.k < 2.5 && /^(stack|crane|tank)/i.test(z.name)))) continue;
       if (this.tight && (span < w * 1.2 || z.kind === "water")) continue;
-      const box: Rect = [c.x - w / 2, c.y - 9, c.x + w / 2, c.y + 9];
-      if (!clear(box, taken)) continue;
-      taken.push(box);
-      this.text(g, name, c.x, c.y, { size: 12, weight: 600, color: z.kind === "restricted" ? "#ffc772" : z.kind === "no_fly" ? "#ffa3a8" : C.label, halo: "rgba(10,10,12,.92)" });
+      const top = Math.min(...q.map((p) => p.y)), low = Math.max(...q.map((p) => p.y)), high = low - top;
+      // In the middle, or higher or lower in the same zone. Beside the edge when the zone is too thin. A little to one side when nothing else is free.
+      const at = [0, 26, -26].flatMap((dx) => [c.y, ...(high > 70 ? [top + 14, low - 14, c.y - 22, c.y + 22] : [c.y - 20, c.y + 20, top - 12, low + 12, c.y - 32, c.y + 32])].map((y) => ({ x: c.x + dx, y }))), boxOf = (p: XY): Rect => [p.x - w / 2, p.y - 9, p.x + w / 2, p.y + 9];
+      const was = this.nameAt.get(z.id) ?? 0, can = (n: number) => clear(boxOf(at[n]!), taken);
+      const spot = [was, ...at.keys()].find((n) => can(n) && clear(boxOf(at[n]!), over)) ?? [was, ...at.keys()].find(can);
+      if (spot === undefined) continue;
+      this.nameAt.set(z.id, spot);
+      const p = at[spot]!;
+      taken.push(boxOf(p));
+      this.text(g, name, p.x, p.y, { size: 12, weight: 700, color: z.kind === "restricted" ? "#ffc772" : z.kind === "no_fly" ? "#ffa3a8" : C.label, halo: "rgba(10,10,12,.92)" });
     }
     this.names = taken.slice(towers);
   }
@@ -493,14 +500,16 @@ export class PortMap {
       if (this.cam.k > 1.4 && v.layers.labels) this.text(g, n.name, q.x, q.y + r + 10, { size: 12, color: C.label });
     }
 
+    if (v.layers.labels) this.zoneLabels(g); else this.names = [];
     this.rehearsed(g, v);
-    for (const x of s.site.sentinels) this.sentinel(g, x.id, x.online, x.internet, this.at(x.pos), x.name, v);
+    for (const x of s.site.sentinels) this.sentinel(g, x.id, x.online, this.at(x.pos));
     this.drawLegs(g, now, pos, v, base);
     if (this.plays.length) this.drawBursts(g, now, pos, base);
 
     const sorted = [...s.drones].sort((a, b) => Number(chosen.has(a.id)) - Number(chosen.has(b.id)));
     for (const d of sorted) this.drone(g, d, chosen.has(d.id), v, base);
     g.globalAlpha = base;
+    for (const x of s.site.sentinels) this.sentinelName(g, x.id, x.online, x.internet, this.at(x.pos), x.name, v);
     for (const i of s.incidents) if (isOpen(i) || this.isFocus("incident", i.id)) this.incident(g, i, now, still);
     if (v.layers.labels) this.droneLabels(g, sorted, chosen);
     if (v.draft) this.draft(g, v.draft, v.draftLoop);
@@ -531,7 +540,7 @@ export class PortMap {
     const w = name.length * 3.5 + 3;
     if (label && (hot || (this.cam.k > 0.5 && clear([q.x - w, q.y + 7, q.x + w, q.y + 21], [...this.towerLabels(), ...this.names])))) this.text(g, name, q.x, q.y + 14, { size: 12, color: C.label });
   }
-  private sentinel(g: CanvasRenderingContext2D, id: string, online: boolean, internet: boolean, q: XY, name: string, v: View) {
+  private sentinel(g: CanvasRenderingContext2D, id: string, online: boolean, q: XY) {
     const hot = this.isFocus("sentinel", id), color = online ? C.white : "#8b93a3";
     g.lineWidth = hot ? 2 : 1.4;
     g.fillStyle = "#0c0b10"; g.strokeStyle = online ? (hot ? C.violet : C.violetLight) : C.red;
@@ -543,7 +552,10 @@ export class PortMap {
     if (online) { g.lineWidth = 1.1; g.beginPath(); g.arc(q.x, q.y - 4, 5, -0.7, 0.7); g.moveTo(q.x - 3.8, q.y - 7.2); g.arc(q.x, q.y - 4, 5, Math.PI + 0.7, Math.PI - 0.7, true); g.stroke(); }
     else { g.strokeStyle = C.red; g.beginPath(); g.moveTo(q.x - 6, q.y + 6); g.lineTo(q.x + 6, q.y - 6); g.stroke(); }
     g.lineCap = "butt";
-    if (v.layers.labels && (this.cam.k > 0.22 || hot)) this.text(g, name.replace("Centinela ", ""), q.x, q.y + 20, { size: 12 });
+  }
+  /** After the drones: a name under one cannot be read. */
+  private sentinelName(g: CanvasRenderingContext2D, id: string, online: boolean, internet: boolean, q: XY, name: string, v: View) {
+    if (v.layers.labels && (this.cam.k > 0.22 || this.isFocus("sentinel", id))) this.text(g, name.replace("Centinela ", ""), q.x, q.y + 20, { size: 12 });
     if (online && !internet && this.cam.k > 0.22) this.text(g, words.map.noNetwork, q.x, q.y + 33, { size: 12, color: C.amber });
   }
 
@@ -667,7 +679,7 @@ export class PortMap {
     g.fillStyle = "#1a1003"; g.fillRect(x - 1, y - 3, 2, 5); g.fillRect(x - 1, y + 3.5, 2, 2);
   }
   private droneLabels(g: CanvasRenderingContext2D, drones: Drone[], chosen: Set<string>) {
-    const taken = this.towerLabels();
+    const taken = this.towerLabels().concat(this.view!.snap.incidents.filter(isOpen).map((i): Rect => { const p = this.mark(i), w = Math.max(14, words.alert[i.class].length * 3.6 + 3); return [p.x - w, p.y - 14, p.x + w, p.y + 32]; }));
     const wanted = drones.filter((d) => chosen.has(d.id) || this.hovered?.id === d.id || (d.mode !== "nest" && this.cam.k > 0.3));
     wanted.sort((a, b) => Number(chosen.has(b.id)) - Number(chosen.has(a.id)) || a.shortId - b.shortId);
     for (const d of wanted) {
@@ -709,7 +721,7 @@ export class PortMap {
     g.setLineDash([]);
   }
   private incident(g: CanvasRenderingContext2D, i: Incident, now: number, still: boolean) {
-    const q = this.mark(i), hot = this.isFocus("incident", i.id), color = i.state === "new" ? C.red : i.state === "verifying" ? C.amber : C.grey;
+    const q = this.mark(i), hot = this.isFocus("incident", i.id), color = i.state === "new" ? C.red : i.state === "verifying" ? C.amber : isOpen(i) ? C.red : C.grey;
     if (i.state === "new" && !still) {
       const u = (now % 2200) / 2200, a = g.globalAlpha;
       g.globalAlpha = a * (1 - u) * 0.8; g.strokeStyle = color; g.lineWidth = 1.6; g.beginPath(); g.arc(q.x, q.y, 11 + 20 * u, 0, 7); g.stroke();
@@ -724,7 +736,7 @@ export class PortMap {
     g.restore();
     g.fillStyle = i.directionOnly ? color : "#0c0b10"; g.fillRect(q.x - 1.3, q.y - 6, 2.6, 7); g.fillRect(q.x - 1.3, q.y + 3, 2.6, 2.8);
     const w = words.alert[i.class].length * 3.6, below = clear([q.x - w, q.y + 17, q.x + w, q.y + 33], this.towerLabels());
-    if (hot || i.state === "new") this.text(g, words.alert[i.class], q.x, q.y + (below ? 25 : -24), { size: 12, weight: 700 });
+    if (hot || i.state === "new" || (isOpen(i) && i.state === "confirmed")) this.text(g, words.alert[i.class], q.x, q.y + (below ? 25 : -24), { size: 12, weight: 700 });
   }
   private rehearsed(g: CanvasRenderingContext2D, v: View) {
     for (const r of v.rehearsal?.perDrone ?? []) {

@@ -68,6 +68,8 @@ export class Engine {
   take(drone: string): Order { return this.app.bandada.take(drone, this.user); }
   giveBack(drone: string): void { this.app.bandada.giveBack(drone, this.user); }
   decide(incident: string, state: "confirmed" | "dismissed", note?: string): Incident { return this.app.bandada.decide(incident, state, note, this.user); }
+  /** A person says how a confirmed one ended. */
+  closeIncident(incident: string, note: string): Incident { return this.app.bandada.close(incident, note, this.user); }
   verify(incident: string): Incident { return this.app.bandada.verify(incident, this.user); }
   addRoute(r: Omit<Route, "id">): Route { const saved = this.app.bandada.addRoute(r, this.user); this.o.push({ t: "snapshot", data: this.snapshot() }); return saved; }
   removeRoute(id: string): void { this.app.bandada.removeRoute(id, this.user); this.o.push({ t: "snapshot", data: this.snapshot() }); }

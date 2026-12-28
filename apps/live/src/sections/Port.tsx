@@ -35,8 +35,9 @@ export function Port() {
   return (
     <>
       <div className="scenes">
+        <p className="pitch"><strong>Drones and towers that watch a port together.</strong> <span>Try it: <button type="button" className="link" disabled={!ready} onClick={() => { setPicked("intruder"); void scene("intruder"); }}>send an intruder</button></span></p>
         <div className="scene-buttons" role="group" aria-label="Scenario">{SCENES.map((s) => <button key={s.id} type="button" aria-pressed={s.id === now} disabled={!ready} onClick={() => { setPicked(s.crowd ? "crowd" : s.id); void scene(s.id); }}>{s.name}</button>)}</div>
-        <p aria-live="polite">{what}{over && " It is over now: press again to repeat it."}</p>
+        <p className="what" aria-live="polite">{what}{over && " It is over now: press again to repeat it."}</p>
       </div>
       <div className="stage operations">
         {failed ? <div className="loading"><Tile size={44} /><p role="alert">The simulation could not go on in this browser: {failed}</p><button type="button" onClick={() => location.reload()}>Start again</button></div>

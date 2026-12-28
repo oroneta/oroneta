@@ -103,7 +103,7 @@ export function MapView({ pad, rehearsal = null, draft = null, onlyRoute = null,
         <button type="button" className="tool" aria-expanded={menu} title={t.map.layers} aria-label={t.map.layersLabel} onKeyDown={(e) => { if (menu && e.key === "Escape") { e.stopPropagation(); setMenu(false); } }} onClick={() => setMenu(!menu)}><Icon name="layers" /></button>
         {menu && (
           <fieldset className="layers" onKeyDown={(e) => { if (e.key === "Escape") { e.stopPropagation(); setMenu(false); } }}>
-            <legend>{t.map.layers}</legend>
+            <legend>{t.map.layers}</legend><button type="button" className="icon-btn" aria-label={t.common.close} onClick={() => setMenu(false)}><Icon name="close" /></button>
             {LAYERS.map((l) => (
               <label key={l} title={t.map.layer[l]![1]}><input type="checkbox" checked={layers[l]} onChange={() => toggleLayer(l)} />{t.map.layer[l]![0]}</label>
             ))}

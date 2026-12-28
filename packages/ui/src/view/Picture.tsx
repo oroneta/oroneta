@@ -1,9 +1,11 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { t } from "../i18n";
 import { Icon } from "../ui/Icon";
 import { confidence } from "../lib/format";
 import { useStore } from "../store";
-import type { Eye, Pose, Seen } from "./eye";
+import type { Incident } from "@oroneta/contract";
+import { toXY } from "../lib/geo";
+import type { Box, Eye, Pose, Seen } from "./eye";
 
 /** Without a graphics card one picture of the port stops the whole page for minutes, and nothing can interrupt it. */
 let can: boolean | null = null;
@@ -26,6 +28,28 @@ const poseOf = (kind: "drone" | "sentinel", id: string): Pose | null => {
   const d = s?.drones.find((c) => c.id === id);
   return d ? { pos: d.pos, alt: d.alt, heading: d.heading, fixed: !s!.models.find((m) => m.code === d.model)?.camera360, self: id } : null;
 };
+
+export interface Viewpoint { kind: "drone" | "sentinel"; id: string; clear: boolean }
+/** Who can show an incident, the best first: a clear view before a hidden one, then the drone that is on it once it is there, then what can turn. */
+export function useViews(i: Incident | undefined): Viewpoint[] {
+  const snap = useStore((s) => s.snap), [x, setX] = useState<Eye | null>(null), step = Math.floor((snap?.now ?? 0) / 2000), key = i?.id;
+  const [views, setViews] = useState<Viewpoint[]>([]);
+  useEffect(() => { let dead = false; if (key) eye().then((e) => { if (!dead) setX(e); }, () => {}); return () => { dead = true; }; }, [key]);
+  useEffect(() => {
+    if (!snap || !i) return setViews([]);
+    if (x) x.update(snap);
+    const c = snap.site.centre, to = toXY(i.pos, c), ids = [...new Set([...i.assigned, ...i.sources.map((s) => s.by).reverse()])];
+    const all = ids.flatMap((id) => {
+      const kind = snap.drones.some((d) => d.id === id) ? ("drone" as const) : ("sentinel" as const), p = poseOf(kind, id);
+      if (!p || !pictureFrom(kind, id).ok) return [];
+      const q = toXY(p.pos, c), near = Math.hypot(q.x - to.x, q.y - to.y) < 220, there = kind === "drone" && i.assigned.includes(id) && near, clear = x ? x.clear(p, i) : there;
+      return [{ kind, id, clear, rank: (clear ? 0 : 4) + (there ? 0 : p.fixed ? 2 : 1) }];
+    });
+    setViews(all.sort((a, b) => a.rank - b.rank).map(({ rank: _rank, ...v }) => v));
+    // Every two seconds is enough: a picture that changes place all the time cannot be read.
+  }, [key, x, step, i?.assigned.join(), i?.sources.length]);
+  return views;
+}
 
 interface Props {
   kind: "drone" | "sentinel"; id: string;
@@ -92,7 +116,7 @@ export function Picture({ kind, id, incident, follow, drag, fps = 30, onView, ch
       {blind && <p className="blind"><Icon name="alert" size={22} />{blind}</p>}
       {!blind && seen?.boxes.map((b) => (
         <div key={b.id} className={`detection ${b.hidden ? "hidden" : ""}`} style={{ transform: `translate(${b.x}px,${b.y}px)`, width: b.w, height: b.h }}>
-          <span className={b.y < 44 ? "below" : ""}>{t.alert[b.incident.class]} {confidence(b.incident.confidence)}{b.hidden ? ` · ${t.camera.hidden}` : ""}</span>
+          <Mark box={b} room={host.current?.clientWidth ?? 0} text={`${t.alert[b.incident.class]} ${confidence(b.incident.confidence)}${b.hidden ? ` · ${t.camera.hidden}` : ""}`} />
         </div>
       ))}
       {drag && seen?.aside.slice(0, 3).map((a, n) => (
@@ -104,6 +128,12 @@ export function Picture({ kind, id, incident, follow, drag, fps = 30, onView, ch
       {children}
     </div>
   );
+}
+/** The words of a detection, moved as far as needed to stay inside the picture. */
+function Mark({ box, room, text }: { box: Box; room: number; text: string }) {
+  const ref = useRef<HTMLSpanElement>(null), [w, setW] = useState(0);
+  useLayoutEffect(() => { setW(ref.current!.offsetWidth); }, [text]);
+  return <span ref={ref} className={box.y < 44 ? "below" : ""} style={{ left: Math.max(4 - box.x, Math.min(-2, room - box.x - w - 6)) }}>{text}</span>;
 }
 /** Whether something can show a picture now, and if not, why. */
 export function pictureFrom(kind: "drone" | "sentinel", id: string): { ok: boolean; why: string } {

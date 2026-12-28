@@ -1,6 +1,6 @@
 import type { Incident, Live, Order, OrderOp, OrderRequest, PatrolWatch, Snapshot } from "@oroneta/contract";
 import { t } from "../i18n";
-import { duration, hourMinute, pct } from "./format";
+import { duration, hourMinute, pct, type Tone } from "./format";
 
 const upsert = <T extends { id: string }>(list: T[], item: T): T[] =>
   list.some((x) => x.id === item.id) ? list.map((x) => (x.id === item.id ? item : x)) : [item, ...list];
@@ -22,10 +22,20 @@ export function applyLive(s: Snapshot | null, m: Live): Snapshot | null {
   }
 }
 
-export const isOpen = (i: Incident) => i.state === "new" || i.state === "verifying";
-/** Open incidents first in the order a person should attend them: unattended before attended, newest first. */
-export const queue = (list: Incident[]): Incident[] =>
-  list.filter(isOpen).sort((a, b) => Number(a.state !== "new") - Number(b.state !== "new") || b.at - a.at);
+/** Nobody has decided what it is yet. */
+export const undecided = (i: Incident) => i.state === "new" || i.state === "verifying";
+/** Not over: nobody has decided, or it is confirmed and nobody has closed it. */
+export const isOpen = (i: Incident) => undecided(i) || (i.state === "confirmed" && !!i.inProgress);
+const RANK: Record<Incident["state"], number> = { new: 0, verifying: 1, confirmed: 2, dismissed: 3 };
+/** Open incidents in the order a person should attend them: unattended, being checked, confirmed. Newest first in each. */
+export const queue = (list: Incident[]): Incident[] => list.filter(isOpen).sort((a, b) => RANK[a.state] - RANK[b.state] || b.at - a.at);
+/** Red while it goes on, also after confirming it. Green only when a person has closed it. */
+export const statusOf = (i: Incident): { text: string; tone: Tone } => {
+  const w = t.incidentState;
+  return i.state === "confirmed" ? (isOpen(i) ? { text: w.inProgress, tone: "bad" } : { text: w.closed, tone: "ok" }) : { text: w[i.state], tone: i.state === "new" ? "bad" : i.state === "verifying" ? "warn" : "idle" };
+};
+/** Another look can be asked for: nobody has gone yet, or the drone that went is free again. */
+export const canCheck = (i: Incident) => !i.directionOnly && isOpen(i) && (i.state === "new" || (!i.assigned.length && (i.state === "confirmed" || !!i.proposal)));
 
 /** "In the air: 5 of 10 allowed", when the site has a limit. Drones without GNSS fly indoors and do not count. */
 export function airLimit(s: Snapshot): string | null {

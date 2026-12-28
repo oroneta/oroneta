@@ -5,14 +5,15 @@ import { queue } from "../lib/state";
 import { cameraTarget, showSelected } from "../map/actions";
 import { theMap } from "../map/MapView";
 import { go, useScreen } from "../router";
-import { canOperate, clearSelection, compose, dismissToast, canStep, flying, focusOn, stepBy, obeys, takeOver, openCamera, toast, useCanAct, useStore, type Screen } from "../store";
+import { canOperate, clearSelection, compose, dismissToast, canStep, flying, focusOn, hold, stepBy, obeys, takeOver, openCamera, toast, useCanAct, useStore, type Screen } from "../store";
 import { Dialog } from "../ui/bits";
 import { Icon } from "../ui/Icon";
 
-export function Toasts() {
+/** alarm: the screen already has the alarm bar, so an incident needs no notice of its own, except over a camera. */
+export function Toasts({ alarm }: { alarm?: boolean } = {}) {
   const all = useStore((s) => s.toasts), camera = useStore((s) => s.camera), screen = useScreen();
   // In Operations the queue and the map already show a new incident, and a notice would cover them.
-  const toasts = screen === "operations" && !camera ? all.filter((x) => !x.incident) : all;
+  const toasts = (alarm || screen === "operations") && !camera ? all.filter((x) => !x.incident) : all;
   const see = (id: number, incident: string) => { dismissToast(id); openCamera(null); focusOn({ kind: "incident", id: incident }); if (screen !== "incidents") { go("operations"); requestAnimationFrame(showSelected); } };
   return (
     <div className={`toasts ${!camera && (screen === "operations" || screen === "routes") ? "low" : ""}`} role="status" aria-live="polite">
@@ -49,14 +50,15 @@ export function Recall() {
     </Dialog>
   );
 }
-export const Help = () => (
+/** screens: how many the numbers open. */
+export const Help = ({ screens = 0 }: { screens?: number }) => (
   <Dialog title={t.keys.title} onClose={() => useStore.setState({ help: false })}>
-    <dl className="keys-list">{t.keys.list.map(([k, w]) => <div key={k}><dt><kbd>{k}</kbd></dt><dd>{w}</dd></div>)}</dl>
+    <dl className="keys-list">{t.keys.list(screens).map(([k, w]) => <div key={w}><dt>{k.map((x) => <kbd key={x}>{x}</kbd>)}</dt><dd>{w}</dd></div>)}</dl>
     <p className="quiet">{t.keys.mapHelp}</p>
   </Dialog>
 );
 
-const ORDER_KEY = { g: "GO", w: "HOLD", l: "LOOK", o: "ORBIT", r: "RETURN" } as const;
+const ORDER_KEY = { g: "GO", l: "LOOK", o: "ORBIT", r: "RETURN" } as const;
 export function useShortcuts(nav: { id: Screen }[]) {
   useEffect(() => {
     const on = (e: KeyboardEvent) => {
@@ -65,6 +67,8 @@ export function useShortcuts(nav: { id: Screen }[]) {
       if (e.key === "Escape") { if (st.camera) openCamera(null); else if (st.compose) compose(null); else clearSelection(); return; }
       if (e.shiftKey && k === "r") { if (canAct) useStore.setState({ recall: true }); return; }
       if (e.key === "?") return useStore.setState({ help: true });
+      // W was its key before, and hands remember.
+      if ((k === "h" || k === "w") && !e.shiftKey && !e.repeat && canAct) { const ids = st.camera ? (st.camera.kind === "drone" ? [st.camera.id] : []) : st.drones; if (ids.length) { e.preventDefault(); if (!st.camera) go("operations"); void hold(ids); } return; }
       if (st.camera || e.shiftKey || !st.snap) return;
       const target = nav[Number(e.key) - 1];
       if (target) return go(target.id);

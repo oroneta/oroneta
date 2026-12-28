@@ -3,6 +3,9 @@
 #include "../charge.h"
 #include "../../halt/port/stm32g031/regs.h"
 enum { A, B };
+#ifndef MODEL
+#define MODEL CHARGE_MINI       /* the Plus has the same limits. For another model: make board MODEL=CHARGE_MICRO, on a board made for its volts */
+#endif
 extern volatile uint32_t ticks;
 #define USART(o) REG(0x40013800u + (o))
 
@@ -23,7 +26,7 @@ int main(void) {
     wait_us(5); ADC_CR |= 1; while (!(ADC_ISR & 1)) { }
     ADC_SMPR = 7;
     IWDG_KR = 0xCCCC; IWDG_KR = 0x5555; IWDG_PR = 3; IWDG_RLR = 1000; while (IWDG_SR) { }
-    charge_init(&c, 6);
+    charge_init(&c, MODEL);
     for (;;) {
         uint32_t ref = adc(13), v = ref ? 3000u * VREFINT_CAL / ref : 0;
         in.now = ticks; in.feet = (uint16_t)(adc(0) * v / 4095 * 11); in.bat = (uint16_t)(adc(1) * v / 4095 * 11); in.ntc = (uint16_t)(adc(2) * 1000 / 4095);

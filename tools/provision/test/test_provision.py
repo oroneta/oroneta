@@ -52,6 +52,9 @@ class Provision(unittest.TestCase):
     def no_secret_was_said(self):
         for f in [*self.dir.rglob("*.key"), *self.dir.rglob("*.next")]:
             self.assertNotIn(f.read_text().strip(), self.said.lower())
+        for f in self.dir.rglob("nests.json"):
+            for token in json.loads(f.read_text()).values():
+                self.assertNotIn(token, self.said)
         self.assertIsNone(re.search(r"[0-9a-f]{32}", self.said.lower()))
 
     def init(self):
@@ -254,6 +257,44 @@ class Provision(unittest.TestCase):
         self.assertNotIn("repeater", (f / "conf/mini-1.conf").read_text())
         self.assertIn("OUT", self.run_("list"))
         self.assertEqual(list(f.glob("*.next")), [])
+
+    def test_nests(self):
+        """A landing place: one radio, its own token, the drones that it can charge, and out of the server when it is lost"""
+        f = self.init()
+        tower, _ = self.give("CN-01", "CENTINELA", 1)
+        s = re.search(r"S/N (\S+)", self.run_("serial", "NEST-S")).group(1)
+        for name, why in (("NI-06", "not in the site"), ("NI-06/4", "not in the site"), ("NI-01", "no drone that a controller"), ("NI-06/2", "Prepare its drones first")):
+            self.assertIn(why, self.run_("unit", name, "--serial", s, "--port", "x", ok=False))
+        self.give("mini-1", "QN060", 8), self.give("plus-1", "QN100", 9), self.give("micro-1", "QN035", 6, radios=1)
+        self.assertIn("where is the server?", self.run_("unit", "NI-06/2", "--serial", s, "--port", "x", ok=False))
+        self.assertIn("could be read", self.run_("unit", "NI-06/2", "--serial", s, "--port", "x", "--server", "ws://a.example", ok=False))
+        door = ("--server", "wss://centinela.example:8443")
+        out = self.run_("unit", "NI-06/2", "--serial", s, "--dry-run", *door)
+        self.assertTrue("REHEARSAL" in out and "token = (hidden)" in out)
+        self.assertFalse((f / "nests.json").exists() or (f / "server.json").exists())
+        m, _ = self.give("NI-06/2", "NEST-S", 20, *door, radios=1)
+        self.assertEqual(m.key(0), (f / "flock.key").read_text().strip())
+        self.give("NI-05", "NEST-M", 21, radios=1)                                   # the server is known now
+        tokens = json.loads((f / "nests.json").read_text())
+        self.assertEqual(sorted(tokens), ["NI-05", "NI-06/2"])
+        self.assertTrue(len(set(tokens.values())) == 2 and all(len(t) >= 24 for t in tokens.values()))
+        text = (f / "conf/NI-06-2.conf").read_text()
+        self.assertTrue(all(l in text.splitlines() for l in ("name = NI-06/2", "size = S", f"token = {tokens['NI-06/2']}", "server = wss://centinela.example:8443", "drone = 8, QN060, 02:00:00:00:00:08", "drone = 3, QN035, 02:00:00:00:00:06")), text)
+        self.assertNotIn("QN100", text)
+        self.assertIn("drone = 13, QN100, 02:00:00:00:00:09\n", (f / "conf/NI-05.conf").read_text())
+        for p in (f / "nests.json", f / "server.json", f / "conf/NI-06-2.conf"):
+            self.assertEqual(stat.S_IMODE(p.stat().st_mode), 0o600)
+        with pretend.module(mac=mac(1), radios=2) as m:
+            m.saved = dict(tower.saved)
+            out = self.run_("rekey", "--lost", "NI-06/2", "--port", m.port)
+            self.assertIn("never had its key", out)
+            self.assertIn("02:00:00:00:00:15", [a for a, _, _ in m.given])            # the other nest gets the new key by radio
+        self.assertEqual(sorted(json.loads((f / "nests.json").read_text())), ["NI-05"])
+        self.assertFalse((f / "conf/NI-06-2.conf").exists())
+        ca = pathlib.Path(self.tmp.name, "ca.pem")
+        ca.write_text("-----BEGIN CERTIFICATE-----\nAAAA\n-----END CERTIFICATE-----\n")
+        self.give("NI-06/3", "NEST-S", 22, *door, "--ca", str(ca), radios=1)
+        self.assertIn("ca = -----BEGIN CERTIFICATE-----\nca = AAAA\n", (f / "conf/NI-06-3.conf").read_text())
 
     def test_dry_run(self):
         self.init()

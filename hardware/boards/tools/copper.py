@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""copper.py <board> [ounces outside] [ampere]   Resistance, heat and current density of the heavy copper of a finished Nest strip switch, from the charger to every strip. Calculated, not measured.
+"""copper.py <board> [ounces outside] [ampere]   Resistance, heat and current density of the heavy copper of a finished board of the Nest: strip switch, from the charger to every strip; controller, from the supply to the charger. Calculated, not measured.
 Reads the filled copper with the Python of KiCad 8 and solves it as a net of resistors of 0.2 mm. Needs numpy, scipy and pillow. The transistors are not in it: they are in calc.py."""
 import json, os, subprocess, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); L = ("F.Cu", "In1.Cu", "In2.Cu", "B.Cu")
@@ -10,7 +10,7 @@ if sys.argv[1] == "--read":                                          # runs insi
     xy = lambda c: [at(c.CPoint(i)) for i in range(c.PointCount())]
     for z in b.Zones():
         for k, l in enumerate(ids):
-            if z.GetNetname() in ("/PWR", "GND") and not z.GetIsRuleArea() and z.IsOnLayer(l):
+            if z.GetNetname() in ("/PWR", "GND", "/VSUP", "/SNS", "/MID", "/VCHG", "/RGND") and not z.GetIsRuleArea() and z.IsOnLayer(l):
                 f = z.GetFilledPolysList(l); out["poly"] += [(z.GetNetname(), k, xy(f.Outline(i)), [xy(f.Hole(i, j)) for j in range(f.HoleCount(i))]) for i in range(f.OutlineCount())]
     out["via"] = [(t.GetNetname(), *at(t.GetPosition()), t.GetDrill() / 1e6) for t in b.GetTracks() if t.Type() == pcbnew.PCB_VIA_T]
     for p in b.GetPads(): q = p.GetBoundingBox(); out["pad"].append((p.GetParentFootprint().GetReference(), p.GetNumber(), p.GetNetname(), *at(p.GetPosition()), q.GetWidth() / 1e6, q.GetHeight() / 1e6, p.GetDrillSize().x / 1e6, p.IsOnLayer(pcbnew.F_Cu)))
@@ -23,7 +23,7 @@ from scipy.sparse.csgraph import connected_components
 from scipy.sparse.linalg import splu
 N = sys.argv[1]; oz, amp = (float(a) for a in (sys.argv[2:4] + ["1", "7.5"][len(sys.argv) - 2:])); f = "%s/../%s/work/copper.json" % (HERE, N)
 subprocess.run([os.environ.get("KICAD_PY", "/Applications/KiCad/KiCad.app/Contents/Frameworks/Python.framework/Versions/Current/bin/python3"), __file__, "--read", "%s/../%s/%s.kicad_pcb" % (HERE, N, N), f], check=True, capture_output=True); d = json.load(open(f))
-G, NX, NY, K = .2, 500, 400, 4; rho = 1.72e-8 * 1.24; thick = (35e-6 * oz, 17.5e-6, 17.5e-6, 35e-6 * oz); depth = (0, .21, 1.39, 1.6)             # copper at 80 C; 20 um in the holes
+G, K = .2, 4; NX, NY = (670, 450) if N == "nest-controller" else (500, 400); rho = 1.72e-8 * 1.24; thick = (35e-6 * oz, 17.5e-6, 17.5e-6, 35e-6 * oz); depth = (0, .21, 1.39, 1.6)             # copper at 80 C; 20 um in the holes
 
 
 def solve(net, source, targets):
@@ -58,6 +58,9 @@ def solve(net, source, targets):
     return out
 
 
+if N == "nest-controller":
+    way = [("supply to R1", "/VSUP", "J1", "R1"), ("R1 to Q1", "/SNS", "R1", "Q1"), ("Q1 to Q2", "/MID", "Q1", "Q2"), ("Q2 to the charger", "/VCHG", "Q2", "J2"), ("back", "/RGND", "J1", "J2")]; res = [(w[0], solve(w[1], w[2], [w[3]])[0]) for w in way]
+    print("%s, %g oz outside, %g A, copper at 80 C, calculated" % (N, oz, amp)); [print("%-18s %5.2f milliohm %.2f W   at most %.1f A for each mm of width" % (n, *q)) for n, q in res]; print("all: %.2f milliohm, %.2f W" % (sum(q[0] for _, q in res), sum(q[1] for _, q in res))); sys.exit()
 up, down = solve("/PWR", "Q34", ["Q%d" % i for i in range(1, 14)]), solve("GND", "P15", ["Q%d" % (13 + i) for i in range(1, 14)])
 print("%s, %g oz outside, %g A, copper at 80 C, calculated" % (N, oz, amp))
 for i, (p, q) in enumerate(zip(up, down), 1): print("strip %2d   as +: %5.2f milliohm %.2f W   as -: %5.2f milliohm %.2f W   at most %.1f A for each mm of width" % (i, p[0], p[1], q[0], q[1], max(p[2], q[2])))

@@ -11,11 +11,15 @@ What flies and what stands on the pole. All of it is MIT, and none of it links c
 | [`ave`](ave) | The program on board: obeys, checks the limits, decides when left alone | C99, no dynamic memory |
 | [`ave/port/host`](ave/port/host) | Ave on Linux or macOS | C99 |
 | [`ave/port/esp32s3`](ave/port/esp32s3) | Ave on an ESP32-S3 | C, ESP-IDF 5.0 |
+| [`charge`](charge) | The board in the drone that joins its battery to the feet | C99 |
+| [`nest`](nest) | The controller of a Nest: finds the drone on its strips and charges it | C99, no dynamic memory |
+| [`nest/port/esp32s3`](nest/port/esp32s3) | The same, on its board | C, ESP-IDF 5.0 |
 | [`centinela`](centinela) | The bridge between the server and the radio of a tower | Python 3.9, nothing to install |
 
 ```bash
-make            # build/ave for this computer
-make test       # everything, with the address and undefined behaviour sanitizers
+make            # build/ave and build/nest for this computer
+make test       # everything, with the address and undefined behaviour sanitizers. Six parts at once: JOBS=1 to read them in order
+make nest-server    # the program of the Nest, with a pretend deck, against the real server. Needs node
 make chain      # server, bridge, Ave and pretend copter together. Needs node
 make sitl SITL=/path/to/arducopter    # against the real ArduCopter, simulated
 make size       # what it takes in a Cortex-M4. Needs arm-none-eabi-gcc
@@ -173,6 +177,36 @@ cd ave/port/esp32s3 && idf.py -B ../../../build/esp32s3 build
 
 It takes its 5 V from the rail of the autopilot, not from that of the computer. The resistors stop a computer without power from being fed through its pins.
 Other pins: `idf.py menuconfig`, menu *Ave*. The configuration goes in by USB: `conf`, the lines of the file, and a line with only a dot. `show` prints it.
+
+## Nest
+
+The agreement is [spec/NEST.md](../spec/NEST.md). **It has never run on a board: there is none yet.**
+
+```
+ARIS module ──serial──┐
+strip switch board ──SPI──> nest_step(), every millisecond ──> orders, charger, lights, beat
+charger ──serial──────┘                 └──text──> server
+```
+
+| File | What |
+|---|---|
+| [`core/nest.c`](nest/core/nest.c) | States, tests, limits, beacon |
+| [`core/scan.c`](nest/core/scan.c) | Tests the transistors and finds the feet, with 1.2 mA |
+| [`core/xy6020.c`](nest/core/xy6020.c) | The charger. Its registers come from documents: nobody has read a real one |
+| [`core/text.c`](nest/core/text.c) | [Configuration](nest/nest.example.conf) and messages with the server |
+| [`port/esp32s3`](nest/port/esp32s3) | The board. One core has only the safety loop, the other the network and the USB |
+| [`test`](nest/test) | A pretend deck |
+
+* **The beat comes out of the safety loop**, and no timer or interrupt touches it. If the loop stops, the strip board is dark in 82 ms.
+* Without server or network, it charges the same.
+* **The pretend deck** solves all the wires every millisecond: gates, transistors, diodes, resistors, water, the charger with its registers, and a drone that stands anywhere with the real program of its [charge board](charge). It breaks one part at a time. It is made by us from the drawings: a real board can still differ.
+* The network only accepts `wss://`, and checks the name of the server. The dates of its certificate are not checked: the board has no clock.
+
+```bash
+idf.py -C nest/port/esp32s3 -B "$PWD/build/nest-esp32s3" -D SDKCONFIG="$PWD/build/nest-esp32s3.sdkconfig" build
+```
+
+The configuration goes in by USB, as in Ave: `conf`, the lines, and a line with only a dot. `show` prints it without the token.
 
 ## Centinela
 

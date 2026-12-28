@@ -311,22 +311,23 @@ static void test_all_lose_the_radio(void)
     CHECK(worst >= 10 && far < 5);
 }
 
-static void test_astray(void)
+static void astray_some(int k)
 {
-    for (int k = 1; k <= DRONES; k += k == 1 ? 1 : DRONES - 2) {
-        float worst[2] = { INFINITY, INFINITY }, off;
-        int close[2] = { 0, 0 };
-        for (int i = 0; i < 28; i++) for (int own = 0; own < 2; own++) {
-            astray = k; first_astray = i % DRONES; own_heights = own;
-            all_lost((uint32_t)(20 + 11 * i) * 1000, true, &off);
-            worst[own] = fminf(worst[own], truly);
-            close[own] += truly < 5;
-        }
-        printf("     %d of %d off their way, 28 flights. Closest, true distance: %.1f m at the height that they have (%d flights under 5 m); %.1f m with their own heights (%d under 5 m)\n", k, DRONES, (double)worst[0], close[0], (double)worst[1], close[1]);
-        if (k <= 2) CHECK(close[0] == 0 && close[1] == 0);              /* all of them astray at once: spec/HOME.md says what happens */
+    float worst[2] = { INFINITY, INFINITY }, off;
+    int close[2] = { 0, 0 };
+    for (int i = 0; i < 28; i++) for (int own = 0; own < 2; own++) {
+        astray = k; first_astray = i % DRONES; own_heights = own;
+        all_lost((uint32_t)(20 + 11 * i) * 1000, true, &off);
+        worst[own] = fminf(worst[own], truly);
+        close[own] += truly < 5;
     }
+    printf("     %d of %d off their way, 28 flights. Closest, true distance: %.1f m at the height that they have (%d flights under 5 m); %.1f m with their own heights (%d under 5 m)\n", k, DRONES, (double)worst[0], close[0], (double)worst[1], close[1]);
+    if (k <= 2) CHECK(close[0] == 0 && close[1] == 0);                  /* all of them astray at once: spec/HOME.md says what happens */
     astray = 0; own_heights = false;
 }
+static void test_one_astray(void) { astray_some(1); }
+static void test_two_astray(void) { astray_some(2); }
+static void test_all_astray(void) { astray_some(DRONES); }
 
 static void test_no_complete_way(void)
 {
@@ -455,17 +456,13 @@ static void test_wrong_way(void)
     CHECK(!ave_way_safe(&w, &c, f->nest, w.at[0]));
 }
 
-int main(void)
+/* Alone it runs them all. The Makefile runs one of each at once: test_way 1, test_way 2... */
+int main(int argc, char **argv)
 {
-    RUN(test_server_ways);
-    RUN(test_legs);
-    RUN(test_parts);
-    RUN(test_noise);
-    RUN(test_wrong_way);
-    RUN(test_no_complete_way);
-    RUN(test_orbits);
-    RUN(test_stopped_on_the_way);
-    RUN(test_all_lose_the_radio);
-    RUN(test_astray);
+    static void (*const T[])(void) = { test_server_ways, test_legs, test_parts, test_noise, test_wrong_way, test_no_complete_way, test_orbits, test_stopped_on_the_way, test_all_lose_the_radio, test_one_astray, test_two_astray, test_all_astray };
+    static const char *const NAME[] = { "server_ways", "legs", "parts", "noise", "wrong_way", "no_complete_way", "orbits", "stopped_on_the_way", "all_lose_the_radio", "one_astray", "two_astray", "all_astray" };
+    const int all = (int)(sizeof T / sizeof *T), one = argc > 1 ? atoi(argv[1]) : 0;
+    if (one < 0 || one > all) return 2;
+    for (int i = 0; i < all; i++) if (!one || one == i + 1) { const int was = fails; T[i](); printf("%s test_%s\n", fails == was ? "ok  " : "FAIL", NAME[i]); }
     DONE();
 }

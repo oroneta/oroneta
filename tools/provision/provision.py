@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
-"""Prepares the units of a site: serial number, radio settings, keys, and the configuration of Ave.
+"""Prepares the units of a site: serial number, radio settings, keys, and the configuration of Ave and of the Nests.
 
     provision.py serial QN060                      a unit leaves the workbench: gives it the next serial number
     provision.py init spec/port-llevant.json --no-fly no-fly.txt      a new site: creates its keys, here and only here
     provision.py unit CN-01 --serial 2601-0001 --port /dev/ttyUSB0    first the Centinelas, then the drones, one by one by cable
     provision.py unit mini-1 --serial 2601-0007 --port /dev/ttyUSB0 --dry-run      the same with a pretend module: changes nothing
-    provision.py conf                              writes the configuration of every drone again
+    provision.py unit NI-06/2 --serial 2601-0003 --server wss://centinela.example:8443 --port /dev/ttyUSB0    a landing place with its token, after its drones
+    provision.py conf                              writes the configuration of every drone and nest again
     provision.py rekey --lost mini-1 --port /dev/ttyUSB0             a unit is lost, sold or in repair: new keys for the rest
     provision.py list
 
@@ -20,6 +21,8 @@ ROOT = HERE.parents[1]
 FLEET = {m["code"]: m for m in json.loads((ROOT / "spec/fleet.json").read_text())["models"]}
 FLEET |= {m["next"]["code"]: {**m, **m["next"]} for m in list(FLEET.values()) if "next" in m}      # the version that comes next, with its own code
 TOWER = "CENTINELA"
+NESTS = {"NEST-S": ("QN020", "QN035", "QN060"), "NEST-M": ("QN100",)}      # the controllers of a landing place, and the drones that each one charges
+NEST_LEVEL = 90                                         # percent. Once a day it goes to 100 by itself
 # Region: limit in dBm with an antenna without gain, as in the public table of ARIS. Only regions: no frequency can be chosen here
 REGIONS = {"EU868": 14, "EU433": 10, "US915": 20, "AU915": 20, "AS923": 13, "IN865": 20, "KR920": 10, "EU869": 27}
 POWER_DBM = 17                                          # the RFM95W does not stand more for long
@@ -292,11 +295,65 @@ def copter_parm(site, spec):
             f"# If Ave stops, it comes home after 10 s. If not even that works, at {level['low']} % of battery: enough from {level['reach_m']} m, against the wind limit\n") + "".join(f"{k} {v}\n" for k, v in rows)
 
 
-def write_confs(store, folder, ave):
+def radios(model):
+    return 2 if model == TOWER else 1 if model in NESTS else FLEET[model]["radios"]
+
+
+def places(site):
+    """Landing place -> model of its controller, by the drone that lives there. A Pro has no controller yet: None"""
+    out = {}
+    for n in site["nests"]:
+        for bay in range(n["bays"]):
+            here = {d["model"] for d in site["drones"] if d["nest"] == n["id"] and d["bay"] == bay}
+            out[n["id"] if n["bays"] == 1 else f"{n['id']}/{bay + 1}"] = next((k for k, v in NESTS.items() if here and here <= set(v)), None)
+    return out
+
+
+def nest_conf(folder, site, unit, units):
+    """The text for the controller of a landing place. It has its token: this file is as secret as a key"""
+    ids, door = {d["id"]: d["shortId"] for d in site["drones"]}, json.loads((folder / "server.json").read_text())
+    fit = [u for u in units if u["model"] in NESTS[unit["model"]]]
+    if not fit:
+        raise Stop(f"no drone for {unit['name']} is prepared yet. A nest only charges those of its list")
+    if len(fit) > 64:
+        raise Stop("a nest takes 64 drones at most")
+    token = json.loads((folder / "nests.json").read_text())[unit["name"]]
+    return "\n".join(["# Secret: it has the token of this landing place", f"name = {unit['name']}", f"size = {unit['model'][-1]}", f"level = {NEST_LEVEL}", f"server = {door['url']}", f"token = {token}",
+                      *(f"ca = {l}" for l in door["ca"].splitlines() if l.strip()), *(f"drone = {ids[u['name']]}, {u['model']}, {u['address']}" for u in fit)]) + "\n"
+
+
+def nest_file(folder, name):
+    return folder / "conf" / f"{name.replace('/', '-')}.conf"
+
+
+def set_door(folder, a):
+    """Where the server is. It is asked for once"""
+    path = folder / "server.json"
+    if a.server:
+        if not re.fullmatch(r"wss://[A-Za-z0-9.\-]{1,80}(:\d{1,5})?", a.server):
+            raise Stop("--server wss://NAME:PORT. Without encryption, the token could be read in the network")
+        ca = pathlib.Path(a.ca).read_text() if a.ca else ""
+        if "PRIVATE KEY" in ca or (ca and "BEGIN CERTIFICATE" not in ca):
+            raise Stop(f"{a.ca} is not a certificate")
+        private_file(path, json.dumps({"url": a.server, "ca": ca}) + "\n")
+    if not path.exists():
+        raise Stop("where is the server? --server wss://NAME:PORT, and --ca FILE if its certificate is your own. Only the first time")
+
+
+def write_confs(store, folder, ave, nest=None):
     site, units = json.loads((folder / "site.json").read_text()), store.of(folder)
     specs, done = {d["id"]: d for d in site["drones"]}, []
     for u in units:
         if u["model"] == TOWER:
+            continue
+        if u["model"] in NESTS:
+            path = nest_file(folder, u["name"])
+            private_file(path, nest_conf(folder, site, u, units))
+            if nest:
+                p = subprocess.run([nest, "--check", str(path)], capture_output=True, text=True, stdin=subprocess.DEVNULL)
+                if p.returncode:
+                    raise Stop(f"the Nest refuses {p.stderr.strip()}")
+            done.append(path)
             continue
         path = folder / "conf" / f"{u['name']}.conf"
         text = ave_conf(folder, site, specs[u["name"]], u, units)
@@ -315,8 +372,8 @@ def write_confs(store, folder, ave):
 # ---- the commands ----
 
 def serial(a, store):
-    if a.model not in FLEET and a.model != TOWER:
-        raise Stop("model: " + " | ".join([*FLEET, TOWER]))
+    if a.model not in FLEET and a.model != TOWER and a.model not in NESTS:
+        raise Stop("model: " + " | ".join([*FLEET, TOWER, *NESTS]))
     if not re.fullmatch("[A-Z]", a.rev):
         raise Stop("the revision is one capital letter")
     s = store.next_serial(a.model, a.today)
@@ -349,9 +406,12 @@ def unit(a, store):
     folder = store.site(a.site)
     site, radio = json.loads((folder / "site.json").read_text()), json.loads((folder / "radio.json").read_text())
     drone, tower = next((d for d in site["drones"] if d["id"] == a.name), None), next((s for s in site["sentinels"] if s["id"] == a.name), None)
-    if not drone and not tower:
-        raise Stop(f"{a.name} is not in the site. Drones: {', '.join(d['id'] for d in site['drones'])}. Centinelas: {', '.join(s['id'] for s in site['sentinels'])}")
-    model = drone["model"] if drone else TOWER
+    nest = places(site)
+    if not drone and not tower and a.name not in nest:
+        raise Stop(f"{a.name} is not in the site. Drones: {', '.join(d['id'] for d in site['drones'])}. Centinelas: {', '.join(s['id'] for s in site['sentinels'])}. Landing places: {', '.join(nest)}")
+    if a.name in nest and not nest[a.name]:
+        raise Stop(f"{a.name} has no drone that a controller of ours can charge. There are: {', '.join(NESTS)}")
+    model = drone["model"] if drone else TOWER if tower else nest[a.name]
     u = next((x for x in store.units if x["serial"] == a.serial and x["model"] == model), None)
     if not u:
         raise Stop(f"no {model} has the number {a.serial}. Give it one with: serial {model}")
@@ -363,7 +423,11 @@ def unit(a, store):
         raise Stop("only a drone with two radios can repeat")
     if drone and not any(x["model"] == TOWER for x in store.of(folder)):
         raise Stop("no Centinela is prepared yet. Prepare them first: a drone only obeys those of its list")
-    both = tower or FLEET[model]["radios"] == 2
+    if model in NESTS:
+        if not any(x["model"] in NESTS[model] for x in store.of(folder)):
+            raise Stop(f"no drone for {a.name} is prepared yet. Prepare its drones first: a nest only charges those of its list")
+        set_door(folder, a)
+    both = radios(model) == 2
     r, before = Radio(a.arisr, a.port), None
     before = r.info()
     if tuple(map(int, re.findall(r"\d+", before["version"])[:3])) < RADIO_FIRMWARE:
@@ -406,17 +470,23 @@ def unit(a, store):
     for k in ("out", "repeats"):
         u.pop(k, None)
     u.update(site=folder.name, name=a.name, address=after["mac"], radio=after["version"], installed=a.today.isoformat(), **({"repeats": True} if a.repeats else {}))
+    if model in NESTS:                                  # its token. The server reads this same file
+        path = folder / "nests.json"
+        tokens = json.loads(path.read_text()) if path.exists() else {}
+        private_file(path, json.dumps({**tokens, a.name: secrets.token_urlsafe(24)}, indent=1) + "\n")
     store.save()
     print("  written, read back and recorded")
+    if model in NESTS:
+        print(f"  its token is in {folder / 'nests.json'}. Give that file to the server as ORONETA_NESTS. Load {nest_file(folder, a.name)} in the nest by USB, and do not send either by mail")
     if any(x["model"] == TOWER for x in store.of(folder)):
-        files = write_confs(store, folder, a.ave)
+        files = write_confs(store, folder, a.ave, a.nest)
         if files:
-            print(f"  configuration of {len(files)} drones in {files[0].parent}" + ("" if a.ave else ". Not checked: Ave is not compiled (make -C firmware)") + ". Load it again in those that already had one")
+            print(f"  configuration of {len(files)} drones and nests in {files[0].parent}" + ("" if a.ave and a.nest else ". Not checked: Ave or the Nest is not compiled (make -C firmware)") + ". Load it again in those that already had one")
     print("  Now: one signed message with a Centinela, cut the power, and another one. See hardware/PRODUCTION.md")
 
 
 def conf(a, store):
-    for f in write_confs(store, store.site(a.site), a.ave):
+    for f in write_confs(store, store.site(a.site), a.ave, a.nest):
         print(f)
 
 
@@ -432,11 +502,17 @@ def rekey(a, store):
     if lost:                                            # out of the lists even if the radio part has to be repeated
         lost["out"] = a.today.isoformat()
         store.save()
+        if lost["model"] in NESTS:                      # and its door is closed
+            tokens = json.loads((folder / "nests.json").read_text())
+            tokens.pop(lost["name"], None)
+            private_file(folder / "nests.json", json.dumps(tokens, indent=1) + "\n")
+            nest_file(folder, lost["name"]).unlink(missing_ok=True)
+            print(f"Its token is out of {folder / 'nests.json'}. Give that file to the server again, today")
     here = store.of(folder)
     if me not in [u["address"] for u in here]:
         raise Stop("connect the module of a unit of this site")
     admin = dict(l.split() for l in (folder / "admin.txt").read_text().splitlines())
-    two = lambda u: u["model"] == TOWER or FLEET[u["model"]]["radios"] == 2
+    two = lambda u: radios(u["model"]) == 2
     for net, layer in enumerate(("flock", "backbone")):
         if net and ((lost and not two(lost)) or not two(next(u for u in here if u["address"] == me))):
             print("backbone: " + ("the lost unit never had its key" if lost and not two(lost) else "THIS module is not in it. Repeat with that of a Centinela"))
@@ -456,8 +532,8 @@ def rekey(a, store):
         next_file.replace(folder / f"{layer}.key")
         print(f"{layer}: new key in {len(others) + 1} modules")
     if any(u["model"] == TOWER for u in here):
-        write_confs(store, folder, a.ave)
-        print("Load the configuration again in every drone: the lists have changed")
+        write_confs(store, folder, a.ave, a.nest)
+        print("Load the configuration again in every drone and nest: the lists have changed")
 
 
 def show(a, store):
@@ -471,18 +547,21 @@ def rehearse(a, store):
     with tempfile.TemporaryDirectory() as tmp, pretend.module(radios=2) as m:
         folder = pathlib.Path(tmp, "private")
         if store.folder.exists():
-            shutil.copytree(store.folder, folder, ignore=shutil.ignore_patterns("*.key", "*.next", "admin.txt"))
+            shutil.copytree(store.folder, folder, ignore=shutil.ignore_patterns("*.key", "*.next", "admin.txt", "nests.json"))
         for s in folder.glob("*/site.json"):
             for layer in ("flock", "backbone"):
                 private_file(s.parent / f"{layer}.key", secrets.token_hex(16) + "\n")
+            names = [u["name"] for u in Store(folder).of(s.parent) if u["model"] in NESTS]
+            if names:
+                private_file(s.parent / "nests.json", json.dumps({n: secrets.token_urlsafe(24) for n in names}) + "\n")
         a.port, a.yes = m.port, True
         print("REHEARSAL with a pretend module. Nothing of this stays")
         copy = Store(folder)
         a.do(a, copy)
         u = next(x for x in copy.units if x.get("address") == m.mac_text)
-        path = folder / u["site"] / "conf" / f"{u['name']}.conf"
+        path = nest_file(folder / u["site"], u["name"])
         if path.exists():
-            print("---- its configuration would be\n" + path.read_text().rstrip())
+            print("---- its configuration would be\n" + re.sub(r"(?m)^token = .*$", "token = (hidden)", path.read_text()).rstrip())
 
 
 def main(argv=None):
@@ -490,6 +569,7 @@ def main(argv=None):
     p.add_argument("--private", type=pathlib.Path, default=HERE / "private", help=argparse.SUPPRESS)
     p.add_argument("--arisr", default=os.environ.get("ORONETA_ARISR", "arisr"), help="the command arisr of ARIS, if it is not in the PATH")
     p.add_argument("--ave", default=next((str(x) for x in [ROOT / "firmware/build/ave"] if x.exists()), None), help=argparse.SUPPRESS)
+    p.add_argument("--nest", default=next((str(x) for x in [ROOT / "firmware/build/nest"] if x.exists()), None), help=argparse.SUPPRESS)
     p.set_defaults(today=datetime.date.today(), wait=0.5, dry_run=False)
     sub = p.add_subparsers(required=True, metavar="COMMAND")
 
@@ -503,12 +583,13 @@ def main(argv=None):
     c.add_argument("file", help="the site, as spec/port-llevant.json"), c.add_argument("--no-fly", metavar="FILE", help="what `pnpm no-fly` prints")
     c.add_argument("--region", choices=REGIONS, help="instead of those of the site"), c.add_argument("--region-backbone", choices=REGIONS)
     c = command("unit", unit, "settings and keys for one module, by cable")
-    c.add_argument("name", help="as in the site: mini-1, CN-01"), c.add_argument("--serial", required=True), c.add_argument("--port"), c.add_argument("--site")
+    c.add_argument("name", help="as in the site: mini-1, CN-01, NI-01 or NI-06/2"), c.add_argument("--serial", required=True), c.add_argument("--port"), c.add_argument("--site")
     c.add_argument("--antenna-dbi", type=int, default=0, choices=range(0, 13), metavar="0-12", help="gain of its antenna: the radio lowers its power by the same")
     c.add_argument("--repeats", action="store_true", help="it repeats orders for others, and they obey it. As few as possible")
     c.add_argument("--replace", action="store_true", help="also if the module already has a network"), c.add_argument("--yes", action="store_true")
+    c.add_argument("--server", metavar="URL", help="only a nest, the first time: wss://NAME:PORT"), c.add_argument("--ca", metavar="FILE", help="the certificate of that server, if it is your own")
     c.add_argument("--dry-run", action="store_true", help="with a pretend module: changes nothing")
-    c = command("conf", conf, "writes the configuration of every drone again")
+    c = command("conf", conf, "writes the configuration of every drone and nest again")
     c.add_argument("--site")
     c = command("rekey", rekey, "new keys for all, except the lost unit")
     c.add_argument("--lost", metavar="NAME"), c.add_argument("--port", required=True, help="the module of any other unit. If the lost one had two radios, that of a Centinela"), c.add_argument("--site"), c.add_argument("--leave-out", action="store_true")

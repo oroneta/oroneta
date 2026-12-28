@@ -68,5 +68,49 @@ if b == "nest-strips":
             wrong += bool(up) != bool(want) or bool(down) != bool(want2) or (up and any(value(gate["-", j], bits) for j in (i - 1, i, i + 1) if 1 <= j <= n))
     print("orders tried on the gates:", tried, "wrong:", wrong)
     if wrong: sys.exit(1)
+if b == "nest-controller":
+    G, V, X, A = "GND", "+3V3", "RGND", "3V3A"; at = lambda u, p: net.get((u, str(p)))
+    import re
+    # the pins of spec/NEST.md, read from the page itself, against the numbers of the pads in the data sheet of the ESP32-S3-WROOM-1
+    pad = {1: 39, 2: 38, 4: 4, 5: 5, 6: 6, 7: 7, 8: 12, 9: 17, 10: 18, 11: 19, 12: 20, 13: 21, 14: 22, 15: 8, 16: 9, 17: 10, 18: 11, 19: 13, 20: 14, 21: 23, 35: 28, 36: 29, 37: 30, 38: 31, 39: 32, 40: 33, 41: 34, 42: 35, 44: 36, 47: 24, 48: 25}
+    page = open(os.path.dirname(os.path.abspath(__file__)) + "/../../../spec/NEST.md", encoding="utf-8").read().split("## Pins of the ESP32-S3")[1].split("TX and RX are seen")[0]; gpio = {}
+    for a, p_, _, c_, d_ in re.findall(r"^\| ([^|]*)\| ([^|]*)\| ([^|]*)\| ([^|]*)\| ([^|]*)\|$", page, re.M):
+        for name, nums in ((a, p_), (c_, d_)):
+            if re.match(r"[\d, ]+$", nums.strip() or "x"): gpio[name.strip()] = [int(x) for x in nums.split(",")]
+    names = {"Strips SCK": ["SCK_"], "Strips MOSI": ["MOSI_"], "Strips MISO": ["MISO"], "Strips CS1, CS2, CS3": ["CS1", "CS2", "CS3"], "LATCH": ["LATCH"], "BEAT": ["BEAT"], "CHAIN": ["CHAIN"], "GOOD": ["GOOD"], "Light green, amber": ["LGREEN", "LAMBER"], "Board temperature": ["TEMP"], "Network SCK": ["NSCK"], "Network MOSI": ["NMOSI"], "Network MISO": ["NMISO"], "Network CS": ["NCS"], "Network INT, RST": ["NINT", "NRST"],
+             "Radio TX, RX, RST": ["RADIO_TX", "RADIO_RX", "RADIO_RST"], "Charger TX, RX": ["CHG_TX", "CHG_RX"], "Charger switch A, B": ["SW_A", "SW_B"], "MID, OUT: what is live behind A, behind B": ["MID_N", "OUT_N"], "36 V reading": ["VSUP_M"], "USB D-, D+: program and log": ["USB_DM", "USB_DP"]}
+    if set(names) != set(gpio): sys.exit("the page and the check do not name the same signals: %s" % sorted(set(names) ^ set(gpio)))
+    M = {"U11": {pad[g]: n for k, q_ in names.items() for g, n in zip(gpio[k], q_, strict=True)}}; print("pins read from spec/NEST.md:", len(M["U11"]))
+    M["U11"].update({1: G, 40: G, 41: G, 2: V, 3: "EN", 27: "BOOT"})
+    M.update({"U1": {1: "SNS", 2: "VSUP", 3: "UV", 4: "OV", 5: X, 6: "TIM", 7: "PLIM", 9: "MID", 10: "GA"}, "Q1": {1: "MID", 2: "MID", 3: "MID", 4: "GA", 5: "SNS"}, "Q2": {1: "VCHG", 2: "VCHG", 3: "VCHG", 4: "GB", 5: "MID"},                       # TI SNVS452G
+        "U2": {1: "LA", 2: G, 3: "UVS", 4: "VSUP"}, "U3": {1: "LB", 2: G, 3: "VCHG", 4: "GB"}, "U4": {1: "D3A", 2: X, 3: G, 4: "MID_N"}, "U5": {1: "D4A", 2: X, 3: G, 4: "OUT_N"}, "U6": {1: X, 2: "MVCC", 3: "R3V3"},
+        "U7": {1: V, 2: "CHG_RX", 3: "CHG_TX", 4: G, 5: X, 6: "MRXI", 7: "MTXI", 8: "R3V3"}, "U8": {1: X, 2: "VI", 3: "+12V", 5: G}, "U9": {1: "+5V", 2: "+12V", 3: "+12V", 4: G, 5: "SW5", 6: "BST"}, "U10": {1: G, 2: V, 3: "VL"},                  # YLPTEC sheet of 2024; Diodes DS41326
+        "U12": {1: G, 2: "BEAT", 3: "SW_A", 4: G, 5: "RUN_A", 6: "WC_A", 7: "WR_A", 8: V}, "U13": {1: G, 2: "BEAT", 3: "SW_B", 4: G, 5: "RUN_B", 6: "WC_B", 7: "WR_B", 8: V}, "U14": {1: "DP", 6: "USB_DP", 3: "DM", 4: "USB_DM", 2: G, 5: "VBUS"},
+        "U15": {1: "TXN", 2: "TXP", 5: "RXN", 6: "RXP", 10: "EXR", 20: "TOC", 22: "V12O", 23: G, 25: "NLINK", 27: "NACT", 28: V, 29: G, 30: "XI", 31: "XO", 32: "NCS", 33: "NSCK", 34: "NMISO", 35: "NMOSI", 36: "NINT", 37: "NRST", **{p: A for p in (4, 8, 11, 15, 17, 21)}, **{p: G for p in (3, 9, 14, 16, 19, 48, 38, 39, 40, 41, 42)}},
+        "U16": {1: "TXP", 2: G, 3: "TXN", 4: "RDP", 5: V, 6: "RDN"}, "U17": {1: "TXP", 2: "TCT", 3: "TXN", 6: "RDP", 7: "RCT", 8: "RDN", 9: "LRN", 10: "CMT2", 11: "LRP", 14: "LTN", 15: "CMT1", 16: "LTP"}, "J9": {1: "LTP", 2: "LTN", 3: "LRP", 4: "L45", 5: "L45", 6: "LRN", 7: "L78", 8: "L78", "SH": "EARTH"},
+        "J1": {1: X, 2: "VSUP"}, "J2": {1: X, 2: "VCHG"}, "J3": {1: "SG", 2: "MTX", 3: "MRX", 4: "MVCC", 6: "CHG_OUT"}, "J4": {1: "+12V", 2: G, 3: G}, "J6": {1: "LV", 2: "GREEN_K", 3: "LV", 4: "AMBER_K"}, "J7": {1: "+5V", 2: G, 3: "RADIO_RX", 4: "RTX", 5: "RADIO_RST"},
+        "J5": dict(enumerate((V, G, "SCK", G, "MOSI", "MISO", "CS1", "CS2", "CS3", "LATCH", "BEAT", "CHAIN", "GOOD", G), 1))})
+    # the plug to the strip board, against the netlist of that board
+    other = os.path.dirname(os.path.abspath(__file__)) + "/../nest-strips/work/board.net"
+    if os.path.exists(other):
+        there = {q(get(x, "pin")[1]): q(get(n, "name")[1]).lstrip("/") for n in get(parse(open(other, encoding="utf-8").read()), "nets")[1:] for x in n if x[0] == "node" and q(get(x, "ref")[1]) == "J1"}
+        diff = [p for p in there if there[p] != at("J5", p)]; print("plug of the strip board:", "the same" if not diff else "DIFFERS at %s" % diff)
+        if diff: sys.exit(1)
+    # three sides that may touch only through the parts named here: supply, logic, cable
+    side = {}; bridge = {"U2", "U3", "U4", "U5", "U7", "U8", "C13", "U17", "R58", "C47"}; parts = {}
+    for (r, p), n in net.items(): parts.setdefault(r, set()).add(n)
+    parts["R31"] = {"VSUP"}; parts["R32"] = {"VSUP_M"}                                         # 940 k: the reading of the supply
+    todo = [("supply", X), ("logic", G), ("cable", "EARTH")]
+    while todo:
+        s, n = todo.pop()
+        if n in side:
+            if side[n] != s: sys.exit("%s is on the %s side and on the %s side" % (n, side[n], s))
+            continue
+        side[n] = s; todo += [(s, m) for r, ns in parts.items() if n in ns and r not in bridge for m in ns]
+    print("sides apart:", {s: sum(v == s for v in side.values()) for s in ("supply", "logic", "cable")}, "nets")
+    for r in ("U2", "U3", "U4", "U5"):
+        one, two = {side[at(r, 1)], side[at(r, 2)]}, {side[at(r, 3)], side[at(r, 4)]}
+        if len(one) != 1 or len(two) != 1 or one == two: sys.exit("%s does not cross the gap" % r)
+    for u, m in M.items(): WANT.update({(u, p): x for p, x in m.items()})
 bad = ["%s.%s is %s, expected %s" % (r, p, net.get((r, str(p))), n) for (r, p), n in WANT.items() if net.get((r, str(p))) != n]
 print(b, "pins", "\n  ".join(["DIFFER"] + bad) if bad else "ok (%d checked)" % len(WANT)); sys.exit(bool(bad))

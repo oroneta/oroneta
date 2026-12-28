@@ -16,7 +16,7 @@ const Up = z.object({
 const WHY: Record<number, string> = {
   1: "The drone does not answer by radio", 2: "The drone stands too much to one side: it has to land again", 3: "There is salt water or dirt on the deck", 4: "Clean its contacts. It charges slowly", 5: "It is too hot, and waits to cool",
   6: "The battery of the drone does not accept charge", 7: "This nest is not for that model", 8: "On hold", 9: "The drone is turned round, or its feet are shorted",
-  20: "A strip switch is broken", 21: "The main switch is broken", 22: "The safety watchdog is broken", 23: "The charger does not answer", 24: "The landing light is broken. It goes on charging", 25: "A supply is out of its limits", 26: "The current jumped three times",
+  20: "A strip switch is broken", 21: "The main switch is broken", 22: "The safety watchdog is broken", 23: "The charger does not answer", 24: "The landing light is broken. It goes on charging", 25: "A supply is out of its limits", 26: "The current jumped three times", 27: "The strip switch board does not answer",
 };
 /** It speaks every 10 s. */
 const SILENT_MS = 35_000;

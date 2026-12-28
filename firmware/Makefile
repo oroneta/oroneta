@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: MIT
 # make        the programs for this computer (build/)
 # make test   every test, with the address and undefined behaviour sanitizers
+# make nest-server  the pretend Nest against the real server. Needs node
 # make homes  writes spec/home-vectors.json again, with the code of the server. Needs node
 # make chain  the whole chain with the real server. Needs node
 # make sitl   against the real ArduCopter, simulated: make sitl SITL=/path/to/arducopter. It downloads nothing
@@ -12,10 +13,11 @@ WARN   := -std=c99 -Wall -Wextra -Wpedantic -Wshadow
 SAN    := -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=undefined
 TRINO  := trino/trino.c trino/aris_host.c
 CORE   := ave/core/ave.c ave/core/geo.c ave/core/way.c ave/core/mav.c ave/core/conf.c $(TRINO)
+NEST   := $(wildcard nest/core/*.c)
 HEAD   := $(wildcard trino/*.h ave/core/*.h ave/test/*.h *.h) Makefile
 ARM    ?= arm-none-eabi
 
-all: $(B)/ave
+all: $(B)/ave $(B)/nest
 $(B)/ave: ave/port/host/main.c $(CORE) $(HEAD) | $(B)
 	$(CC) $(WARN) $(CFLAGS) -o $@ $< $(CORE) -lm
 $(B)/fake_copter: ave/test/copter_udp.c $(CORE) $(HEAD) | $(B)
@@ -37,14 +39,37 @@ $(B)/ave_san: ave/port/host/main.c $(CORE) $(HEAD) | $(B)
 $(B):
 	mkdir -p $@
 
-test: $(B)/test_trino $(B)/test_ave $(B)/test_pulses $(B)/test_way $(B)/ave_san $(B)/fake_copter
+# The pretend deck is only a tool: without sanitizers it is ten times faster. The program of the Nest has them
+$(B)/nest: nest/port/host/main.c $(NEST) $(wildcard nest/core/*.h) $(TRINO) $(HEAD) | $(B)
+	$(CC) $(WARN) $(CFLAGS) -o $@ $< $(NEST) $(TRINO) -lm
+$(B)/deck.o: nest/test/board.c nest/test/board.h nest/core/xy6020.h charge/charge.h Makefile | $(B)
+	$(CC) $(WARN) -O2 -g -c -o $@ $<
+$(B)/test_nest: nest/test/test_nest.c $(B)/deck.o $(NEST) $(wildcard nest/core/*.h) charge/charge.c charge/charge.h $(TRINO) $(HEAD)
+	$(CC) $(WARN) $(SAN) -o $@ $< $(B)/deck.o $(NEST) charge/charge.c $(TRINO) -lm
+
+# Every part alone, several at once. JOBS=1 if you want to read them in order
+JOBS ?= 6
+WAYS  := $(addprefix way-,1 2 3 4 5 6 7 8 9 10 11 12)
+DECKS := $(addprefix nest-,land why break long)
+test:
+	@$(MAKE) --no-print-directory -j$(JOBS) $(WAYS) $(DECKS) t-mav t-trino t-ave t-pulses t-centinela t-port
+	@echo "all good"
+$(WAYS): way-%: $(B)/test_way
+	$(B)/test_way $*
+$(DECKS): nest-%: $(B)/test_nest
+	$(B)/test_nest $*
+t-mav:
 	python3 ave/test/mav_check.py
-	$(B)/test_trino
-	$(B)/test_ave
-	$(B)/test_pulses
-	$(B)/test_way
+t-trino t-ave t-pulses: t-%: $(B)/test_%
+	$<
+t-centinela:
 	python3 centinela/test_centinela.py
-	python3 ave/test/test_port.py $(B)/ave_san $(B)/fake_copter
+t-port: $(B)/ave_san $(B)/fake_copter
+	python3 ave/test/test_port.py $^
+
+# the pretend Nest against the door of the real server. Needs node
+nest-server: $(B)/test_nest
+	node nest/test/door.mts $<
 
 homes:
 	node ave/test/homes.mts
@@ -66,4 +91,4 @@ size: | $(B)
 
 clean:
 	rm -rf $(B)
-.PHONY: all test homes chain sitl sitl-dry size clean
+.PHONY: all test $(WAYS) $(DECKS) t-mav t-trino t-ave t-pulses t-centinela t-port nest-server homes chain sitl sitl-dry size clean

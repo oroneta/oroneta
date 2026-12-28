@@ -21,6 +21,13 @@ PARTS.update({      # the Nest strip switch
     "74HC04": ("https://www.ti.com/lit/ds/symlink/sn74hc04.pdf", [(n, "%dA" % (i + 1), "input") for i, n in enumerate((1, 3, 5, 9, 11, 13))] + [G(7)], [(n, "%dY" % (i + 1), "output") for i, n in enumerate((2, 4, 6, 8, 10, 12))] + [(14, "VCC", "power_in")]),
     "74HCT125": ("https://assets.nexperia.com/documents/data-sheet/74HC_HCT125.pdf", [(1, "~{1OE}", "input"), (2, "1A", "input"), (4, "~{2OE}", "input"), (5, "2A", "input"), (10, "~{3OE}", "input"), (9, "3A", "input"), (13, "~{4OE}", "input"), (12, "4A", "input"), G(7)], [(14, "VCC", "power_in"), (3, "1Y", "tri_state"), (6, "2Y", "tri_state"), (8, "3Y", "tri_state"), (11, "4Y", "tri_state")]),
     "74HC594": ("https://www.ti.com/lit/ds/symlink/sn74hc594.pdf", [(14, "SER", "input"), (11, "SRCLK", "input"), (12, "RCLK", "input"), (10, "~{SRCLR}", "input"), (13, "~{RCLR}", "input"), G(8)], [(16, "VCC", "power_in"), (15, "QA", "output")] + [(i + 1, "Q" + "BCDEFGH"[i], "output") for i in range(7)] + [(9, "QH'", "output")])})
+PARTS.update({      # the Nest controller
+    "URB4812YMD": ("https://www.lcsc.com/datasheet/C22750049.pdf", [(2, "VIN+", "power_in"), (6, "CTRL", "input"), (1, "VIN-", "power_in")], [(3, "VO+", "passive"), (4, "TRIM", "passive"), (5, "VO-", "passive")]),
+    "VOM1271": ("https://www.vishay.com/docs/83469/vom1271t.pdf", [(1, "A", "passive"), (2, "K", "passive")], [(4, "V+", "output"), (3, "V-", "passive")]),
+    "ISO7721": ("https://www.ti.com/lit/ds/symlink/iso7721.pdf", [(1, "VCC1", "power_in"), (2, "OUTA", "output"), (3, "INB", "input"), G(4)], [(8, "VCC2", "power_in"), (7, "INA", "input"), (6, "OUTB", "output"), (5, "GND2", "power_in")]),
+    "HX1188": ("https://www.lcsc.com/datasheet/C9363.pdf", [(1, "TD+", "passive"), (2, "TCT", "passive"), (3, "TD-", "passive"), (4, "NC", "no_connect"), (5, "NC", "no_connect"), (6, "RD+", "passive"), (7, "RCT", "passive"), (8, "RD-", "passive")],
+               [(16, "TX+", "passive"), (15, "CMT", "passive"), (14, "TX-", "passive"), (13, "NC", "no_connect"), (12, "NC", "no_connect"), (11, "RX+", "passive"), (10, "CMT", "passive"), (9, "RX-", "passive")]),
+    "GDT3": ("https://www.lcsc.com/datasheet/C18342.pdf", [(1, "A", "passive"), (3, "B", "passive")], [(2, "E", "passive")])})
 o = ['(kicad_symbol_lib (version 20231120) (generator "oroneta") (generator_version "8.0")']
 E = "(effects (font (size 1.27 1.27))%s)"
 for name, (ds, left, right) in PARTS.items():
@@ -57,3 +64,18 @@ pads("Pads_1x05_P2.00mm", 1.4, 2.2, 5, 2.0, "5 pads for thin wires, 2 mm apart")
 pads("Pads_1x05_P2.40mm", 1.5, 2.2, 5, 2.4, "5 pads for thin wires, 2.4 mm apart")
 pads("Pads_1x07_P2.00mm", 1.4, 2.2, 7, 2.0, "7 pads for the balance wires, 2 mm apart")
 pads("Pads_1x05_P1.70mm", 1.2, 1.6, 5, 1.7, "5 bare pads for pogo pins or wires")
+
+
+def free(name, pins, body, descr, attr):
+    """A footprint from its drawing: pins are (number, kind, x, y, w, h, drill); body is x0, y0, x1, y1."""
+    x0, y0, x1, y1 = body; l = ['(footprint "%s" (version 20240108) (generator "oroneta") (generator_version "8.0") (layer "F.Cu")' % name, '(descr "%s") (attr %s)' % (descr, attr),
+         '(property "Reference" "REF**" (at 0 %g 0) (layer "F.Fab") (effects (font (size 1 1) (thickness 0.15))))' % (y0 - 1), '(property "Value" "%s" (at 0 %g 0) (layer "F.Fab") (effects (font (size 1 1) (thickness 0.15))))' % (name, y1 + 1),
+         '(fp_rect (start %g %g) (end %g %g) (stroke (width 0.1) (type solid)) (fill none) (layer "F.Fab"))' % body, '(fp_rect (start %g %g) (end %g %g) (stroke (width 0.05) (type solid)) (fill none) (layer "F.CrtYd"))' % (x0 - .25, y0 - .25, x1 + .25, y1 + .25)]
+    for i, (num, kind, x, y, w, h, drill) in enumerate(pins):
+        l.append('(pad "%s" %s (at %g %g) (size %g %g) %s)' % (num, "smd roundrect" if kind == "smd" else "thru_hole " + ("rect" if i == 0 else "circle"), x, y, w, h, '(layers "F.Cu" "F.Paste" "F.Mask") (roundrect_rratio 0.1)' if kind == "smd" else '(drill %g) (layers "*.Cu" "*.Mask")' % drill))
+    l.append('(model "${KIPRJMOD}/lib/3d/%s.step" (offset (xyz 0 0 0)) (scale (xyz 1 1 1)) (rotate (xyz 0 0 0)))' % name)
+    open("%s/oro.pretty/%s.kicad_mod" % (S, name), "w").write("\n  ".join(l) + "\n)\n")
+
+
+free("DCDC_1x1in", [(n, "tht", x, y, 2.2, 2.2, 1.5) for n, x, y in ((1, -2.54, 10.16), (2, 2.54, 10.16), (3, 10.16, -10.16), (4, 0, -10.16), (5, -10.16, -10.16), (6, -10.16, 10.16))], (-12.7, -12.7, 12.7, 12.7), "Isolated converter of 25.4 x 25.4 x 12 mm, YLPTEC URB48xxYMD-40WR3", "through_hole")
+free("GDT_3R_5S", [(n, "smd", x, 0, w, 5, 0) for n, x, w in ((1, -3.7, 1.6), (2, 0, 2.8), (3, 3.7, 1.6))], (-4.5, -2.5, 4.5, 2.5), "Gas discharge tube with three terminals, 5 x 5 x 7.5 mm, Ruilon 3RxxxA-5S", "smd")

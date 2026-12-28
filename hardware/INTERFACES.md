@@ -209,7 +209,7 @@ Not measured. The sensor's full data sheet is not in our hands: its values are t
 2. A strip can never be + and - at once.
 3. **If a strip is +, a gate blocks - on it and on its two neighbours, and the other way round.** So one strip at least is always off between + and -, and a foot over a gap can only join two strips of the same sign.
 4. One switch in the common + line, apart from the strips. It limits the current (Nest S 9.7 to 12.3 A, M 16.2 to 20.5 A, calculated) and opens; a hard short opens it in about 1 microsecond. **It also opens when the charger falls under 9.2 to 9.7 V**: a charger that limits its current never reaches the trip in a short.
-5. A wire from the controller switches the **charger** off, in case the common switch stays closed.
+5. The controller opens the 36 V line of the **charger**, in case the common switch stays closed: two transistors in series, each with its own watchdog. [Controller](boards/nest-controller/README.md).
 6. 115 k from each strip to -, so that nothing floats.
 
 **Before a charge, in this order**
@@ -235,7 +235,9 @@ Not measured. The sensor's full data sheet is not in our hands: its values are t
 
 **Radio.** The Nest has its own Pluma, 6-pin JST-SH, straight to the controller.
 
-**Network and supply of a Nest.** One outdoor shielded Cat6 cable, 100 m at most, or fibre with a converter if it is longer. A small switch in the Nest splits it: controller, and video module with PoE of 15 W. It all runs from the Nest's 28 V supply: about 250 W of mains while a Mini charges. Antennas of video and ARIS stand on a post, 1.5 m or more from the edge of the deck and 1 m from each other. Estimates.
+**Controller.** Drawn, never built: [the board](boards/nest-controller/README.md), 134 x 90 mm. Pins, charger and rules: [spec/NEST.md](../spec/NEST.md). With the strip switch board and the radio it needs a box of about 140 x 210 x 30 mm. **The charger module is 42 mm high and makes 21 W (S) or 38 W (M) of heat: it stands outside that box, in the air of the fan, under its own cover.**
+
+**Network and supply of a Nest.** One outdoor shielded Cat6 cable, 100 m at most, or fibre with a converter if it is longer. A small switch in the Nest splits it: controller, and video module with PoE of 15 W. It all runs from the Nest's 36 V supply (the charger module needs 29.9 V or more to give 25.2 V): about 280 W of mains while a Mini charges, 450 W a Plus, with the video module. Antennas of video and ARIS stand on a post, 1.5 m or more from the edge of the deck and 1 m from each other. Estimates.
 
 ### Charge board, one in each drone
 

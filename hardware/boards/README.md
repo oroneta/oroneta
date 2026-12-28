@@ -1,6 +1,6 @@
-# Halt, its switch, the charge board and the strip switch of the Nest
+# Halt, its switch, the charge board and the two boards of the Nest
 
-Small boards: three that every Oroneta drone needs besides [Pluma](../pluma), its radio, and one for the Nest. The limits come from [INTERFACES.md](../INTERFACES.md).
+Small boards: three that every Oroneta drone needs besides [Pluma](../pluma), its radio, and two for the Nest. The limits come from [INTERFACES.md](../INTERFACES.md).
 
 > **Revision A, never built.** KiCad finds no errors in the drawings. Nobody has soldered, powered or measured one. An electronics engineer who did not draw them must review them before you order. Build five of each.
 
@@ -11,6 +11,7 @@ Small boards: three that every Oroneta drone needs besides [Pluma](../pluma), it
 | [Charge 6S](charge-6s) | Feet to battery on the Nest. Mini and Plus | 32 x 20 mm | Drawn, factory files |
 | [Switch Plus](switch-plus), [switch Pro](switch-pro) | The same for more current | | [Schematic and thermal calculation](docs/SWITCH-PLUS-PRO.md) |
 | [Nest strips](nest-strips) | Joins the charger of the Nest S or M to the strips under the feet, and to no other | 100 x 80 mm | Drawn, factory files |
+| [Nest controller](nest-controller) | Computer and network of the Nest S and M, isolated 12 V, and a double switch in the line of the charger | 134 x 90 mm | Drawn, factory files |
 | Charge Pro, Micro, Nano | | | [Not designed, and why](docs/CHARGE-OTHERS.md) |
 
 Read [what happens when one thing fails](halt/docs/FAILURES.md) before you trust Halt.
@@ -29,7 +30,7 @@ Each `outputs/` has gerbers and drill, positions, the parts list with the maker'
 | Finish | ENIG | ENIG | ENIG |
 | Parts on both sides | yes | yes | yes |
 
-**Nest strips** is different: 1.6 mm, track and gap 0.16 mm, and 2 oz outer copper for the Nest M. The rest is the same.
+**Nest strips** is different: 1.6 mm, track and gap 0.16 mm, and 2 oz outer copper for the Nest M. The rest is the same. **Nest controller**: 1.6 mm, track 0.18 and gap 0.15 mm, 1 oz outside, parts on one side only.
 
 Stock seen at LCSC on 2026-12-24. **The two radio modules of Halt (C19078268 and C7598791) were at zero**: look for them elsewhere first. The rotation of the parts in `positions.csv` follows KiCad: check it in the preview of the assembler.
 
@@ -39,7 +40,7 @@ Stock seen at LCSC on 2026-12-24. **The two radio modules of Halt (C19078268 and
 tools/build.sh halt        # schematic, checks, placement, routing. It overwrites changes made by hand
 tools/export.sh halt       # factory files; stops at the first error
 python3 tools/calc.py      # every number in these documents
-../.venv/bin/python tools/copper.py nest-strips 1 7.5   # heat of its copper: ounces, ampere
+../.venv/bin/python tools/copper.py nest-strips 1 7.5   # heat of its copper: ounces, ampere. Also nest-controller
 ```
 
 They need KiCad 8 and a C compiler. Each `design.py` is the board; `tools/route.c` is the router. `tools/check.py` reads the netlist and compares the pins with the data sheets. `tools/render.py` makes the pictures.

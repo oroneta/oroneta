@@ -24,7 +24,7 @@ class Board:
 
     # ---- project -------------------------------------------------------------
     def project(self):
-        w = getattr(self.d, "TRACK", .15); c = getattr(self.d, "CLEAR", .13)
+        w = getattr(self.d, "TRACK", .15); c = getattr(self.d, "RULE", getattr(self.d, "CLEAR", .13))              # RULE: what KiCad checks, a little under what the router keeps
         cls = lambda name, w, c, v=.45, d=.25: {"name": name, "track_width": w, "clearance": c, "via_diameter": v, "via_drill": d, "microvia_diameter": .3, "microvia_drill": .1, "diff_pair_width": .2, "diff_pair_gap": .15, "wire_width": 6, "bus_width": 12, "line_style": 0, "pcb_color": "rgba(0, 0, 0, 0.000)", "schematic_color": "rgba(0, 0, 0, 0.000)", "diff_pair_via_gap": .25}
         pats = [{"netclass": "Power", "pattern": p} for p in getattr(self.d, "WIDE", ())] + [{"netclass": "RF", "pattern": "/ANT"}]
         rules = {"min_text_height": .7, "min_clearance": .127, "min_track_width": .127, "min_via_diameter": .45, "min_through_hole_diameter": .25, "min_via_annular_width": .1, "min_hole_to_hole": .25, "min_hole_clearance": .19, "min_copper_edge_clearance": .3, "min_resolved_spokes": 1, "solder_mask_to_copper_clearance": 0.0}

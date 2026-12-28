@@ -77,7 +77,8 @@ A new unit has no key, and does nothing by radio. It joins by cable, at the site
 | 8. Only the Nano: `private/SITE/conf/rings.lua` to the folder `APM/scripts` of the card of the autopilot. Its rings are open. Without this program it does not arm | [What it does](../firmware/README.md#open-rings) |
 | 9. Only the Pro: calibrate the current sensor against a meter, in ArduPilot (`BATT_AMP_PERVLT`, `BATT_AMP_OFFSET`), before the first flight | `MOT_BAT_CURR_MAX` 60 protects its battery only with a true current: 60 A without end, 90 A for 15 s |
 | 10. Only drones with the sensor that looks down | [Measure the nest first](#a-nest-with-a-beacon) |
-| 11. Check each unit | One signed message, cut the power, and another one |
+| 11. The nests, after their drones | [How](#install-a-nest) |
+| 12. Check each unit | One signed message, cut the power, and another one |
 
 * **A Mini, a Plus, a Pro and a Centinela need a radio module with two radios.** The installer refuses one with a single radio.
 * **All the units of a site have to be set with the same version of the installer.** A site from before 26 December 2026: set every radio again with `--replace`, and load both files again in every drone.
@@ -86,6 +87,49 @@ A new unit has no key, and does nothing by radio. It joins by cable, at the site
 * `--repeats`: a Plus or a Pro that repeats orders for others. As few as possible.
 * **The keys** are in `private/`, on that computer. The program never shows them. Keep a copy in a safe place: without it, every unit has to be set by cable again.
 * There are two keys, one for each network. A lost Nano or Micro does not give away the backbone.
+
+## Install a nest
+
+Only Nest S (Nano, Micro, Mini) and Nest M (Plus) have a controller. Each landing place has its own, with its own radio and its own token. **The board does not exist yet: this is how its program works.**
+
+| Step | Do |
+|---|---|
+| 1. Its number | `./provision.py serial NEST-S`, or `NEST-M` |
+| 2. Its radio and its token, after its drones | `./provision.py unit NI-06/2 --serial 2601-0001 --server wss://centinela.example:8443 --port /dev/ttyUSB0`. The number after `/` is the landing place. A nest with one place has none: `NI-04` |
+| 3. If the certificate of the server is your own | Also `--ca FILE`, the first time |
+| 4. The server | Give it the content of `private/SITE/nests.json` as `ORONETA_NESTS` |
+| 5. The nest, by USB | `conf`, then the lines of `private/SITE/conf/NI-06-2.conf`, then a line with only a dot. It says `saved` |
+| 6. Check | Empty: no light. A drone on it: green in less than half a minute |
+
+* **`nests.json` and the files of the nests are secret**: they have the tokens. Do not send them by mail.
+* A new drone, or a changed radio: load the file of the nests again. A nest only charges the drones of its list.
+* It charges without server and without network.
+
+| Light | Meaning |
+|---|---|
+| None | Empty, or it is testing |
+| Green, slow | Charging |
+| Green | Full |
+| Amber, slow | It waits, and tries again alone. The panel says why |
+| Amber | Broken. It stays dark until a person looks at it and switches it off and on |
+
+| The panel says | Do |
+|---|---|
+| 1. The drone does not answer | Is the drone on, and in the list of this nest? Is a pilot in command? |
+| 2. Too much to one side | Lift it and put it in the middle, along the strips |
+| 3. Water or dirt | Dry and clean the deck with fresh water. Look for metal on it |
+| 4. Clean its contacts | Clean the strips and the four feet. It goes on, slowly |
+| 5. Too hot | Wait. Is the fan turning? |
+| 6. The battery does not accept charge | Too cold, too hot or damaged. The drone says which |
+| 7. Not for that model | Take it to its own nest |
+| 8. On hold | Somebody stopped it from the server. It ends alone after a day |
+| 9. Reversed or shorted | Take the drone away. A tool on the deck? If not, its charge board is damaged |
+| 20, 21, 22, 26, 27 | The strip switch board or its cable. **Do not use the nest** |
+| 23 | The charger or its switch. **Do not use the nest** |
+| 24 | The landing light is broken. It still charges |
+| 25 | The 36 V or the 12 V supply |
+
+**Lost or stolen nest:** `./provision.py rekey --lost NI-06/2`, as with a drone, and give `nests.json` to the server again. The same day.
 
 ## A nest with a beacon
 

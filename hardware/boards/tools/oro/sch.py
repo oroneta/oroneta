@@ -24,10 +24,13 @@ def footprint(lib_id):
             if isinstance(x, list) and x[0] == "model":
                 if name in MODELS: x[1] = '"${KIPRJMOD}/lib/3d/%s.step"' % MODELS[name]
                 x[1] = x[1].replace("UFQFPN-32-1EP_5x5mm_P0.5mm_EP3.5x3.5mm", "QFN-32-1EP_5x5mm_P0.5mm_EP3.45x3.45mm")       # KiCad has no model of the first
-        os.makedirs(os.path.dirname(target), exist_ok=True); open(target, "w", encoding="utf-8").write(dump(f) + "\n")
+        os.makedirs(os.path.dirname(target), exist_ok=True); t = dump(f) + "\n"
+        for old, new in FIX.get(name, ()): t = t.replace(old, new)
+        open(target, "w", encoding="utf-8").write(t)
     return "oro:" + name
 
 
+FIX = {}                                                                # footprint: [(text, new text)], for a board that needs another hole
 MODELS = {"HOPERF_RFM9XW_SMD": "RFM95W", "JST_SH_SM05B-SRSS-TB_1x05-1MP_P1.00mm_Horizontal": "JST_SH5", "JST_SH_SM03B-SRSS-TB_1x03-1MP_P1.00mm_Horizontal": "JST_SH3"}
 
 

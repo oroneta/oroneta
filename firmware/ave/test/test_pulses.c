@@ -35,7 +35,7 @@ static void test_line(void)
         charge_in_t in = { 5000, (uint16_t)(18000 + xs() % 8000), (uint16_t)(18000 + xs() % 7300), (uint16_t)(230 + xs() % 600) };
         char t[44];
         pulses_t p = { 0 };
-        charge_init(&c, 6);
+        charge_init(&c, CHARGE_MINI);
         for (int k = 0; k < 300; k++) { in.now += 10; charge_step(&c, &in); }
         int n = charge_line(&c, &in, t), was = lines;
         A.charge = 99;

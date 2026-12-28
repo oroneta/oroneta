@@ -96,3 +96,13 @@ print("  opens under %.1f to %.1f V, closes again only over %.1f V; opens over %
 print("  limits its current for %.1f to %.1f ms, then opens (100 nF); power limit of the common transistor %.0f W (S, 36k)" % (100e-9 * 3.76 / 120e-6 * 1e3, 100e-9 * 4.16 / 51e-6 * 1e3, 36e3 / (1.3e5 * 5e-3) + 1.18e-3 * 25.2 / 5e-3))
 print("  the beat may stop for %.0f to %.0f ms (680k, 100 nF 10 %%)" % (680 * .1 * .89, 680 * .1 * 1.21))
 print("  a strip at 25.2 V reads %.2f V, one step is %.0f mV; TEST gives %.0f mA; beacon %.0f mA, headroom at 11.4 V with 10.5 V of LED %.2f V" % (25.2 * 15 / 115, 5 / 4096 * 115 / 15 * 1e3, .65 / 15 * 1e3, .1 / .3 * 1e3, 11.4 - 10.5 - .1 - .333 * (.6 + .25)))
+print("== nest-controller")
+up2 = lambda a, b, lo, hi: (up(a, b, lo) * .98, up(a, b, hi) * 1.02)
+print("  charger: 25.2 V out needs %.1f V in (in / 1.1 - 2); switch A opens under %.1f to %.1f V and closes again only over %.1f V; it opens when the output of the charger passes %.1f to %.1f V" % ((25.2 + 2) * 1.1, *up2(100e3, 10e3, 2.45, 2.55), up(100e3, 10e3, 2.5) + 21e-6 * 100e3, *up2(100e3, 10e3, 2.4, 2.6)))
+print("  switch A: limit %.1f to %.1f A, fast trip at %.0f to %.0f A; rise %.0f V/s, %.0f ms to 36 V, %.2f A into 1000 uF; power limit %.0f W" % (48.5e-3 / 3e-3, 61.5e-3 / 3e-3, 80e-3 / 3e-3, 130e-3 / 3e-3, 16e-6 / 47e-9, 36 * 47e-9 / 16e-6 * 1e3, 16e-6 / 47e-9 * 1e-3, 15e3 / (1.3e5 * 3e-3)))
+print("  after opening, the 1000 uF of the charger need %.1f s to fall from 36 to 19 V through 9.4 k" % (9400 * 1e-3 * math.log(36 / 19)))
+print("  both watchdogs: the beat may stop for %.0f to %.0f ms; 36 V reads %.2f V (x %.2f)" % (680 * .1 * .89, 680 * .1 * 1.21, 36 * 68 / 1008, 1008 / 68))
+for n, i, strips in (("Nest S", 7.5, 1.45), ("Nest M", 13.5, 3.6)):
+    pin = i * 25.2 / .9; a = pin / 36; logic, p12 = 1.0, 14.; f, r_ = a * a * 1.4e-3 * 1.5, a * a * 3e-3; dc = p12 * (1 / .87 - 1); all_ = 2 * f + r_ + dc + logic
+    print("  %s: the charger takes %.0f W, %.1f A at 36 V, and loses %.0f W in itself; supply %.0f W" % (n, pin, a, pin * .1, pin + p12 / .87))
+    print("    here: %.2f W in each transistor, %.2f W in R1, %.1f W in U8, %.1f W in the logic: %.1f W; with the strip board %.1f W, air in the box %.0f K over the air outside, so %.0f C at 60 C (0.08 m2, 8 W/m2K)" % (f, r_, dc, logic, all_, all_ + strips, (all_ + strips) / .64, 60 + (all_ + strips) / .64))

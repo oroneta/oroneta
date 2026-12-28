@@ -73,7 +73,7 @@ def shell(m, x0, x1, back, front, h, wall, top, pins, pin_w, pin_z, tail):
         m.prism(box(x - pin_w / 2, x + pin_w / 2, back, tail), 0, .2, STEEL)
 
 
-for n in (3, 5):
+for n in (3, 5, 6):
     m = Step(); w = (n - 1) / 2 + 1.5; shell(m, -w, w, 1.675, -2.575, 2.95, .5, .45, [i - (n - 1) / 2 for i in range(n)], .25, 1.3, 2.5)
     for x in (-1, 1): m.prism([(x * (w - .2) - .35, -2.4), (x * (w - .2) + .35, -2.4), (x * (w - .2) + .35, -1.2), (x * (w - .2) - .35, -1.2)], 0, .25, STEEL)
     m.save("JST_SH%d" % n)
@@ -89,3 +89,26 @@ m.save("SOT89_5")
 m = Step(); m.prism(box(-1.75, 1.75, -1.6, 1.6), .1, .95, (.10, .22, .12))
 for x in (-1, 1): m.prism(box(min(x * 1.75, x * 2.25), max(x * 1.75, x * 2.25), -1.6, 1.6), 0, .95, TIN)
 m.save("FUSE_1812")
+
+YEL, ALU, NICKEL, WHITE, GOLDP = (.93, .74, .10), (.07, .07, .08), (.72, .72, .70), (.88, .88, .86), (.86, .68, .28)
+m = Step(); m.prism(box(-12.7, 12.7, -12.7, 12.7), .8, 12.8, ALU)                                                                                    # the parts of the Nest controller, y up
+for x, y in ((-2.54, -10.16), (2.54, -10.16), (10.16, 10.16), (0, 10.16), (-10.16, 10.16), (-10.16, -10.16)): m.prism(rrect(1, 1, .49, cx=x, cy=y), -3.2, .8, TIN)
+m.save("DCDC_1x1in")
+m = Step(); [m.prism(box(a, b, -2.5, 2.5), 0, 5, c) for a, b, c in ((-3.75, -3.35, TIN), (-3.35, -.75, (.16, .28, .62)), (-.75, .75, TIN), (.75, 3.35, (.16, .28, .62)), (3.35, 3.75, TIN))]; m.save("GDT_3R_5S")
+def xt60(s, name, tail):
+    """XT60 lying on the board; pad 1 at the origin, pad 2 at s x 7.2. The mouth looks to +y."""
+    m = Step(); c = s * 3.6; m.prism(box(c - 7.75, c + 7.75, -1.8, tail), .2, 1.4, YEL); m.prism(box(c - 7.75, c + 7.75, -1.8, tail), 7.2, 8.4, YEL); m.prism(box(c - 7.75, c + 7.75, -1.8, 4), 1.4, 7.2, YEL)
+    for q in (-1, 1): m.prism(box(min(c + q * 7.75, c + q * 6.4), max(c + q * 7.75, c + q * 6.4), 4, tail), 1.4, 7.2, YEL); m.prism(box(c + q * 6.75 - .35, c + q * 6.75 + .35, 5.2, 6.8), -2, .3, TIN)
+    for x in (0, s * 7.2): m.prism(rrect(2.6, 2.6, 1.29, cx=x), -2.6, 1.4, GOLDP); m.prism(box(x - 1.75, x + 1.75, 4, tail - 2), 2.6, 6.1, GOLDP)
+    m.save(name)
+xt60(1, "XT60PW_M", 16.35); xt60(-1, "XT60PW_F", 15.4)
+m = Step(); X0_, X1_ = -4.72, 11.83; m.prism(box(X0_, X1_, -7.6, 8.2), 12.2, 13.2, NICKEL); m.prism(box(X0_, X1_, -7.6, -7.2), .2, 12.2, NICKEL)                  # RJ45, mouth to +y
+for a, b in ((X0_, X0_ + .4), (X1_ - .4, X1_)): m.prism(box(a, b, -7.2, 8.2), .2, 12.2, NICKEL)
+m.prism(box(X0_ + .4, X1_ - .4, -7.2, 7.9), .2, 2.2, BODY); m.prism(box(X0_ + .4, X1_ - .4, -7.2, -3), 2.2, 12.2, BODY)
+for a, b in ((X0_ + .4, X0_ + 2.4), (X1_ - 2.4, X1_ - .4)): m.prism(box(a, b, -3, 7.9), 2.2, 12.2, BODY)
+for k in range(8): m.prism(box(k * 1.016 - .23, k * 1.016 + .23, -3, 5), 3.2, 3.6, GOLDP); m.prism(box(k * 1.016 - .23, k * 1.016 + .23, -(1.78 if k % 2 else 0) - .23, -(1.78 if k % 2 else 0) + .23), -3, .2, TIN)
+m.save("RJ45_1x1")
+m = Step(); m.prism(box(-9, 9, -9.6, 9.6), 0, .8, (.06, .06, .07)); m.prism(box(-8, 8, -8.2, 6.6), .8, 3.1, NICKEL); m.prism(rrect(2, 2, .99, cx=6.6, cy=8.0), .8, 2.0, GOLDP); m.save("ESP32_1U")
+m = Step(); m.prism(box(-4.47, 4.47, -3.65, 3.35), .1, 3.2, NICKEL); m.prism(box(-4.1, 4.1, -3.68, -2.6), .5, 2.8, BODY); m.save("USB_C_16")
+m = Step(); m.prism(box(-3.55, 3.55, -6.35, 6.35), .3, 5.9, BODY); [m.prism(box(x * 3.55 if x > 0 else -4.9, 4.9 if x > 0 else -3.55, y * 1.27 - .635 - .2, y * 1.27 - .635 + .2), 0, .3, TIN) for x in (-1, 1) for y in range(-3, 5)]; m.prism(rrect(.8, .8, .39, cx=-2.6, cy=5.3), 5.9, 5.92, WHITE); m.save("LAN_SO16")
+m = Step(); m.prism(box(-2.55, 2.55, -2.55, 2.55), .05, 1.2, NICKEL); m.prism(rrect(2.6, 2.6, 1.29), 1.2, 1.5, BODY); [m.prism(box(x * 3 - .5, x * 3 + .5, y * 1.875 - .35, y * 1.875 + .35), 0, .3, TIN) for x in (-1, 1) for y in (-1, 1)]; m.save("TACT_5x5")

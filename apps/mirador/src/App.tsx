@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { ago, airLimit, Alarm, CameraView, clock, Dialog, Fig, flying, Help, kept, pct, Icon, NavIcon, type IconName, Incidents, openCamera, Operation, queue, Recall, type Screen, setSound, signOut, soundAsked, soundOn, speed, t, Tile, Toasts, useCanAct, useIsOperator, useNow, go, showSelected, theMap, usePart, useScreen, useShortcuts, useStore, Wordmark } from "@oroneta/ui";
+import { ago, airLimit, Alarm, CameraView, clock, Dialog, Fig, flying, Help, kept, pct, Icon, NavIcon, type IconName, Incidents, openCamera, Operation, queue, Recall, type Screen, SessionEnd, setSound, signOut, soundAsked, soundOn, speed, t, Tile, Toasts, useCanAct, useIsOperator, useNow, go, showSelected, theMap, usePart, useScreen, useShortcuts, useStore, Wordmark } from "@oroneta/ui";
 import { BlackBox } from "./screens/BlackBox";
 import { Dashboard } from "./screens/Dashboard";
 import { DronePage } from "./screens/DronePage";
@@ -49,9 +49,9 @@ function Shell() {
           {nav.map((n) => (
             <li key={n.id} className={inBar(n.id) ? undefined : "rest"}>
               {n.system && <span className="group">{t.nav.system}</span>}
-              <a href={`#/${n.id}`} aria-current={n.id === shown ? "page" : undefined} title={name(n.id)}>
+              <a href={`#/${n.id}`} aria-current={n.id === shown ? "page" : undefined} title={name(n.id)} aria-label={n.id === "incidents" && open ? t.nav.open(name(n.id), open) : name(n.id)}>
                 <i><NavIcon name={n.icon} /></i><span className="long">{name(n.id)}</span><span className="short" aria-hidden="true">{n.id === "people" ? name(n.id) : t.nav.short[n.id]}</span>
-                {n.id === "incidents" && open > 0 && <b className="count" aria-label={t.nav.open(open)}>{open}</b>}
+                {n.id === "incidents" && open > 0 && <b className="count" aria-hidden="true">{open}</b>}
               </a>
             </li>
           ))}
@@ -62,11 +62,13 @@ function Shell() {
       <div className="body">
         <Header title={name(shown)} mission={shown === "operations"} sound={sound} setSound={hear} />
         <Connection />
+        {!camera && <SessionEnd />}
         {ready && !asked && <div className="ask-sound" role="region" aria-label={t.top.soundLabel}><Icon name="mute" size={18} /><p>{t.top.askSound}</p><button type="button" onClick={() => hear(false)}>{t.top.askSoundNo}</button><button type="button" className="primary" onClick={() => hear(true)}>{t.top.askSoundYes}</button></div>}
         {ready && shown !== "operations" && <Alarm open={(id) => { if (shown === "incidents") return; go("operations"); const i = useStore.getState().snap?.incidents.find((x) => x.id === id); if (i) requestAnimationFrame(() => (theMap.current ? showSelected() : undefined)); }} />}
         <main id="content" tabIndex={-1} className={shown}>{ready ? <Current /> : <Opening />}</main>
       </div>
       {camera && ready && <CameraView key={camera.kind + camera.id} {...camera} />}
+      {camera && <SessionEnd over />}
       {recall && <Recall />}
       {help && <Help screens={nav.length} />}
       {more && <Dialog title={t.nav.moreTitle} onClose={() => setMore(false)}><ul className="more-list">{nav.filter((n) => !inBar(n.id)).map((n) => <li key={n.id}><a href={`#/${n.id}`} aria-current={n.id === shown ? "page" : undefined} onClick={() => setMore(false)}><NavIcon name={n.icon} />{name(n.id)}</a></li>)}</ul></Dialog>}

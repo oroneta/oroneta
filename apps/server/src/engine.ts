@@ -55,7 +55,7 @@ export class Engine {
   /** Moves the simulated clock, in steps of STEP_MS. Wait for it before calling it again. */
   advance(ms: number): Promise<void> { return this.app.advance(ms); }
   /** The message with the drones and vessels. The server sends one every half second of real time. */
-  tick(): void { const a = this.app; this.o.push({ t: "tick", now: a.now, drones: a.bandada.drones(), vessels: a.field.vessels(), radio: a.field.radio(), windMs: a.field.windMs(), patrols: a.bandada.patrols() }); }
+  tick(): void { const a = this.app; this.o.push({ t: "tick", now: a.now, drones: a.bandada.drones(), vessels: a.field.vessels(), radio: a.field.radio(), windMs: a.field.windMs(), patrols: a.bandada.patrols(), people: a.cielo!.people() }); }
   snapshot(): Snapshot { return this.app.bandada.snapshot(this.o.speed ?? 1); }
   /** The last entries of the black box. */
   log(): LogEntry[] { return this.entries; }
@@ -70,13 +70,16 @@ export class Engine {
   decide(incident: string, state: "confirmed" | "dismissed", note?: string): Incident { return this.app.bandada.decide(incident, state, note, this.user); }
   /** A person says how a confirmed one ended. */
   closeIncident(incident: string, note: string): Incident { return this.app.bandada.close(incident, note, this.user); }
+  /** It was not a false alarm, or nobody is sure. */
+  reopen(incident: string): Incident { return this.app.bandada.reopen(incident, this.user); }
   verify(incident: string): Incident { return this.app.bandada.verify(incident, this.user); }
   addRoute(r: Omit<Route, "id">): Route { const saved = this.app.bandada.addRoute(r, this.user); this.o.push({ t: "snapshot", data: this.snapshot() }); return saved; }
   removeRoute(id: string): void { this.app.bandada.removeRoute(id, this.user); this.o.push({ t: "snapshot", data: this.snapshot() }); }
-  trigger(event: SimEvent): void {
+  /** soon: an intruder comes by the way where a camera sees them at once. */
+  trigger(event: SimEvent, soon = false): void {
     this.write(this.user, "Simulator event", { event });
     if (event === "reset") this.app.bandada.closeAll(this.user, "Simulator reset");
-    this.app.cielo!.trigger(event);
+    this.app.cielo!.trigger(event, soon);
   }
   close(): void { this.app.close(); }
 }

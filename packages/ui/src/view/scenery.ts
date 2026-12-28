@@ -364,6 +364,8 @@ export function vessel(b: Vessel) {
 
 // --- small things ---
 let soft: THREE.Texture | null = null;
+/** After the graphics card was lost: what was painted once is black, and is painted again. */
+export const forgetPaint = () => { box = soft = null; };
 const blob = () => (soft ??= canvasTexture(64, 64, (g) => { const r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, "rgba(255,255,255,1)"); r.addColorStop(0.45, "rgba(255,255,255,.7)"); r.addColorStop(1, "rgba(255,255,255,0)"); g.fillStyle = r; g.fillRect(0, 0, 64, 64); }, false));
 /** A soft shadow on the ground, cast away from the sun. */
 const shade = (w: number, d: number, dark = 0.5) => { const o = new THREE.Mesh(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: blob(), color: 0x07090d, transparent: true, opacity: dark, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 })); o.renderOrder = 1; o.userData.shade = true; return o; };

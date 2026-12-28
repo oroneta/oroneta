@@ -105,7 +105,7 @@ try {
   });
   await press("10x");
   await test("the port is seen from above", async () => { await until("its credit on the map", `!!document.querySelector(".stage .map-credit")`, 10); await until("its pictures", `performance.getEntriesByType("resource").some((e) => /\\.avif$/.test(e.name) && e.responseStatus === 200)`, 10); });
-  for (const name of ["Intruder", "Fire"]) await test(name.toLowerCase(), async () => { await press(name); await until("an alert on top of the panel, with what to do", `(() => { const a = document.querySelector(".side > .alert-bar:first-child"); return !!a && !!a.querySelector("strong").textContent && !!a.querySelector(".alert-do button"); })()`, 60); await shot(name.toLowerCase()); });
+  for (const name of ["Intruder", "Fire"]) await test(name.toLowerCase(), async () => { await press(name); await until("an alert on top of the panel, with what to do", `(() => { const a = document.querySelector(".side > .alert-bar:first-child"); return !!a && !!a.querySelector("strong").textContent && !!a.querySelector(".alert-do button"); })()`, name === "Intruder" ? 20 : 60); await shot(name.toLowerCase()); });
   await calm();
   await test("Centinela down", async () => { await press("Centinela down"); await trouble(/is down/); });
   await test("site network cut, one and then all", async () => { await press("Site network cut"); await trouble(/radio only/); await press("Site network cut"); await trouble(/and \d more/); await shot("cut"); });
@@ -127,7 +127,7 @@ try {
     await run(`document.querySelector('.sidenav a[href="#how"]').focus()`);
     await key("Tab", 9); await key("Enter", 13, "\r");
     // Without smooth movement it is there at once.
-    const off = await run(`document.getElementById("order").getBoundingClientRect().top - document.getElementById("content").getBoundingClientRect().top`);
+    const off = await run(`document.getElementById("drones").getBoundingClientRect().top - document.getElementById("content").getBoundingClientRect().top`);
     if (Math.abs(off) > 3) throw new Error(`Enter on a section left it ${off} px away`);
     await key("?", 191, "?"); await until("the shortcuts", `!!document.querySelector("dialog[open], [role=dialog]")`, 5);
     await key("Escape", 27); await until("closed", `!document.querySelector("dialog[open], [role=dialog]")`, 5);
@@ -136,7 +136,7 @@ try {
   await test("no section is wider than the window", async () => {
     for (const [w, h] of [[1280, 720], [1920, 1080], [390, 844]]) {
       await size(w, h, w < 700); await wait(700);
-      for (const id of ["port", "how", "order", "drones", "things", "project"]) { await run(`document.getElementById("${id}").scrollIntoView()`); await wait(500); await shot(`${w}-${id}`); }
+      for (const id of ["port", "how", "drones", "things", "order", "project"]) { await run(`document.getElementById("${id}").scrollIntoView()`); await wait(500); await shot(`${w}-${id}`); }
       const over = await run(`(() => { const m = document.getElementById("content"); return Math.max(m.scrollWidth - m.clientWidth, document.documentElement.scrollWidth - innerWidth); })()`);
       if (over > 1) throw new Error(`${over} px too wide at ${w}`);
     }
@@ -151,6 +151,12 @@ try {
       await press("Move by steps", ".side"); await until("the pad", `!!document.querySelector(".side .pad")`, 10); await wait(300); await past(`the steps at ${w}`); await shot(`${w}-steps`);
       await run(`document.querySelector('.side .stepper button[aria-label="Close"]').click()`);
     }
+  });
+  await test("on a phone the decision is above the menu", async () => {
+    await size(390, 844, true); await run(`document.getElementById("content").scrollTo(0, 0)`); await press("Intruder", "#port");
+    await until("the alert", `!!document.querySelector(".alert-do button")`, 30); await press("See details", ".alert-do").catch(() => run(`document.querySelector(".alert-do button").click()`));
+    await until("Confirm in view", `(() => { const b = document.querySelector('[data-go=confirmed]'), n = document.querySelector(".sidenav"); return !!b && b.getBoundingClientRect().bottom <= n.getBoundingClientRect().top; })()`, 10); await shot("390-decide");
+    await until("every byte is folded", `[...document.querySelectorAll("#order details")].every((d) => !d.open)`, 5);
   });
   await test("nothing asked from outside", async () => { if (outside.size || missing.length) throw new Error([...outside, ...missing].join(", ")); });
   await test("the console is clean", async () => { if (errors.length) throw new Error(errors.join("\n")); });

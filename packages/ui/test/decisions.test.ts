@@ -14,10 +14,10 @@ const user = { email: "guard@port.example", role: "operator" } as never;
 /** A page that has just been opened. What the browser kept is still there, as after closing it. */
 async function page() {
   vi.resetModules();
-  const { api, ApiError } = await import("../src/lib/api"), { useStore } = await import("../src/store"), d = await import("../src/decisions");
+  const { api, ApiError } = await import("../src/lib/api"), { useStore } = await import("../src/store"), { readOverruled } = await import("../src/store"), d = await import("../src/decisions");
   const sent = vi.spyOn(api, "decide").mockImplementation(async (_id, state) => incident({ state, ...(state === "confirmed" && { inProgress: true as const }) }));
   const open = () => useStore.setState({ user, conn: "live", snap: snap(incident()) });
-  return { ...d, ApiError, sent, open, get: useStore.getState, set: useStore.setState, said: () => useStore.getState().toasts.map((x) => x.text).join(" ") };
+  return { ...d, readOverruled, ApiError, sent, open, get: useStore.getState, set: useStore.setState, said: () => useStore.getState().toasts.map((x) => x.text).join(" ") };
 }
 beforeEach(() => { vi.useFakeTimers(); vi.stubGlobal("localStorage", storage()); vi.stubGlobal("sessionStorage", storage()); });
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
@@ -66,11 +66,22 @@ describe("a decision", () => {
     p.decideSoon("I-1", "confirmed"); await vi.advanceTimersByTimeAsync(5100);
     expect(p.get().unsent["I-1"]).toMatch(/did not answer/); expect(p.get().snap!.incidents[0]!.state).toBe("verifying");
   });
+  it("only gets a short word when the other person decided the same", async () => {
+    const p = await page(); p.open();
+    p.decideSoon("I-1", "confirmed"); await vi.advanceTimersByTimeAsync(1000);
+    p.set({ snap: snap(incident({ state: "confirmed", inProgress: true, decidedBy: "ana@port.example" })) });
+    expect(p.said()).toMatch(/ana@port\.example confirmed it first: Fire/); expect(p.get().overruled).toEqual({});
+    await vi.advanceTimersByTimeAsync(20_000); expect(p.get().toasts).toEqual([]); expect(p.sent).not.toHaveBeenCalled();
+  });
   it("gives way to another person who was first", async () => {
     const p = await page(); p.open();
     p.decideSoon("I-1", "confirmed"); await vi.advanceTimersByTimeAsync(1000);
     p.set({ snap: snap(incident({ state: "dismissed", decidedBy: "ana@port.example" })) });
-    expect(p.said()).toMatch(/ana@port\.example decided first/);
+    expect(p.said()).toMatch(/Fire\. ana@port\.example marked it as a false alarm\. You were confirming it\./);
+    // It is not a word that passes: it stays until it is read.
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(p.get().overruled["I-1"]).toEqual({ mine: "confirmed", theirs: "dismissed", by: "ana@port.example" }); expect(p.get().toasts).toHaveLength(1);
+    p.readOverruled("I-1"); expect(p.get().overruled).toEqual({}); expect(p.get().toasts).toEqual([]);
     await vi.advanceTimersByTimeAsync(20_000);
     expect(p.sent).not.toHaveBeenCalled();
   });

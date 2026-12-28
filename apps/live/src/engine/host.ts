@@ -61,16 +61,16 @@ export class Host {
   private route(method: string, path: string, body: unknown): unknown {
     const e = this.engine;
     if (!e) throw Object.assign(new Error("The port is still opening."), { status: 503 });
-    const key = `${method} ${path}`, incident = /^POST \/incidents\/([\w-]+)\/(decision|verify|close)$/.exec(key), route = /^DELETE \/routes\/([\w-]+)$/.exec(key);
+    const key = `${method} ${path}`, incident = /^POST \/incidents\/([\w-]+)\/(decision|verify|close|reopen)$/.exec(key), route = /^DELETE \/routes\/([\w-]+)$/.exec(key);
     if (key === "GET /snapshot") return e.snapshot();
     if (key === "POST /rehearse") return e.rehearse(body as OrderRequest);
     if (key === "POST /orders") return e.order(body as OrderRequest);
     if (key === "POST /routes") return e.addRoute(body as Omit<Route, "id">);
     if (route) return e.removeRoute(route[1]!);
-    if (incident) { const d = body as { state: "confirmed" | "dismissed"; note?: string }; return incident[2] === "close" ? e.closeIncident(incident[1]!, d.note ?? "") : incident[2] === "verify" ? e.verify(incident[1]!) : e.decide(incident[1]!, d.state, d.note); }
+    if (incident) { const d = body as { state: "confirmed" | "dismissed"; note?: string }; return incident[2] === "reopen" ? e.reopen(incident[1]!) : incident[2] === "close" ? e.closeIncident(incident[1]!, d.note ?? "") : incident[2] === "verify" ? e.verify(incident[1]!) : e.decide(incident[1]!, d.state, d.note); }
     const hand = /^\/drones\/([^/]+)\/(steps|step|take|give-back)(?:\?size=(\d+))?$/.exec(path);
     if (hand) { const id = decodeURIComponent(hand[1]!); return hand[2] === "steps" ? e.steps(id, Number(hand[3] ?? 10) as StepRequest["size"], 45) : hand[2] === "step" ? e.step(id, body as StepRequest) : hand[2] === "take" ? e.take(id) : e.giveBack(id); }
-    if (key === "POST /sim") return e.trigger((body as { event: SimEvent }).event);
+    if (key === "POST /sim") return e.trigger((body as { event: SimEvent }).event, true);
     throw Object.assign(new Error("There is nothing at this address."), { status: 404 });
   }
 }

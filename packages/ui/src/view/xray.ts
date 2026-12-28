@@ -47,7 +47,8 @@ export class XRay {
   private calm = matchMedia("(prefers-reduced-motion: reduce)");
   spin = false; yaw = 0.62; tilt = 0.36;
 
-  constructor(host: HTMLElement, private onDraw: (at: Partial<Record<PartId, { x: number; y: number }>>) => void) {
+  constructor(host: HTMLElement, private onDraw: (at: Partial<Record<PartId, { x: number; y: number }>>) => void, private onLost: () => void = () => {}) {
+    this.gl.domElement.addEventListener("webglcontextlost", this.lost);
     this.gl.setPixelRatio(Math.min(2, devicePixelRatio)); this.gl.toneMapping = THREE.ACESFilmicToneMapping; this.gl.toneMappingExposure = 1.35;
     const pm = new THREE.PMREMGenerator(this.gl); this.scene.environment = pm.fromScene(new RoomEnvironment()).texture; this.scene.environmentIntensity = 0.5; pm.dispose();
     for (const [c, i, x, y, z] of [[0xcfc0ff, 3, -3, 3, 1], [0xffd2a8, 2.4, 3, 1.4, -3]] as const) { const l = new THREE.DirectionalLight(c, i); l.position.set(x, y, z); this.scene.add(l); this.lamps.push([l, i, c]); }
@@ -111,5 +112,6 @@ export class XRay {
     this.gl.render(this.scene, this.cam);
     if (this.model) { const out: Partial<Record<PartId, { x: number; y: number }>> = {}; for (const [p, v] of this.at) { const q = v.clone().project(this.cam); out[p] = { x: ((q.x + 1) / 2) * w, y: ((1 - q.y) / 2) * h }; } this.onDraw(this.see ? out : {}); }
   };
-  destroy() { cancelAnimationFrame(this.raf); this.size.disconnect(); this.meshes.forEach((m) => m.o.geometry.dispose()); this.gl.dispose(); this.gl.domElement.remove(); }
+  private lost = (e: Event) => { e.preventDefault(); cancelAnimationFrame(this.raf); this.onLost(); };
+  destroy() { this.gl.domElement.removeEventListener("webglcontextlost", this.lost); cancelAnimationFrame(this.raf); this.size.disconnect(); this.meshes.forEach((m) => m.o.geometry.dispose()); this.gl.dispose(); this.gl.domElement.remove(); }
 }

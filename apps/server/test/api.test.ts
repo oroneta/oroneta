@@ -89,8 +89,16 @@ test("orders, routes and incidents through the API", async () => {
   assert.deepEqual([end.status, end.json.state, end.json.inProgress, end.json.closedBy, end.json.outcome], [200, "confirmed", undefined, "operator@test.example", "A driver was lost"]);
   assert.equal((await close("admin", { note: "Again" })).status, 409);
   assert.equal((await call("POST", "/api/incidents/I-9999/verify", { role: "operator" })).status, 404);
+  assert.equal((await call("POST", `/api/incidents/${id}/reopen`, { role: "operator" })).status, 409, "it was confirmed");
+  assert.equal((await call("POST", "/api/sim", { role: "operator", body: { event: "fire" } })).status, 204);
+  const other = () => r.app.bandada.incidents.find((i) => i.id !== id);
+  for (let i = 0; i < 60 && !other(); i++) await r.app.advance(2000);
+  const second = other()!.id, off = await call("POST", `/api/incidents/${second}/decision`, { role: "operator", body: { state: "dismissed" } });
+  assert.equal(off.status, 200); assert.ok(off.json.quietUntil > r.app.now);
+  assert.equal((await call("POST", `/api/incidents/${second}/reopen`, { role: "viewer" })).status, 403);
+  const again = await call("POST", `/api/incidents/${second}/reopen`, { role: "admin" }); assert.equal(again.status, 200); assert.notEqual(again.json.state, "dismissed"); assert.equal(again.json.history.at(-1).by, "admin@test.example");
   const log = (await call("GET", "/api/log?limit=1000", { role: "viewer" })).json as { action: string; actor: string }[];
-  for (const a of ["Order given", "Order accepted", "Incident opened", "Incident confirmed", "Incident closed", "Signed in", "Route created"]) assert.ok(log.some((e) => e.action === a), a);
+  for (const a of ["Order given", "Order accepted", "Incident opened", "Incident confirmed", "Incident closed", "Incident dismissed", "Incident opened again", "Signed in", "Route created"]) assert.ok(log.some((e) => e.action === a), a);
   assert.equal((await call("GET", "/api/log/verify", { role: "viewer" })).json.ok, true);
 });
 

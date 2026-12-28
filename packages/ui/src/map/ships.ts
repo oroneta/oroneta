@@ -7,6 +7,7 @@ const drawn = new Map<string, HTMLCanvasElement>();
 /** Air around the ship, for its shadow. As a share of its length. */
 export const AIR = 0.12;
 /** A ship from straight above, bow up, painted once for each step of zoom. */
+export const forgetShips = () => drawn.clear();
 export function shipPicture(b: Vessel, k: number, dpr: number): HTMLCanvasElement {
   const want = Math.min(8, Math.max(0.25, 2 ** Math.ceil(Math.log2(k * dpr)))), px = Math.min(want, 1500 / b.lengthM), key = `${b.id}/${b.name}/${b.lengthM}/${px}`, have = drawn.get(key);
   if (have) return have;

@@ -40,14 +40,14 @@ export function Dashboard() {
 }
 const Stat = ({ icon, label, more, bad, children }: { icon: IconName; label: string; more?: string; bad?: boolean; children: ReactNode }) => <section className={`card stat ${bad ? "bad" : ""}`}><Fig label={label} unit={more} tone={bad ? "bad" : undefined}>{children}</Fig><Icon name={icon} size={20} /></section>;
 
-/** Orders and alerts, counted from the black box. */
+/** Orders and incidents, counted from the black box. */
 function Activity() {
   const live = useStore((s) => s.log), [past, setPast] = useState<LogEntry[]>([]), minute = Math.floor(useNow() / 60_000);
   useEffect(() => { let dead = false; api.verifyLog().then(({ entries }) => api.log(Math.max(0, entries - 1000), 1000)).then((l) => { if (!dead) setPast(l); }, () => {}); return () => { dead = true; }; }, []);
   const c = useMemo(() => {
     const all = [...new Map([...past, ...live].map((e) => [e.seq, e])).values()], from = (Math.floor(((minute + 1) * 60_000) / HOUR) - SLICES + 1) * HOUR;
     const count = (f: (e: LogEntry) => boolean) => { const n = Array<number>(SLICES).fill(0); for (const e of all) if (e.at >= from && f(e)) n[Math.min(SLICES - 1, Math.floor((e.at - from) / HOUR))]!++; return n; };
-    const orders = count((e) => e.action === "Order given"), alerts = count((e) => /^(New incident|Incident opened|Alert)/i.test(e.action)), hour = (i: number) => clock(from + i * HOUR).slice(0, 5);
+    const orders = count((e) => e.action === "Order given"), alerts = count((e) => e.action === "Incident opened"), hour = (i: number) => clock(from + i * HOUR).slice(0, 5);
     return { any: all.length > 0, orders, alerts, slots: orders.map((o, i) => ({ from: hour(i), to: hour(i + 1), orders: o, alerts: alerts[i]! })) };
   }, [past, live, minute]);
   const sum = (l: number[]) => l.reduce((a, b) => a + b, 0);

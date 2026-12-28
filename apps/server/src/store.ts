@@ -98,6 +98,8 @@ export class Store {
   }
   /** Somebody did something with it. */
   active(id: string, now = Date.now()): void { this.db.prepare("UPDATE sessions SET seen=? WHERE token=?").run(now, id); }
+  /** The same session, from now. */
+  renew(id: string, ttlMs: number, now = Date.now()): number { const expires = Math.round(now + ttlMs); this.db.prepare("UPDATE sessions SET expires=MAX(expires,?),seen=? WHERE token=?").run(expires, now, id); return this.sessionById(id, now)?.expires ?? expires; }
   end(id: string): void { this.db.prepare("DELETE FROM sessions WHERE token=?").run(id); }
   endAll(email: string): number { return Number(this.db.prepare("DELETE FROM sessions WHERE email=?").run(email).changes); }
   /** Ends the sessions that are over, and the ones from outside that nobody uses. */
@@ -138,6 +140,8 @@ export class Store {
     this.db.prepare("UPDATE second SET recovery=? WHERE email=?").run(JSON.stringify(left), email);
     return { recoveryLeft: left.length };
   }
+  /** null: the code is right, and is used up. */
+  checkCode(email: string, code: string, now = Date.now()): Refusal | null { const r = this.useCode(email, code, now); return typeof r === "string" ? r : null; }
   /** Takes the second factor away and ends every session of that person. */
   reset(email: string): boolean { const had = this.db.prepare("DELETE FROM second WHERE email=?").run(email).changes > 0; this.endAll(email); return had; }
   people(now = Date.now()): PersonRow[] {

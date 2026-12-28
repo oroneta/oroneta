@@ -39,6 +39,12 @@ test("a round that is late gives a warning, and it goes an hour after the last m
   const q = new PatrolLog(); for (let s = 0; s <= 300; s++) q.see("RT-03", s > 60, T + s * 1000); assert.equal(q.behind("RT-03", T + 300_000), null);
   for (let s = 301; s <= 500; s++) q.see("RT-03", false, T + s * 1000); assert.equal(q.behind("RT-03", T + 500_000)!.late, true);
 });
+test("what was late is said with its minutes, also when it is over", () => {
+  const w = new PatrolLog(); for (let m = 0; m <= 52; m++) w.see("RT-04", false, T + m * MIN, 20);
+  w.round("RT-04", T + 52 * MIN, 20); assert.deepEqual(w.slips("RT-04", T + 53 * MIN), [32]);
+  w.round("RT-04", T + 75 * MIN, 20); assert.deepEqual(w.slips("RT-04", T + 76 * MIN), [32], "three minutes more is not late"); assert.deepEqual(w.slips("RT-04", T + 113 * MIN), []);
+  const q = new PatrolLog(); for (let s = 0; s <= 900; s++) q.see("RT-03", s < 200 || s > 500, T + s * 1000); assert.deepEqual(q.slips("RT-03", T + 900_000), [5]);
+});
 test("when the drones of a patrol cannot fly, the operator reads which one, since when and why; the others are not mentioned", async () => {
   const b = await bench();
   try {

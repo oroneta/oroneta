@@ -39,6 +39,7 @@ const RouteBody = z.strictObject({
 });
 const Login = z.strictObject({ email: z.string().min(3).max(200), password: z.string().min(1).max(200), code: z.string().max(40).optional() });
 const Role_ = z.enum(["viewer", "operator", "admin"]), Pass = z.string().min(1).max(200);
+const Renewal = z.strictObject({ password: Pass, code: z.string().max(40).optional() });
 const NewPerson = z.strictObject({ email: z.string().trim().toLowerCase().max(200).pipe(z.email()), name: z.string().trim().min(1).max(80), role: Role_, password: Pass }), NewRole = z.strictObject({ role: Role_, password: Pass }), NewPassword = z.strictObject({ old: Pass, password: Pass });
 const Password = z.strictObject({ password: z.string().min(1).max(200) }), Code = z.strictObject({ code: z.string().min(1).max(40) });
 /** One line: what happened. */
@@ -115,6 +116,8 @@ export class Http {
   }
   private onSite(from: From): void { if (from.remote) throw new Bad(403, "This can only be done at the site."); }
   /** Counts tries of a password or a code. */
+  /** With the names of the people, so that a decision says who took it and not only an address. */
+  private snapshot() { return { ...this.o.app.bandada.snapshot(this.o.speed), staff: Object.fromEntries(this.o.store.people().map((p) => [p.email, p.name])) }; }
   private guard(from: From, email: string): { fail(): void; good(): void } {
     const who = email.toLowerCase(), ip = `${from.remote ? "remote" : "site"}|${from.ip}`, account = `${ip}|${who}`;
     if (this.perAccount.blocked(account) || this.perAddress.blocked(ip) || (from.remote && this.perAccountRemote.blocked(who))) throw new Bad(429, WAIT, from.remote ? { code: true } : {});
@@ -168,7 +171,19 @@ export class Http {
     }
     if (key === "GET /api/session") {
       const u = this.need(req, "viewer", from, true), p = store.people().find((x) => x.email === u.email)!;
-      return this.json(res, 200, { user: { email: u.email, name: u.name, role: u.role }, expires: u.expires, remote: u.remote, secondFactor: p.secondFactor, recoveryLeft: p.recoveryLeft, ...(u.changePassword ? { changePassword: true } : {}), ...(u.remote ? { idleMin: this.o.remote.idleMin } : {}) });
+      return this.json(res, 200, { user: { email: u.email, name: u.name, role: u.role }, expires: u.expires, leftMs: Math.max(0, u.expires - Date.now()), remote: u.remote, secondFactor: p.secondFactor, recoveryLeft: p.recoveryLeft, ...(u.changePassword ? { changePassword: true } : {}), ...(u.remote ? { idleMin: this.o.remote.idleMin } : {}) });
+    }
+    /* Nothing makes a session longer by itself: the person proves again who they are. */
+    if (key === "POST /api/session/renew") {
+      const u = this.need(req, "viewer", from), { password, code } = await this.body(req, Renewal), guard = this.guard(from, u.email);
+      const needs = from.remote || store.people().find((x) => x.email === u.email)?.secondFactor === true;
+      const no = !store.checkPassword(u.email, password) ? "password" : needs ? store.checkCode(u.email, code ?? "") : null;
+      if (no) { guard.fail(); this.o.log("server", "Session not renewed", { ...from, why: no, account: u.email }); throw new Bad(403, needs ? "The password or the code is not right." : "The password is not right."); }
+      guard.good();
+      const expires = store.renew(u.id, (from.remote ? this.o.remote.sessionHours : this.o.sessionHours) * 3600_000);
+      for (const x of this.live.values()) if (x.session.id === u.id) x.session.expires = expires;
+      this.o.log(u.email, "Session renewed", { ...from });
+      return this.json(res, 200, { expires, leftMs: expires - Date.now() });
     }
     if (key === "POST /api/session/password") {
       const u = this.need(req, "viewer", from, true), { old, password } = await this.body(req, NewPassword), guard = this.guard(from, u.email);
@@ -258,7 +273,7 @@ export class Http {
       this.dropEnded();
       return this.json(res, 204);
     }
-    if (key === "GET /api/snapshot") { this.need(req, "viewer", from); return this.json(res, 200, b.snapshot(this.o.speed)); }
+    if (key === "GET /api/snapshot") { this.need(req, "viewer", from); return this.json(res, 200, this.snapshot()); }
     if (key === "POST /api/rehearse") { this.need(req, "viewer", from); return this.json(res, 200, b.rehearse((await this.body(req, Order)) as OrderRequest)); }
     if (key === "POST /api/orders") { const u = this.need(req, "operator", from); return this.json(res, 200, b.order((await this.body(req, Order)) as OrderRequest, u.email)); }
     const move = /^(GET|POST) \/api\/drones\/([\w-]{1,40})\/(steps|step|take|give-back)$/.exec(key), did = move && `${move[1]} ${move[3]}`;
@@ -275,15 +290,16 @@ export class Http {
       const u = this.need(req, "operator", from), r = b.addRoute((await this.body(req, RouteBody)) as Omit<Route, "id">, u.email);
       store.put("route", r);
       /* With it, which parts of the patrols have no picture. */
-      this.push({ t: "snapshot", data: b.snapshot(this.o.speed) });
+      this.push({ t: "snapshot", data: this.snapshot() });
       return this.json(res, 200, r);
     }
     const route = /^DELETE \/api\/routes\/([\w-]{1,40})$/.exec(key);
-    if (route) { const u = this.need(req, "operator", from); b.removeRoute(route[1]!, u.email); store.remove("route", route[1]!); store.put("removed", { id: route[1]! }); this.push({ t: "snapshot", data: b.snapshot(this.o.speed) }); return this.json(res, 204); }
-    const incident = /^POST \/api\/incidents\/([\w-]{1,40})\/(decision|verify|close)$/.exec(key);
+    if (route) { const u = this.need(req, "operator", from); b.removeRoute(route[1]!, u.email); store.remove("route", route[1]!); store.put("removed", { id: route[1]! }); this.push({ t: "snapshot", data: this.snapshot() }); return this.json(res, 204); }
+    const incident = /^POST \/api\/incidents\/([\w-]{1,40})\/(decision|verify|close|reopen)$/.exec(key);
     if (incident) {
       const u = this.need(req, "operator", from);
       if (incident[2] === "verify") return this.json(res, 200, b.verify(incident[1]!, u.email));
+      if (incident[2] === "reopen") return this.json(res, 200, b.reopen(incident[1]!, u.email));
       if (incident[2] === "close") return this.json(res, 200, b.close(incident[1]!, (await this.body(req, Closing)).note, u.email));
       const d = await this.body(req, Decision);
       return this.json(res, 200, b.decide(incident[1]!, d.state, d.note, u.email));
@@ -364,7 +380,7 @@ export class Http {
     this.wss.handleUpgrade(req, socket, head, (ws) => {
       ws.on("error", () => {});
       ws.on("close", () => { this.live.delete(ws); if (!this.closing) this.o.log(session.email, "Live view closed", { ...from }); });
-      ws.send(JSON.stringify({ t: "snapshot", data: this.o.app.bandada.snapshot(this.o.speed) } satisfies Live));
+      ws.send(JSON.stringify({ t: "snapshot", data: this.snapshot() } satisfies Live));
       this.live.set(ws, { session, from });
       this.o.log(session.email, "Live view opened", { ...from });
     });

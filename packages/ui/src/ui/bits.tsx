@@ -1,5 +1,5 @@
 import type { Drone, ModelCode } from "@oroneta/contract";
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, useState, type InputHTMLAttributes, type ReactNode } from "react";
 import { t } from "../i18n";
 import { MODE_TONE, MODEL_NAME, pct, type Tone } from "../lib/format";
 import { DRONE_GLYPH, NOSE } from "../map/glyphs";
@@ -28,17 +28,28 @@ export const Battery = ({ value }: { value: number }) => (
 );
 /** Before a drone has spoken for the first time its figures are not zero, they are unknown. */
 export const Charge = ({ d }: { d: Drone }) => (d.link.lastHeard ? <Battery value={d.battery} /> : <span className="battery quiet" title={t.fleet.unknown}>–</span>);
+/** A password that can be looked at while it is written: a long one typed twice in the dark is typed wrong. */
+export function Password({ value, onChange, ...rest }: { value: string; onChange(v: string): void } & Omit<InputHTMLAttributes<HTMLInputElement>, "value" | "onChange" | "type">) {
+  const [on, setOn] = useState(false);
+  return <span className="password"><input {...rest} type={on ? "text" : "password"} value={value} onChange={(e) => onChange(e.target.value)} /><button type="button" aria-pressed={on} onClick={() => setOn(!on)}>{on ? t.people.hide : t.people.show}</button></span>;
+}
 export const Row = ({ label, children }: { label: string; children: ReactNode }) => <div className="row"><dt>{label}</dt><dd>{children}</dd></div>;
 export const Empty = ({ title, children }: { title: string; children?: ReactNode }) => <div className="empty"><strong>{title}</strong>{children && <div>{children}</div>}</div>;
 export const modelLabel = (m: ModelCode) => `${MODEL_NAME[m]} · ${m}`;
 
-export function Dialog({ title, onClose, children, wide }: { title: string; onClose(): void; children: ReactNode; wide?: boolean }) {
+/** keep: only a button inside closes it, for what is shown once. The focus goes to what is marked data-first, or to the first field, and at the end back to what opened it. */
+export function Dialog({ title, onClose, children, wide, keep }: { title: string; onClose(): void; children: ReactNode; wide?: boolean; keep?: boolean }) {
   const ref = useRef<HTMLDialogElement>(null);
-  useEffect(() => { const d = ref.current!; if (!d.open) d.showModal(); return () => d.close(); }, []);
+  useEffect(() => {
+    const d = ref.current!, back = document.activeElement as HTMLElement | null;
+    if (!d.open) d.showModal();
+    d.querySelector<HTMLElement>("[data-first],input,select,textarea")?.focus();
+    return () => { d.close(); if (back?.isConnected && back !== document.body) back.focus({ preventScroll: true }); };
+  }, []);
   return (
-    <dialog ref={ref} className={wide ? "wide" : ""} aria-label={title} onCancel={(e) => { e.preventDefault(); onClose(); }} onClick={(e) => { if (e.target === ref.current) onClose(); }}>
+    <dialog ref={ref} className={wide ? "wide" : ""} aria-label={title} onCancel={(e) => { e.preventDefault(); if (!keep) onClose(); }} onClick={(e) => { if (e.target === ref.current && !keep) onClose(); }}>
       <div className="dialog-in">
-        <header><h2>{title}</h2><button type="button" className="icon-btn" aria-label={t.common.close} onClick={onClose}><Icon name="close" /></button></header>
+        <header><h2>{title}</h2>{!keep && <button type="button" className="icon-btn" aria-label={t.common.close} onClick={onClose}><Icon name="close" /></button>}</header>
         {children}
       </div>
     </dialog>

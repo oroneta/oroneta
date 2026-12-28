@@ -186,6 +186,10 @@ The Docker setup does not carry this door.
 * Everybody changes their own with the old one, and their other sessions end. After that, the passwords in `.env` are no longer the ones in use.
 
 **A confirmed incident goes on** until a person closes it: `POST /api/incidents/:id/close` with `note`, one line of what happened. It needs the same right as deciding, and the black box keeps who, when and the line. Confirming does not change what the drones do: the one above stays for its time and returns.
+
+**After a false alarm** alerts of the same kind stay quiet for 10 minutes within 150 m. Another device, or a clearly higher confidence, breaks the silence. Fire and smoke are never silenced: if they are still seen after 2 minutes, a new incident opens. What was kept quiet is written once in the black box. `POST /api/incidents/:id/reopen` opens a dismissed incident again, with the same right as deciding. Clearing the faults of the simulator silences nothing.
+
+**A session never gets longer by itself.** `POST /api/session/renew` with `password`, and `code` where the second factor is used, starts its time again. Both the renewals and the refusals are in the black box.
 Before 28 December confirming also closed. In an old database, what was confirmed less than 12 h before the start is open again. The rest stays closed.
 
 **After a restart** the server still has the incidents without a decision, the confirmed ones that nobody has closed, the orders on their way and the routes.

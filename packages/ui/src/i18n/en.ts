@@ -34,7 +34,7 @@ export const en = {
   nav: {
     dashboard: "Dashboard", operations: "Operations", fleet: "Fleet", routes: "Routes", incidents: "Incidents", network: "Network", blackbox: "Black box", simulator: "Simulator", people: "People", account: "Account",
     short: { people: "People", dashboard: "Home", operations: "Map", fleet: "Fleet", routes: "Routes", incidents: "Alerts", network: "Network", blackbox: "Log", simulator: "Tests" }, more: "More", moreTitle: "More screens",
-    system: "System", main: "Main", home: "Home", skip: "Skip to content", shortcuts: "Shortcuts", open: (c: number) => `${c} open`,
+    system: "System", main: "Main", home: "Home", skip: "Skip to content", shortcuts: "Shortcuts", open: (name: string, c: number) => `${name}, ${c} open`,
   },
   common: { close: "Close", cancel: "Cancel", retry: "Try again", nobody: "Nobody right now", view: "View", details: "Details" },
   errors: { unreachable: "The server is not answering. Check the connection and try again.", failed: "The server could not do that. Try again.", expired: "Your session has ended. Sign in again." },
@@ -45,13 +45,19 @@ export const en = {
     recoveryLeft: (c: number) => `You used a recovery code. ${n(c, "is", "are")} left.`,
     first: "Choose your password", firstLead: "This one was for one time. The new one has 12 characters or more.", old: "Password you were given", fresh: "New password", again: "New password again", differ: "The two new passwords are not the same.", save: "Save and open the panel", saving: "Saving…",
   },
+  session: {
+    left: (d: string) => `Your session ends in ${d}.`, soon: "When it ends, this screen shows no alarms.", stay: "Stay signed in", title: "Stay signed in", text: "Confirm that it is you. Everything stays where it is.", password: "Your password", code: "Code from your phone", going: "Checking…", done: (at: string) => `You stay signed in until ${at}.`,
+    overTime: (at: string) => `Your session ended at ${at}, when its time was over. This screen shows no alarms until you sign in again.`,
+    overIdle: (min?: number) => `Your session ended${min ? ` after ${min} minutes without use, or because somebody closed it` : ""}. This screen shows no alarms until you sign in again.`,
+    overOther: "Your session was closed. This screen shows no alarms until you sign in again.", signedOut: "Signed out",
+  },
   top: {
     simulated: "Simulated", simulatedHint: "Drones, radio and port are simulated", wind: "Wind", time: "Time at the site", soundLabel: "Alarm sound", soundOn: "Alarm sound is on", soundOff: "Turn on the alarm sound", muted: "Sound off",
     askSound: "This computer makes no sound when there is an alarm.", askSoundYes: "Turn on sound", askSoundNo: "Keep it off", signOut: "Sign out",
     opening: "Opening the port…", waiting: "The server is not answering. Still trying.",
     lost: "No connection to the server.", lostWhy: (age: string) => `What you see is from ${age}. Drones carry on with their last order, and return by themselves if they lose the link. Reconnecting…`,
   },
-  toast: { newIncident: "New incident", noOpen: "There are no open incidents.", pickFirst: "Choose a drone or a Centinela first." },
+  toast: { newIncident: "New incident", decided: "Somebody decided first", towerDown: (n: string, at: string) => `${n} stopped answering at ${at}. The towers next to it carry its orders.`, towerBack: (n: string) => `${n} answers again.`, noOpen: "There are no open incidents.", pickFirst: "Choose a drone or a Centinela first." },
   recall: {
     button: "Return all", title: "Return all drones?", yes: "Yes, return all", sending: "Sending…",
     text: (c: number) => (c ? `${c === 1 ? "1 drone will stop what it is doing and return to its nest" : `${c} drones will stop what they are doing and return to their nests`}. Open incidents will be left without a drone.` : "No drones are working outside right now. The order will still be sent to all of them."),
@@ -87,7 +93,7 @@ export const en = {
     ended: (d: string, why: string) => `Oroneta is flying ${d} again. ${why}`, other: (who: string) => `${who} is moving this drone by steps.`, mine: "You are moving this drone by steps.", ahead: "Forward",
   },
   ops: {
-    detail: "Details", queue: "Open incidents", openCount: (c: number) => n(c, "open incident"), openMore: (c: number) => `${c} more open`, calm: "All calm", calmText: "There are no open incidents.", next: "Next incident",
+    detail: "Details", queue: "Open incidents", openCount: (c: number) => n(c, "open incident"), openMore: (c: number) => `${c} more open`, calm: "All calm", unseen: "Somebody is inside", unseenText: "No camera has seen them yet.", calmText: "There are no open incidents.", next: "Next incident",
     out: (c: number) => (c ? `${c} out of the nest` : "All in their nests"), of: (c: number) => `of ${c}`, inAir: (a: number, b: number) => `In the air: ${a} of ${b} allowed`, outLabel: "Drones out of the nest", howTo: "Choose a drone on the map to give it an order.",
     order: "Order", newOrder: "New order", cancelOrder: "Cancel the order", remove: (d: string) => `Remove ${d}`, whichDrone: "Which drone goes? The nearest ones:", away: (d: string) => `${d} away`,
     altitude: "Altitude", ownAltitude: "Its usual one", radius: "Radius", needDrone: "Choose one or more drones.", needOp: "Choose an order.", needPoint: "Click the map to mark the place.",
@@ -102,6 +108,10 @@ export const en = {
     tall: (h: string) => `${h} tall`, working_: "Working", place: (n: number) => `Place ${n}`, down: "Down", network: "Site network", noNetwork: "Radio only", byRadio: "It is off the site network. It gets orders by radio, from the towers next to it.", airtime: "Airtime, last hour", hears: "Hears", serves: "Serving", noTower: "No tower", camera360: "360 camera", size: (s: string) => `size ${s}`, indoor: "Indoors", offline: "Offline", charging: "Charging", length: "Length", nobodyHome: "Empty right now.", videoHere: "Receives video",
   },
   incident: {
+    near: (tower: string) => `Near ${tower}`, arriving: (who: string, d: string) => `${who} arrives in ${d}.`, arrived: (who: string) => `${who} is about to arrive.`, said: (what: string, place: string) => `New incident: ${[what, place].filter(Boolean).join(", ")}.`,
+    reopen: "Open again", reopened: "The incident is open again.", reopenedBy: (who: string) => `Opened again by ${who}`,
+    quiet: "False alarm: alerts of this kind here stay quiet for 10 minutes.", quietFire: "False alarm: if it is still seen after 2 minutes, a new incident opens.",
+    quietUntil: (at: string) => `Alerts of this kind here stay quiet until ${at}.`, quietFireUntil: (at: string) => `If it is still seen after ${at}, a new incident opens.`,
     gone: "That incident is no longer here.", confidence: (c: string) => `Confidence ${c}`, openCamera: "Open the camera", from: (d: string) => `From ${d}`, noView: "No camera can show this place right now. Send a drone to look.",
     reports: (c: number) => n(c, "report"), decidedBy: (s: string, who: string) => `${s} by ${who}`, person: "a person", attending: (names: string[]) => `${list(names)} ${names.length === 1 ? "is" : "are"} on it.`,
     verify: "Check with a drone", verifying: "Checking", open_: "See details", urgent: "Most urgent", noPicture: "No live picture there", chosen: "Choose a drone", looking: "Finding the best drone to look.", decision: "Your decision", addNote: "Add a note", note: "Note (optional)", falseAlarm: "False alarm", confirm: "Confirm", dismissed: "Marked as a false alarm.", confirmed: "Confirmed. It stays open until somebody closes it.",
@@ -117,7 +127,9 @@ export const en = {
   /** The seconds in which a decision can still be undone. */
   decide: {
     going: { confirmed: (s: number) => `Confirming. It is sent in ${s} s.`, dismissed: (s: number) => `Marking as a false alarm. It is sent in ${s} s.` }, sending: "Sending…", undo: "Undo",
-    title: "Your decision was not sent.", notSent: (what: string) => `Not sent: your decision on ${what}.`, other: (who: string, what: string) => `${who} decided first: ${what}.`,
+    title: "Your decision was not sent.", notSent: (what: string) => `Not sent: your decision on ${what}.`, read: "I have read it",
+    same: { confirmed: (who: string, what: string) => `${who} confirmed it first: ${what}.`, dismissed: (who: string, what: string) => `${who} marked it as a false alarm first: ${what}.` },
+    differ: (who: string, theirs: "confirmed" | "dismissed", mine: "confirmed" | "dismissed") => `${who} ${theirs === "confirmed" ? "confirmed it" : "marked it as a false alarm"}. You were ${mine === "confirmed" ? "confirming it" : "marking it as a false alarm"}.`,
     lost: "The connection dropped first. Decide again when it is back.", left: "The panel closed first. Decide again.", late: "This computer was asleep. Look again and decide.", noAnswer: "The server did not answer. Look at the incident again before you decide.",
   },
   fleet: {
@@ -137,12 +149,12 @@ export const en = {
     glad: "Glad to see you again.", copilot: "The flock is ready.", start: "Go to the map",
     air: "In the air", airText: "Of what one operator may fly", airNone: "Out of the nest", flying: "flying",
     charge: "Flock battery", charging: "Charging", care: "Need care", average: "Average", ready: "charged",
-    activity: "Activity", activityText: (h: string) => `Orders and alerts of each hour, last ${h}`, hour: "Hour", given: "Orders", alerts: "Alerts", quiet: "Nothing in the log yet.", chart: (o: number, a: number) => `${n(o, "order", "orders")} and ${n(a, "alert", "alerts")}`,
+    activity: "Activity", activityText: (h: string) => `Orders and incidents of each hour, last ${h}`, hour: "Hour", given: "Orders", alerts: "Incidents", quiet: "Nothing in the log yet.", chart: (o: number, a: number) => `${n(o, "order", "orders")} and ${n(a, "incident", "incidents")}`,
     calm: "All calm", calmFor: "No open incidents", last: "Since the last one", none: "Nothing on record", open: (c: number) => n(c, "open incident", "open incidents"), see: (c: number) => (c === 1 ? "See it" : "See them"),
     patrols: "Patrols", every: (d: string) => `Every ${d}`, always: "Always on", goOn: "See route", kept: "Patrols kept", openTile: "Open incidents", first: "Most urgent first",
   },
   network: {
-    now: "Radio right now", online: "Site network", towers: (a: number, b: number) => `${a} of ${b} towers`, allOnline: "Every tower reaches the server directly.", restRadio: "The rest get their orders by radio.", none: "No tower connected", noneText: "New orders cannot go out. Each tower keeps its standing orders, and drones return by themselves.",
+    now: "Radio right now", online: "Site network", towers: (a: number, b: number) => `${a} of ${b} towers`, allOnline: "Every tower reaches the server directly.", radioOnly: (c: number) => `${c} ${c === 1 ? "gets its" : "get their"} orders by radio.`, isDown: (c: number) => `${c} ${c === 1 ? "is" : "are"} down.`, none: "No tower connected", noneText: "New orders cannot go out. Each tower keeps its standing orders, and drones return by themselves.",
     internet: "Internet", internetOn: "Connected", internetOff: "Not connected", internetOnText: "Used only to connect from outside.", internetOffText: "Nobody can connect from outside. Everything here keeps working.",
     delivered: "Messages delivered", deliveredText: (a: string, b: string) => `${a} arrived, ${b} ${b === "1" ? "was" : "were"} lost`, nothing: "None yet", nothingText: "No message has gone through yet.", latency: "Time to arrive", latencyText: (t: string) => `95 out of 100 take less than ${t}`, noData: "No data", latencyNone: "Measured with every message.",
     engine: "Radio engine", aris: "ARIS", arisText: "The real ARIS protocol over simulated air.", model: "Model", modelText: "An approximate calculation. It does not run the real ARIS protocol.",
@@ -150,17 +162,17 @@ export const en = {
     airtime: "Airtime", airtimeText: "How much of the time somebody is talking on each radio channel. Video does not travel here: it has its own link.", troncal: "Backbone, tower to tower", bandada: "Flock, with the drones", busy: "of the time", limit: (p: string) => `limit ${p} per hour`, perTower: "What each tower sends", perTowerText: "Share of the last hour spent transmitting to the drones. The law sets a limit for each node in any hour.", tower: "Centinela", state: "State", sends: "Airtime",
   },
   log: {
-    title: "Everything that happened, in order", text: "Each entry carries the fingerprint of the one before. If someone changes one, the chain breaks and it shows.", search: "Search", searchLabel: "Search the log", verify: "Check the chain", verifying: "Checking…",
+    title: "Everything that happened, in order", text: "Each entry carries the fingerprint of the one before. If someone changes one, the chain breaks and it shows.", search: "Search text or time", searchLabel: "Search the log", verify: "Check the chain", verifying: "Checking…",
     broken: (s: number | undefined) => `The chain breaks at entry ${s ?? "?"}. Someone has changed the log.`, gap: (s: number) => `The server says it is fine, but what it sent does not fit at entry ${s}.`, fine: (c: number) => `${n(c, "entry", "entries")} checked. Nobody has changed anything.`,
-    loading: "Reading the log…", failed: "The log could not be read.", cols: { seq: "No.", time: "Time", who: "Who", what: "What", hash: "Fingerprint" }, none: "Nothing matches the search.", empty: "The log is empty.", older: "See earlier entries", outside: "from outside", atSite: "at the site", yes: "yes", no: "no",
+    loading: "Reading the log…", failed: "The log could not be read.", cols: { seq: "No.", time: "Time", who: "Who", what: "What", hash: "Fingerprint" }, none: "Nothing matches the search.", empty: "The log is empty.", older: "See earlier entries", incidents: "Incidents only", looking: (a: string, b: string) => `Looking through all entries, ${a} of ${b}…`, looked: (a: string, since: string) => `These are from the last ${a} entries, back to ${since}.`, further: "Look further back", shown: (a: string, b: string) => `The newest ${a} of ${b} that match.`, outside: "from outside", atSite: "at the site", yes: "yes", no: "no",
   },
   people: {
-    you: "Your account", site: "At the site", outside: "From outside", ends: "Session until", factor: "Second factor", on: "Ready", off: "Not set up", offText: "You need it to sign in from outside the site.", onlySite: "Only at the site",
-    setUp: "Set it up", password: "Change password", left: (c: number) => `${n(c, "recovery code", "recovery codes")} left`,
+    you: "Your account", site: "At the site", outside: "From outside", ends: "Session until", factor: "Second factor", on: "Ready", off: "Not set up", offText: "With a second factor you can also sign in from outside the site.", onlySite: "Only at the site",
+    setUp: "Set up second factor", password: "Change password", left: (c: number) => `${n(c, "recovery code", "recovery codes")} left`,
     list: "People", add: "Add a person", cols: { person: "Person", role: "Role", state: "State", factor: "Second factor", sessions: "Sessions", actions: "Actions" }, me: "You",
     role: { viewer: "Viewer", operator: "Operator", admin: "Administrator" } as Record<Role, string>, active: "Active", disabled: "Disabled", waiting: "Has to choose a password", none: "None", open: (c: number) => `${c} open`,
     more: (who: string) => `Actions for ${who}`, resetPassword: "New one-time password", resetFactor: "Reset the second factor", end: "End sessions", disable: "Disable", enable: "Enable",
-    name: "Name", email: "Email", yours: "Your own password, to confirm", go: "Confirm", working: "Working…", done: "Done",
+    name: "Name", email: "Email", yours: "Your own password, to confirm", go: "Confirm", current: "Current password", show: "Show", hide: "Hide", keep: "It is shown only now. Close it when you have it.", working: "Working…", done: "Done",
     ask: {
       role: (who: string) => `Change the role of ${who}`, password: (who: string) => `Give ${who} a new one-time password`, factor: (who: string) => `Reset the second factor of ${who}`, end: (who: string) => `End the sessions of ${who}`, disable: (who: string) => `Disable ${who}`, enable: (who: string) => `Enable ${who}`,
       roleText: "Their sessions end, and they sign in again.", passwordText: "The old password stops working and their sessions end.", factorText: "They cannot sign in from outside until they set it up again at the site.", endText: "They have to sign in again on every device.", disableText: "They are out at once, and any drone they move by steps goes back to Oroneta.", enableText: "They can sign in again with the password they had.",
@@ -175,7 +187,7 @@ export const en = {
   mission: { air: "In the air", alerts: "Alerts", patrols: "Patrols kept", radio: "Delivered", wind: "Wind", time: "Time" },
   card: { battery: "Battery", left: "Time left", home: "To its nest", signal: "Signal", height: "Height", speed: "Speed", heading: "Heading", doing: "Doing", via: "Heard by", page: "Inside", pageOf: (d: string) => `Inside ${d}`, photo: (m: string) => `${m}, drawn from its 3D model`, snr: "Signal over noise at the tower that hears it" },
   xray: {
-    inside: "Inside", outside: "Outside", label: (d: string) => `3D model of ${d}. Drag to turn it.`, back: "Fleet", map: "See on the map", camera: "Camera", loading: "Opening the 3D model…", failed: "This browser cannot draw the 3D model.",
+    inside: "Inside", outside: "Outside", label: (d: string) => `3D model of ${d}. Drag to turn it.`, back: "Fleet", map: "See on the map", camera: "Camera", loading: "Opening the 3D model…", failed: "This browser cannot draw the 3D model.", broken: "The picture stopped. Opening it again…",
     battery: "Battery", motors: "Motors", computer: "Computer", radio: "Radio", eye: "Camera", turning: "Turning", stopped: "Stopped", answered: (a: string) => `Answered ${a}`, video: "Sending video", videoOff: "Off", spare: (m: string) => `${m} left`,
     current: (p: number) => `Charging, at ${p} % of the full current`, full: "Full", waiting: "Waiting to charge", notYet: "not heard yet", flock: (a: string) => `Flock ${a}`, backbone: (a: string) => `Backbone ${a}`,
     eyes: { ok: "Looking for people and vehicles", slow: "Looking, slower: it is hot", blind: "Its cameras do not see", off: "Not looking now" } as Record<string, string>,
@@ -183,7 +195,7 @@ export const en = {
   },
   hud: { speed: "Speed", height: "Height" },
   camera: {
-    label: (d: string) => `Camera of ${d}`, simulated: "Simulated image", preparing: "Preparing the image…", failed: "This browser cannot draw the image. Use the map and the data.", noCard: "The camera picture needs a graphics card. The map and the data work without it.", all: "360 camera. Drag to look around", front: "Forward camera", dataOnly: "Data only", data: "Data", stopped: "No connection to the server. Image and data are stopped.",
+    label: (d: string) => `Camera of ${d}`, simulated: "Simulated image", preparing: "Preparing the image…", failed: "This browser cannot draw the image. Use the map and the data.", noCard: "The camera picture needs a graphics card. The map and the data work without it.", all: "360 camera. Drag to look around", front: "Forward camera", dataOnly: "Data only", data: "Data", stopped: "No connection to the server. Image and data are stopped.", broken: "The picture stopped. Opening it again…",
     help: "Simulated 360 degree image. Drag or use the arrows to look; plus and minus zoom.", hidden: "hidden from here", noCamera: "This Centinela has no camera.", towerDown: "Centinela offline. There is no image.", nested: (d: string) => `${d} is in its nest. Its camera is off.`, noVideo: (d: string) => `No video from ${d}. It is still sending its data by radio.`, gone: "That drone is no longer here.", altitude: "Altitude", network: "Site network", yes: "Yes", no: "No",
   },
 };

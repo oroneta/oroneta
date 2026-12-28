@@ -10,9 +10,9 @@ import { Real } from "./sections/Real";
 const SECTIONS: { id: string; icon: IconName; name: string; short: string; body: ReactNode }[] = [
   { id: "port", icon: "map", name: "Live port", short: "Port", body: <Port /> },
   { id: "how", icon: "route", name: "How it works", short: "How", body: <How /> },
-  { id: "order", icon: "network", name: "One order", short: "Order", body: <OneOrder /> },
   { id: "drones", icon: "fleet", name: "The drones", short: "Drones", body: <Drones /> },
   { id: "things", icon: "box", name: "Tower, nest, radio", short: "Parts", body: <Things /> },
+  { id: "order", icon: "network", name: "One order", short: "Order", body: <OneOrder /> },
   { id: "project", icon: "check", name: "The project", short: "Project", body: <Real /> },
 ];
 export const goTo = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
@@ -60,6 +60,8 @@ function Header({ title }: { title: string }) {
   const [sound, set] = useState(soundOn);
   return (
     <header className="topbar">
+      {/* The menu carries the name. A phone has no menu at the side. */}
+      <a className="top-brand" href="#port" aria-label="Oroneta Live, to the top" onClick={(e) => { e.preventDefault(); goTo("port"); }}><Tile size={26} /><strong>Oroneta</strong></a>
       <div className="crumb"><small><span className="simulated" title="Drones, radio waves and port are simulated">Simulated</span><span>{site ?? "Oroneta Live"}</span></small><h1>{title}</h1></div>
       <div className="facts">
         {ready && <><span className="wind" title="Wind"><Icon name="wind" size={16} />{speed(wind ?? 0)}</span><time title="Time at the site">{clock(now)}</time>

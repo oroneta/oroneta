@@ -1,6 +1,6 @@
 import type { SimEvent } from "@oroneta/contract";
-import { api, clearSelection, flying, free, Icon, Operation, selectDrones, t, theMap, Tile, toast, useStore } from "@oroneta/ui";
-import { useState } from "react";
+import { api, clearSelection, flying, free, Icon, Operation, queue, selectDrones, t, theMap, Tile, toast, useStore } from "@oroneta/ui";
+import { useEffect, useRef, useState } from "react";
 import { openPlace, SLOW, speedNow, useLive } from "../client";
 
 const event = (e: SimEvent) => t.sim.find((s) => s.event === e)!;
@@ -32,14 +32,21 @@ export function Port() {
   const [picked, setPicked] = useState("calm");
   const now = place === "crowd" && picked === "calm" ? "crowd" : picked, what = SCENES.find((s) => s.id === now)!.what;
   const over = ready && !["calm", "crowd"].includes(now) && !events?.length;
+  // On a phone the stage is taller than what is left of the window. When there is something to decide, its foot, with the buttons, comes into view.
+  const stage = useRef<HTMLDivElement>(null), focus = useStore((s) => s.focus), alert = useStore((s) => (s.snap ? queue(s.snap.incidents)[0]?.id : undefined));
+  useEffect(() => {
+    if (!(focus || alert) || !matchMedia("(max-width:759px)").matches) return;
+    const id = setTimeout(() => { const r = stage.current?.getBoundingClientRect(); if (r && r.top < innerHeight * 0.6 && r.bottom > innerHeight * 0.5) stage.current!.scrollIntoView({ block: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); }, 80);
+    return () => clearTimeout(id);
+  }, [focus, alert]);
   return (
     <>
       <div className="scenes">
-        <p className="pitch"><strong>Drones and towers that watch a port together.</strong> <span>Try it: <button type="button" className="link" disabled={!ready} onClick={() => { setPicked("intruder"); void scene("intruder"); }}>send an intruder</button></span></p>
+        <p className="pitch"><strong>Drones and towers that watch a port together.</strong> <span className="use">A camera sees it, a drone checks it, a person decides.</span> <span>Try it: <button type="button" className="link" disabled={!ready} onClick={() => { setPicked("intruder"); void scene("intruder"); }}>send an intruder</button></span></p>
         <div className="scene-buttons" role="group" aria-label="Scenario">{SCENES.map((s) => <button key={s.id} type="button" aria-pressed={s.id === now} disabled={!ready} onClick={() => { setPicked(s.crowd ? "crowd" : s.id); void scene(s.id); }}>{s.name}</button>)}</div>
         <p className="what" aria-live="polite">{what}{over && " It is over now: press again to repeat it."}</p>
       </div>
-      <div className="stage operations">
+      <div className="stage operations" ref={stage}>
         {failed ? <div className="loading"><Tile size={44} /><p role="alert">The simulation could not go on in this browser: {failed}</p><button type="button" onClick={() => location.reload()}>Start again</button></div>
           : ready ? <><Operation inPage /><Slow /></> : <Opening done={opening} />}
       </div>

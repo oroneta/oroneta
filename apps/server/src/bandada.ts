@@ -85,6 +85,8 @@ const WHAT: Record<AlertClass, string> = { person: "Person", vehicle: "Vehicle",
 const THE: Record<AlertClass, string> = { person: "the person", vehicle: "the vehicle", vessel: "the vessel", fire: "the fire", smoke: "the smoke", intrusion: "the intrusion", object_in_water: "the person in the water", hotspot: "the hot spot", tamper: "the tower that does not answer", interference: "the interference" };
 /** How long the drone stays above after a person confirms, and after they ask it to stay. */
 const STAY_MS = 120_000, STAY_MORE_MS = 5 * 60_000;
+/** After "False alarm", repeats from what a person has already judged stay quiet there. Fire and smoke wait only this short time, and never when somebody else sees them. */
+const QUIET_MS = 10 * 60_000, QUIET_FIRE_MS = 2 * 60_000, QUIET_M = 150, /** Points of confidence more: clearly surer than what was judged. */ SURER = 15;
 /** Before "in progress" existed, confirming also closed. What was confirmed this recently in an old database may still be going on: a person says when it is over. */
 const RECENT_MS = 12 * 3600_000;
 export const mayGoOn = (i: Incident, now: number): boolean => i.state === "confirmed" && !i.inProgress && !i.closedAt && now - (i.decidedAt ?? 0) < RECENT_MS;
@@ -343,12 +345,11 @@ export class Bandada {
       return i.directionOnly ? (inLine(i.bearing, bearing(q, p)) ? 0 : Infinity) : dist(q, p);
     };
     const at = a.time * 1000;
-    const gone = this.incidents.find((i) => i.state === "dismissed" && FAMILY[i.class] === FAMILY[a.class] && near(i) < 150 && at - (i.decidedAt ?? 0) < 10 * 60_000);
     const open = this.incidents.filter((i) => i.state === "new" || i.state === "verifying" || (i.state === "confirmed" && !i.closedAt && at - (i.decidedAt ?? 0) < 20 * 60_000));
     const same = open.find((i) => i.assigned.includes(by) && near(i) < 250) ?? open.find((i) => FAMILY[i.class] === FAMILY[a.class] && near(i) < (FAMILY[i.class] === 3 ? 500 : 200));
     /* Seen before a person closed it, and heard after. What is seen later is new. */
     const over = this.incidents.some((i) => i.closedAt !== undefined && at <= i.closedAt && FAMILY[i.class] === FAMILY[a.class] && near(i) < 200);
-    if (!same && (gone || over)) return;
+    if (!same && (over || this.quiet(a, by, at, near))) return;
     const source = { by, sensor: a.sensor, confidence: a.confidence, at };
     if (same) {
       if (!blind && same.directionOnly) this.located(same, p, a.errorM);
@@ -370,6 +371,24 @@ export class Bandada {
     this.hooks.log(this.name(by), "Incident opened", { incident: i.id, class: i.class, confidence: a.confidence, where: blind ? this.towards(i) : this.place(p) });
     /* Nobody is sent to a direction. The operator can send a drone, or it waits for somebody who sees the place. */
     if (!blind) this.dutyFor(i);
+  }
+  /** What a person marked here as a false alarm is not opened again by the same thing seen by the same eyes. Each one is logged once, so that nothing is hidden. */
+  private readonly quieted = new Set<string>();
+  private quiet(a: Alert, by: string, at: number, near: (i: Incident) => number): boolean {
+    const judged = this.incidents.filter((i) => i.state === "dismissed" && FAMILY[i.class] === FAMILY[a.class] && near(i) < QUIET_M);
+    const knew = (i: Incident) => i.sources.some((s) => s.by === by);
+    /* A late copy of what was already there when the person decided. */
+    if (judged.some((i) => at <= (i.decidedAt ?? 0) && (i.quietUntil === undefined || knew(i)))) return true;
+    const still = judged.filter((i) => i.quietUntil !== undefined && at < i.quietUntil), last = still.at(-1);
+    if (!last) return false;
+    /* Fire: for another device, only so that a place opens at most one incident every two minutes. */
+    const fire = FAMILY[a.class] === FAMILY.fire;
+    if (fire ? !still.some(knew) && still.every((i) => at - Math.max(i.at, ...(i.history ?? []).map((h) => h.at)) >= QUIET_FIRE_MS) : !still.some(knew) || a.confidence >= Math.max(...still.flatMap((i) => i.sources.map((s) => s.confidence))) + SURER) return false;
+    if (!this.quieted.has(last.id)) {
+      this.quieted.add(last.id);
+      this.hooks.log(this.name(by), "Alerts kept quiet", { incident: last.id, class: a.class, confidence: a.confidence, note: fire ? "Marked as a false alarm here. If it is still seen after 2 minutes, it opens again" : "Marked as a false alarm here less than 10 minutes ago" });
+    }
+    return true;
   }
   private setZone(i: Incident, p: P): void { const z = this.world.zoneAt(p, inside); if (z && z.name !== "Open sea" && z.kind !== "land") i.zone = z.name; }
   private towards(i: Incident): string { return i.bearing === undefined ? `somewhere around ${this.name(i.sources[0]!.by)}` : `at ${i.bearing} degrees from ${this.name(i.sources[0]!.by)}, distance not known`; }
@@ -416,12 +435,14 @@ export class Bandada {
     return (!indoor && this.sentinels.some((t) => t.online && t.internet && dist(this.world.frame.toXY(t.pos), p) < VIDEO_RANGE_M))
       || [...this.world.nests.values()].some((n) => n.video && (n.indoor === true) === indoor && dist(n.xy, p) < VIDEO_RANGE_M);
   }
-  private describe(i: Incident, eta?: { drone: string; s: number }): void {
+  private describe(i: Incident): void {
+    const task = this.duties.get(`V:${i.id}`);
+    if (i.arrives && !i.assigned.includes(i.arrives.drone)) delete i.arrives;
     if (i.directionOnly || this.videoAt(this.world.frame.toXY(i.pos))) delete i.noPicture; else i.noPicture = NO_PICTURE;
     const what = `${WHAT[i.class]} ${i.directionOnly ? this.towards(i) : this.at(this.world.frame.toXY(i.pos))}.`, seen = [...new Map(i.sources.map((s) => [s.by + s.sensor, `${this.name(s.by)} (${EYE[s.sensor]})`])).values()];
     const by = `Seen by ${seen.length > 1 ? `${seen.slice(0, 3).join(", ")}${seen.length > 3 ? " and others" : ""}` : seen[0]}.`;
     const next = i.proposal === "confirm" ? (new Set(i.sources.map((s) => s.sensor)).size > 1 && i.confidence >= 80 ? "" : i.sources.every((s) => s.by.startsWith("CN")) ? "A drone went, but its cameras do not see: nobody has checked it." : "A drone saw it too, but no other kind of sensor is sure.") : i.proposal === "dismiss" ? `${i.assigned[0] ? this.name(i.assigned[0]) : "The drone"} has looked and sees nothing.`
-      : eta ? `${this.name(eta.drone)} arrives in ${Math.round(eta.s)} s.` : i.assigned.length ? `${this.name(i.assigned[0]!)} is on its way.` : i.directionOnly ? "No drone goes until its place is known." : "Looking for a drone to check it.";
+      : i.assigned.length ? `${this.name(i.assigned[0]!)} ${task?.crew.some((c) => this.known.get(c)?.job?.phase === "on") ? "is there and looks" : "is on its way"}.` : i.directionOnly ? "No drone goes until its place is known." : "Looking for a drone to check it.";
     i.summary = `${what} ${by}${i.state === "new" || i.state === "verifying" ? `${next && ` ${next}`}${i.noPicture ? ` ${i.noPicture}` : ""}` : ""}`;
   }
   private saveIncident(i: Incident): void { this.hooks.saveIncident(i); this.hooks.push({ t: "incident", data: i }); }
@@ -433,12 +454,15 @@ export class Bandada {
     this.duties.set(id, d);
     return d;
   }
-  decide(id: string, state: "confirmed" | "dismissed", note: string | undefined, by: string): Incident {
+  /** silence: false when the simulator clears its faults, which says nothing about what is seen later. */
+  decide(id: string, state: "confirmed" | "dismissed", note: string | undefined, by: string, silence = true): Incident {
     const i = this.incidents.find((x) => x.id === id);
     if (!i) throw new Refused("That incident does not exist.", 404);
     if (i.state === "confirmed" || i.state === "dismissed") throw new Refused(`${i.decidedBy ?? "Somebody"} already ${i.state} this incident.`, 409);
     i.state = state; if (state === "confirmed") i.inProgress = true; i.decidedBy = by; i.decidedAt = this.now;
     if (note) i.note = note;
+    if (state === "dismissed" && silence) i.quietUntil = this.now + (FAMILY[i.class] === FAMILY.fire ? QUIET_FIRE_MS : QUIET_MS);
+    delete i.arrives;
     const d = this.duties.get(`V:${id}`);
     /* A confirmed one keeps its drone above for two minutes, while people arrive. */
     if (d) d.releaseAt = this.now + (state === "confirmed" ? STAY_MS : 0);
@@ -448,7 +472,26 @@ export class Bandada {
     this.hooks.log(by, state === "confirmed" ? "Incident confirmed" : "Incident dismissed", { incident: id, confidence: i.confidence, ...(note ? { note } : {}) });
     if (state === "confirmed" && i.class === "object_in_water") for (const c of d?.crew ?? []) if (this.known.get(c)!.model.sensors.includes("light"))
       this.issue({ op: "SIGNAL", to: { drones: [c] }, light: true }, ENGINE, [this.target(this.known.get(c)!, { op: "SIGNAL", light: true, speaker: false, messageId: 0 })]);
-    if (!i.directionOnly) this.field.resolved?.(this.world.frame.toXY(i.pos), state === "confirmed");
+    /* A wrong "False alarm" puts nothing out: what is there stays, and can be seen again. */
+    if (!i.directionOnly && state === "confirmed") this.field.resolved?.(this.world.frame.toXY(i.pos), true);
+    return i;
+  }
+  /** Somebody marked it as a false alarm and it was not, or nobody is sure. It is as new, and a drone goes to look. */
+  reopen(id: string, by: string): Incident {
+    const i = this.incidents.find((x) => x.id === id);
+    if (!i) throw new Refused("That incident does not exist.", 404);
+    if (i.state !== "dismissed") throw new Refused(i.state === "confirmed" ? "It was confirmed, not marked as a false alarm." : "This incident is already open.", 409);
+    i.history = [...(i.history ?? []), { at: i.decidedAt ?? i.at, by: i.decidedBy ?? "", what: "dismissed", ...(i.note ? { note: i.note } : {}) }, { at: this.now, by, what: "reopened" }];
+    i.state = "new"; i.assigned = [];
+    delete i.decidedBy; delete i.decidedAt; delete i.note; delete i.proposal; delete i.quietUntil;
+    this.quieted.delete(id);
+    this.hooks.log(by, "Incident opened again", { incident: id, class: i.class });
+    const old = this.duties.get(`V:${id}`);
+    /* Who had not left yet stays, and looks again. */
+    if (old) { old.releaseAt = Infinity; old.blindMs = 0; old.observedSince = old.crew.some((c) => this.known.get(c)?.job?.phase === "on") ? this.now : 0; i.assigned = [...old.crew]; if (old.crew.length) i.state = "verifying"; }
+    this.weigh(i);
+    if (!i.directionOnly) this.dutyFor(i);
+    this.saveIncident(i);
     return i;
   }
   /** What was confirmed stays in progress until a person says how it ended. It moves no drone. */
@@ -792,7 +835,8 @@ export class Bandada {
       else if (incident) {
         if (incident.state === "new") incident.state = "verifying";
         incident.assigned = [...d.crew];
-        this.describe(incident, { drone: k.spec.id, s: etaS });
+        incident.arrives = { drone: k.spec.id, at: Math.round(this.now + etaS * 1000) };
+        this.describe(incident);
         this.saveIncident(incident);
       }
       return true;
@@ -825,7 +869,7 @@ export class Bandada {
     d.crew = d.crew.filter((x) => x !== k.spec.id);
     if (d.kind === "patrol") this.tellTowers();
     const i = d.incident && this.incidents.find((x) => x.id === d.incident);
-    if (i) { i.assigned = [...d.crew]; if (!i.assigned.length) delete i.stayUntil; this.saveIncident(i); }
+    if (i) { i.assigned = [...d.crew]; if (!i.assigned.length) delete i.stayUntil; this.describe(i); this.saveIncident(i); }
   }
   private sendHome(k: Known, by = ENGINE): void {
     this.leaveDuty(k);
@@ -860,7 +904,7 @@ export class Bandada {
       else if (k.job?.phase === "called" && this.now - k.job.since > 5 * 60_000) this.sendHome(k);
       else if (k.job?.phase === "called" && this.arrived(k, d)) {
         k.job.phase = "on"; d.everOn = true; k.unseen = 0;
-        if (d.kind === "verify") d.observedSince ||= this.now;
+        if (d.kind === "verify") { d.observedSince ||= this.now; if (incident) { delete incident.arrives; this.describe(incident); this.saveIncident(incident); } }
         if (d.kind === "relay") this.hooks.log(k.spec.name, "Radio relay in place", { duty: d.label });
         const others = d.crew.filter((x) => x !== id && this.known.get(x)!.job?.phase === "on");
         for (const o of others) { this.handovers.push({ at: this.now, duty: d.id, from: o, to: id }); this.hooks.log(ENGINE, "Handover", { duty: d.label, from: this.name(o), to: this.name(id) }); this.sendHome(this.known.get(o)!); }
@@ -895,7 +939,7 @@ export class Bandada {
     for (const id of [...d.crew]) {
       const k = this.known.get(id)!;
       if (d.kind === "patrol" && k.job?.phase === "on" && k.state?.mode === "hold" && this.still(k) && this.now - k.job.since > 6000) {
-        if (this.routes.find((r) => r.id === d.routeId)?.everyMin) { if (k.unseen <= UNSEEN_MS) this.kept.round(d.routeId!, this.now); else this.hooks.log(k.spec.name, "Round flown without seeing", { patrol: d.label, seconds: k.unseen / 1000 }); d.dueAt = d.since + Math.ceil((this.now - d.since) / (this.every(d) * 60_000)) * this.every(d) * 60_000; this.sendHome(k); return; }
+        if (this.routes.find((r) => r.id === d.routeId)?.everyMin) { if (k.unseen <= UNSEEN_MS) this.kept.round(d.routeId!, this.now, this.routes.find((r) => r.id === d.routeId)!.everyMin); else this.hooks.log(k.spec.name, "Round flown without seeing", { patrol: d.label, seconds: k.unseen / 1000 }); d.dueAt = d.since + Math.ceil((this.now - d.since) / (this.every(d) * 60_000)) * this.every(d) * 60_000; this.sendHome(k); return; }
         if (this.now < k.retryAt || this.sendPiece(k, d)) continue;
         /* No free lines at its height. It tries again in a moment. If it stays like this it goes home, and another one takes another height. */
         k.retryAt = this.now + 5000;
@@ -1264,7 +1308,7 @@ export class Bandada {
     this.coverage.rebuild(this.outdoor());
     this.hooks.log(by, "Route removed", { route: id, name: r!.name });
   }
-  closeAll(by: string, note: string): void { for (const i of this.incidents) if (i.state === "new" || i.state === "verifying") this.decide(i.id, "dismissed", note, by); else if (i.inProgress) this.close(i.id, note, by); this.pausedUntil = 0; }
+  closeAll(by: string, note: string): void { for (const i of this.incidents) if (i.state === "new" || i.state === "verifying") this.decide(i.id, "dismissed", note, by, false); else if (i.inProgress) this.close(i.id, note, by); this.pausedUntil = 0; }
 
   /* ---- what Mirador sees ---- */
 
@@ -1307,9 +1351,12 @@ export class Bandada {
       const b = this.kept.behind(w.routeId, this.now), r = this.routes.find((x) => x.id === w.routeId)!;
       if (!b) return w;
       const min = (t: number) => Math.max(1, Math.floor((this.now - t) / 60_000)), why = this.shortOf(r);
+      const slips = this.kept.slips(w.routeId, this.now), most = Math.max(1, ...slips), worst = most < 60 ? `${most} min` : `${Math.floor(most / 60)} h${most % 60 ? ` ${most % 60} min` : ""}`;
+      /* It is over: say what happened, and not that something is wrong. */
+      if (!b.late) return { ...w, warning: { since: b.since, late: false, text: `${r.name}: ${r.everyMin ? (slips.length > 1 ? `${slips.length} rounds were late in the last hour, one of them by ${worst}.` : `One round was ${worst} late.`) : slips.length > 1 ? `${slips.length} gaps in the last hour, the longest of ${worst}.` : `Nobody was there for ${worst} in the last hour.`}` } };
       const what = r.everyMin
-        ? `${b.late ? `Rounds every ${r.everyMin} min cannot be kept now.` : `Not all the rounds of the last hour were kept.`} ${w.lastAt ? `Last round ${min(w.lastAt)} min ago.` : "No round yet."}`
-        : b.late && w.emptySince ? `Nobody watching for ${min(w.emptySince)} min.` : "It had gaps in the last hour.";
+        ? `Rounds every ${r.everyMin} min cannot be kept now. ${w.lastAt ? `Last round ${min(w.lastAt)} min ago.` : "No round yet."}`
+        : `Nobody watching for ${min(w.emptySince ?? b.since)} min.`;
       return { ...w, warning: { since: b.since, late: b.late, text: `${r.name}: ${what}${why ? ` ${why}` : ""}` } };
     });
   }

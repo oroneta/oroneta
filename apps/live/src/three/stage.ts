@@ -35,11 +35,15 @@ export class Stage {
   private readonly calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
   private readonly size: ResizeObserver; private readonly view: IntersectionObserver;
   onLabels: (l: Label[]) => void = () => {};
+  /** The browser took the graphics card away. This stage is over: whoever shows it builds another one. */
+  onLost: () => void = () => {};
+  private lost = (e: Event) => { e.preventDefault(); this.onLost(); };
 
   constructor(private readonly host: HTMLElement) {
     this.gl.toneMapping = THREE.ACESFilmicToneMapping;
     this.gl.toneMappingExposure = 1.25;
     this.gl.setPixelRatio(Math.min(2, devicePixelRatio || 1));
+    this.gl.domElement.addEventListener("webglcontextlost", this.lost);
     host.prepend(this.gl.domElement);
     const room = new THREE.PMREMGenerator(this.gl);
     this.scene.environment = room.fromScene(new RoomEnvironment(), 0.03).texture;
@@ -57,7 +61,7 @@ export class Stage {
     this.view = new IntersectionObserver(([e]) => { this.seen = !!e?.isIntersecting; }); this.view.observe(host);
     this.raf = requestAnimationFrame(this.frame);
   }
-  destroy() { cancelAnimationFrame(this.raf); this.size.disconnect(); this.view.disconnect(); this.look.dispose(); this.scene.environment?.dispose(); this.hold.clear(); this.gl.dispose(); this.gl.forceContextLoss(); this.gl.domElement.remove(); }
+  destroy() { this.gl.domElement.removeEventListener("webglcontextlost", this.lost); cancelAnimationFrame(this.raf); this.size.disconnect(); this.view.disconnect(); this.look.dispose(); this.scene.environment?.dispose(); this.hold.clear(); this.gl.dispose(); this.gl.forceContextLoss(); this.gl.domElement.remove(); }
   private fit() {
     const w = this.host.clientWidth, h = this.host.clientHeight;
     if (!w || !h) return;

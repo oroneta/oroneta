@@ -99,6 +99,12 @@ export interface Incident {
   closedBy?: string; closedAt?: number; outcome?: string;
   /** Confirmed, with a drone above: until when it stays. POST verify makes it five minutes from now. */
   stayUntil?: number;
+  /** The drone that is on its way, and when it should be there. Gone when it arrives. */
+  arrives?: { drone: string; at: number };
+  /** Marked as a false alarm: until when what was already seen here stays quiet. Fire and smoke, 2 minutes; the rest, 10. Another device, or one that is clearly surer, opens an incident before. */
+  quietUntil?: number;
+  /** Decisions that somebody took back. The one that counts is in decidedBy. */
+  history?: { at: number; by: string; what: "dismissed" | "reopened"; note?: string }[];
   /** What Oroneta would answer after the second look. A person decides. */
   proposal?: "confirm" | "dismiss";
   /** How far from `pos` it can be, in metres. Missing: not known. */
@@ -126,12 +132,12 @@ export interface PatrolWatch { routeId: string; kind: "continuous" | "rounds"; p
 export interface LogEntry { seq: number; at: number; actor: string; action: string; detail: Record<string, unknown>; prev: string; hash: string }
 export interface RadioHop { from: string; to: string; layer: "bandada" | "troncal"; at: number; ok: boolean; kind: "order" | "reply" | "status" | "alert" | "beacon" }
 export interface RadioStats { engine: "aris" | "model"; delivered: number; lost: number; p50Ms: number; p95Ms: number; airtimePct: { bandada: number; troncal: number } }
-export interface Snapshot { now: number; simulated: true; speed: number; windMs: number; site: Site; models: DroneModel[]; drones: Drone[]; vessels: Vessel[]; routes: Route[]; incidents: Incident[]; orders: Order[]; radio: RadioStats; coverage?: Coverage; events?: SimEvent[]; patrols?: PatrolWatch[] }
+export interface Snapshot { now: number; simulated: true; speed: number; windMs: number; site: Site; models: DroneModel[]; drones: Drone[]; vessels: Vessel[]; routes: Route[]; incidents: Incident[]; orders: Order[]; radio: RadioStats; coverage?: Coverage; events?: SimEvent[]; patrols?: PatrolWatch[]; /** Names of the people who may sign in, by email. */ staff?: Record<string, string>; /** Only in Oroneta Live. */ people?: { id: string; pos: LatLon }[] }
 
 /** WebSocket /api/live?ticket= (from POST /api/live-ticket). ?token= still works, but only at the site. First "snapshot", then changes. */
 export type Live =
   | { t: "snapshot"; data: Snapshot }
-  | { t: "tick"; now: number; drones: Drone[]; vessels: Vessel[]; radio: RadioStats; windMs: number; patrols?: PatrolWatch[] }
+  | { t: "tick"; now: number; drones: Drone[]; vessels: Vessel[]; radio: RadioStats; windMs: number; patrols?: PatrolWatch[]; /** Only in Oroneta Live: who is really there, seen or not. */ people?: { id: string; pos: LatLon }[] }
   | { t: "sentinels"; data: Sentinel[] } | { t: "nests"; data: Nest[] }
   | { t: "incident"; data: Incident } | { t: "order"; data: Order } | { t: "route"; data: Route }
   | { t: "hops"; data: RadioHop[] } | { t: "log"; data: LogEntry }
@@ -146,6 +152,7 @@ export interface Rehearsal { ok: boolean; perDrone: { drone: string; ok: boolean
  * GET  /api/health                        -> { ok, radio, remote }. remote: true through the door for people outside. Then the sign-in asks for a code
  * POST /api/session {email,password,code?} -> SignedIn, or 401 { error, code?: true }. From outside, code is needed: 6 digits, or a recovery code. One answer for everything that is wrong
  * GET  /api/session                       -> SessionInfo
+ * POST /api/session/renew {password, code?} -> { expires, leftMs }. The same session, from now. code: if that person has a second factor. 403 with the reason
  * POST /api/session/active                -> 204. From outside: somebody is using the panel. At most once a minute
  * DELETE /api/session                     -> 204. Sign out
  * POST /api/live-ticket                   -> { ticket }. For one connection, 10 s
@@ -173,13 +180,14 @@ export interface Rehearsal { ok: boolean; perDrone: { drone: string; ok: boolean
  * DELETE /api/routes/:id                  -> 204             (operator)
  * POST /api/incidents/:id/decision {state:"confirmed"|"dismissed", note?} -> Incident (operator)
  * POST /api/incidents/:id/close {note}    -> Incident        (operator) one line of 200 characters at most: what happened. 409 if it is not confirmed, or is closed already
+ * POST /api/incidents/:id/reopen          -> Incident        (operator) one that was marked as a false alarm is as new, and a drone goes to look. 409 if it is not
  * POST /api/incidents/:id/verify          -> Incident        (operator) sends the best drone to look
  * GET  /api/log?after=seq&limit=          -> LogEntry[]
  * GET  /api/log/verify                    -> { ok, entries, brokenAt? }
  * POST /api/sim {event: SimEvent}         -> 204             (operator)
  */
 export interface SignedIn { token: string; user: { email: string; name: string; role: Role }; expires: number; remote: boolean; /** From outside: minutes without use until it ends. */ idleMin?: number; /** A recovery code was used, and this many are left. */ recoveryLeft?: number; /** It was a one-time password: ask for a new one now. */ changePassword?: true }
-export interface SessionInfo { user: SignedIn["user"]; expires: number; remote: boolean; secondFactor: boolean; recoveryLeft: number; idleMin?: number; changePassword?: true }
+export interface SessionInfo { user: SignedIn["user"]; expires: number; /** How long it still lasts, for a computer whose clock is wrong. */ leftMs: number; remote: boolean; secondFactor: boolean; recoveryLeft: number; idleMin?: number; changePassword?: true }
 /** The one-time password is shown once, to the administrator, who gives it in person. */
 export interface OneTime { person: Person; oneTimePassword: string; hours: number }
 /** changePassword: has not used the one-time password yet. */

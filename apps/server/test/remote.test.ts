@@ -109,6 +109,25 @@ test("a session from outside ends without use, and after its hours. What the pan
   const again = (await signIn("viewer", next("viewer"))).json.token;
   try { for (let h = 0.4; h < 8; h += 0.4) { Date.now = () => T + h * 3600_000; await call("POST", "/api/session/active", { ip, token: again }); r.http.sweep(); } Date.now = () => T + 7.9 * 3600_000; assert.equal((await call("GET", "/api/snapshot", { ip, token: again })).status, 200); Date.now = () => T + 8.01 * 3600_000; assert.equal((await call("GET", "/api/snapshot", { ip, token: again })).status, 401); r.http.sweep(); assert.ok(log().some((e) => e.action === "Session ended" && e.detail.why === "time")); } finally { Date.now = real; }
 });
+test("a session goes on only when the person proves who they are again, with the second factor if they have it", async () => {
+  const real = Date.now, T = real(), ip = "10.77.0.2", renew = (o: O, body: unknown) => call("POST", "/api/session/renew", { ...o, body }), ends = async (o: O) => (await call("GET", "/api/session", o)).json.expires as number;
+  const on = await serve(settings()), plain = await site("admin", on), far = (await signIn("viewer", next("viewer"))).json.token, near = await site("viewer"), w = await ws(on.port, `/api/live?ticket=${(await call("POST", "/api/live-ticket", { token: plain, on })).json.ticket}`); assert.ok(typeof w === "object");
+  const first = await ends({ token: plain, on });
+  assert.equal((await renew({ on }, { password: pass.admin })).status, 401);
+  try {
+    Date.now = () => T + 50 * 60_000;
+    for (const x of [{}, { password: "" }]) assert.equal((await renew({ token: plain, on }, x)).status, 400);
+    const no = await renew({ token: plain, on }, { password: "wrong" }); assert.equal(no.status, 403); assert.equal(await ends({ token: plain, on }), first, "nothing changes it");
+    const yes = await renew({ token: plain, on }, { password: pass.admin }); assert.equal(yes.status, 200); assert.ok(yes.json.expires >= T + 109 * 60_000);
+    /* An account with a second factor needs it here too. */
+    assert.equal((await renew({ token: near }, { password: pass.viewer })).status, 403); assert.equal((await renew({ token: near }, { password: pass.viewer, code: "000000" })).status, 403);
+    assert.equal((await renew({ token: near }, { password: pass.viewer, code: next("viewer") })).status, 200);
+    Date.now = () => T + 61 * 60_000; on.http.sweep(); assert.equal((await call("GET", "/api/snapshot", { token: plain, on })).status, 200); assert.equal(w.ws.readyState, 1, "the live view goes on");
+    Date.now = () => T + 111 * 60_000; on.http.sweep(); assert.equal((await call("GET", "/api/snapshot", { token: plain, on })).status, 401); assert.equal(await w.closed, 4401);
+  } finally { Date.now = real; }
+  assert.equal((await renew({ ip, token: far }, { password: pass.viewer })).status, 403); assert.equal((await renew({ ip, token: far }, { password: pass.viewer, code: next("viewer") })).status, 200);
+  assert.ok(log(on).some((e) => e.action === "Session renewed" && e.actor === mail("admin"))); assert.ok(log(on).some((e) => e.action === "Session not renewed" && e.detail.why === "password")); await on.stop();
+});
 test("a lost phone: a recovery code works once, and an administrator at the site resets it", async () => {
   const code = recovery.operator[3]!, a = await signIn("operator", code.toLowerCase().replace("-", " ")); assert.equal(a.status, 200); assert.equal(a.json.recoveryLeft, 9); assert.equal((await signIn("operator", code)).status, 401);
   assert.ok(log().some((e) => e.action === "Signed in" && e.detail.recoveryCodesLeft === 9));

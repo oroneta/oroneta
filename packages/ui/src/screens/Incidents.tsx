@@ -6,24 +6,24 @@ import { ago, compass, confidence, degrees, metres, when } from "../lib/format";
 import { canCheck, isOpen, queue, statusOf, undecided } from "../lib/state";
 import { theMap } from "../map/MapView";
 import { go } from "../router";
-import { compose, focusOn, markOpened, nodeName, openCamera, placeOf, useCanAct, useIsOperator, useNow, useStore } from "../store";
+import { compose, focusOn, markOpened, nodeName, openCamera, placeOf, readOverruled, useCanAct, useIsOperator, useNow, useStore } from "../store";
 import { Empty, Pill } from "../ui/bits";
 import { Icon } from "../ui/Icon";
 import { Picture, useViews } from "../view/Picture";
-import { Decision, useRun } from "./Decide";
+import { Attending, Decision, useRun } from "./Decide";
 
 export function IncidentLine({ i, onOpen, current }: { i: Incident; onOpen(): void; current?: boolean }) {
   const now = useNow(), place = placeOf(i), s = statusOf(i);
   return (
     <button type="button" className={`line incident-line ${i.state}`} aria-current={current || undefined} onClick={onOpen}>
-      <span><strong>{t.alert[i.class]}</strong><small>{place ? `${place} · ` : ""}{ago(i.at, now)}</small></span><Pill tone={s.tone}>{s.text}</Pill>
+      <span><strong>{t.alert[i.class]}</strong><small><time>{when(i.at, now)}</time>{place ? ` · ${place}` : ""} · {ago(i.at, now)}</small></span><Pill tone={s.tone}>{s.text}</Pill>
     </button>
   );
 }
 
 export function IncidentCard({ id, onClose, wide }: { id: string; onClose?(): void; wide?: boolean }) {
   const i = useStore((s) => s.snap!.incidents.find((x) => x.id === id)), snap = useStore((s) => s.snap!), camera = useStore((s) => s.camera);
-  const operator = useIsOperator(), canAct = useCanAct(), now = useNow(), open = !!i && isOpen(i), views = useViews(open ? i : undefined);
+  const operator = useIsOperator(), canAct = useCanAct(), now = useNow(), open = !!i && isOpen(i), overruled = useStore((s) => s.overruled[id]), views = useViews(open ? i : undefined);
   const [picked, setPicked] = useState<string | null>(null), [busy, run] = useRun(), kept = useRef<string | null>(null);
   // Somebody has seen it: the alarm no longer has to stand on every screen.
   useEffect(() => { if (i) markOpened(id); }, [id, !!i]);
@@ -32,14 +32,17 @@ export function IncidentCard({ id, onClose, wide }: { id: string; onClose?(): vo
   const stay = views.find((v) => v.id === kept.current), best = stay && (stay.clear || !views[0]?.clear) ? stay : views[0], from = views.find((v) => v.id === picked) ?? best, place = placeOf(i), s = statusOf(i);
   kept.current = best?.id ?? null;
   const send = () => { useStore.setState({ focus: null, drones: [] }); compose({ op: "LOOK", ...(!i.directionOnly && { pos: i.pos }) }); go("operations"); };
+  const person = (by?: string) => (by ? nodeName(snap, by) : t.incident.person);
   const see = from ? () => openCamera({ kind: from.kind, id: from.id, incident: i.id }) : undefined;
   // As it happened: who saw it, in the order in which they did, and then what people decided.
   const story = [...i.sources.map((x) => ({ at: x.first ?? x.at, who: nodeName(snap, x.by), what: `${t.sensor[x.sensor]} · ${confidence(x.confidence)}`, more: x.first !== undefined && x.at - x.first > 1000 ? t.incident.first(when(x.first, now), when(x.at, now)) : "" })),
-    ...(i.decidedAt ? [{ at: i.decidedAt, who: t.incident.decidedBy(t.incidentState[i.state], i.decidedBy ?? t.incident.person), what: i.note ?? "", more: "" }] : []),
-    ...(i.closedAt ? [{ at: i.closedAt, who: t.incident.closedBy(i.closedBy ?? t.incident.person), what: i.outcome ?? "", more: "" }] : [])].sort((a, b) => a.at - b.at);
+    ...(i.history ?? []).map((h) => ({ at: h.at, who: h.what === "reopened" ? t.incident.reopenedBy(person(h.by)) : t.incident.decidedBy(t.incidentState.dismissed, person(h.by)), what: h.note ?? "", more: "" })),
+    ...(i.decidedAt ? [{ at: i.decidedAt, who: t.incident.decidedBy(t.incidentState[i.state], person(i.decidedBy)), what: i.note ?? "", more: "" }] : []),
+    ...(i.closedAt ? [{ at: i.closedAt, who: t.incident.closedBy(person(i.closedBy)), what: i.outcome ?? "", more: "" }] : [])].sort((a, b) => a.at - b.at);
   return (
     <section className={`card incident selected ${wide ? "wide" : ""}`} aria-label={t.alert[i.class]}>
-      <header><div><h2>{t.alert[i.class]}</h2><small>{place ? `${place} · ` : ""}{when(i.at, now)} · {ago(i.at, now)}</small></div>{onClose && <button type="button" className="icon-btn" aria-label={t.common.close} onClick={onClose}><Icon name="close" /></button>}</header>
+      <header><div><h2 tabIndex={-1}>{t.alert[i.class]}</h2><small>{place ? `${place} · ` : ""}{when(i.at, now)} · {ago(i.at, now)}</small></div>{onClose && <button type="button" className="icon-btn" aria-label={t.common.close} onClick={onClose}><Icon name="close" /></button>}</header>
+      {overruled && <div className="notice bad overruled" role="alert"><p><strong>{t.decide.differ(overruled.by, overruled.theirs, overruled.mine)}</strong></p><button type="button" onClick={() => readOverruled(id)}>{t.decide.read}</button></div>}
       <p className="status"><Pill tone={s.tone}>{s.text}</Pill><span>{t.incident.confidence(confidence(i.confidence))}</span></p>
       {i.outcome && <p><strong>{i.outcome}</strong></p>}
       <p>{i.noPicture ? i.summary.replace(i.noPicture, "").trim() : i.summary}</p>
@@ -51,7 +54,7 @@ export function IncidentCard({ id, onClose, wide }: { id: string; onClose?(): vo
         {views.length > 1 && <div className="tabs views" role="group" aria-label={t.incident.view}>{views.slice(0, 4).sort((a, b) => a.id.localeCompare(b.id)).map((v) => <button key={v.id} type="button" aria-pressed={v.id === from.id} onClick={() => setPicked(v.id)}>{nodeName(snap, v.id).replace("Centinela ", "")}</button>)}</div>}
       </>}
       {open && !from && !i.noPicture && <p className="quiet">{t.incident.noView}</p>}
-      {i.assigned.length > 0 && undecided(i) && <p>{t.incident.attending(i.assigned.map((d) => nodeName(snap, d)))}</p>}
+      {i.assigned.length > 0 && undecided(i) && <p><Attending i={i} /></p>}
       {undecided(i) && operator && (
         <div className="actions left">
           {canCheck(i) && <button type="button" className={i.proposal ? "" : "primary"} disabled={!canAct || busy} onClick={() => void run(() => api.verify(i.id), t.incident.looking)}>{t.incident.verify}</button>}

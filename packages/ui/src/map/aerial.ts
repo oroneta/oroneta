@@ -29,6 +29,8 @@ async function dim(url: string, p: Aerial["pictures"][number]): Promise<Sheet> {
   g.fillStyle = "filter" in g ? "rgba(12,11,20,.16)" : "rgba(12,11,20,.46)"; g.fillRect(0, 0, c.width, c.height);
   return { image: c, w: c.width, h: c.height, ...p.corners, minK: p.minK ?? 0 };
 }
+/** The graphics card was lost, and with it what was painted in advance: it is painted again when it is needed. */
+export const forgetSheets = () => sheets.clear();
 /** The pictures for this zoom that are ready. `ready` is called when another one arrives. */
 export function sheetsFor(site: string, k: number, have: Map<string, Sheet>, ready: () => void): Sheet[] {
   if (known?.about.site !== site) return [];

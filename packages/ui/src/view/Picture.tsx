@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "re
 import { t } from "../i18n";
 import { Icon } from "../ui/Icon";
 import { confidence } from "../lib/format";
+import { theMap } from "../map/MapView";
 import { useStore } from "../store";
 import type { Incident } from "@oroneta/contract";
 import { toXY } from "../lib/geo";
@@ -20,7 +21,12 @@ const drawable = () => (can ??= (() => {
 
 let shared: Promise<Eye> | null = null;
 /** The 3D code is large, so it loads the first time a picture is opened. */
-const eye = () => (shared ??= (drawable() ? import("./eye").then((m) => new m.Eye()) : Promise.reject(new Error("no graphics card"))).catch((e) => { shared = null; throw e; }));
+const eye = () => (shared ??= (drawable() ? import("./eye").then((m) => { const x = new m.Eye(); x.onLost = () => { shared = null; losses.forEach((f) => f()); theMap.current?.paintAgain(); }; worked = true; return x; }) : Promise.reject(new Error("no graphics card"))).catch((e) => { shared = null; throw e; }));
+/** Pictures that are on screen when the browser takes the graphics card away: other programs need it too, and it comes back. */
+const losses = new Set<() => void>();
+let worked = false;
+/** The browser can refuse for a minute or two. Each time it waits a little longer. */
+export const againIn = (round: number) => Math.min(20_000, 1500 * 1.6 ** round);
 
 const poseOf = (kind: "drone" | "sentinel", id: string): Pose | null => {
   const s = useStore.getState().snap;
@@ -61,14 +67,16 @@ interface Props {
 export function Picture({ kind, id, incident, follow, drag, fps = 30, onView, children }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const [seen, setSeen] = useState<Seen | null>(null);
-  const [state, setState] = useState<"loading" | "ok" | "failed">("loading");
+  const [state, setState] = useState<"loading" | "ok" | "failed" | "lost">("loading"), [round, setRound] = useState(0);
   const e = useRef<Eye | null>(null);
   const cb = useRef(onView);
   useEffect(() => { cb.current = onView; });
 
   useEffect(() => {
     const el = host.current!;
-    let off = () => {}, dead = false;
+    let off = () => {}, dead = false, again = 0;
+    const lost = () => { if (dead) return; off(); e.current = null; setSeen(null); setState("lost"); clearTimeout(again); again = window.setTimeout(() => setRound((n) => n + 1), againIn(round)); };
+    losses.add(lost);
     eye().then((x) => {
       if (dead) return;
       e.current = x;
@@ -84,9 +92,10 @@ export function Picture({ kind, id, incident, follow, drag, fps = 30, onView, ch
       off = useStore.subscribe((s, o) => { if (s.snap !== o.snap) { put(); if (follow) aim(); } });
       x.attach(el, (v) => { setSeen(v); cb.current?.(v); }, fps);
       setState("ok");
-    }).catch(() => { if (!dead) setState("failed"); });
-    return () => { dead = true; off(); e.current?.detach(el); };
-  }, [kind, id, incident, follow, fps]);
+    // After a picture that did work, one that does not open is only a matter of time.
+    }).catch(() => { if (!dead) { if (worked) lost(); else setState("failed"); } });
+    return () => { dead = true; losses.delete(lost); clearTimeout(again); off(); e.current?.detach(el); };
+  }, [kind, id, incident, follow, fps, round]);
 
   const from = useRef<{ x: number; y: number; id: number } | null>(null);
   const turnBy = (dx: number, dy: number) => { const x = e.current; if (x) { x.yaw += dx; x.pitch += dy; } };
@@ -112,6 +121,7 @@ export function Picture({ kind, id, incident, follow, drag, fps = 30, onView, ch
         const f = k[ev.key]; if (f) { ev.preventDefault(); f(); }
       } : undefined}>
       {state === "loading" && <p className="picture-note">{t.camera.preparing}</p>}
+      {state === "lost" && <p className="picture-note" role="status">{t.camera.broken}</p>}
       {state === "failed" && <p className="picture-note">{can === false ? t.camera.noCard : t.camera.failed}</p>}
       {blind && <p className="blind"><Icon name="alert" size={22} />{blind}</p>}
       {!blind && seen?.boxes.map((b) => (
@@ -124,7 +134,7 @@ export function Picture({ kind, id, incident, follow, drag, fps = 30, onView, ch
           {a.turn < 0 && <span className="flip"><Icon name="arrow" size={14} /></span>}{t.alert[a.incident.class]}{a.turn >= 0 && <Icon name="arrow" size={14} />}
         </button>
       ))}
-      {state !== "failed" && <span className="sim-label">{t.camera.simulated}</span>}
+      {(state === "loading" || state === "ok") && <span className="sim-label">{t.camera.simulated}</span>}
       {children}
     </div>
   );

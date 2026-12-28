@@ -40,6 +40,10 @@ The map, the panels, the 360 view and the styles are in `packages/ui`, because O
 
 **A decision can be undone for 5 seconds.** It is sent after that, not before. If the page closes, the connection drops or the server does not answer, the panel says that it was not sent, on the incident and in a notice, also when it is opened again.
 
+**A false alarm can be taken back.** The card of a dismissed incident has "Open again", for whoever may decide. The black box keeps who opened it and when. If two people decide different things, the difference stays on the card until it is read.
+
+**The end of a session is said before it comes**, at 15 and at 5 minutes. "Stay signed in" asks for the password, and for the second factor if the account has one. Everything stays where it was. If the session ends, the sign-in says why.
+
 Press `?` for the keyboard shortcuts.
 
 ## Good to know

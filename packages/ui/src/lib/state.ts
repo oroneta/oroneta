@@ -10,7 +10,7 @@ export function applyLive(s: Snapshot | null, m: Live): Snapshot | null {
   if (m.t === "snapshot") return m.data;
   if (!s) return s;
   switch (m.t) {
-    case "tick": return { ...s, now: m.now, drones: m.drones, vessels: m.vessels, radio: m.radio, windMs: m.windMs, ...(m.patrols && { patrols: m.patrols }) };
+    case "tick": return { ...s, now: m.now, drones: m.drones, vessels: m.vessels, radio: m.radio, windMs: m.windMs, ...(m.patrols && { patrols: m.patrols }), ...(m.people && { people: m.people }) };
     case "sentinels": return { ...s, site: { ...s.site, sentinels: m.data } };
     case "nests": return { ...s, site: { ...s.site, nests: m.data } };
     case "incident": return { ...s, incidents: upsert(s.incidents, m.data) };
@@ -51,8 +51,8 @@ const FIRST_MIN = 20;
 /** How well a patrol was really kept, in words. */
 export function kept(w: PatrolWatch, now: number): { text: string; more?: string; low: boolean; /** The reason, from the server. */ why?: string } {
   const said = counted(w, now);
-  // The text starts with the name of the patrol, and here the name is already above it.
-  return w.warning ? { text: said.text, ...(w.kind === "rounds" && said.more && { more: said.more }), low: said.low || w.warning.late, why: w.warning.text.replace(/^[^:]+: /, "") } : said;
+  // The text starts with the name of the patrol, and here the name is already above it. What is over is told in grey: amber is for what is wrong now.
+  return w.warning ? { text: said.text, ...(w.kind === "rounds" && said.more && { more: said.more }), low: w.warning.late, why: w.warning.text.replace(/^[^:]+: /, "") } : said;
 }
 function counted(w: PatrolWatch, now: number): { text: string; more?: string; low: boolean } {
   const p = t.patrol, low = w.windowMin > 0 && w.pct < KEPT_PCT, first = w.windowMin < FIRST_MIN;

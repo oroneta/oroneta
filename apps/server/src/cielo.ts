@@ -335,15 +335,17 @@ export class Cielo implements Field {
       if (on) for (const u of t.buffer.splice(0)) this.after(SITE_NET_MS + this.rng.range(0, 1500), () => this.events.uplink(u));
     }
   }
-  trigger(e: SimEvent): void {
+  /** For Oroneta Live: what is out there, seen or not. */
+  people(): { id: string; pos: [number, number] }[] { return this.things.filter((t) => t.kind === "person" && t.until > this.now).map((t) => ({ id: `${t.id}`, pos: this.world.frame.toLatLon(t.at) })); }
+  trigger(e: SimEvent, soon = false): void {
     const minutes = (m: number) => this.on.set(e, this.now + m * 60_000);
     switch (e) {
       case "intruder": {
-        const way = this.rng.pick<P[]>([
+        const ways: P[][] = [
           [{ x: -505, y: 585 }, { x: -370, y: 580 }, { x: -300, y: 528 }],
           [{ x: 418, y: 590 }, { x: 350, y: 527 }, { x: 215, y: 528 }],
           [{ x: 240, y: -555 }, { x: 170, y: -545 }, { x: 60, y: -530 }],
-        ]);
+        ], way = soon ? ways[2]! : this.rng.pick(ways);
         this.put("person", way[0]!, 30, way.slice(1), 1.1); minutes(30); break;
       }
       case "fire": this.put("fire", this.rng.pick([{ x: -175, y: 403 }, { x: 85, y: 480 }, { x: -950, y: -490 }, { x: 215, y: 403 }]), 30); minutes(30); break;

@@ -89,3 +89,10 @@ main{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-
 .three h3{font-size:17px;font-weight:500;color:var(--text);margin:16px 16px 6px}.three p{margin:0 16px;color:var(--text-2);flex:1}.three small{margin:12px 16px 16px}
 @media (max-width:759px){.chapter{padding:44px 16px 32px}.hero{margin:-44px -16px 12px}.hero img{height:300px}.hero figcaption{left:16px;right:16px;bottom:18px}.hero h2{letter-spacing:.2em}.hero h2 strong{letter-spacing:.08em}}
 @media (max-width:759px){.three{grid-template-columns:minmax(0,1fr)}}
+
+/* Who this is, on a phone too. */
+.top-brand{display:none}.pitch .use{color:var(--text)}
+/* The bytes are for who wants them. A wide window shows them at once. */
+.letter summary{cursor:pointer;color:var(--violet-text);font-weight:500;padding:12px 0;min-height:44px}.letter summary:focus-visible{outline:2px solid var(--violet-text)}
+@media (min-width:760px){.letter summary{display:none}}
+@media (max-width:759px){.top-brand{display:flex;align-items:center;gap:8px;color:inherit;text-decoration:none;min-height:44px;flex:none}.top-brand strong{font-size:15px;font-weight:500}.live .topbar .crumb h1{display:none}.pitch .use{display:block;margin:2px 0}}

@@ -3,7 +3,7 @@ import type { Incident } from "@oroneta/contract";
 import { t } from "./i18n";
 import { api, ApiError } from "./lib/api";
 import { applyLive, undecided } from "./lib/state";
-import { placeOf, toast, useStore } from "./store";
+import { nodeName, placeOf, toast, useStore } from "./store";
 
 export const UNDO_MS = 5000;
 /** A timer that fires much later than this was asleep with the computer. The place may be very different by then: the person decides again. */
@@ -32,6 +32,14 @@ function unsent(p: Pending, why: string) {
   toast(`${t.decide.notSent(i ? nameOf(i) : p.incident)} ${why}`, "bad");
 }
 
+/** Somebody else was first. The same decision needs no more than a word. A different one stays until it is read: this person believed the contrary. */
+function other(p: Pending, i: Incident) {
+  const s = get().snap, by = i.decidedBy ? (s ? nodeName(s, i.decidedBy) : i.decidedBy) : t.incident.person, theirs = i.state === "dismissed" ? "dismissed" : "confirmed";
+  if (theirs === p.state) return toast(t.decide.same[theirs](by, nameOf(i)), "info");
+  set((x) => ({ overruled: { ...x.overruled, [i.id]: { mine: p.state, theirs, by } } }));
+  toast(`${nameOf(i)}. ${t.decide.differ(by, theirs, p.state)}`, "bad", i.id, `other:${i.id}`);
+}
+
 export function decideSoon(incident: string, state: Verdict, note = "") {
   if (get().pending[incident] || get().conn !== "live") return;
   const until = Date.now() + UNDO_MS;
@@ -57,7 +65,7 @@ async function send(id: string, until: number) {
     drop(id);
     const status = e instanceof ApiError ? e.status : -1;
     // Somebody else was first: it is decided, and the server says by whom.
-    if (status === 409) toast((e as Error).message, "info"); else unsent(p, status === 0 ? t.decide.noAnswer : (e as Error).message);
+    if (status === 409) { const i = incidentOf(id); if (i && !undecided(i)) other(p, i); else toast((e as Error).message, "info"); } else unsent(p, status === 0 ? t.decide.noAnswer : (e as Error).message);
   }
 }
 
@@ -84,6 +92,6 @@ useStore.subscribe((s, o) => {
   if (!s.user && o.user) { for (const p of waiting) if (!s.pending[p.incident]) { const i = o.snap?.incidents.find((x) => x.id === p.incident); toast(`${t.decide.notSent(i ? nameOf(i) : p.incident)} ${t.decide.left}`, "bad"); } return; }
   if (s.conn === "lost" && o.conn !== "lost") { for (const p of waiting) { drop(p.incident); unsent(p, t.decide.lost); } return; }
   // Another person decided in those seconds.
-  if (s.snap && s.snap !== o.snap) for (const p of waiting) { const i = s.snap.incidents.find((x) => x.id === p.incident); if (i && !undecided(i) && s.pending[p.incident]) { drop(p.incident); toast(t.decide.other(i.decidedBy ?? t.incident.person, nameOf(i)), "info"); } }
+  if (s.snap && s.snap !== o.snap) for (const p of waiting) { const i = s.snap.incidents.find((x) => x.id === p.incident); if (i && !undecided(i) && s.pending[p.incident]) { drop(p.incident); other(p, i); } }
 });
 if (typeof addEventListener === "function") addEventListener("beforeunload", (e) => { if (Object.keys(get().pending).length) e.preventDefault(); });

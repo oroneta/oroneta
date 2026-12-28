@@ -4,7 +4,7 @@ import { toXY, turn, type XY } from "../lib/geo";
 import { thingsOf } from "../map/aerial";
 import { openEdges } from "../lib/site";
 import { isOpen } from "../lib/state";
-import { BODY, containers, crane, droneMesh, fog, ground, mark, SEA_Y, sea, sky, stack, SUN, tower, vessel, Walls, yard, type Boxes } from "./scenery";
+import { BODY, containers, crane, droneMesh, fog, forgetPaint, ground, mark, SEA_Y, sea, sky, stack, SUN, tower, vessel, Walls, yard, type Boxes } from "./scenery";
 
 /** Where the camera is. fixed: a forward camera that cannot be turned. */
 export interface Pose { pos: LatLon; alt: number; heading: number; fixed: boolean; self: string }
@@ -41,15 +41,19 @@ export class Eye {
   /** Relative to the nose of the drone, or to north on a tower. Degrees. */
   yaw = 0; pitch = -12; fov = 70;
 
+  /** The browser took the graphics card away. This picture is over: whoever shows it opens another one. */
+  onLost: (() => void) | null = null;
   constructor() {
     this.gl = new THREE.WebGLRenderer({ antialias: true, powerPreference: "low-power" });
     this.gl.toneMapping = THREE.LinearToneMapping;
     this.canvas = this.gl.domElement;
+    this.canvas.addEventListener("webglcontextlost", this.lost);
     this.scene.fog = fog();
     const sun = new THREE.DirectionalLight(0xfff0da, 2.5);
     sun.position.copy(SUN);
     this.scene.add(new THREE.HemisphereLight(0xc9d9e8, 0x6f675c, 1.75), sun, sky(), this.solid, this.moving);
   }
+  private lost = (e: Event) => { e.preventDefault(); cancelAnimationFrame(this.raf); this.canvas.removeEventListener("webglcontextlost", this.lost); this.canvas.remove(); this.host = null; this.gl.dispose(); forgetPaint(); this.onLost?.(); };
   attach(host: HTMLElement, onSeen: ((s: Seen) => void) | null, fps = 30) {
     this.host = host; this.onSeen = onSeen; this.fps = fps; this.frames = 0;
     host.prepend(this.canvas);

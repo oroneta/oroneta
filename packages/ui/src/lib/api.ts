@@ -52,6 +52,8 @@ export const api = {
   signIn: (email: string, password: string, code?: string) => call<SignedIn>("POST", "/session", { email, password, ...(code && { code }) }),
   session: () => call<SessionInfo>("GET", "/session"),
   signOut: () => call<void>("DELETE", "/session"),
+  /** The same session, from now: only with the password, and the code if this person has a second factor. */
+  renew: (password: string, code?: string) => call<{ expires: number; leftMs: number }>("POST", "/session/renew", { password, ...(code && { code }) }),
   active: () => call<void>("POST", "/session/active", {}),
   password: (old: string, password: string) => call<void>("POST", "/session/password", { old, password }),
   ticket: () => call<{ ticket: string }>("POST", "/live-ticket", {}),
@@ -76,6 +78,7 @@ export const api = {
   removeRoute: (id: string) => call<void>("DELETE", `/routes/${encodeURIComponent(id)}`),
   decide: (id: string, state: "confirmed" | "dismissed", note?: string) => call<Incident>("POST", `/incidents/${encodeURIComponent(id)}/decision`, { state, ...(note && { note }) }),
   close: (id: string, note: string) => call<Incident>("POST", `/incidents/${encodeURIComponent(id)}/close`, { note }),
+  reopen: (id: string) => call<Incident>("POST", `/incidents/${encodeURIComponent(id)}/reopen`, {}),
   verify: (id: string) => call<Incident>("POST", `/incidents/${encodeURIComponent(id)}/verify`, {}),
   log: (after: number, limit: number) => call<LogEntry[]>("GET", `/log?after=${after}&limit=${limit}`),
   verifyLog: () => call<{ ok: boolean; entries: number; brokenAt?: number }>("GET", "/log/verify"),

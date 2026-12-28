@@ -1,5 +1,5 @@
 import { latency, nodeName, useStore } from "@oroneta/ui";
-import { useMemo, useState } from "react";
+import { useMemo, useState, useSyncExternalStore } from "react";
 import { goTo } from "../App";
 import { useLive } from "../client";
 import { dissect, orderFields, type Field } from "../radio/dissect";
@@ -20,7 +20,10 @@ function Fields({ fields, on, pick, caption }: { fields: Field[]; on: number | n
   );
 }
 
+const WIDE = "(min-width:760px)";
+const useWide = () => useSyncExternalStore((f) => { const m = matchMedia(WIDE); m.addEventListener("change", f); return () => m.removeEventListener("change", f); }, () => matchMedia(WIDE).matches);
 export function OneOrder() {
+  const wide = useWide();
   const { letters, replies, kept } = useLive(), snap = useStore((s) => s.snap);
   const l = letters.find((x) => x.orderId === kept) ?? letters.find((x) => x.mine) ?? letters[0];
   const [a, setA] = useState<number | null>(null), [b, setB] = useState<number | null>(null);
@@ -37,14 +40,18 @@ export function OneOrder() {
           <div className="card letter">
             <header className="wrap"><div><h2>{inside[2]!.value.split(", ")[1]} for {name(l.to)}</h2><small>From {name(l.from)} · {l.raw.length} bytes · {l.end - l.start} ms on the air, on the {l.layer === "bandada" ? "868.3 MHz" : "869.5 MHz"} radio{l.mine ? " · yours" : " · given by Oroneta itself"}</small></div>
               <label className="which">Order<select value={l.orderId} onChange={(e) => useLive.setState({ kept: Number(e.target.value) })}>{letters.map((x) => <option key={x.orderId} value={x.orderId}>{x.mine ? "Yours" : "Oroneta’s"} · {orderFields(x.plain!)?.[2]?.value.split(", ")[1]} · {name(x.to)}</option>)}</select></label></header>
+            <details open={wide}><summary>See the bytes</summary>
             <h3>What flies: an ARIS chunk</h3>
             <Bytes bytes={l.raw} fields={chunk.fields} on={a} pick={setA} label={`The ${l.raw.length} bytes of the chunk. The table below explains each field.`} />
             <Fields fields={chunk.fields} on={a} pick={setA} caption="Fields of the ARIS chunk" />
+            </details>
           </div>
           <div className="card letter">
+            <details open={wide}><summary>See what is inside, once opened</summary>
             <h3>What is inside, once opened with the key of the network: a Trino order</h3>
             <Bytes bytes={l.plain!} fields={inside} on={b} pick={setB} label={`The ${l.plain!.length} bytes of the message, opened. The table below explains each field.`} />
             <Fields fields={inside} on={b} pick={setB} caption="Fields of the Trino order" />
+            </details>
             <p className="quiet">{reply ? `The answer came back ${latency(Math.max(0, reply.end - l.start))} after the order went out: ${["accepted", "finished", "expired", "repeated", "outside limits", "not enough battery", "not supported", "no clock", "malformed", "route missing"][reply.plain![9]!] ?? "?"}.` : "The answer has not come back yet."} The type is in the range that ARIS keeps for experiments. A product on sale needs its own.</p>
           </div>
           <p className="actions left"><button type="button" className="primary" onClick={() => goTo("port")}>Give an order of your own</button></p>

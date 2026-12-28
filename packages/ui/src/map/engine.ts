@@ -37,8 +37,8 @@ export interface Events {
 }
 
 import { beam, outline } from "../lib/ship";
-import { sheetsFor, type Sheet } from "./aerial";
-import { AIR, shipPicture } from "./ships";
+import { forgetSheets, sheetsFor, type Sheet } from "./aerial";
+import { AIR, forgetShips, shipPicture } from "./ships";
 const C = {
   photoSea: "#0e191f",
   sea: "#262629", land: "#0a0a0c", parcel: "#1b1b1f", building: "#000000", edge: "#34343b", label: "#d3d9e4",
@@ -102,9 +102,12 @@ export class PortMap {
     b.addEventListener("pointercancel", this.pointerUp);
     b.addEventListener("pointerleave", () => this.setHover(null));
     b.addEventListener("wheel", this.wheel, { passive: false });
+    a.addEventListener("contextrestored", () => this.paintAgain());
     this.resize();
     this.raf = requestAnimationFrame(this.frame);
   }
+  /** When the browser loses the graphics card, the pictures painted in advance are left black. */
+  paintAgain() { forgetSheets(); forgetShips(); this.sheets.clear(); this.groundDirty = true; }
   destroy() { cancelAnimationFrame(this.raf); this.watch.disconnect(); }
   setEvents(e: Events) { this.on = e; }
 
@@ -288,9 +291,16 @@ export class PortMap {
       const t = this.calm.matches ? 1 : Math.min(1, (now - this.tickAt) / this.tickMs);
       s.x = s.fx + (s.tx - s.fx) * t; s.y = s.fy + (s.ty - s.fy) * t; s.h = s.fh + turn(s.fh, s.th) * t;
     }
-    if (this.groundDirty) { this.groundDirty = false; this.drawGround(); }
+    if (this.groundDirty) { this.groundDirty = false; this.safe(this.ground, () => this.drawGround()); }
     this.drawTop(now);
   };
+  /** Each thing by itself: a name, a line or a picture that fails never takes a drone, a tower or an incident with it. */
+  private told = false;
+  private safe(g: CanvasRenderingContext2D, draw: () => void) {
+    g.save();
+    try { draw(); } catch (e) { if (!this.told) { this.told = true; console.error(e); } }
+    g.restore();
+  }
   private trace(g: CanvasRenderingContext2D, pts: LatLon[], close = true) {
     g.beginPath();
     pts.forEach((p, i) => { const q = this.at(p); if (i) g.lineTo(q.x, q.y); else g.moveTo(q.x, q.y); });
@@ -413,7 +423,7 @@ export class PortMap {
   /** Space the towers and their names use, so other names stay out of it. */
   private names: Rect[] = [];
   /** On a small screen the whole port leaves no room for names. They appear when you zoom in, and what is selected keeps its own. */
-  private get tight() { return this.size.w < 600 && this.cam.k <= 0.22; }
+  private get tight() { return (this.size.w < 600 || this.size.h < 520) && this.cam.k <= 0.22; }
   private towerLabels(): Rect[] {
     if (this.cam.k <= 0.22) return [];
     return this.view!.snap.site.sentinels.flatMap((s): Rect[] => { const q = this.at(s.pos), w = (s.name.length - 8) * 3.7; return [[q.x - w, q.y + 11, q.x + w, q.y + (s.online && !s.internet ? 41 : 28)], [q.x - 12, q.y - 12, q.x + 12, q.y + 12]]; });
@@ -421,7 +431,7 @@ export class PortMap {
   /** Where the name of each zone was, so that it moves only when a drone comes over it. */
   private nameAt = new Map<string, number>();
   private zoneLabels(g: CanvasRenderingContext2D) {
-    const over = this.view!.snap.drones.flatMap((d): Rect[] => { const s = this.shown.get(d.id); if (!s) return []; const p = project(s, this.cam, this.size), r = DRONE_GLYPH[d.model].px / 2 + 2; return [[p.x - r, p.y - r, p.x + r, p.y + r]]; }).concat(this.view!.snap.incidents.filter(isOpen).map((i): Rect => { const p = this.mark(i); return [p.x - 14, p.y - 14, p.x + 14, p.y + 32]; }), this.view!.snap.site.nests.map((n): Rect => { const p = this.at(n.pos); return [p.x - 10, p.y - 9, p.x + 10, p.y + 9]; }));
+    const over = this.view!.snap.drones.flatMap((d): Rect[] => { const s = this.shown.get(d.id); if (!s) return []; const p = project(s, this.cam, this.size), r = DRONE_GLYPH[d.model].px / 2 + 2; return [[p.x - r, p.y - r, p.x + r, p.y + r]]; }).concat(this.view!.snap.incidents.filter(isOpen).map((i): Rect => { const p = this.mark(i), w = Math.max(14, words.alert[i.class].length * 3.8 + 4); return [p.x - w, p.y - 14, p.x + w, p.y + 34]; }), this.view!.snap.site.nests.map((n): Rect => { const p = this.at(n.pos); return [p.x - 10, p.y - 9, p.x + 10, p.y + 9]; }));
     const taken = this.towerLabels(), towers = taken.length, rank = { land: 9, water: 1, restricted: 2, no_fly: 2, building: 3, geofence: 9 };
     g.font = `700 12px ${FONT}`;
     for (const z of [...this.view!.snap.site.zones].sort((a, b) => rank[a.kind] - rank[b.kind])) {
@@ -433,8 +443,10 @@ export class PortMap {
       if (this.tight && (span < w * 1.2 || z.kind === "water")) continue;
       const top = Math.min(...q.map((p) => p.y)), low = Math.max(...q.map((p) => p.y)), high = low - top;
       // In the middle, or higher or lower in the same zone. Beside the edge when the zone is too thin. A little to one side when nothing else is free.
-      const at = [0, 26, -26].flatMap((dx) => [c.y, ...(high > 70 ? [top + 14, low - 14, c.y - 22, c.y + 22] : [c.y - 20, c.y + 20, top - 12, low + 12, c.y - 32, c.y + 32])].map((y) => ({ x: c.x + dx, y }))), boxOf = (p: XY): Rect => [p.x - w / 2, p.y - 9, p.x + w / 2, p.y + 9];
-      const was = this.nameAt.get(z.id) ?? 0, can = (n: number) => clear(boxOf(at[n]!), taken);
+      const inside = (y: number) => Math.max(top + 14, Math.min(low - 14, y)), side = Math.max(26, Math.min(w, (span - w) / 2));
+      const at = [0, 26, -26, side, -side].flatMap((dx) => (high > 70 ? [c.y, inside(c.y - 22), inside(c.y + 22), inside(c.y - 48), inside(c.y + 48), top + 14, low - 14] : [c.y, c.y - 20, c.y + 20, top - 12, low + 12, c.y - 32, c.y + 32]).map((y) => ({ x: c.x + dx, y }))), boxOf = (p: XY): Rect => [p.x - w / 2, p.y - 9, p.x + w / 2, p.y + 9];
+      // The zone may have fewer places now than when its place was remembered.
+      const kept = this.nameAt.get(z.id) ?? 0, was = kept < at.length ? kept : 0, can = (n: number) => clear(boxOf(at[n]!), taken);
       const spot = [was, ...at.keys()].find((n) => can(n) && clear(boxOf(at[n]!), over)) ?? [was, ...at.keys()].find(can);
       if (spot === undefined) continue;
       this.nameAt.set(z.id, spot);
@@ -458,7 +470,7 @@ export class PortMap {
       return n ? this.at(n.pos) : null;
     };
 
-    if (v.layers.links) {
+    if (v.layers.links) this.safe(g, () => {
       g.lineWidth = 1;
       const done = new Set<string>();
       for (const a of s.site.sentinels) for (const id of a.neighbours) {
@@ -476,8 +488,8 @@ export class PortMap {
         if (p && q) { g.strokeStyle = C.violetLight; g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(q.x, q.y); g.stroke(); }
       }
       g.setLineDash([]);
-    }
-    if (v.layers.routes || v.onlyRoute) for (const r of s.routes) {
+    });
+    if (v.layers.routes || v.onlyRoute) this.safe(g, () => { for (const r of s.routes) {
       const hot = v.onlyRoute === r.id || r.drones.some((d) => chosen.has(d));
       if (v.onlyRoute && !hot) continue;
       if (v.draft && !v.onlyRoute) continue;
@@ -491,30 +503,32 @@ export class PortMap {
       g.strokeStyle = hot ? C.amber : "rgba(255,181,71,.6)"; g.lineWidth = hot ? 3 : 2; g.setLineDash([7, 6]);
       for (const x of dark) { this.trace(g, x.line, false); g.stroke(); }
       g.setLineDash([]);
-    }
-    if (v.layers.vessels) for (const b of s.vessels) this.vessel(g, b, this.isFocus("vessel", b.id), v.layers.labels);
-    for (const n of s.site.nests) {
+    } });
+    if (v.layers.vessels) for (const b of s.vessels) this.safe(g, () => this.vessel(g, b, this.isFocus("vessel", b.id), v.layers.labels));
+    this.safe(g, () => { for (const n of s.site.nests) {
       const q = this.at(n.pos), r = { S: 6, M: 7.5, L: 9 }[n.size];
       g.fillStyle = "#151419"; g.strokeStyle = this.isFocus("nest", n.id) ? C.violetLight : n.online ? "#8b93a3" : C.red; g.lineWidth = 1.3;
       g.beginPath(); g.roundRect(q.x - r, q.y - r, 2 * r, 2 * r, 2); g.fill(); g.stroke();
       if (this.cam.k > 1.4 && v.layers.labels) this.text(g, n.name, q.x, q.y + r + 10, { size: 12, color: C.label });
-    }
+    } });
 
-    if (v.layers.labels) this.zoneLabels(g); else this.names = [];
-    this.rehearsed(g, v);
-    for (const x of s.site.sentinels) this.sentinel(g, x.id, x.online, this.at(x.pos));
-    this.drawLegs(g, now, pos, v, base);
-    if (this.plays.length) this.drawBursts(g, now, pos, base);
+    this.names = [];
+    if (v.layers.labels) this.safe(g, () => this.zoneLabels(g));
+    this.safe(g, () => this.rehearsed(g, v));
+    for (const x of s.site.sentinels) this.safe(g, () => this.sentinel(g, x.id, x.online, this.at(x.pos)));
+    this.safe(g, () => this.drawLegs(g, now, pos, v, base));
+    if (this.plays.length) this.safe(g, () => this.drawBursts(g, now, pos, base));
+    if (s.people?.length) this.safe(g, () => { for (const x of s.people!) this.person(g, this.at(x.pos)); });
 
     const sorted = [...s.drones].sort((a, b) => Number(chosen.has(a.id)) - Number(chosen.has(b.id)));
-    for (const d of sorted) this.drone(g, d, chosen.has(d.id), v, base);
+    for (const d of sorted) this.safe(g, () => this.drone(g, d, chosen.has(d.id), v, base));
     g.globalAlpha = base;
-    for (const x of s.site.sentinels) this.sentinelName(g, x.id, x.online, x.internet, this.at(x.pos), x.name, v);
-    for (const i of s.incidents) if (isOpen(i) || this.isFocus("incident", i.id)) this.incident(g, i, now, still);
-    if (v.layers.labels) this.droneLabels(g, sorted, chosen);
-    if (v.draft) this.draft(g, v.draft, v.draftLoop);
-    if (v.step) this.steps(g, v);
-    if (v.pin) this.pin(g, v);
+    for (const x of s.site.sentinels) this.safe(g, () => this.sentinelName(g, x.id, x.online, x.internet, this.at(x.pos), x.name, v));
+    for (const i of s.incidents) if (isOpen(i) || this.isFocus("incident", i.id)) this.safe(g, () => this.incident(g, i, now, still));
+    if (v.layers.labels) this.safe(g, () => this.droneLabels(g, sorted, chosen));
+    if (v.draft) this.safe(g, () => this.draft(g, v.draft!, v.draftLoop));
+    if (v.step) this.safe(g, () => this.steps(g, v));
+    if (v.pin) this.safe(g, () => this.pin(g, v));
     if (this.lasso) {
       const { a, b } = this.lasso;
       g.fillStyle = "rgba(102,78,255,.16)"; g.strokeStyle = C.violetLight; g.lineWidth = 1;
@@ -539,6 +553,11 @@ export class PortMap {
     g.restore();
     const w = name.length * 3.5 + 3;
     if (label && (hot || (this.cam.k > 0.5 && clear([q.x - w, q.y + 7, q.x + w, q.y + 21], [...this.towerLabels(), ...this.names])))) this.text(g, name, q.x, q.y + 14, { size: 12, color: C.label });
+  }
+  /** Only in Oroneta Live: somebody who is really there. No camera of the port has to have seen them. */
+  private person(g: CanvasRenderingContext2D, q: XY) {
+    g.fillStyle = C.white; g.strokeStyle = "rgba(8,8,10,.9)"; g.lineWidth = 3;
+    g.beginPath(); g.arc(q.x, q.y - 6, 3.4, 0, 7); g.roundRect(q.x - 4.5, q.y - 1.5, 9, 10, 3); g.stroke(); g.fill();
   }
   private sentinel(g: CanvasRenderingContext2D, id: string, online: boolean, q: XY) {
     const hot = this.isFocus("sentinel", id), color = online ? C.white : "#8b93a3";

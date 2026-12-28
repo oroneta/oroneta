@@ -1,15 +1,15 @@
 import type { Drone, OrderOp, OrderRequest, RadioHop, Rehearsal, Snapshot } from "@oroneta/contract";
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { t } from "../i18n";
 import { api } from "../lib/api";
 import { ago, degrees, duration, latency, metres, ORDER_TONE, pct } from "../lib/format";
 import { dist } from "../lib/geo";
 import { trail } from "../lib/hops";
 import { offersFor, RADII, type Offer } from "../lib/offers";
-import { airLimit, kept, missing, NEEDS_POINT, orderDrones, orderKey, queue } from "../lib/state";
+import { airLimit, kept, missing, NEEDS_POINT, orderDrones, orderKey, queue, undecided } from "../lib/state";
 import { showSelected } from "../map/actions";
 import { MapView, theMap } from "../map/MapView";
-import { canStep, clearSelection, compose, flying, focusOn, hold, nodeName, onHops, openCamera, selectDrones, stepBy, obeys, takeOver, toast, toggleDrone, useCanAct, useIsOperator, useStore } from "../store";
+import { canStep, clearSelection, compose, flying, focusOn, hold, nodeName, onHops, placeOf, openCamera, selectDrones, stepBy, obeys, takeOver, toast, toggleDrone, useCanAct, useIsOperator, useStore } from "../store";
 import { Charge, DroneGlyph, ModePill, Pill, Row, modelLabel } from "../ui/bits";
 import { Icon, type IconName } from "../ui/Icon";
 import { photoOf } from "../ui/photo";
@@ -50,6 +50,7 @@ export function Operation({ inPage }: { inPage?: boolean } = {}) {
   const trial = useRehearsal(request);
   return (
     <>
+      <Said />
       <MapView pad={pad} inPage={inPage} orders={operator} rehearsal={trial?.result ?? null} />
       {wide && <aside className="wing" aria-label={t.nav.fleet}><FleetList /><EventLog /></aside>}
       <aside className="side" aria-label={t.ops.detail}>
@@ -67,6 +68,16 @@ export function Operation({ inPage }: { inPage?: boolean } = {}) {
   );
 }
 
+/** Said aloud when it comes: here the alarm bar can already be on screen, or show another one. */
+function Said() {
+  const incidents = useStore((s) => s.snap!.incidents), known = useRef<Set<string> | null>(null), [said, setSaid] = useState("");
+  useEffect(() => {
+    const fresh = known.current && incidents.find((i) => undecided(i) && !known.current!.has(i.id));
+    known.current = new Set(incidents.filter(undecided).map((i) => i.id));
+    if (fresh) setSaid(t.incident.said(t.alert[fresh.class], placeOf(fresh) ?? ""));
+  }, [incidents]);
+  return <p className="sr" role="alert">{said}</p>;
+}
 /** Rehearses the order as soon as it is complete, and forgets answers for orders that have changed since. */
 function useRehearsal(request: OrderRequest | null): Trial {
   const [trial, setTrial] = useState<Trial>(null);
@@ -84,16 +95,16 @@ function useRehearsal(request: OrderRequest | null): Trial {
 }
 
 function Queue({ compact, wide, first }: { compact: boolean; wide?: boolean; first?: string }) {
-  const incidents = useStore((s) => s.snap!.incidents), focus = useStore((s) => s.focus);
+  const incidents = useStore((s) => s.snap!.incidents), focus = useStore((s) => s.focus), hidden = useStore((s) => !!s.snap!.people?.length);
   const open = useMemo(() => queue(incidents), [incidents]);
   const rest = open.filter((i) => i.id !== focus?.id && i.id !== first), empty = open.length > 0 && !rest.length;
-  if (compact && !rest.length) return null;
+  if (compact && !rest.length && !(hidden && !open.length)) return null;
   return (
     <>
       {!empty && <section className="card queue" aria-label={t.ops.queue}>
-        <header><h2>{open.length ? first ? t.ops.openMore(rest.length) : t.ops.openCount(open.length) : t.ops.calm}</h2>{open.length > 0 && <kbd title={t.ops.next}>N</kbd>}</header>
+        <header><h2>{open.length ? first ? t.ops.openMore(rest.length) : t.ops.openCount(open.length) : hidden ? t.ops.unseen : t.ops.calm}</h2>{open.length > 0 && <kbd title={t.ops.next}>N</kbd>}</header>
         {open.length ? <ul>{(compact ? rest.slice(0, 3) : rest).map((i) => <li key={i.id}><IncidentLine i={i} onOpen={() => { focusOn({ kind: "incident", id: i.id }); showSelected(); }} /></li>)}</ul>
-          : <p className="quiet">{t.ops.calmText}</p>}
+          : <p className="quiet">{hidden ? t.ops.unseenText : t.ops.calmText}</p>}
       </section>}
       {!compact && <><Patrols />{!wide && <InTheAir />}</>}
     </>
@@ -283,7 +294,7 @@ function DroneCard({ id, page }: { id: string; page?: boolean }) {
       {d.besideNest && <p className="notice" role="alert"><strong>{t.ops.beside(d.name, nodeName(snap, d.homeNest), ago(d.besideNest.since, snap.now))}</strong></p>}
       {d.notSeeing && <p className="notice" role="alert"><strong>{d.notSeeing.text}</strong></p>}
       {[d.link.warning, d.charge?.fault].map((x) => x && <p key={x} className="notice">{x}</p>)}
-      {d.manual && <p className="notice">{mine ? t.steps.mine : t.steps.other(d.manual.by)}</p>}
+      {d.manual && <p className="notice">{mine ? t.steps.mine : t.steps.other(nodeName(snap, d.manual.by))}</p>}
       {d.manualEnded && !d.manual && <p className="notice">{d.manualEnded.why}</p>}
       {d.link.lastHeard > 0 && quiet > 10_000 && d.mode !== "nest" && <p className="notice">{t.ops.silent(d.name, duration(quiet / 1000))}</p>}
       <DroneFigures d={d} />

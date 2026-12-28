@@ -1,6 +1,6 @@
 import type { OneTime, Person, Role, SessionInfo } from "@oroneta/contract";
 import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
-import { api, dateTime, Dialog, Empty, Fig, Icon, Pill, t, toast, useStore } from "@oroneta/ui";
+import { api, dateTime, Dialog, Empty, Fig, Icon, Password, Pill, t, toast, useStore } from "@oroneta/ui";
 import { qr } from "../qr";
 
 const w = t.people, ROLES: Role[] = ["viewer", "operator", "admin"];
@@ -38,7 +38,7 @@ export function People() {
           </tr>)}</tbody></table>
       </section>}
       {ask && <AskDialog a={ask} onClose={() => { setAsk(null); load(); }} onDone={done} />}
-      {given && <Dialog title={w.oneTime} onClose={() => setGiven(null)}><p>{w.oneTimeText(given.person.name, given.hours)}</p><Secret text={given.oneTimePassword} /><footer className="actions"><button type="button" className="primary" onClick={() => setGiven(null)}>{w.handed}</button></footer></Dialog>}
+      {given && <Dialog keep title={w.oneTime} onClose={() => setGiven(null)}><p>{w.oneTimeText(given.person.name, given.hours)}</p><Secret text={given.oneTimePassword} /><p className="quiet">{w.keep}</p><footer className="actions"><button type="button" className="primary" onClick={() => setGiven(null)}>{w.handed}</button></footer></Dialog>}
       {open === "factor" && <Factor onClose={() => { setOpen(null); load(); }} />}
       {open === "password" && <Dialog title={w.password} onClose={() => setOpen(null)}><OwnPassword onDone={() => { setOpen(null); toast(w.changed, "ok"); }} go={w.go} /></Dialog>}
     </div>
@@ -56,13 +56,13 @@ function Actions({ p, me, away, ask }: { p: Person; me: boolean; away: boolean; 
 }
 function AskDialog({ a, onClose, onDone }: { a: Ask; onClose(): void; onDone(r: unknown): void }) {
   const [v, setV] = useState({ password: "", role: a.role ?? ("viewer" as Role), email: "", name: "" }), [error, setError] = useState(""), [busy, setBusy] = useState(false);
-  const field = (k: "password" | "email" | "name", label: string, type: string, auto: string) => <label>{label}<input type={type} autoComplete={auto} required value={v[k]} onChange={(e) => setV({ ...v, [k]: e.target.value })} /></label>;
+  const field = (k: "email" | "name", label: string, type: string, auto: string) => <label>{label}<input type={type} autoComplete={auto} required value={v[k]} onChange={(e) => setV({ ...v, [k]: e.target.value })} /></label>;
   const send = async (e: FormEvent) => { e.preventDefault(); setBusy(true); setError(""); try { onDone(await a.run({ ...v, email: v.email.trim(), name: v.name.trim() })); } catch (x) { setError((x as Error).message); setBusy(false); } };
   return (
     <Dialog title={a.title} onClose={onClose}><form className="ask" onSubmit={send}>
       {a.text && <p>{a.text}</p>}
       {a.fresh && <>{field("name", w.name, "text", "off")}{field("email", w.email, "email", "off")}<label>{w.cols.role}<select value={v.role} onChange={(e) => setV({ ...v, role: e.target.value as Role })}>{ROLES.map((r) => <option key={r} value={r}>{w.role[r]}</option>)}</select></label></>}
-      {a.password && field("password", w.yours, "password", "current-password")}
+      {a.password && <label>{w.yours}<Password autoComplete="current-password" required value={v.password} onChange={(password) => setV({ ...v, password })} /></label>}
       <p className="form-error" role="alert">{error}</p>
       <footer className="actions"><button type="button" onClick={onClose}>{t.common.cancel}</button><button type="submit" className={a.danger ? "danger" : "primary"} disabled={busy}>{busy ? w.working : w.go}</button></footer>
     </form></Dialog>
@@ -84,8 +84,8 @@ function Factor({ onClose }: { onClose(): void }) {
     <p className="quiet">{w.byHand}</p><Secret text={key.secret.replace(/(.{4})(?=.)/g, "$1 ")} />
     <label>{w.code}<input inputMode="numeric" autoComplete="one-time-code" maxLength={7} autoFocus value={code} onChange={(e) => setCode(e.target.value)} /></label><p className="form-error" role="alert">{error}</p>
     <footer className="actions"><button type="submit" className="primary" disabled={busy || code.replace(/\s/g, "").length < 6}>{busy ? w.working : w.confirm}</button></footer></form>;
-  else inside = <form className="ask" onSubmit={step(async () => setKey(await api.enrol(password)))}><p>{w.offText}</p><label>{w.yours}<input type="password" autoComplete="current-password" autoFocus required value={password} onChange={(e) => setPassword(e.target.value)} /></label><p className="form-error" role="alert">{error}</p><footer className="actions"><button type="button" onClick={onClose}>{t.common.cancel}</button><button type="submit" className="primary" disabled={busy || !password}>{busy ? w.working : w.next}</button></footer></form>;
-  return <Dialog title={codes ? w.recovery : w.factor} onClose={onClose}>{inside}</Dialog>;
+  else inside = <form className="ask" onSubmit={step(async () => setKey(await api.enrol(password)))}><p>{w.offText}</p><label>{w.current}<Password autoComplete="current-password" required value={password} onChange={setPassword} /></label><p className="form-error" role="alert">{error}</p><footer className="actions"><button type="button" onClick={onClose}>{t.common.cancel}</button><button type="submit" className="primary" disabled={busy || !password}>{busy ? w.working : w.next}</button></footer></form>;
+  return <Dialog keep={!!codes} title={codes ? w.recovery : w.factor} onClose={onClose}>{inside}</Dialog>;
 }
 const Copy = ({ text }: { text: string }) => { const [done, setDone] = useState(false); return <button type="button" onClick={() => navigator.clipboard?.writeText(text).then(() => setDone(true), () => {})}>{done ? w.copied : w.copy}</button>; };
 
@@ -95,9 +95,9 @@ export function OwnPassword({ old: known, onDone, go }: { old?: string; onDone()
   const save = async (e: FormEvent) => { e.preventDefault(); if (fresh !== again) return setError(s.differ); setBusy(true); setError(""); try { await api.password(old, fresh); onDone(); } catch (x) { setError((x as Error).message); setBusy(false); } };
   return (
     <form className="ask" onSubmit={save}>
-      {known === undefined && <label>{w.yours.split(",")[0]}<input type="password" autoComplete="current-password" required value={old} onChange={(e) => setOld(e.target.value)} /></label>}
-      <label>{s.fresh}<input type="password" autoComplete="new-password" required minLength={12} value={fresh} onChange={(e) => setFresh(e.target.value)} /></label>
-      <label>{s.again}<input type="password" autoComplete="new-password" required value={again} onChange={(e) => setAgain(e.target.value)} /></label>
+      {known === undefined && <label>{w.current}<Password autoComplete="current-password" required value={old} onChange={setOld} /></label>}
+      <label>{s.fresh}<Password autoComplete="new-password" autoFocus={known !== undefined} required minLength={12} value={fresh} onChange={setFresh} /></label>
+      <label>{s.again}<Password autoComplete="new-password" required value={again} onChange={setAgain} /></label>
       <p className="form-error" role="alert">{error}</p>
       <footer className="actions"><button type="submit" className="primary" disabled={busy}>{busy ? s.saving : go}</button></footer>
     </form>

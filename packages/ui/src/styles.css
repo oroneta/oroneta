@@ -314,10 +314,11 @@ dialog::backdrop{background:rgba(6,5,9,.72)}
 
 /* Sign in: the photo of the original, black from the middle on */
 .signin{height:100dvh;overflow:auto;display:grid;grid-template-columns:50% 35%;align-items:center;position:relative}
-.dusk{position:fixed;left:0;top:0;width:50%;height:100%;object-fit:cover;-webkit-mask-image:linear-gradient(90deg,#000 0,rgba(0,0,0,.75) 32%,rgba(0,0,0,.22) 66%,transparent 96%);mask-image:linear-gradient(90deg,#000 0,rgba(0,0,0,.75) 32%,rgba(0,0,0,.22) 66%,transparent 96%)}
+/* Whole, as it was taken, with the drone in the middle. It fades to the right, and softly downwards, where the words are. */
+.dusk{position:fixed;left:0;top:0;height:100%;width:min(50%,calc(100dvh * 2 / 3));object-fit:cover;mask-image:linear-gradient(90deg,#000 62%,transparent 99%),linear-gradient(#000 52%,rgba(0,0,0,.36) 70%,rgba(0,0,0,.2));mask-composite:intersect}
 .signin-bar{position:absolute;z-index:1;top:16px;left:50%;transform:translateX(-50%);width:min(1040px,calc(100% - 48px));height:74px;display:flex;align-items:center;gap:14px;padding:0 26px;border:1px solid rgba(226,232,240,.3);border-radius:var(--radius);backdrop-filter:blur(3px)}
 .signin-bar>span:last-child{margin-left:auto;font-weight:500}
-.tagline{position:relative;justify-self:center;text-align:center;text-transform:uppercase;font-weight:500;letter-spacing:.3em;font-size:19px;text-shadow:0 1px 16px rgba(12,11,16,.7)}
+.tagline{position:relative;align-self:end;width:min(100%,calc(100dvh * 2 / 3));padding-bottom:19dvh;text-align:center;text-transform:uppercase;font-weight:500;letter-spacing:.3em;font-size:19px}
 .tagline span,.tagline strong{display:block;padding-left:.3em}
 .tagline strong{font-size:clamp(22px,2.1vw,36px);font-weight:700;margin-top:6px;letter-spacing:.2em}
 .signin form{width:min(302px,calc(100vw - 48px));justify-self:center;display:grid;gap:18px;padding:0 0 32px;align-self:start;margin-top:max(118px,19.4vh)}
@@ -378,9 +379,9 @@ dialog::backdrop{background:rgba(6,5,9,.72)}
   .camera-top{left:8px;top:8px}
   .camera-data{left:8px;right:8px;bottom:8px;width:auto;padding:12px}.camera-data dl{margin-top:6px}.camera-data .row{padding:4px 0}
   .camera .sim-label{bottom:auto;top:138px;left:8px}
-  .signin{display:block}.dusk{width:100%;height:42%}.signin-bar{top:12px;width:calc(100% - 24px);height:52px;padding:0 14px}
-  .dusk{-webkit-mask-image:linear-gradient(#000 40%,transparent);mask-image:linear-gradient(#000 40%,transparent)}.signin .copyright{margin-top:0}.tagline{margin:0;padding-top:20vh;font-size:14px}.tagline strong{font-size:21px;letter-spacing:.14em}
-  .signin form{margin:0 auto;padding:calc(42vh - 20vh - 24px) 0 24px;gap:14px}
+  .signin{display:block}.dusk{width:100%;height:46%;mask-image:linear-gradient(#000 48%,rgba(0,0,0,.34) 68%,transparent)}.signin-bar{top:12px;width:calc(100% - 24px);height:52px;padding:0 14px}
+  .signin .copyright{margin-top:0}.tagline{margin:0;width:auto;padding:31vh 0 0;font-size:14px}.tagline strong{font-size:21px;letter-spacing:.14em}
+  .signin form{margin:0 auto;padding:36px 0 24px;gap:14px}
 }
 @media (max-width:1100px) and (min-width:760px){.facts{gap:10px}}
 @media (min-width:1700px){.side{width:372px}}
@@ -463,7 +464,8 @@ dialog::backdrop{background:rgba(6,5,9,.72)}
 .pad button:not(.hold):hover,.pad button:not(.hold):focus-visible{background:var(--violet)!important}.pad .unfit:not(.hold):hover,.pad .unfit:not(.hold):focus-visible{background:rgba(245,83,90,.3)!important}
 @media (min-width:760px){
   .body:has(>.operations){position:relative}
-  .body:has(>.operations)>.topbar{position:absolute;inset:0 0 auto;z-index:3;min-height:72px;background:linear-gradient(rgba(12,11,16,.95),rgba(12,11,16,.82) 60%,rgba(12,11,16,0))}
+  .body:has(>.operations)>.topbar{position:absolute;inset:0 0 auto;z-index:3;min-height:72px;background:rgba(12,11,16,.95)}
+  .body:has(>.operations)>.topbar::after{content:"";position:absolute;inset:100% 0 auto;height:18px;background:linear-gradient(rgba(12,11,16,.95),rgba(12,11,16,0));pointer-events:none}
   .body:has(>.operations)>.offline{position:absolute;inset:76px 0 auto;z-index:4}.body:has(>.offline)>.operations :is(.side,.wing,.map-tools){top:136px}
   .body>.operations{position:absolute;inset:0}
   .body>.operations :is(.side,.wing,.map-tools){top:84px}.body:has(>.offline)>.operations :is(.side,.wing,.map-tools){top:136px}
@@ -535,8 +537,8 @@ a.who{color:inherit;text-decoration:none;min-height:32px}a.who:hover{color:#fff}
 p.secret{display:flex;align-items:center;gap:10px;background:var(--bg);border:1px solid var(--line);border-radius:var(--radius);padding:8px 8px 8px 14px;margin-top:12px}.ask p.secret{margin:0}p.secret code{flex:1;font-size:16px;letter-spacing:.04em;color:#fff;user-select:all;overflow-wrap:anywhere}
 .qr{width:200px;height:200px;border-radius:var(--radius);justify-self:center}.codes{display:grid;grid-template-columns:1fr 1fr;gap:6px 18px}.codes code{font-size:15px;color:#fff;user-select:all}
 .signin .form{width:min(302px,calc(100vw - 48px));justify-self:center;align-self:start;margin-top:max(118px,19.4vh);display:grid;gap:14px}.signin .form form{all:unset;display:grid;gap:16px}.signin label small{display:block;color:var(--text-2);margin-top:6px;font-weight:400}
-@media (max-width:759px){.you .figs{grid-template-columns:1fr 1fr}.signin .form{margin:0 auto;padding-top:calc(42vh - 20vh - 24px)}a.who span{display:none}}
-.kept .why{display:block;color:#ffcf8a}
+@media (max-width:759px){.you .figs{grid-template-columns:1fr 1fr}.signin .form{margin:0 auto;padding-top:36px}a.who span{display:none}}
+.kept .why{display:block}.kept.low .why{color:#ffcf8a}
 .blind{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:10px;padding:16px;text-align:center;background:rgba(58,62,66,.94);color:#ffcf8a;font-weight:500}.eye .blind,.step-eye .blind{font-size:13px;padding:30px 12px}
 .picture:has(.blind) .hud :is(.cross,.grid,.horizon),.eye:has(.blind) .tape{display:none}
 .models small{white-space:nowrap}@media (max-width:1439px){.models img{width:58px}.models button{gap:8px;padding-inline:12px}}@media (min-width:1101px) and (max-width:1600px){.models img{width:58px}.models .card{gap:10px;padding-inline:14px}}
@@ -563,7 +565,8 @@ button.stop{border:1.5px solid #fff;background:#0c0b10}button.stop:hover:not(:di
 /* Camera: the title, then the compass, then the scales. The arrows to other alerts stay clear of the scales. */
 .camera-top{padding-right:18px}.camera-recall{position:absolute;right:16px;top:16px;background:rgba(12,11,16,.86);margin:0}
 .camera .aside.left{left:100px}.camera .aside.right{right:100px}.camera-data>dl:first-child .row:first-child,.camera-data .notice+dl .row:first-child{border-top:0}
-.camera-data:has(.decide){width:348px}.camera-data .stop{width:100%;margin-top:12px;min-height:40px}.camera-data .decide{position:static}
+.camera-data:has(.decide){width:348px}.camera-data .stop{width:100%;margin-top:12px;min-height:40px}.camera-data .decide{position:static}.camera-data>dl:first-child{margin-top:0}
+.decide-what{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px}.decide-what svg{color:#ff8a90}.decide-what span{color:var(--text-2);font-size:13px}.decide-what+.decide{margin-top:10px}
 @media (max-width:1199px){.camera .strip{top:84px}}
 @media (max-width:759px){.camera .strip{top:78px;width:calc(100% - 16px)}.camera-recall{right:8px;top:8px;min-height:52px!important}.camera-data:has(.decide){width:auto}.camera .tape{top:42%}.camera .aside{margin-top:-120px}}
 /* Targets of 24 px or more, also when only the icon is left. */
@@ -572,8 +575,6 @@ a.who{min-width:36px;justify-content:center}
 .layers{position:relative}.layers>.icon-btn{position:absolute;right:4px;top:4px;display:none}
 .map-tools>:not(.layers){flex:none}
 @media (max-width:759px){.layers{position:fixed;z-index:30;left:0;right:0;bottom:0;width:auto;max-height:70dvh;border-radius:var(--radius) var(--radius) 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));box-shadow:0 0 0 100vmax rgba(6,5,9,.6)}.layers label{min-height:44px}.layers>.icon-btn{display:inline-flex}}
-/* A darker place behind the words only: the photograph stays as it is. */
-.tagline{isolation:isolate}.tagline::before{content:"";position:absolute;z-index:-1;inset:auto -40px -34px;height:calc(2.8em + 68px);background:radial-gradient(closest-side,rgba(12,11,16,.62),rgba(12,11,16,.4) 55%,transparent)}
 @media (max-width:759px){.board .welcome img{top:38%}}
 /* With a decision in the camera the card is tall: the scales move up, clear of it. */
 @media (min-width:760px){.camera:has(.decide) .tape{top:36%}}@media (min-width:760px) and (max-width:1199px){.camera:has(.decide) .tape{top:33%}}
@@ -581,3 +582,34 @@ a.who{min-width:36px;justify-content:center}
 @media (min-width:760px) and (max-width:1180px){.body:has(>.operations)>.ask-sound{left:64px;right:344px;width:auto;min-width:0;transform:none}}
 /* The notice does not cover why it did not go. */
 @media (max-width:759px){body:has(.offline) .toasts{top:154px}}
+/* What a decision does, under its buttons. */
+.decide .after{font-size:12px;line-height:1.4}.decide .unfold{display:none}
+.decide.again{grid-template-columns:minmax(0,1fr) auto;align-items:center;box-shadow:inset 3px 0 0 #6b6a78}.decide.again button{background:#35343f;border:0;padding:0 16px;min-height:38px;grid-column:2}
+.overruled{display:grid;gap:10px;justify-items:start}.overruled button{min-height:34px}
+h2:focus{outline:none}h2:focus-visible{outline:2px solid var(--violet-text);outline-offset:0;border-radius:2px;width:fit-content;padding-inline:3px;margin-inline:-3px}
+.incident-line time{color:var(--text);font-variant-numeric:tabular-nums}
+@media (max-width:1180px){.alert-do kbd{display:none}}
+@media (max-width:759px){.decide .unfold{display:inline-flex}.decide form.folded{display:none}}
+/* A field that hides what is written, and the word that shows it. */
+.password{position:relative;display:block}.password input{padding-right:62px!important}.password button{position:absolute;right:4px;bottom:4px;min-height:32px!important;padding:0 10px;font-size:12px;font-weight:700;background:none!important;border:0!important;color:var(--text-2)}.password button:hover{color:#fff}
+@media (pointer:coarse){.password button{bottom:0;min-height:44px!important}}
+label>.password{margin-top:5px;font-size:14px;color:var(--text)}.ask label>.password,.signin label>.password{margin-top:0}
+.signin .ended{margin:0;color:var(--text);font-size:13px;line-height:1.5}
+/* The end of the session: under the header, until the person has said who they are. */
+.session-end{display:flex;align-items:center;gap:12px;margin:0 24px 12px;padding:8px 10px 8px 16px;background:#2a2110;border-radius:var(--radius);box-shadow:inset 3px 0 0 var(--amber)}.session-end>svg{flex:none;color:var(--amber)}.session-end p{flex:1;min-width:0}.session-end .more{color:#d5dae4}.session-end button{white-space:nowrap;min-height:36px;padding:0 14px}
+.session-end.soon{background:#3b1519;box-shadow:inset 3px 0 0 var(--red)}.session-end.soon>svg{color:#ff8a90}
+.session-end.over{position:fixed;z-index:21;margin:0;left:50%;bottom:16px;transform:translateX(-50%);width:min(520px,calc(100vw - 32px));box-shadow:inset 3px 0 0 var(--amber),0 8px 24px rgba(0,0,0,.5)}
+@media (min-width:760px){.body:has(>.operations)>.session-end{position:absolute;z-index:4;left:50%;top:84px;transform:translateX(-50%);margin:0;width:min(560px,calc(100% - 820px));min-width:340px}.body:has(>.operations):has(>.session-end)>.ask-sound{top:172px}.body:has(>.operations):has(>.offline)>.session-end{top:136px}}
+@media (min-width:760px) and (max-width:1180px){.body:has(>.operations)>.session-end{left:64px;right:344px;width:auto;min-width:0;transform:none}.session-end .more{display:none}.session-end.over{bottom:auto;top:150px;left:50%;width:380px}}
+@media (max-width:759px){.session-end{margin:0 12px 8px;padding:6px 8px 6px 14px}.session-end .more{display:none}.session-end.over{bottom:auto;top:138px}.camera:has(+.session-end) .sim-label{top:200px}}
+.looked{margin-top:10px}
+/* Moving by steps on a phone with an alert open: the answer of the drone stays above the buttons. */
+@media (max-width:759px){.side:has(.stepper):has(.alert-bar){max-height:78%!important;flex-shrink:0!important}.side:has(.alert-bar) .stepper{gap:6px;padding-top:10px}.side:has(.stepper) .alert-bar{padding-block:8px}}
+@media (max-width:759px) and (max-height:760px){.side:has(.stepper):has(.alert-bar){max-height:88%!important}.pad{grid-template-rows:54px 54px 54px}.pad :is(.u,.d,.tl,.tr){height:54px}.pad .dial{width:168px;height:168px}}
+/* A window that is wide and low, or a page at 200 %: the tools of the map go in one row, clear of the panel. */
+@media (max-width:759px) and (max-height:640px){.map-tools{flex-direction:row}.map-tools .zoom{flex-direction:row}.zoom button+button{border-top:0;border-left:1px solid var(--line)}}
+/* With an alarm bar at the top, the notices go to the bottom: they never cover its buttons. */
+body:has(.alarm) .toasts{top:auto;bottom:16px}
+@media (max-width:759px){body:has(.alarm) .toasts{top:auto;bottom:calc(66px + env(safe-area-inset-bottom))}}
+@media (max-width:759px){body:has(.body>.session-end):not(:has(.alarm)) .toasts{top:120px}body:has(.body>.session-end):has(.offline):not(:has(.alarm)) .toasts{top:208px}
+  .camera-top{max-width:calc(100% - 134px);padding-right:12px;gap:10px}.camera-top>div{min-width:0}.camera-top :is(h2,small){white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}.camera-top button{flex:none}}

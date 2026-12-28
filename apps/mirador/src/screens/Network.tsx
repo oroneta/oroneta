@@ -11,13 +11,13 @@ export function Network() {
     const p = sentinels.map((s) => toXY(s.pos, snap.site.centre)), size = { w: W, h: H }, cam = fit(p, size, { top: 40, right: side, bottom: 66, left: side });
     return { cam, at: new Map(sentinels.map((s, i) => [s.id, project(p[i]!, cam, size)])) };
   }, [sentinels, snap.site.centre, W, H, side]);
-  const remote = remoteAccess(snap), total = r.delivered + r.lost, net = sentinels.filter((s) => s.online && s.internet).length, byId = new Map(sentinels.map((s) => [s.id, s]));
+  const remote = remoteAccess(snap), total = r.delivered + r.lost, net = sentinels.filter((s) => s.online && s.internet).length, down = sentinels.filter((s) => !s.online).length, byRadio = sentinels.length - net - down, byId = new Map(sentinels.map((s) => [s.id, s]));
   const edges = sentinels.flatMap((a) => a.neighbours.filter((n) => byId.has(n) && (a.id < n || !byId.get(n)!.neighbours.includes(a.id))).map((n) => [a.id, n] as const));
   const limit = DUTY_LIMIT[radioRegions?.bandada ?? "EU868"]?.limit;
   return (
     <div className="page">
       <section className="card facts-row" aria-label={w.now}>
-        <div><Icon name="network" size={20} /><Fig label={w.online}>{net ? w.towers(net, sentinels.length) : w.none}</Fig><span>{!net ? w.noneText : net === sentinels.length ? w.allOnline : w.restRadio}</span></div>
+        <div><Icon name="network" size={20} /><Fig label={w.online}>{net ? w.towers(net, sentinels.length) : w.none}</Fig><span>{!net ? w.noneText : net === sentinels.length ? w.allOnline : [byRadio && w.radioOnly(byRadio), down && w.isDown(down)].filter(Boolean).join(" ")}</span></div>
         <div><Icon name="home" size={20} /><Fig label={w.internet}>{remote ? w.internetOn : w.internetOff}</Fig><span>{remote ? w.internetOnText : w.internetOffText}</span></div>
         <div><Icon name="check" size={20} /><Fig label={w.delivered}>{total ? pct((r.delivered / total) * 100, 1) : w.nothing}</Fig><span>{total ? w.deliveredText(whole(r.delivered), whole(r.lost)) : w.nothingText}</span></div>
         <div><Icon name="bolt" size={20} /><Fig label={w.latency}>{r.p50Ms ? latency(r.p50Ms) : w.noData}</Fig><span>{r.p95Ms ? w.latencyText(latency(r.p95Ms)) : w.latencyNone}</span></div>

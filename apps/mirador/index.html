@@ -6,10 +6,13 @@
     <meta name="theme-color" content="#0c0b10" />
     <meta name="description" content="Mirador, the Oroneta control panel." />
     <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <link rel="preload" href="./node_modules/@oroneta/ui/src/fonts/PlusJakartaDisplay-Regular.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="./node_modules/@oroneta/ui/src/fonts/PlusJakartaDisplay-Bold.woff2" as="font" type="font/woff2" crossorigin />
     <title>Mirador · Oroneta</title>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root"><div class="loading"><img src="./icon.svg" width="44" height="44" alt="" /><p role="status">Opening Mirador…</p></div></div>
+    <noscript>Mirador runs in the browser, so it needs JavaScript.</noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

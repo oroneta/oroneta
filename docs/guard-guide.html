@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; font-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<title>The panel, for guards · Oroneta</title>
+<meta name="description" content="Mirador is the control panel. It runs in the browser, on a computer or a phone. Oroneta watches and sends the drones; you decide what each alarm was .">
+<meta name="theme-color" content="#0c0b10">
+<link rel="icon" href="icon.png">
+<link rel="preload" href="fonts/PlusJakartaDisplay-Regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="site.css">
+<script src="site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to the content</a>
+<header>
+  <button id="open" type="button" aria-expanded="false" aria-controls="menu">Menu</button>
+  <a class="brand" href="index.html"><img src="icon.png" width="22" height="22" alt="">Oroneta <span>Docs</span></a>
+  <div class="find" role="search">
+    <input id="q" type="search" placeholder="Search" aria-label="Search the documentation" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="hits">
+    <kbd>/</kbd>
+    <div id="hits" role="listbox" aria-label="Results" hidden></div>
+  </div>
+  <a class="demo" href="../">Open the demo</a>
+</header>
+<div class="frame">
+  <nav id="menu" aria-label="Pages"><p>Start</p><ul><li><a href="index.html">Welcome</a></li><li><a href="how-it-works.html">How it works</a></li><li><a href="glossary.html">Glossary</a></li></ul><p>The system</p><ul><li><a href="drones.html">Drones</a></li><li><a href="centinela-and-nest.html">Centinela and Nest</a></li><li><a href="radio.html">The radio</a></li></ul><p>Use it</p><ul><li><a href="guard-guide.html" aria-current="page">The panel, for guards</a></li><li><a href="plan-a-site.html">Plan a site</a></li></ul><p>Reference</p><ul><li><a href="manual.html">Product manual</a></li><li><a href="remote-access.html">Remote access</a></li><li><a href="regulation.html">Regulation</a></li></ul></nav>
+  <main id="content" tabindex="-1">
+    <p class="group">Use it</p>
+    <article><h1 id="the-panel-for-guards">The panel, for guards</h1>
+<p>Mirador is the control panel. It runs in the browser, on a computer or a phone. Oroneta watches and sends the drones; <strong>you decide what each alarm was</strong>.</p>
+<p>You can practise all of this in <a href="https://oroneta.github.io/oroneta/">the demo</a>, without signing in and without moving a real drone.</p>
+<p><a class="picture" href="images/operations.jpg"><img src="images/operations.jpg" alt="Operations: the map, the open incidents and the drones that are out" loading="lazy"></a></p>
+<h2 id="starting-a-shift">Starting a shift<a class="anchor" href="#starting-a-shift" aria-label="Link to this section">#</a></h2>
+<ol><li>Sign in with your own name. Decisions are kept with the name of who took them.</li><li>Press <strong>Sound off</strong> once, so that alarms can be heard. The browser needs that one click.</li><li>Look at <strong>Dashboard</strong>: open incidents, patrols kept, and drones that need care.</li><li>Open <strong>Operations</strong> and leave it on screen.</li></ol>
+<h2 id="when-an-alarm-arrives">When an alarm arrives<a class="anchor" href="#when-an-alarm-arrives" aria-label="Link to this section">#</a></h2>
+<p><a class="picture" href="images/incident.jpg"><img src="images/incident.jpg" alt="An incident, with the picture from the tower and the decision" loading="lazy"></a></p>
+<ol><li>Press <strong>See details</strong>. The map goes to the place and the picture opens.</li><li>Look at the picture. It comes from the tower first, and from the drone when it arrives.</li><li>Decide:</li></ol>
+<div class="table" tabindex="0"><table><thead><tr><th scope="col">Button</th><th scope="col">When</th><th scope="col">What happens</th></tr></thead><tbody><tr><td><strong>Confirm</strong></td><td>It is real</td><td>The drone stays above. The incident stays open until somebody closes it</td></tr><tr><td><strong>False alarm</strong></td><td>It is nothing</td><td>Alerts of that kind, in that place, stay quiet for 10 minutes. Fire is different: if it is still seen after 2 minutes, a new incident opens</td></tr><tr><td><strong>Choose a drone</strong></td><td>You want another look</td><td>Oroneta offers the best drones for that place</td></tr></tbody></table></div>
+<p>You have 5 seconds to press <strong>Undo</strong>. A false alarm can also be opened again later, from <strong>Incidents</strong>.</p>
+<p>If Oroneta suggests an answer, it is only a suggestion.</p>
+<h2 id="after-confirming">After confirming<a class="anchor" href="#after-confirming" aria-label="Link to this section">#</a></h2>
+<ul><li>The drone stays above for 2 minutes. <strong>Keep it there</strong> adds 5 more.</li><li><strong>Open the camera</strong> shows the picture large.</li><li>When it is over, write what happened in one line and press <strong>Close incident</strong>.</li></ul>
+<h2 id="giving-orders-to-a-drone">Giving orders to a drone<a class="anchor" href="#giving-orders-to-a-drone" aria-label="Link to this section">#</a></h2>
+<p>Choose it on the map or in the list, and then choose the order.</p>
+<div class="table" tabindex="0"><table><thead><tr><th scope="col">Order</th><th scope="col">The drone</th></tr></thead><tbody><tr><td><strong>Go</strong></td><td>Flies to the place you mark on the map</td></tr><tr><td><strong>Look</strong></td><td>Goes and points its camera there</td></tr><tr><td><strong>Orbit</strong></td><td>Circles around a place</td></tr><tr><td><strong>Hold</strong></td><td>Stops where it is, at once</td></tr><tr><td><strong>Return</strong></td><td>Goes back to its Nest</td></tr></tbody></table></div>
+<p>Before you send it, <strong>Rehearsal</strong> shows the path, the time and the battery it uses. If the drone cannot do it, the panel offers something close that works.</p>
+<p><strong>Move by steps</strong> moves one drone a little at a time: forward, back, left, right, up, down or turning. One press, one step. The drone still avoids no-fly zones, and goes back to its work if you stop.</p>
+<p><strong>Return all</strong> brings every drone home. It asks first.</p>
+<h2 id="keys">Keys<a class="anchor" href="#keys" aria-label="Link to this section">#</a></h2>
+<div class="table" tabindex="0"><table><thead><tr><th scope="col">Key</th><th scope="col">Does</th></tr></thead><tbody><tr><td><code>N</code></td><td>Next incident</td></tr><tr><td><code>C</code></td><td>Camera of what is chosen</td></tr><tr><td><code>H</code></td><td>Hold</td></tr><tr><td><code>R</code></td><td>Return</td></tr><tr><td><code>Shift</code> + <code>R</code></td><td>Return all</td></tr><tr><td><code>T</code></td><td>Take over one drone</td></tr><tr><td><code>M</code></td><td>Move by steps</td></tr><tr><td><code>0</code></td><td>See the whole site</td></tr><tr><td><code>?</code></td><td>All the keys</td></tr></tbody></table></div>
+<h2 id="what-the-marks-mean">What the marks mean<a class="anchor" href="#what-the-marks-mean" aria-label="Link to this section">#</a></h2>
+<div class="table" tabindex="0"><table><thead><tr><th scope="col">You see</th><th scope="col">It means</th></tr></thead><tbody><tr><td>Amber dashes on the map</td><td>No live picture arrives from there. The drone records it, and its alerts still arrive</td></tr><tr><td><strong>No link</strong> on a drone</td><td>It has not been heard for a while. It goes home by itself</td></tr><tr><td><strong>Radio only</strong> on a tower</td><td>It is off the site network. The towers next to it pass its orders by radio</td></tr><tr><td><strong>Offline</strong></td><td>The panel lost the server. The drones go on with their work</td></tr></tbody></table></div>
+<p>If you see danger to people, call the emergency services first.</p></article>
+    <nav class="turn" aria-label="Before and next"><a rel="prev" href="radio.html"><small>Before</small>The radio</a><a rel="next" href="plan-a-site.html"><small>Next</small>Plan a site</a></nav>
+    <footer><a href="https://github.com/oroneta/oroneta/blob/main/docs/guide/guard-guide.md">See this page on GitHub</a><span>© Oroneta</span></footer>
+  </main>
+  <nav id="toc" aria-label="On this page"><p>On this page</p><ul><li><a href="#starting-a-shift">Starting a shift</a></li><li><a href="#when-an-alarm-arrives">When an alarm arrives</a></li><li><a href="#after-confirming">After confirming</a></li><li><a href="#giving-orders-to-a-drone">Giving orders to a drone</a></li><li><a href="#keys">Keys</a></li><li><a href="#what-the-marks-mean">What the marks mean</a></li></ul></nav>
+</div>
+</body>
+</html>

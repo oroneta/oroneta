@@ -15,8 +15,7 @@ pnpm --filter ./apps/live test:browser
 if grep -rlIE '/Users/|/home/' apps/live/dist; then echo "Private paths in the site: not published"; exit 1; fi
 # Only the last commit and no files: the site is written again complete.
 git clone -q --branch gh-pages --single-branch --depth 1 --filter=blob:none --no-checkout "$REPO" "$SITE"
-mkdir "$SITE/docs"; cp -R apps/live/dist/. "$SITE/docs/"; cp apps/live/PUBLIC.md "$SITE/README.md"; touch "$SITE/.nojekyll"
-echo '<!doctype html><meta charset="utf-8"><title>Oroneta</title><meta http-equiv="refresh" content="0; url=docs/"><a href="docs/">Oroneta</a>' > "$SITE/index.html"
+cp -R apps/live/dist/. "$SITE/"; cp apps/live/PUBLIC.md "$SITE/README.md"; touch "$SITE/.nojekyll"
 cd "$SITE"; git symbolic-ref HEAD refs/heads/gh-pages; git add -A
 git diff --cached --quiet && { echo "Nothing new"; exit 0; }
 # This repository is public: it must never carry a private address.

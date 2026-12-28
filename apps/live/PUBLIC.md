@@ -1,6 +1,6 @@
 # Oroneta Live
 
-A security drone flock in a simulated port, running in your browser: **<https://oroneta.github.io/oroneta/docs/>**
+A security drone flock in a simulated port, running in your browser: **<https://oroneta.github.io/oroneta/>**
 
 Drones and towers talk by radio, not over the internet. The radio is [ARIS](https://github.com/aris-radio), open and created for this project.
 
@@ -10,5 +10,5 @@ Give an order and watch it jump from tower to tower. Send an intruder, start a f
 
 This branch only holds the built page. Its source is in the branch [main](https://github.com/oroneta/oroneta), in `apps/live`.
 
-- `aris-air.wasm` is GPL-2.0-or-later and links the library of ARIS. Its source is in [`aris-air-source`](docs/aris-air-source) and in [lib-protoarisr-c](https://github.com/aris-radio/lib-protoarisr-c/tree/2c6c58f3103f1f522c7d13da1ce5fa882c1a2438), at the commit `2c6c58f`, the library of the ARIS firmware 2.4.2.
+- `aris-air.wasm` is GPL-2.0-or-later and links the library of ARIS. Its source is in [`aris-air-source`](aris-air-source) and in [lib-protoarisr-c](https://github.com/aris-radio/lib-protoarisr-c/tree/2c6c58f3103f1f522c7d13da1ce5fa882c1a2438), at the commit `2c6c58f`, the library of the ARIS firmware 2.4.2.
 - Everything else: (c) Oroneta, all rights reserved.

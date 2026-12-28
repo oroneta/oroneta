@@ -4,7 +4,7 @@ Oroneta watches large sites with drones and towers that work together: ports, so
 
 ![The five Oroneta drones](images/family.jpg)
 
-**Try it now:** [Oroneta Live](https://oroneta.github.io/oroneta/docs/) is a whole port in your browser. Send an intruder, start a fire or switch off a tower, and see what the flock does.
+**Try it now:** [Oroneta Live](https://oroneta.github.io/oroneta/) is a whole port in your browser. Send an intruder, start a fire or switch off a tower, and see what the flock does.
 
 ## Read
 

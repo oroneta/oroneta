@@ -35,4 +35,4 @@ Control panel ── network ──> Server ── site cable ──> Centinela 
 
 Every order has an end. An order that arrives late or twice is not obeyed.
 
-You can try each of these in [Live](https://oroneta.github.io/oroneta/docs/).
+You can try each of these in [Live](https://oroneta.github.io/oroneta/).

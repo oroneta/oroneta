@@ -4,7 +4,7 @@ Drones and towers that watch large sites together. A Centinela sees first, a dro
 
 ![The five drones](docs/images/family.jpg)
 
-**Try it:** [a whole port in your browser](https://oroneta.github.io/oroneta/docs/). **Read about it:** [the documentation](docs/guide).
+**Try it:** [a whole port in your browser](https://oroneta.github.io/oroneta/). **Read about it:** [the documentation](docs/guide).
 
 Oroneta is in development. The whole system runs in a simulated port, the hardware is designed and checked by computer, and the next step is measuring on real hardware.
 
@@ -13,7 +13,7 @@ Oroneta is in development. The whole system runs in a simulated port, the hardwa
 | Folder | What |
 |---|---|
 | [`apps/mirador`](apps/mirador) | Control panel |
-| [`apps/live`](apps/live) | Public page: <https://oroneta.github.io/oroneta/docs/> |
+| [`apps/live`](apps/live) | Public page: <https://oroneta.github.io/oroneta/> |
 | [`apps/server`](apps/server) | Server, flock engine and simulator |
 | [`packages`](packages) | What the apps share |
 | [`firmware`](firmware) | Programs of the drones, the Centinela, the Nest and the charge board |

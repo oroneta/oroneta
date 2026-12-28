@@ -46,4 +46,4 @@ It may not show the symbol of ARIS Radio, nor the seal of the ARIS Alliance befo
 
 ## Publish
 
-`tools/publish-live.sh` tests and builds the page, and pushes only the result to the branch `gh-pages`, which GitHub Pages serves at <https://oroneta.github.io/oroneta/docs/>.
+`tools/publish-live.sh` tests and builds the page, and pushes only the result to the branch `gh-pages`, which GitHub Pages serves at <https://oroneta.github.io/oroneta/>.

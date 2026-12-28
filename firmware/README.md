@@ -191,7 +191,7 @@ charger ──serial──────┘                 └──text──> s
 | File | What |
 |---|---|
 | [`core/nest.c`](nest/core/nest.c) | States, tests, limits, beacon |
-| [`core/scan.c`](nest/core/scan.c) | Tests the transistors and finds the feet, with 1.2 mA |
+| [`core/scan.c`](nest/core/scan.c) | Tests the transistors and finds the feet, with 1.2 mA. Through rain, with 43 mA |
 | [`core/xy6020.c`](nest/core/xy6020.c) | The charger. Its registers come from documents: nobody has read a real one |
 | [`core/text.c`](nest/core/text.c) | [Configuration](nest/nest.example.conf) and messages with the server |
 | [`port/esp32s3`](nest/port/esp32s3) | The board. One core has only the safety loop, the other the network and the USB |
@@ -200,6 +200,7 @@ charger ──serial──────┘                 └──text──> s
 * **The beat comes out of the safety loop**, and no timer or interrupt touches it. If the loop stops, the strip board is dark in 82 ms.
 * Without server or network, it charges the same.
 * **The pretend deck** solves all the wires every millisecond: gates, transistors, diodes, resistors, water, the charger with its registers, and a drone that stands anywhere with the real program of its [charge board](charge). It breaks one part at a time. It is made by us from the drawings: a real board can still differ.
+* **It charges in the rain**, up to 30 mA of leak: [how, and with which water](../spec/NEST.md#rain).
 * The network only accepts `wss://`, and checks the name of the server. The dates of its certificate are not checked: the board has no clock.
 
 ```bash

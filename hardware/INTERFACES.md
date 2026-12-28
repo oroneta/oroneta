@@ -216,17 +216,17 @@ Not measured. The sensor's full data sheet is not in our hands: its values are t
 
 1. **Test of the switches.** Each transistor alone, with 12 V through 10 k: does it open and close? The gates forbid + and - on neighbours: put one strip to + and look at the one beside it. One that stays closed: no charge, tell the server.
 2. **Scan.** 12 V through 10 k, 1.2 mA at most, to one strip, one other strip to -, read, all pairs and both directions, under 200 ms. Strips under feet of the same side read near zero to each other. Between the sides one direction reads the resistor of the drone, within 10 %; the other reads the surge diode of its charge board, about 0.6 V. **That shows which side is +.** Every charge board must have that diode.
-3. **Leak.** Between strips without a foot, only the 115 k of the board may draw current, and a strip between them must stay at 0 V. If not, the deck is wet with salt or dirty: no charge, fan for 5 minutes, scan again; after three times, tell the server.
+3. **Leak.** Between strips without a foot, only the 115 k of the board may draw current, and a strip between them must stay at 0 V. If not, the deck is wet. Clean rain may charge, sea water and metal never: the tests of [rain](../spec/NEST.md#rain) decide. If they say no: no charge, fan for 5 minutes, scan again; after three times, tell the server.
 4. **Neighbours.** If the two sides do not leave one strip free between them, the drone stands too much across: no charge, tell the drone to land again.
 5. **Answer.** The drone must say by radio that it stands on this Nest, with its motors off **and no pilot in command**: a drone armed by hand also says mode 0. Wait 5 s, and 10 s more if a message is lost.
 6. **Polarity.** With 50 mA at most, the strips must rise over 5 V in 100 ms. If they stay under 2 V, the drone is reversed or something is shorted: off. The drone must say the voltage at its feet, and it must be positive.
-7. **Leak at full voltage**, in the second before the drone closes its board: only its resistor may draw current.
+7. **Leak at full voltage**, in the second before the drone closes its board: its resistor, and 30 mA of leak at most for the whole deck.
 8. Then the full current, rising over 2 s.
 
 **While it charges**
 
-* Dark within 10 ms if the current falls under 20 mA or jumps by 2 A, a strip passes 60 C, or **a strip that must be off is over 2 V**. That finds a broken transistor and water.
-* Every 5 minutes 50 ms of pause and a new scan.
+* Dark within 10 ms if the current falls under 20 mA or jumps by 2 A, a strip passes 60 C, or **a strip that must be off is over 2 V**. That finds a broken transistor and water. With clean rain it compares with the volts measured before the charge: a sudden change is dark.
+* Every 5 minutes about 0.12 s of pause and a new scan. With rain, every 2 minutes and 0.5 s.
 * Voltage of the Nest less voltage at the drone, divided by the current: over 100 milliohm it asks for cleaning, over 200 it lowers the current to a quarter.
 * No answer from the drone for 30 s: 0.2C, as before. It never **starts** without an answer.
 * A charger that stays at 25.2 V would harm a Nano or a Micro, and nothing in the Nest can know it. **The charge board of each must cut at its own limit**: 13.05 V the Nano, 17.4 V the Micro.

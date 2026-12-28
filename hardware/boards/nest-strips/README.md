@@ -39,7 +39,7 @@ All of these are calculated: the parts with `tools/calc.py`, the copper with `to
 | The program stops, or a line stays at 1 or at 0 | No beat: dark in 82 ms. **The beat must come from the safety loop, never from a timer** |
 | The watchdog U24 stays at 1 | Nothing changes until the program also stops. Test 0 finds it before each charge |
 | 5 V or 12 V fails | The gates of all the transistors go to off |
-| Water across the strips | The test finds the leak. While it charges, the strip between them rises over 2 V: dark |
+| Water across the strips | The test measures the leak. Over 30 mA: dark. With clean rain it may charge, and a sudden change is dark: [rain](../../../spec/NEST.md#rain) |
 | Drone turned round | The surge diode of its charge board holds the strips near 0.6 V. The test gives only 43 mA, so nothing burns. The program must see it |
 | Charger wires changed over | **Not protected.** Current flows through the body diodes until the charger limits it. Step 2 below |
 | Charger too high for a Micro | This board cannot know it. The charge board of the Micro must cut |
@@ -95,7 +95,7 @@ Strips, rail and charger: volts x 115 / 15. 12 V, beacon and fan: x 147 / 47. Cu
 0. **Watchdog and common switch.** With the charger on and MAIN at 0, the + rail must stay under 1 V. If not, the common transistor is closed: charger off by its own wire. Then stop the beat for 100 ms: the reading "beat alive" must go to 0 V.
 1. **Transistors.** SCAN on, all strips off: every strip under 0.5 V. Then one strip at a time to +: that strip rises, and the others stay down without a drone. One that never rises has its minus transistor closed.
 2. **Scan.** One strip to +, another to -, never neighbours. What leaves the source is (12 V - 0.6 V - rail) / 10 k. Take off what the board itself draws: rail / 47 k (R178), rail / 115 k (its divider) and rail / 20 k (the gate of the + transistor that is on). The resistor of the drone is the voltage **of the strip**, not of the rail, divided by that current. The rail stays some volts higher, because the + transistor needs them to open. Take off the 115 k of each strip too.
-   The charger must be on, at 13 V and 0.3 A, with MAIN at 0: without it the scan feeds the charger through the body diode of Q34.
+   The charger must be on, at 12 V and 0.3 A, with MAIN at 0: without it the scan feeds the charger through the body diode of Q34.
    The strips joined by feet of the same side rise together. In the wrong direction it reads the diode, about 0.6 V.
 3. **Leak between neighbours.** A gate forbids + and - side by side. Put + on one strip and look at the strip beside it, which is off: if it rises, there is water or a foot between them.
 4. **Polarity.** TEST on. Over 5 V in 100 ms, good. **Under 2 V, off at once**: reversed or shorted. The source heats up to 1.1 W in a short. Then wait for the drone: it says by radio "charge waits" or "charging". That takes up to 5 s, and 10 s more if one message is lost. Hold it 30 s at most.

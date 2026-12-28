@@ -70,7 +70,8 @@ typedef struct {
     void (*log)(void *ctx, const char *text);           /* may be NULL */
 } nest_ops_t;
 
-typedef struct { uint8_t result, model; bool sure; uint16_t plus, minus; } nest_found_t;     /* sure: which side is + */
+/* sure: which side is +. wet: found through water, so its model is not known: only that its resistor is not under `ohm` */
+typedef struct { uint8_t result, model; bool sure, wet; uint16_t plus, minus; float ohm; } nest_found_t;
 typedef struct {                        /* what a drone said last */
     uint32_t at, zero_at, on_at;
     bool     heard, zero, on, pilot;
@@ -98,6 +99,7 @@ typedef struct {
     uint8_t    last;                    /* what the scan before said */
     /* scan */
     uint8_t    scan_step;
+    bool       through_water;           /* the second half of a scan, with 43 mA */
     uint32_t   scan_at;
     uint16_t   rows[NEST_STRIPS + 1], group;
     float      ohm[NEST_STRIPS + 1][NEST_STRIPS + 1], drop[NEST_STRIPS + 1][NEST_STRIPS + 1];
@@ -106,6 +108,12 @@ typedef struct {
     int        who;                     /* in cfg.drone, or -1 */
     float      give, low_v, low_a;      /* amperes asked; first point of the contact measure */
     float      gave;                    /* before it asked for less: the charger needs a moment */
+    float      base[NEST_STRIPS + 1];   /* what each strip had a moment ago, as a part of the rail */
+    float      sum, leak, peak, calm_v;       /* of the leak; volts before the drone closes its board; volts of the drone, slow */
+    int        sums;
+    uint8_t    tried, splashes;
+    uint32_t   splash_at, sag_at, wet_at, tried_at[NEST_MODELS];
+    bool       rained;
     float      one_way;                 /* volts between the sides, tested the first way */
     int        contact;                 /* milliohm, -1 unknown */
     uint32_t   main_at, full_at, balanced_at, give_at, less_at, rest_at, test_at, fit_at, pause_ms;

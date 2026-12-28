@@ -32,6 +32,12 @@ static uint32_t since;
 static const char *CONF_S = "name = NI-1\nsize = S\nserver = wss://centinela.example:8443\ntoken = 0123456789abcdef0123456789\n"
     "drone = 5, QN020, 02:00:00:00:00:05\ndrone = 6, QN035, 02:00:00:00:00:06\ndrone = 7, QN060, 02:00:00:00:00:07\ndrone = 8, QN060, 02:00:00:00:00:08\ndrone = 9, QN100, 02:00:00:00:00:09\n";
 
+/* The same without the Nano, which lives indoors */
+static const char *CONF_RAIN = "name = NI-1\nsize = S\nserver = wss://centinela.example:8443\ntoken = 0123456789abcdef0123456789\n"
+    "drone = 6, QN035, 02:00:00:00:00:06\ndrone = 7, QN060, 02:00:00:00:00:07\ndrone = 8, QN060, 02:00:00:00:00:08\ndrone = 9, QN100, 02:00:00:00:00:09\n";
+static const char *list = NULL;
+static bool others;                     /* the other drones of the list rest in other nests, and say so */
+
 static void o_aris(void *c, const uint8_t *p, size_t k) { (void)c; if (k > 1 && p[0] == 0xA5) info_at = now; }
 static void o_server(void *c, const char *t) { (void)c; snprintf(report, sizeof report, "%s", t); reports++; if (door) puts(t); }
 static uint32_t o_random(void *c) { (void)c; return xs(); }
@@ -53,6 +59,7 @@ static void say_state(uint16_t id, uint8_t mode, bool pilot, bool auth, uint8_t 
 }
 static void drone_radio(void)
 {
+    if (others) for (uint16_t id = 6; id < 9; id++) if (now % 60000 == id * 1000u && !(b.here && id == dr.id)) say_state(id, 0, false, true, 0, 0, 50);
     if (!b.here || b.bar || dr.silent) return;
     const uint8_t c = (uint8_t)(b.charge.state == CHARGE_FAULT ? 10 + b.charge.why : b.charge.state);
     const uint32_t every = dr.mode ? 5000 : c >= 1 && c <= 3 ? 10000 : 60000;
@@ -78,7 +85,13 @@ static void watch(void)
     if (p & (m | m << 1 | m >> 1)) bad_join++;
     const bool live = b.closed || (b.here && b.orders & NEST_TEST);        /* the test gives 43 mA at most. If the drone goes just then, it lasts until the 30 s end */
     double wrong = 0;
-    for (int i = 1; i <= 13; i++) if (live && !(plus >> i & 1)) wrong = fmax(wrong, board_strip(&b, i));
+    /* The scan through water, 43 mA for 3 ms, visits every pair: it does not count here */
+    const bool on = b.closed || (live && n.state == NEST_CHECK && n.phase >= 10);
+    for (int i = 1; i <= 13; i++) if (on && !(plus >> i & 1)) wrong = fmax(wrong, board_strip(&b, i));
+    bool rain = false;
+    for (int i = 1; i < 13; i++) rain |= b.water[i] > 0;
+    /* Water brings some volts to the strips beside. What counts is where the transistors are closed */
+    if (rain) wrong = on && p & ~plus ? 99 : 0;
     if (wrong <= 2) since = now;
     if (now - since > (b.here || n.flowed ? 10 : 2100)) bad_strip++;       /* the drone may go in the second before its board closes: nothing shows it */
     if (b.here && !b.bar) {
@@ -144,7 +157,7 @@ static int dark_in(int most) { for (int i = 0; i <= most; i++) { if (!lit()) ret
 static void start(bool big)
 {
     char t[600];
-    snprintf(t, sizeof t, "%s", CONF_S);
+    snprintf(t, sizeof t, "%s", list ? list : CONF_S);
     if (big) *strstr(t, "= S") = '=', strstr(t, "size = S")[7] = 'M';
     EQ(nest_conf(&cfg, t), 0);
     now += 100000 + xs() % 1000;
@@ -242,7 +255,7 @@ static void messages(void)
 
 static void every_model_charges(void)
 {
-    static const double AMP[] = { 1.7, 1.7, 7.5, 13.5 }, VOLT[] = { 13.05, 17.4, 25.2, 25.2 };
+    static const double AMP[] = { 1.7, 1.7, 7.5, 10 }, VOLT[] = { 13.05, 17.4, 25.2, 25.2 };
     for (int m = 0; m < 4; m++) for (int back = 0; back < 2; back++) {
         start(m == 3);
         land(m, 0, 0, back ? 180 : 0, .4);
@@ -386,36 +399,145 @@ static void two_answer(void)
     EQ(cfg.drone[n.who].id, 7);
     safe();
 }
-static void wet(void)
+/* A film of water of so many millimetres. INTERFACES.md: at 0.3 mm and 25.2 V, over two gaps, 6 mA of clean rain, 60 mA of rain on salt dust, 3 A of sea water */
+enum { CLEAN, SALT, SEA };
+static void film(int water, double mm, bool even)
 {
-    static const double OHM[] = { 1, 4, 30, 200, 1000, 5000, 20000 };
-    int stopped = 0, charged = 0;
-    for (int i = 0; i < 160 && fails < 10; i++) {      /* somewhere on the deck, before it lands */
+    static const double GAP[] = { 2100, 210, 4.2 };
+    for (int s = 1; s < (b.big ? 13 : 12); s++) {
+        const double here = even ? 1 : xs() % 5 ? pow(3, 2. * xs() / UINT32_MAX - 1) : 0;      /* a third to three times, and one gap of five is dry */
+        b.water[s] = here ? GAP[water] * (b.big ? .8 : 1) * .3 / mm / here : 0;
+    }
+    b.dirty = true;
+}
+static void somewhere(int m)
+{
+    do land(m, (int)(xs() % 220) - 110, (int)(xs() % 220) - 110, (xs() % 2 ? 180 : 0) + (int)(xs() % 30) - 15, .1 + .8 * xs() / UINT32_MAX); while (!fits());
+}
+/* Milliamperes from the feet of + to those of -, at 25.2 V, through the water that is really there */
+static double true_leak(void)
+{
+    int side[14] = { 0 }, s[2];
+    double sum = 0;
+    for (int k = 0; k < 4; k++) for (int t = board_foot(&b, k, s); t--;) side[s[t]] = k < 2 ? 1 : 2;
+    for (int i = 1; i < 13; i++) for (int j = i + 1; j <= 13 && side[i]; j++) if (side[j]) {
+        double ohm = 0;
+        for (int g = i; g < j; g++) ohm += b.water[g] > 0 ? b.water[g] : 1e9;
+        if (side[i] != side[j]) sum += 25200 / ohm;
+        break;
+    }
+    return sum;
+}
+static void rain(void)
+{
+    static const double MM[] = { .05, .1, .2, .3, .5, 1 };
+    static const char *const WATER[] = { "clean rain", "rain on salt", "sea water" };
+    int went = 0;
+    double leak = 0, real = 0;
+    list = CONF_RAIN;
+    others = true;
+    printf("    charges, of 24 (Micro, Mini and Plus, 8 each; an even film 12 / uneven and with dry gaps 12)\n    film, mm          0.05    0.1    0.2    0.3    0.5      1\n");
+    for (int w = CLEAN; w <= SEA; w++) {
+        printf("    %-14s", WATER[w]);
+        for (int f = 0; f < 6; f++) {
+            int yes = 0, flat = 0;
+            for (int i = 0; i < 24 && fails < 10; i++) {
+                const int m = NEST_MICRO + i % 3;
+                start(m == NEST_PLUS);
+                film(w, MM[f], i < 12);
+                run(5000);
+                somewhere(m);
+                for (const uint32_t from = now; now - from < 170000 && n.state != NEST_CHARGE && n.state != NEST_WAIT;) turn(calm() ? 5 : 1);
+                if (w == SEA && i < 12) CHECK(n.state != NEST_CHARGE);
+                if (n.state == NEST_CHARGE) {
+                    CHECK(true_leak() < 45);
+                    real = fmax(real, true_leak());
+                    yes++;
+                    flat += i < 12;
+                    EQ(n.there.model, m);
+                    EQ(cfg.drone[n.who].id, dr.id);
+                    leak = fmax(leak, n.leak);
+                    run(i % 4 ? 5000 : 260000);         /* two pauses with their scans */
+                    if (n.state == NEST_CHECK) until(NEST_CHARGE, 60000);
+                    CHECK(n.state == NEST_CHARGE || n.state == NEST_FULL);
+                    if (n.state == NEST_CHARGE && n.flowed) { CHECK(out.orders & NEST_FAN); CHECK(b.charge_a > .3); lift(); CHECK(dark_in(14) <= 10); went++; if (!until(NEST_EMPTY, 60000)) { show("stays"); fails++; } }
+                }
+                else if (w == CLEAN) { const double ma = true_leak(); if (ma < 25) show("clean rain"); CHECK(ma >= 25); }      /* a pond of some millimetres leaks too much */
+                safe();
+            }
+            if (w == CLEAN) CHECK(flat == 12 && yes >= 20);
+            printf("  %2d/%-2d", flat, yes - flat);
+        }
+        printf("\n");
+    }
+    printf("    worst leak that it accepted: it reads %.0f mA, really %.0f at 25.2 V. %d left while they charged: dark in 10 ms\n", leak * 1000, real, went);
+    others = false;
+    list = CONF_S;
+}
+/* Water hides the resistor. What must never happen: more volts than the drone takes, or the volts of another. With radios that are silent, any water */
+static void rain_and_silence(void)
+{
+    int charged = 0;
+    for (int i = 0; i < 120 && fails < 10; i++) {
+        list = xs() % 2 ? CONF_RAIN : CONF_S;
+        others = xs() % 2;
+        const int m = xs() % 5 || list == CONF_RAIN ? NEST_MICRO + (int)(xs() % 2) : NEST_NANO;      /* always one of the list */
         start(false);
-        const double r = OHM[xs() % 7];
-        for (int s = 1; s < 12; s++) if (xs() % 3) b.water[s] = r * (.5 + (double)(xs() % 100) / 100);
-        b.dirty = true;
-        land((int)(xs() % 3), (int)(xs() % 200) - 100, (int)(xs() % 200) - 100, (int)(xs() % 30) - 15, .5);
-        for (const uint32_t from = now; now - from < 60000 && n.state != NEST_CHARGE;) turn(calm() ? 5 : 1);
+        film((int)(xs() % 3), .05 * pow(20, (double)xs() / UINT32_MAX), xs() % 2);
+        somewhere(m);
+        dr.silent = xs() % 2;
+        if (xs() % 2) say_state(7, 0, false, true, 0, 0, 50);
+        for (const uint32_t from = now; now - from < 200000 && n.state != NEST_CHARGE;) turn(calm() ? 5 : 1);
+        if (n.state == NEST_CHARGE) { charged++; EQ(n.there.model, m); EQ(cfg.drone[n.who].id, dr.id); CHECK(!dr.silent); run(4000); }
+        safe();
+    }
+    printf("    120 with silent radios: %d charge, never the volts of another\n", charged);
+    others = false;
+    list = CONF_S;
+}
+/* It begins while a drone charges */
+static void rain_begins(void)
+{
+    int on = 0, off = 0, waves = 0, slow = 0;
+    list = CONF_RAIN;
+    others = true;
+    for (int i = 0; i < 60 && fails < 10; i++) {
+        const int w = i % 3;
+        start(false);
+        run(70000);
+        land(NEST_MINI, 5, 3, 4, .4);
+        CHECK(until(NEST_CHARGE, 60000));
         run(4000);
-        if (n.state == NEST_CHECK) until(NEST_WAIT, 160000);
-        if (n.state == NEST_CHARGE) charged++; else { stopped++; if (n.state != NEST_WAIT) show("wet"); EQ(n.state, NEST_WAIT); CHECK(n.reason == NEST_WET || n.reason == NEST_REVERSED || n.reason == NEST_ACROSS || n.reason == NEST_OTHER_MODEL); CHECK(out.orders & NEST_FAN || n.reason != NEST_WET); }
-        safe();
-    }
-    printf("    water before: %d stopped, %d charge\n", stopped, charged);
-    CHECK(stopped > 100);
-    for (int i = 0; i < 60 && fails < 10; i++) {       /* a wave while it charges */
-        charging(NEST_MINI);
         fine = true;
-        const double r = OHM[xs() % 4];
-        for (int s = 1; s < 12; s++) b.water[s] = r;
-        b.dirty = true;
-        CHECK(dark_in(14) <= 10);
-        CHECK(n.reason == NEST_WET || n.state == NEST_CHECK);
+        film(w, w == SEA ? .3 : .05 + .25 * xs() / UINT32_MAX, xs() % 2);
+        if (true_leak() > 500) { waves++; const int d = dark_in(3000); if (d > slow) slow = d; }
         fine = false;
-        ends_in(NEST_WAIT, NEST_WET, 60000);
+        run(400000);
+        if (n.state == NEST_CHARGE && true_leak() > 45) { printf("    sea: leak %.0f mA\n", (double)n.leak * 1000); fails++; }
+        if (w == CLEAN) { if (n.state != NEST_CHARGE) show("rain begins"); EQ(n.state, NEST_CHARGE); }
+        if (n.state == NEST_CHARGE) on++; else off++;
         safe();
     }
+    printf("    it begins to rain on a Mini: %d go on, %d go dark. %d waves of sea water: dark in %d ms at most\n", on, off, waves, slow);
+    CHECK(waves > 5 && slow <= 10);
+    others = false;
+    list = CONF_S;
+}
+/* Metal on a wet deck */
+static void rain_and_metal(void)
+{
+    list = CONF_RAIN;
+    others = true;
+    for (int i = 0; i < 30 && fails < 10; i++) {
+        start(false);
+        film(i % 3, .05 + .3 * xs() / UINT32_MAX, i % 2);
+        somewhere(NEST_MINI);
+        b.bar = true;
+        for (const uint32_t from = now; now - from < 200000;) { turn(calm() ? 5 : 1); CHECK(n.state != NEST_CHARGE && !b.closed); if (n.state == NEST_CHARGE) break; }
+        safe();
+    }
+    others = false;
+    list = CONF_S;
 }
 static void dirty(void)
 {
@@ -503,7 +625,7 @@ static void strip_breaks_while_charging(void)
         b.dirty = true;
         const bool used = (n.there.plus | n.there.minus) >> s & 1;
         run(12);
-        if (!used && k == 0) { CHECK(!lit()); EQ(n.reason, NEST_WET); }             /* a strip that must be off */
+        if (!used && k == 0) { CHECK(!lit()); EQ(n.state, NEST_CHECK); }            /* a strip that must be off */
         if (lit()) goes_on++; else dark++;
         fine = false;
         run(20000);
@@ -707,7 +829,8 @@ int main(int c, char **v)
     loud = c > 3;
 #define PART(p) if (!strcmp(part, "all") || !strcmp(part, p))
     PART("land") { RUN(every_model_charges); RUN(landings_s); RUN(landings_m); RUN(astray); }
-    PART("why") { RUN(configuration); RUN(messages); RUN(no_answer); RUN(two_answer); RUN(dirty); RUN(hot); RUN(refused); RUN(other_model); RUN(held); RUN(reversed); RUN(beacon); RUN(leaves); RUN(wet); }
+    PART("why") { RUN(configuration); RUN(messages); RUN(no_answer); RUN(two_answer); RUN(dirty); RUN(hot); RUN(refused); RUN(other_model); RUN(held); RUN(reversed); RUN(beacon); RUN(leaves); }
+    PART("rain") { RUN(rain); RUN(rain_and_silence); RUN(rain_begins); RUN(rain_and_metal); }
     PART("break") { RUN(strip_broken_before); RUN(strip_breaks_while_charging); RUN(wires_break); RUN(common_switch); RUN(charger_broken); RUN(supplies_fail); }
     PART("long") { RUN(again_and_again); RUN(until_full); RUN(noise); RUN(modbus); }
     DONE();

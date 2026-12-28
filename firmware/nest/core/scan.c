@@ -9,6 +9,8 @@
 #define MOST      8                     /* strips that a drone can touch: three for each side, and some more */
 #define SHORT     150.f                 /* ohm: the same side */
 #define OPEN      50000.f
+#define WATER_MS  3u                    /* with 43 mA everything settles sooner */
+#define STRAY     2.f                   /* volts on a strip with all of them off. Wet metal alone makes some tenths */
 static const uint8_t ORDER[NEST_STRIPS] = { 1, 13, 2, 12, 3, 11, 4, 10, 5, 9, 6, 8, 7 };
 static const float OHM[NEST_MODELS] = { 1000, 2200, 4700, 10000, 22000 };
 
@@ -44,6 +46,7 @@ static float ohms(const nest_t *n, int p, int m)
 void nest_scan_begin(nest_t *n)
 {
     n->scan_step = 0;
+    n->through_water = false;
     n->scan_at = n->in.now;
     n->group = 0;
     memset(n->rows, 0, sizeof n->rows);
@@ -85,7 +88,6 @@ static uint8_t judge(nest_t *n)
         if (1 + diode > best) { best = 1 + diode; a = p; b = m; model = is; n->found.sure = diode; }
     }
     if (model < 0) return strange(n);
-    if (!n->found.sure && model != NEST_NANO) return FOUND_REVERSED;        /* its surge diode is gone: nothing would say which side is + */
     const float r = n->ohm[a][b], near = .04f * r + 30;
     uint16_t plus = (uint16_t)(1u << a), minus = (uint16_t)(1u << b);
     for (int s = 1; s <= strips(n); s++) {
@@ -96,19 +98,81 @@ static uint8_t judge(nest_t *n)
         const bool with_b = from_b && n->ohm[s][b] < SHORT ? n->ohm[b][s] < SHORT : from_a && fabsf(n->ohm[a][s] - r) < near;
         if (with_a) plus |= (uint16_t)(1u << s);
         else if (with_b) minus |= (uint16_t)(1u << s);
-        else return from_a || from_b ? FOUND_WET : FOUND_ACROSS;
+        else return from_a || from_b || (!n->found.sure && model != NEST_NANO) ? FOUND_WET : FOUND_ACROSS;      /* without a diode it may be only rain between three strips */
     }
     if (plus & (minus | minus << 1 | minus >> 1)) return FOUND_ACROSS;
     for (int k = 0; pair(n, k, &p, &m); k++)                    /* each of one side to each of the other: the same resistor, and nothing beside it */
         if (has(plus, p) && has(minus, m) && fabsf(n->ohm[p][m] - r) > .06f * r + 40) return FOUND_WET;
+    if (!n->found.sure && model != NEST_NANO) return FOUND_REVERSED;        /* two clean sides and no surge diode: nothing would say which one is + */
     n->found.plus = plus;
     n->found.minus = minus;
     n->found.model = (uint8_t)model;
     return model == NEST_PRO || (model == NEST_PLUS) != n->cfg.big ? FOUND_OTHER : FOUND_DRONE;
 }
 
+/* ---- through water ----
+ * Rain joins all the strips with kilo-ohms, the same in both directions, and hides the resistor. The surge diode of a drone it cannot hide: with 43 mA from its
+ * side - to its side + there are 0.7 V, and between any other two strips, or the other way round, several volts. Sea water, or metal, gives nothing in both.
+ * The charger stands at 12 V, so no charge board of 4 cells or more wakes up. */
+static uint8_t through_water(nest_t *n)
+{
+    int p, m;
+    uint16_t plus = 0, minus = 0;
+    bool shorted = false, open = false;
+    for (int k = 0; pair(n, k, &p, &m); k++) {
+        const float go = n->drop[p][m], back = n->drop[m][p];
+        if (go > .35f && go < 1 && back > 1.8f && back > go + 1) { minus |= (uint16_t)(1u << p); plus |= (uint16_t)(1u << m); }
+        shorted |= go < .35f && back < .35f;
+        open |= go > 1.8f && back > 1.8f;
+    }
+    if (!plus) return !shorted ? FOUND_NOTHING : open ? FOUND_REVERSED : FOUND_WET;      /* only rain; something of metal in the rain; the sea */
+    if (plus & (minus | minus << 1 | minus >> 1)) return FOUND_ACROSS;
+    if (count(plus) > 4 || count(minus) > 4) return FOUND_WET;
+    for (int k = 0; pair(n, k, &p, &m); k++) {
+        const bool a = has(plus, p), b = has(minus, m), c = has(minus, p), d = has(plus, m);
+        if (c && d && (n->drop[p][m] < .35f || n->drop[p][m] > 1)) return FOUND_WET;     /* every foot of - has to see every foot of + */
+        if (((a && d) || (c && b)) ? n->drop[p][m] > .35f : n->drop[p][m] < .35f) return FOUND_WET;      /* one side joined, and nothing else */
+    }
+    n->found = (nest_found_t){ .sure = true, .wet = true, .plus = plus, .minus = minus };
+    return FOUND_DRONE;
+}
+static bool ends(nest_t *n, uint8_t result);
+static bool water_step(nest_t *n)
+{
+    const uint32_t keep = n->out.orders & (NEST_FAN | NEST_BEACON);
+    int p = 0, m = 0;
+    if (n->in.now - n->scan_at < (n->found.wet ? PAIR_MS : WATER_MS)) return false;
+    if (n->found.wet) {                 /* the last step: its resistor and the water together */
+        int a = 0, b = 0;
+        for (int s = 1; s <= strips(n); s++) { if (!a && has(n->found.plus, s)) a = s; if (!b && has(n->found.minus, s)) b = s; }
+        n->found.ohm = ohms(n, a, b);
+        return ends(n, FOUND_DRONE);
+    }
+    if (n->scan_step && pair(n, n->scan_step - 1, &p, &m)) {
+        if (n->strip[m] > .5f) return ends(n, FOUND_BAD_STRIP);
+        n->drop[p][m] = n->strip[p] - n->strip[m];
+    }
+    n->scan_at = n->in.now;
+    if (pair(n, n->scan_step++, &p, &m)) { n->out.orders = keep | NEST_TEST | nest_plus(p) | nest_minus(m); return false; }
+    const uint8_t r = through_water(n);
+    if (r != FOUND_DRONE) return ends(n, r);
+    n->out.orders = keep | NEST_SCAN;
+    for (int s = 1; s <= strips(n); s++) if (has(n->found.plus, s)) { n->out.orders |= nest_plus(s); break; }
+    for (int s = 1; s <= strips(n); s++) if (has(n->found.minus, s)) { n->out.orders |= nest_minus(s); break; }
+    return false;
+}
+
 static bool ends(nest_t *n, uint8_t result)
 {
+    if (result == FOUND_WET && !n->through_water) {
+        n->through_water = true;
+        n->scan_step = 0;
+        n->scan_at = n->in.now;
+        n->group = (uint16_t)((1u << (strips(n) + 1)) - 2);
+        n->out.orders &= NEST_FAN | NEST_BEACON;
+        return false;
+    }
+    if (n->through_water && result != FOUND_DRONE) n->found = (nest_found_t){ .wet = true };
     n->found.result = result;
     n->out.orders &= NEST_FAN | NEST_BEACON;
     return true;
@@ -120,11 +184,13 @@ bool nest_scan(nest_t *n)
     const int N = strips(n), k = n->scan_step;
     const uint32_t keep = n->out.orders & (NEST_FAN | NEST_BEACON);
     int p = 0, m = 0;
+    if (n->through_water) return water_step(n);
     if (n->in.now - n->scan_at < (k < 2 + N ? SETTLE_MS : PAIR_MS)) return false;
     if (k == 0) {
+        if (n->rail > 1 && n->in.now - n->scan_at < 40) return false;   /* what the step before left in the rail */
         if (n->rail > 1) return ends(n, FOUND_BAD_SWITCH);              /* the charger is on: the common switch does not open */
     } else if (k == 1) {
-        for (int s = 1; s <= N; s++) if (n->strip[s] > .5f) return ends(n, FOUND_BAD_STRIP);
+        for (int s = 1; s <= N; s++) if (n->strip[s] > STRAY) return ends(n, FOUND_BAD_STRIP);
         if (n->rail < 5) return ends(n, FOUND_BAD_STRIP);               /* + and - of one strip are both closed */
     } else if (k < 2 + N) {
         const int s = k - 1;

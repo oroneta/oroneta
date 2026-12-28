@@ -117,7 +117,7 @@ Only Nest S (Nano, Micro, Mini) and Nest M (Plus) have a controller. Each landin
 |---|---|
 | 1. The drone does not answer | Is the drone on, and in the list of this nest? Is a pilot in command? |
 | 2. Too much to one side | Lift it and put it in the middle, along the strips |
-| 3. Water or dirt | Dry and clean the deck with fresh water. Look for metal on it |
+| 3. Salt water or dirt | Rinse the deck with fresh water. It does not have to be dry: a Micro, a Mini and a Plus charge in clean rain. Look for metal on it |
 | 4. Clean its contacts | Clean the strips and the four feet. It goes on, slowly |
 | 5. Too hot | Wait. Is the fan turning? |
 | 6. The battery does not accept charge | Too cold, too hot or damaged. The drone says which |

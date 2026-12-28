@@ -94,9 +94,9 @@ Modbus RTU on a serial port of 3.3 V, 115200 baud, 8N1, address 1. CRC 16 of Mod
 
 | State | It does | It leaves when |
 |---|---|---|
-| `empty` | Strips dark, fan off. The charger stays on at 13 V, with the common switch open: without it, the 12 V of the scan would flow into the charger. The beacon is on if a drone is expected or is heard near, or if the radio of the Nest does not answer. A scan every 2 s | The scan finds a drone |
+| `empty` | Strips dark, fan off. The charger stays on at 12 V, with the common switch open: without it, the 12 V of the scan would flow into the charger, and with more, the charge board of a Micro would wake up in the scan. The beacon is on if a drone is expected or is heard near, or if the radio of the Nest does not answer. A scan every 2 s | The scan finds a drone |
 | `check` | First the [charger switch](#the-charger-switch), with the charger empty: A alone, B alone. Then the tests before a charge, in the order of [INTERFACES.md](../hardware/INTERFACES.md#strip-switch-board-of-the-nests-s-and-m) | All pass, or one fails |
-| `charge` | Charges and watches. Every 5 minutes a pause of about 0.12 s and a new scan. If the drone has not spoken for 30 s, it does not go on after the scan | Full, or something is wrong |
+| `charge` | Charges and watches. Every 5 minutes, or 2 with rain, a pause of about 0.12 s (0.5 s with rain), a new scan and a new measure of the leak. If the drone has not spoken for 30 s, it does not go on after the scan | Full, or something is wrong |
 | `full` | Strips dark. It scans, and charges again under the level | The drone leaves, or the level falls |
 | `wait` | Strips dark, with a reason. It tries again after 60 s, and longer each time, up to 15 minutes | The reason has gone |
 | `fault` | Strips dark, charger switch open, amber light. A person has to look | It is restarted by a person. The fault is not kept without power: the tests find it again |
@@ -110,6 +110,34 @@ Modbus RTU on a serial port of 3.3 V, 115200 baud, 8N1, address 1. CRC 16 of Mod
 * **Hot strips:** less current from 50 °C, dark over 60. Without one thermistor, a quarter. Without two, dark.
 * **It stops at the level**, 100 % unless its configuration or the server says less. Once a day it goes to 100 % and holds the full voltage for one hour, so that the cells are balanced.
 * `mode` other than 0, or `pilot` 1: dark at once.
+
+## Rain
+
+A Micro, a Mini and a Plus charge on a deck that is wet with rain. The Nano lives indoors: on a wet deck it waits. **All of this is calculated or tested on a pretend deck. Nothing is measured.**
+
+| Film of water, mm | 0.05 | 0.1 | 0.2 | 0.3 | 0.5 | 1 |
+|---|---|---|---|---|---|---|
+| Clean rain | yes | yes | yes | yes | yes | yes |
+| Rain on salt dust, even film | yes | yes | yes | some | no | no |
+| Sea water, even film | no | no | no | no | no | no |
+
+The table is for an even film; ponds of 2 or 3 mm of clean rain can also be too much. "Some": it depends on the voltage and on how many strips there are between the feet. With an uneven film, a dry gap between + and - lets any of them charge, because nothing leaks.
+
+* **Which side is +.** Water joins the strips the same in both directions. The surge diode of a drone does not: with 43 mA from its - to its + there is 0.7 V, and several volts the other way. If there is nothing in both directions, it is sea water or metal: dark.
+* **Which model.** Water hides the resistor, and can only make it look smaller. So the resistor says which models are impossible, and the drone says which one it is: test voltage of the lowest that fits, 12 s, then the next. A higher voltage waits until every drone of the list with a lower one is known to be in another place: it flies, it charges, or after its own test it said that it has nothing on its feet. In a list with several models this takes up to two minutes. One of them silent: no charge while it rains.
+* **Its battery has to agree** with that model, by the volts of its cells when its board closes.
+* **30 mA of leak at most, for the whole deck**, measured before the drone closes its board. Heat is not the limit: 0.8 W. The strips are: the leak eats the edges of those at +. The test source gives 43 mA, so with more leak the test voltage does not stand either.
+* **A sudden leak is dark** in 10 ms: volts that change on a strip that is off, or the current. Then all the tests again. More than three times in ten minutes: `wait`.
+* The leak is taken off before it decides that the drone has gone, so that water does not hide it.
+* The fan runs while it is wet, and two minutes more.
+
+**Wear of the + strips, calculated.** If all the leak dissolved nickel, it would take 1.1 g for each ampere-hour. The nickel of one edge, 5 um on a band of 1.8 mm (assumed), is 38 mg: about 6 hours at full voltage with the 6 mA of clean rain, and about 1 hour at the limit of 30 mA. Gold and pure water make it slower; how much, only a test says. So, with rain:
+
+* Fewer hours at full voltage are better, not a lower current. It does not hold the hour for the balance, and it stops when the drone says *full*. A level of 80 or 90 % saves the slow end.
+* Rinse salt off with fresh water, and look at the edges after each rainy month.
+* Before a real nest charges outdoors, leave a strip at + in rain and in salt spray, and weigh it.
+
+**What it cannot see with rain:** a drone that is not in its list and is of a lower voltage. It can get the test voltage of another, 43 mA at most, and its own charge board opens. A new leak that grows slowly shows at the next pause, 2 minutes at most. And 30 mA protects the strips, not a person: that depends on the 25 V, and needs the electrical safety review.
 
 ## To the server
 
@@ -138,7 +166,7 @@ Anything else is dropped. No message can start a charge, raise a limit or skip a
 | 0 | None | |
 | 1 | The drone does not answer by radio | `wait` |
 | 2 | It stands too much across: it has to land again | `wait` |
-| 3 | Salt water or dirt on the deck | `wait` |
+| 3 | Too much leak: sea water, much salt or dirt on the deck | `wait` |
 | 4 | The contacts need cleaning | `charge`, slower |
 | 5 | Too hot | `wait` or slower |
 | 6 | The battery refuses: cold, hot or wrong. The drone says which | `wait` |
@@ -154,4 +182,4 @@ Anything else is dropped. No message can start a charge, raise a limit or skip a
 | 26 | The current jumped or the common switch opened by itself, three times in ten minutes | `fault` |
 | 27 | The strip switch board does not answer: the orders do not come back on CHAIN | `fault` |
 
-**What the program cannot see:** a drone taken away in the second before its board closes leaves the voltage on the strips for 2 s at most, and in the test with 43 mA, 30 s at most. Sea water between two strips looks like a foot in the scan: the leak shows with the full voltage.
+**What the program cannot see:** a drone taken away in the second before its board closes leaves the voltage on the strips for 2 s at most, and in the test with 43 mA, 30 s at most. Sea water between two strips looks like a foot in the scan, and the strip beside it is used too: a leak to the other side shows with the full voltage.

@@ -46,8 +46,9 @@ static bool wrong(const xy6020_t *x, uint16_t *reg, uint16_t *val)
     WANT(e[OCP - EXTRA], OCP, most)
     WANT(e[AT_START - EXTRA], AT_START, 0)
     WANT(x->reg[V_SET], V_SET, v)
-    /* From a Mini to a Nano its capacitors keep the old volts for a minute: with the new limit now, it would trip by itself */
-    if (x->reg[V_OUT] < over) { WANT(e[OVP - EXTRA], OVP, over) }
+    /* From a Mini to a Nano its capacitors keep the old volts for a minute: with the new limit now, it would trip by itself.
+     * And a reading from before the last order says nothing: the volts may have gone up since */
+    if (!x->wrote && x->reg[V_OUT] < over) { WANT(e[OVP - EXTRA], OVP, over) }
     if (a) { WANT(x->reg[I_SET], I_SET, a) WANT(x->reg[ON], ON, 1) }
     return false;
 }

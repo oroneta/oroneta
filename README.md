@@ -13,7 +13,7 @@ Oroneta is in development. The whole system runs in a simulated port, the hardwa
 | Folder | What |
 |---|---|
 | [`apps/mirador`](apps/mirador) | Control panel |
-| [`apps/live`](apps/live) | Public page: <https://oroneta.github.io/oroneta/> |
+| [`apps/live`](apps/live) | The demo: the same panel, without sign-in, on a simulated port in the browser: <https://oroneta.github.io/oroneta/> |
 | [`apps/server`](apps/server) | Server, flock engine and simulator |
 | [`packages`](packages) | What the apps share |
 | [`firmware`](firmware) | Programs of the drones, the Centinela, the Nest and the charge board |
@@ -47,7 +47,7 @@ make -C firmware test
 | Part | Licence |
 |---|---|
 | [`firmware`](firmware/LICENSE) | MIT |
-| [`radio`](radio/LICENSE), and the radio of Live (`apps/live/wasm`, `aris-air`) | GPL-2.0-or-later, with the library of [ARIS](https://github.com/aris-radio) |
+| [`radio`](radio/LICENSE), and the radio of the demo (`apps/live/wasm`, `aris-air`) | GPL-2.0-or-later, with the library of [ARIS](https://github.com/aris-radio) |
 | [`hardware/pluma`](hardware/pluma/LICENSE) | CERN-OHL-S-2.0, derived from the ARIS Nano |
 | Typeface Plus Jakarta Display | [OFL](packages/ui/src/fonts/OFL.txt) |
 | Everything else, with the names, the logo and the pictures | (c) Oroneta, all rights reserved |

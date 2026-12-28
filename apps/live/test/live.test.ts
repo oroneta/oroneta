@@ -1,4 +1,4 @@
-import type { Order, OrderRequest, Rehearsal } from "@oroneta/contract";
+import type { LogEntry, Order, OrderRequest, Person, Rehearsal, SessionInfo } from "@oroneta/contract";
 import { decodeOrder, encodeOrder } from "@oroneta/trino";
 import { describe, expect, it } from "vitest";
 import { offersFor } from "../../../packages/ui/src/lib/offers";
@@ -15,6 +15,21 @@ describe("the port in the page", () => {
     expect(b.snap().radio.engine).toBe("aris");
     expect(flying(b).length).toBeGreaterThan(0);
     expect(b.snap().radio.delivered).toBeGreaterThan(5);
+  }, 60_000);
+
+  it("answers what the other screens of the panel ask for", async () => {
+    const b = await bench();
+    await b.host.open("port", 5);
+    const all = b.call("GET", "/log?after=0&limit=1000") as LogEntry[], check = b.call("GET", "/log/verify") as { ok: boolean; entries: number };
+    expect(check).toEqual({ ok: true, entries: all.at(-1)!.seq });
+    expect((b.call("GET", `/log?after=${check.entries - 2}&limit=50`) as LogEntry[]).map((e) => e.seq)).toEqual([check.entries - 1, check.entries]);
+    // What somebody changes afterwards shows.
+    all[3]!.detail = { changed: true };
+    expect(b.call("GET", "/log/verify")).toMatchObject({ ok: false, brokenAt: all[3]!.seq });
+    expect((b.call("GET", "/session") as SessionInfo).user.name).toBe("Visitor");
+    // Nobody real, and an address that cannot be anybody's.
+    expect((b.call("GET", "/users") as Person[]).every((p) => p.email.endsWith(".example"))).toBe(true);
+    expect(() => b.call("POST", "/users", { email: "x@port.example" })).toThrow();
   }, 60_000);
 
   it("carries an order, and its chunk can be read byte by byte", async () => {

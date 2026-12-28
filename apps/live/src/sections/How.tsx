@@ -1,10 +1,9 @@
 import { Ground, useStore } from "@oroneta/ui";
 import type { ReactNode } from "react";
-import { goTo } from "../App";
 import { useLive } from "../client";
-import { scene } from "./Port";
+import { scene } from "../parts/scenes";
 
-const see = (id: string) => { goTo("port"); void scene(id); };
+const see = (id: string) => void scene(id);
 const Tower = ({ x, y, name, off }: { x: number; y: number; name: string; off?: boolean }) => <g transform={`translate(${x} ${y})`} className={`node ${off ? "radio" : ""}`}><circle r="17" /><path d="M0 9V-2M0 -7.5a2.5 2.5 0 1 0 0 5a2.5 2.5 0 1 0 0 -5M-6 -10a7 7 0 0 0 0 10M6 -10a7 7 0 0 1 0 10" /><text y="36">{name}</text></g>;
 const Drone = ({ x, y, name }: { x: number; y: number; name?: string }) => <g transform={`translate(${x} ${y})`} className="node drone"><path d="M-8 -8L8 8M8 -8L-8 8" />{[[-10, -10], [10, -10], [-10, 10], [10, 10]].map(([a, b]) => <circle key={`${a}${b}`} cx={a} cy={b} r="6" />)}{name && <text y="36">{name}</text>}</g>;
 const Box = ({ x, y, w, name, sub }: { x: number; y: number; w: number; name: string; sub?: string }) => <g transform={`translate(${x} ${y})`} className="node box"><rect x={-w / 2} y="-22" width={w} height="44" rx="5" /><text y={sub ? -1 : 5}>{name}</text>{sub && <text y="14" className="sub">{sub}</text>}</g>;

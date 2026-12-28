@@ -1,6 +1,6 @@
 /**
  * The engine without the server: for a browser, in a Web Worker. Nothing here, or reached from here, may import from Node (test/engine.test.ts checks it).
- * It gives the same Snapshot and Live messages as the server, and refuses with the same words. There are no users and nothing is stored.
+ * It gives the same Snapshot and Live messages as the server, and refuses with the same words. There are no accounts and nothing is stored.
  */
 import type { DroneModel, Incident, Live, LogEntry, Order, OrderRequest, Rehearsal, Route, SimEvent, Snapshot, StepCheck, StepMove, StepRequest } from "@oroneta/contract";
 import { App, STEP_MS } from "./app.ts";
@@ -57,8 +57,17 @@ export class Engine {
   /** The message with the drones and vessels. The server sends one every half second of real time. */
   tick(): void { const a = this.app; this.o.push({ t: "tick", now: a.now, drones: a.bandada.drones(), vessels: a.field.vessels(), radio: a.field.radio(), windMs: a.field.windMs(), patrols: a.bandada.patrols(), people: a.cielo!.people() }); }
   snapshot(): Snapshot { return this.app.bandada.snapshot(this.o.speed ?? 1); }
-  /** The last entries of the black box. */
-  log(): LogEntry[] { return this.entries; }
+  /** The last entries of the black box, or `limit` of those that come after one. */
+  log(after = 0, limit = LOG_KEPT): LogEntry[] { return this.entries.filter((e) => e.seq > after).slice(0, limit); }
+  /** Works out every hash again. The first ones are no longer here: the chain is checked from the oldest that is kept. */
+  verifyLog(): { ok: boolean; entries: number; brokenAt?: number } {
+    let prev = this.entries[0]?.prev ?? ZERO_HASH;
+    for (const e of this.entries) {
+      if (e.prev !== prev || sha256(entryText(e, canonical(e.detail))) !== e.hash) return { ok: false, entries: e.seq - 1, brokenAt: e.seq };
+      prev = e.hash;
+    }
+    return { ok: true, entries: this.entries.at(-1)?.seq ?? 0 };
+  }
 
   /* These throw Refused, with a message ready to show and the HTTP status that the server would give. */
   rehearse(r: OrderRequest): Rehearsal { return this.app.bandada.rehearse(r); }

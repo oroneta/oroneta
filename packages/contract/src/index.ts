@@ -137,7 +137,7 @@ export interface Snapshot { now: number; simulated: true; speed: number; windMs:
 /** WebSocket /api/live?ticket= (from POST /api/live-ticket). ?token= still works, but only at the site. First "snapshot", then changes. */
 export type Live =
   | { t: "snapshot"; data: Snapshot }
-  | { t: "tick"; now: number; drones: Drone[]; vessels: Vessel[]; radio: RadioStats; windMs: number; patrols?: PatrolWatch[]; /** Only in Oroneta Live: who is really there, seen or not. */ people?: { id: string; pos: LatLon }[] }
+  | { t: "tick"; now: number; drones: Drone[]; vessels: Vessel[]; radio: RadioStats; windMs: number; patrols?: PatrolWatch[]; /** Only in the demo: who is really there, seen or not. */ people?: { id: string; pos: LatLon }[] }
   | { t: "sentinels"; data: Sentinel[] } | { t: "nests"; data: Nest[] }
   | { t: "incident"; data: Incident } | { t: "order"; data: Order } | { t: "route"; data: Route }
   | { t: "hops"; data: RadioHop[] } | { t: "log"; data: LogEntry }

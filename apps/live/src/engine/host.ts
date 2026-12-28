@@ -1,6 +1,7 @@
 /** The engine of the server, driven by the page: the same paths as its REST interface, a clock that can stop, run or crawl, and the scenarios. */
-import type { DroneModel, Live, OrderRequest, Route, SimEvent, StepRequest } from "@oroneta/contract";
+import type { DroneModel, Live, OrderRequest, Route, SessionInfo, SimEvent, StepRequest } from "@oroneta/contract";
 import { ArisRadio, crowd, Engine, STEP_MS, type Lines, type SiteFile } from "@oroneta/server/engine";
+import { PEOPLE, STAFF, VISITOR } from "./visitor";
 
 export type Place = "port" | "crowd";
 export type FromEngine =
@@ -17,7 +18,9 @@ export class Host {
   private speed = 1; private owed = 0; private last = 0; private shown = 0;
   private busy: Promise<void> = Promise.resolve();
   private opening = 0;
-  constructor(private readonly files: { site: SiteFile; models: DroneModel[] }, private readonly lines: () => Lines, private readonly say: (m: FromEngine) => void) {}
+  constructor(private readonly files: { site: SiteFile; models: DroneModel[] }, private readonly lines: () => Lines, private readonly tell: (m: FromEngine) => void) {}
+  /** With the names of the people, as the server sends them. */
+  private say(m: FromEngine) { this.tell(m.t === "live" && m.m.t === "snapshot" ? { t: "live", m: { t: "snapshot", data: { ...m.m.data, staff: STAFF } } } : m); }
 
   async open(place: Place, seed: number, headStart = HEAD_START_MS): Promise<void> {
     const turn = ++this.opening;
@@ -28,7 +31,7 @@ export class Host {
     this.engine = null;
     let quiet = true;
     const site = place === "crowd" ? crowd(this.files.site, 60) : this.files.site;
-    const e = await Engine.create({ site, models: this.files.models, radio: new ArisRadio(seed, this.lines()), seed, now: Date.now() - headStart, speed: 1, user: "visitor", push: (m) => { if (!quiet) this.say({ t: "live", m }); } });
+    const e = await Engine.create({ site, models: this.files.models, radio: new ArisRadio(seed, this.lines()), seed, now: Date.now() - headStart, speed: 1, user: VISITOR.email, push: (m) => { if (!quiet) this.say({ t: "live", m }); } });
     for (let t = 0; t < headStart; t += 5000) { await e.advance(5000); if (turn !== this.opening) return e.close(); this.say({ t: "opening", done: Math.round((100 * (t + 5000)) / headStart) }); }
     quiet = false;
     this.engine = e;
@@ -61,8 +64,12 @@ export class Host {
   private route(method: string, path: string, body: unknown): unknown {
     const e = this.engine;
     if (!e) throw Object.assign(new Error("The port is still opening."), { status: 503 });
-    const key = `${method} ${path}`, incident = /^POST \/incidents\/([\w-]+)\/(decision|verify|close|reopen)$/.exec(key), route = /^DELETE \/routes\/([\w-]+)$/.exec(key);
+    const key = `${method} ${path}`, page = /^\/log\?after=(\d+)&limit=(\d+)$/.exec(path), incident = /^POST \/incidents\/([\w-]+)\/(decision|verify|close|reopen)$/.exec(key), route = /^DELETE \/routes\/([\w-]+)$/.exec(key);
     if (key === "GET /snapshot") return e.snapshot();
+    if (method === "GET" && page) return e.log(Number(page[1]), Number(page[2]));
+    if (key === "GET /log/verify") return e.verifyLog();
+    if (key === "GET /session") return { user: VISITOR, expires: e.app.now + 12 * 3_600_000, leftMs: 12 * 3_600_000, remote: false, secondFactor: false, recoveryLeft: 0 } satisfies SessionInfo;
+    if (key === "GET /users") return PEOPLE;
     if (key === "POST /rehearse") return e.rehearse(body as OrderRequest);
     if (key === "POST /orders") return e.order(body as OrderRequest);
     if (key === "POST /routes") return e.addRoute(body as Omit<Route, "id">);

@@ -335,7 +335,7 @@ export class Cielo implements Field {
       if (on) for (const u of t.buffer.splice(0)) this.after(SITE_NET_MS + this.rng.range(0, 1500), () => this.events.uplink(u));
     }
   }
-  /** For Oroneta Live: what is out there, seen or not. */
+  /** For the demo: what is out there, seen or not. */
   people(): { id: string; pos: [number, number] }[] { return this.things.filter((t) => t.kind === "person" && t.until > this.now).map((t) => ({ id: `${t.id}`, pos: this.world.frame.toLatLon(t.at) })); }
   trigger(e: SimEvent, soon = false): void {
     const minutes = (m: number) => this.on.set(e, this.now + m * 60_000);

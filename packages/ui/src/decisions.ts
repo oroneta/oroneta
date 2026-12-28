@@ -3,6 +3,7 @@ import type { Incident } from "@oroneta/contract";
 import { t } from "./i18n";
 import { api, ApiError } from "./lib/api";
 import { applyLive, undecided } from "./lib/state";
+import { local, tabOnly } from "./lib/storage";
 import { nodeName, placeOf, toast, useStore } from "./store";
 
 export const UNDO_MS = 5000;
@@ -13,15 +14,15 @@ export interface Pending { incident: string; state: Verdict; note: string; until
 interface Kept { email: string; tab: string; at: number; list: Pending[] }
 
 const PREFIX = "mirador.pending.", { getState: get, setState: set } = useStore;
-const tab = (() => { try { const old = sessionStorage.getItem("mirador.tab"), id = old ?? Math.random().toString(36).slice(2); sessionStorage.setItem("mirador.tab", id); return id; } catch { return "0"; } })();
+const tab = (() => { try { const old = tabOnly().getItem("mirador.tab"), id = old ?? Math.random().toString(36).slice(2); tabOnly().setItem("mirador.tab", id); return id; } catch { return "0"; } })();
 const incidentOf = (id: string) => get().snap?.incidents.find((i) => i.id === id);
 const nameOf = (i: Incident) => [t.alert[i.class], placeOf(i)].filter(Boolean).join(", ");
 
 /** What has not gone yet is also written down, for when the page closes in those seconds. */
 function keep() {
   const list = Object.values(get().pending), email = get().user?.email;
-  if (list.length && email) localStorage.setItem(PREFIX + tab, JSON.stringify({ email, tab, at: Date.now(), list } satisfies Kept));
-  else localStorage.removeItem(PREFIX + tab);
+  if (list.length && email) local().setItem(PREFIX + tab, JSON.stringify({ email, tab, at: Date.now(), list } satisfies Kept));
+  else local().removeItem(PREFIX + tab);
 }
 const drop = (id: string) => { set((s) => ({ pending: Object.fromEntries(Object.entries(s.pending).filter(([k]) => k !== id)) })); keep(); };
 /** It did not go: said on the incident until somebody decides, and in a notice wherever the person is. */
@@ -72,15 +73,15 @@ async function send(id: string, until: number) {
 /** What was waiting in a page that has closed. */
 function recover() {
   const email = get().user?.email;
-  for (const key of Object.keys(localStorage).filter((k) => k.startsWith(PREFIX))) {
+  for (const key of Object.keys(local()).filter((k) => k.startsWith(PREFIX))) {
     let k: Kept | null = null;
-    try { k = JSON.parse(localStorage.getItem(key)!) as Kept; } catch { /* Not ours. */ }
-    if (!k?.list || Date.now() - k.at > 24 * 3_600_000) { localStorage.removeItem(key); continue; }
+    try { k = JSON.parse(local().getItem(key)!) as Kept; } catch { /* Not ours. */ }
+    if (!k?.list || Date.now() - k.at > 24 * 3_600_000) { local().removeItem(key); continue; }
     if (k.email !== email) continue;
     // Another tab may still be open, and about to send it.
     const alive = k.tab !== tab ? k.at + UNDO_MS + LATE_MS - Date.now() : 0;
     if (alive > 0) { setTimeout(() => { if (get().snap) recover(); }, alive + 200); continue; }
-    localStorage.removeItem(key);
+    local().removeItem(key);
     for (const p of k.list) if (incidentOf(p.incident)) unsent(p, t.decide.left);
   }
 }

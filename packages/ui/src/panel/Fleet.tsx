@@ -1,6 +1,6 @@
 import type { ModelCode } from "@oroneta/contract";
 import { useState } from "react";
-import { ago, airLimit, Charge, duration, Empty, go, health, Icon, metres, ModePill, nodeName, openCamera, photoOf, Pill, selectDrones, speed, t, Tabs, theMap, useNow, useStore } from "@oroneta/ui";
+import { ago, airLimit, Charge, duration, Empty, go, health, Icon, metres, ModePill, nodeName, openCamera, photoOf, Pill, selectDrones, speed, t, Tabs, theMap, useNow, useStore } from "../kit";
 
 type Filter = "all" | "out" | "nest" | "care";
 export function Fleet() {

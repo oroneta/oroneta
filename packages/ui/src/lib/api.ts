@@ -16,7 +16,7 @@ export const setOnExpired = (f: () => void) => void (onExpired = f);
 /** The server wants an own password before anything else. */
 export const setOnOneTime = (f: () => void) => void (onOneTime = f);
 
-/** How the panel reaches the engine: a server (Mirador) or a worker of the same page (Oroneta Live). The paths and answers are the same. */
+/** How the panel reaches the engine: a server (Mirador) or a worker of the same page (the demo). The paths and answers are the same. */
 export interface Transport { call<T>(method: string, path: string, body?: unknown): Promise<T>; live(h: LiveHandlers): () => void }
 let transport: Transport = { call: http, live: socket };
 export const setTransport = (t: Transport) => void (transport = t);

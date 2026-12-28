@@ -19,5 +19,5 @@ cp -R apps/live/dist/. "$SITE/"; node docs/site/build.mjs "$SITE/docs"; cp apps/
 cd "$SITE"; git symbolic-ref HEAD refs/heads/gh-pages; git add -A
 git diff --cached --quiet && { echo "Nothing new"; exit 0; }
 # This repository is public: it must never carry a private address.
-git -c user.name="Oroneta" -c user.email="77938581+ZhengLinLei@users.noreply.github.com" commit -qm "deploy: Oroneta Live"
+git -c user.name="Oroneta" -c user.email="77938581+ZhengLinLei@users.noreply.github.com" commit -qm "deploy: Oroneta demo"
 git push -q --no-thin origin gh-pages; echo "Pushed. Pages takes about a minute"

@@ -1,20 +1,20 @@
 import type { LogEntry, Route } from "@oroneta/contract";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { api, clock, duration, focusOn, IncidentLine, kept, markOpened, Fig, fit, flying, go, Ground, hasGround, health, Icon, type IconName, MapView, pct, project, queue, t, toXY, useNow, useStore, photoOf } from "@oroneta/ui";
-import wave from "../assets/wave.webp";
-import { Gauge, Hours, Ring } from "../ui";
+import { api, clock, duration, focusOn, IncidentLine, kept, markOpened, Fig, fit, flying, go, Ground, hasGround, health, Icon, type IconName, MapView, pct, project, queue, t, toXY, useNow, useStore, photoOf } from "../kit";
+import { Gauge, Hours, Ring } from "./charts";
+import { useHost } from "./host";
 
 const w = t.dashboard, PAD = { top: 14, right: 14, bottom: 14, left: 52 }, HOUR = 3_600_000, SLICES = 12;
 /** The first look at the site, as in the original panel. Orders are given in Operations. */
 export function Dashboard() {
-  const snap = useStore((s) => s.snap!), user = useStore((s) => s.user), now = useNow();
+  const snap = useStore((s) => s.snap!), user = useStore((s) => s.user), { calm, hello } = useHost(), now = useNow();
   const { drones, site, radio: r } = snap, up = drones.filter(flying).length, limit = site.maxDronesPerPilot, open = queue(snap.incidents);
   const known = drones.filter((d) => d.link.lastHeard), battery = known.length ? known.reduce((n, d) => n + d.battery, 0) / known.length : 0, charging = site.nests.filter((n) => n.charging).length;
   const last = Math.max(0, ...snap.incidents.map((i) => i.closedAt ?? i.at)), total = r.delivered + r.lost, watched = snap.patrols ?? [], good = watched.filter((p) => !kept(p, now).low).length;
   const show = (id: string) => { markOpened(id); focusOn({ kind: "incident", id }); go("incidents"); };
   const welcome = <section className={`card welcome ${open.length ? "narrow" : ""}`}><img src={photoOf("QN060")} alt="" /><h2>{user?.name}</h2><p>{w.glad}<br />{w.copilot}</p><a className="go" href="#/operations">{w.start}<Icon name="arrow" size={16} /></a></section>;
   return (
-    <div className="page"><div className="board">
+    <div className="page">{hello}<div className="board">
       <Stat icon="fleet" label={w.drones}>{drones.length}</Stat>
       <Stat icon="alert" label={w.openTile} bad={open.length > 0}>{open.length}</Stat>
       <Stat icon="route" label={w.kept} more={w.of(watched.length)}>{good}</Stat>
@@ -33,7 +33,7 @@ export function Dashboard() {
       <section className="card mini-map" aria-label={t.nav.operations}><MapView pad={PAD} orders={false} /></section>
 
       {open.length ? welcome
-        : <section className="calm-card" style={{ backgroundImage: `linear-gradient(rgba(6,10,60,.18),rgba(6,10,60,.18)),url(${wave})` }}><h2>{w.calm}</h2><p>{w.calmFor}</p><p className="streak">{last ? w.last : w.none}{last > 0 && <strong>{duration((now - last) / 1000)}</strong>}</p><a className="go" href="#/operations">{w.start}<Icon name="arrow" size={16} /></a></section>}
+        : <section className="calm-card" style={calm ? { backgroundImage: `linear-gradient(rgba(6,10,60,.18),rgba(6,10,60,.18)),url(${calm})` } : undefined}><h2>{w.calm}</h2><p>{w.calmFor}</p><p className="streak">{last ? w.last : w.none}{last > 0 && <strong>{duration((now - last) / 1000)}</strong>}</p><a className="go" href="#/operations">{w.start}<Icon name="arrow" size={16} /></a></section>}
       <section className="card rounds"><h2>{w.patrols}</h2><ul className="thumbs">{snap.routes.slice(0, 3).map((x) => <li key={x.id}><Thumb route={x} /><small>{x.everyMin ? w.every(duration(x.everyMin * 60)) : w.always}</small><strong>{x.name}</strong><button type="button" onClick={() => go("routes")}>{w.goOn}</button></li>)}</ul></section>
     </div></div>
   );

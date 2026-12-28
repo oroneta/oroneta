@@ -1,6 +1,6 @@
 import type { LogEntry } from "@oroneta/contract";
 import { useEffect, useMemo, useState } from "react";
-import { actionText, api, brokenLink, dateTime, detailText, Empty, Icon, insideText, nodeName, t, useStore, whole } from "@oroneta/ui";
+import { actionText, api, brokenLink, dateTime, detailText, Empty, Icon, insideText, nodeName, t, useStore, whole } from "../kit";
 
 /** A search goes back this far by itself, and further when it is asked. */
 const PAGE = 200, CHUNK = 1000, FAR = 10_000, ROWS = 600, w = t.log, ABOUT = /^(incident|alert|second look)/i;

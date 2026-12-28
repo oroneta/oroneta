@@ -1,6 +1,6 @@
 import type { LatLon, ModelCode, Route } from "@oroneta/contract";
 import { useMemo, useState } from "react";
-import { api, Dialog, dist, DroneGlyph, duration, Empty, go, Icon, Kept, MapView, metres, MODEL_NAME, nodeName, obeys, t, theMap, toast, useCanAct, useIsOperator, usePad, useStore } from "@oroneta/ui";
+import { api, Dialog, dist, DroneGlyph, duration, Empty, go, Icon, Kept, MapView, metres, MODEL_NAME, nodeName, obeys, t, theMap, toast, useCanAct, useIsOperator, usePad, useStore } from "../kit";
 
 const w = t.routes;
 const length = (p: LatLon[], loop: boolean) => p.reduce((s, x, i) => s + (i ? dist(p[i - 1]!, x) : 0), 0) + (loop && p.length > 2 ? dist(p.at(-1)!, p[0]!) : 0);

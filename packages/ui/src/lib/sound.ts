@@ -1,11 +1,12 @@
+import { local } from "./storage";
 /** Two rising notes, like a swallow calling. Made in the browser; nothing to download. */
 let ctx: AudioContext | null = null;
 const KEY = "mirador.sound";
 /** Nobody has said yes or no on this computer. */
-export const soundAsked = () => localStorage.getItem(KEY) !== null;
-export const soundOn = () => localStorage.getItem(KEY) === "1";
+export const soundAsked = () => local().getItem(KEY) !== null;
+export const soundOn = () => local().getItem(KEY) === "1";
 export function setSound(on: boolean) {
-  localStorage.setItem(KEY, on ? "1" : "0");
+  local().setItem(KEY, on ? "1" : "0");
   if (on) chirp();
 }
 export function chirp() {

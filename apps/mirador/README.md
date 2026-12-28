@@ -24,7 +24,7 @@ pnpm --filter ./apps/mirador typecheck
 pnpm --filter ./packages/ui test        # the map, the state and the panels live there
 ```
 
-The map, the panels, the 360 view and the styles are in `packages/ui`, because Oroneta Live (`apps/live`) uses them too.
+Every screen is in `packages/ui`, because the public demo (`apps/live`) shows the same ones. A change there reaches both.
 
 ## Screens
 
@@ -57,8 +57,10 @@ Press `?` for the keyboard shortcuts.
 
 | Path | Contents |
 |---|---|
-| `src/screens` | One file per screen |
-| `src/map` | The map, drawn on canvas |
-| `src/view` | The simulated 360 view (three.js, loaded when first opened) |
-| `src/lib` | Logic without a screen, tested in `test/` |
-| `src/i18n/en.ts` | Every text. To add a language, copy it and translate |
+| `src/SignIn.tsx`, `src/assets` | The sign-in, its pictures and the one of the calm card. Only Mirador has them |
+| `packages/ui/src/panel` | The panel: `Panel.tsx`, and one file per screen. `host.ts` says what the page around it can fill in |
+| `packages/ui/src/screens` | The larger parts that the screens are made of |
+| `packages/ui/src/map` | The map, drawn on canvas |
+| `packages/ui/src/view` | The simulated 360 view (three.js, loaded when first opened) |
+| `packages/ui/src/lib` | Logic without a screen, tested in `packages/ui/test`. `api.ts` is the way to the server |
+| `packages/ui/src/i18n/en.ts` | Every text. To add a language, copy it and translate |

@@ -1,8 +1,9 @@
 import type { Live, Order } from "@oroneta/contract";
 import { decodeOrder } from "@oroneta/trino";
-import { ApiError, setTransport, startSession, theMap, toast, useStore, type LiveHandlers } from "@oroneta/ui";
+import { ApiError, setTransport, startSession, theMap, useStore, type LiveHandlers } from "@oroneta/ui";
 import { create } from "zustand";
 import type { FromEngine, Place, ToEngine } from "./engine/host";
+import { VISITOR } from "./engine/visitor";
 import type { Caught, Watched } from "./radio/desk";
 
 export const SLOW = 1 / 20;
@@ -85,6 +86,7 @@ function watched(w: Watched) {
   const v = speedNow();
   if (!(v > 0 && v < 1)) return;
   // The radio knows a drone by its short number.
+  if (theMap.current) theMap.current.slow = true;
   const ids = new Map(useStore.getState().snap?.drones.map((d) => [`D${d.shortId}`, d.id])), id = (n: string) => ids.get(n) ?? n;
   theMap.current?.play({ from: w.from, scale: 1 / v, bursts: w.bursts.map((b) => ({ ...b, from: id(b.from), to: b.to && id(b.to), heard: b.heard.map(id), lost: b.lost.map(id) })) });
 }
@@ -101,7 +103,7 @@ export function openPlace(place: Place) {
   openedAs = place;
   mine.clear();
   set({ ready: false, opening: 0, place, letters: [], replies: {}, following: null, kept: null });
-  useStore.setState({ snap: null, drones: [], focus: null, compose: null, sentOrder: null, camera: null, toasts: [] });
+  useStore.setState({ snap: null, log: [], drones: [], focus: null, compose: null, sentOrder: null, camera: null, toasts: [] });
   tell({ t: "open", place, seed: 5 });
 }
 /** Resolves when the port is open. */
@@ -131,9 +133,8 @@ export function start() {
     },
     live: (h) => { handlers = h; return () => { handlers = null; }; },
   });
-  // Nobody signs in here: the visitor is an operator of a port that does not exist.
-  startSession({ token: "", user: { email: "visitor", name: "Visitor", role: "operator" } });
+  // Nobody signs in here: the visitor runs a port that does not exist.
+  startSession({ token: "", user: VISITOR });
   document.addEventListener("visibilitychange", sync);
   openPlace(openedAs);
 }
-export const say = (text: string) => toast(text);

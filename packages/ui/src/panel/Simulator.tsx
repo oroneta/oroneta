@@ -1,6 +1,6 @@
 import type { SimEvent } from "@oroneta/contract";
 import { useState } from "react";
-import { api, go, Icon, type IconName, t, toast, useCanAct, useStore } from "@oroneta/ui";
+import { api, go, Icon, type IconName, t, toast, useCanAct, useStore } from "../kit";
 
 const w = t.simulator;
 const ICON: Partial<Record<SimEvent, IconName>> = { intruder: "user", fire: "bolt", vessel_dark: "look", man_overboard: "alert", sentinel_down: "network", internet_down: "home", site_link_down: "route", gnss_jam: "goto", low_battery: "down", strong_wind: "wind" };

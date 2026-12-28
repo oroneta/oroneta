@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { cameraTarget, degrees, DroneEye, duration, Empty, EventLog, Fig, flying, go, homeS, Icon, Inside, ModePill, modelLabel, nodeName, openCamera, photoOf, Row, selectDrones, speed, t, Tabs, theMap, useStore } from "@oroneta/ui";
+import { cameraTarget, degrees, DroneEye, duration, Empty, EventLog, Fig, flying, go, homeS, Icon, Inside, ModePill, modelLabel, nodeName, openCamera, photoOf, Row, selectDrones, speed, t, Tabs, theMap, useStore } from "../kit";
 
 const w = t.xray;
 /** One drone: what is inside, how each part is, what it sees and what it has done. */
@@ -16,7 +16,7 @@ export function DronePage({ id }: { id: string }) {
           <div><h2>{d.name}</h2><small>{modelLabel(d.model)} · {d.dic}</small></div><ModePill d={d} />
           <Tabs value={view} onChange={setView} options={{ inside: w.inside, outside: w.outside }} />
         </header>
-        <Inside key={d.model} d={d} through={view === "inside"} url={`/models/${d.model}.glb`} />
+        <Inside key={d.model} d={d} through={view === "inside"} url={`./models/${d.model}.glb`} />
         {d.notSeeing && <p className="notice" role="alert"><strong>{d.notSeeing.text}</strong></p>}
         <div className="figs">
           <Fig label={t.card.left} unit="min">{d.link.lastHeard ? Math.max(0, Math.floor(d.spareMin)) : "–"}</Fig>

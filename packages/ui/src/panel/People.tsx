@@ -1,40 +1,42 @@
 import type { OneTime, Person, Role, SessionInfo } from "@oroneta/contract";
 import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
-import { api, dateTime, Dialog, Empty, Fig, Icon, Password, Pill, t, toast, useStore } from "@oroneta/ui";
-import { qr } from "../qr";
+import { api, dateTime, Dialog, Empty, Fig, Icon, Password, Pill, t, toast, useStore } from "../kit";
+import { useHost } from "./host";
+import { qr } from "./qr";
 
 const w = t.people, ROLES: Role[] = ["viewer", "operator", "admin"];
 type Ask = { title: string; text?: string; password?: boolean; danger?: boolean; role?: Role; fresh?: boolean; run(a: { password: string; role: Role; email: string; name: string }): Promise<OneTime | void | unknown> };
 
 /** One's own account, and for an administrator everybody who may sign in. */
 export function People() {
-  const user = useStore((s) => s.user)!, admin = user.role === "admin", [me, setMe] = useState<SessionInfo | null>(null), [people, setPeople] = useState<Person[] | null>(null), [error, setError] = useState("");
+  const user = useStore((s) => s.user)!, admin = user.role === "admin", example = useHost().example, [me, setMe] = useState<SessionInfo | null>(null), [people, setPeople] = useState<Person[] | null>(null), [error, setError] = useState("");
   const [ask, setAsk] = useState<Ask | null>(null), [given, setGiven] = useState<OneTime | null>(null), [open, setOpen] = useState<"factor" | "password" | null>(null);
   const load = useCallback(() => { setError(""); api.session().then(setMe, (e: Error) => setError(e.message)); if (admin) api.people().then(setPeople, (e: Error) => setError(e.message)); }, [admin]);
   useEffect(load, [load]);
   const away = !!me?.remote, done = (r: unknown) => { setAsk(null); if (r && typeof r === "object" && "oneTimePassword" in r) setGiven(r as OneTime); else toast(w.done, "ok"); load(); };
   return (
     <div className="page">
+      {example && <p className="notice example" role="note">{example}</p>}
       {error && !me && <Empty title={t.errors.failed}><p>{error}</p><button type="button" onClick={load}>{t.common.retry}</button></Empty>}
       {me && <section className="card you" aria-label={w.you}>
         <header><div><h2>{me.user.name}</h2><small>{me.user.email}</small></div></header>
         <div className="figs"><Fig label={w.cols.role}>{w.role[me.user.role]}</Fig><Fig label={w.cols.state}>{away ? w.outside : w.site}</Fig><Fig label={w.ends}>{dateTime(me.expires).split(", ").pop()}</Fig><Fig label={w.factor} tone={me.secondFactor ? "" : "warn"}>{me.secondFactor ? w.on : w.off}</Fig></div>
-        <footer className="actions left">
+        {!example && <footer className="actions left">
           {!me.secondFactor && <button type="button" className="primary" disabled={away} title={away ? w.onlySite : undefined} onClick={() => setOpen("factor")}>{w.setUp}</button>}
           <button type="button" onClick={() => setOpen("password")}><Icon name="key" size={16} />{w.password}</button>
           <p className="quiet">{me.secondFactor ? w.left(me.recoveryLeft) : w.offText}</p>
-        </footer>
+        </footer>}
       </section>}
       {admin && people && <section className="card">
-        <header className="wrap"><h2>{w.list} <small className="n">{people.length}</small></h2><button type="button" className="primary" disabled={away} title={away ? w.onlySite : undefined} onClick={() => setAsk({ title: w.add, password: true, fresh: true, role: "operator", run: (a) => api.addPerson(a) })}><Icon name="plus" size={16} />{w.add}</button></header>
-        <table className="table people"><thead><tr><th>{w.cols.person}</th><th>{w.cols.role}</th><th>{w.cols.state}</th><th>{w.cols.factor}</th><th>{w.cols.sessions}</th><th><span className="sr">{w.cols.actions}</span></th></tr></thead>
+        <header className="wrap"><h2>{w.list} <small className="n">{people.length}</small></h2>{!example && <button type="button" className="primary" disabled={away} title={away ? w.onlySite : undefined} onClick={() => setAsk({ title: w.add, password: true, fresh: true, role: "operator", run: (a) => api.addPerson(a) })}><Icon name="plus" size={16} />{w.add}</button>}</header>
+        <table className="table people"><thead><tr><th>{w.cols.person}</th><th>{w.cols.role}</th><th>{w.cols.state}</th><th>{w.cols.factor}</th><th>{w.cols.sessions}</th>{!example && <th><span className="sr">{w.cols.actions}</span></th>}</tr></thead>
           <tbody>{people.map((p) => <tr key={p.email} className={p.active ? "" : "off"}>
             <td><span><strong>{p.name}</strong><small>{p.email}{p.email === me?.user.email ? ` · ${w.me}` : ""}</small></span></td>
-            <td data-l={w.cols.role}><select value={p.role} aria-label={`${w.cols.role}, ${p.name}`} disabled={away || !p.active} onChange={(e) => { const role = e.target.value as Role; setAsk({ title: w.ask.role(p.name), text: `${w.role[p.role]} → ${w.role[role]}. ${w.ask.roleText}`, password: true, run: ({ password }) => api.setRole(p.email, role, password) }); }}>{ROLES.map((r) => <option key={r} value={r}>{w.role[r]}</option>)}</select></td>
+            <td data-l={w.cols.role}>{example ? w.role[p.role] : <select value={p.role} aria-label={`${w.cols.role}, ${p.name}`} disabled={away || !p.active} onChange={(e) => { const role = e.target.value as Role; setAsk({ title: w.ask.role(p.name), text: `${w.role[p.role]} → ${w.role[role]}. ${w.ask.roleText}`, password: true, run: ({ password }) => api.setRole(p.email, role, password) }); }}>{ROLES.map((r) => <option key={r} value={r}>{w.role[r]}</option>)}</select>}</td>
             <td data-l={w.cols.state}><Pill tone={!p.active ? "bad" : p.changePassword ? "warn" : "ok"}>{!p.active ? w.disabled : p.changePassword ? w.waiting : w.active}</Pill></td>
             <td data-l={w.cols.factor}>{p.secondFactor ? <span>{w.on}<small>{w.left(p.recoveryLeft)}</small></span> : w.off}</td>
             <td data-l={w.cols.sessions}>{p.sessions ? w.open(p.sessions) : w.none}</td>
-            <td className="cell-actions"><Actions p={p} me={p.email === me?.user.email} away={away} ask={setAsk} /></td>
+            {!example && <td className="cell-actions"><Actions p={p} me={p.email === me?.user.email} away={away} ask={setAsk} /></td>}
           </tr>)}</tbody></table>
       </section>}
       {ask && <AskDialog a={ask} onClose={() => { setAsk(null); load(); }} onDone={done} />}

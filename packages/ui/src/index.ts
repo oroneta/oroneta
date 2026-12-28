@@ -1,33 +1,5 @@
-/** What Mirador and Oroneta Live share: the map, the panels, the 360 view, the state and the words. */
-export * from "./i18n";
-export type { Catalogue } from "./i18n/en";
-export * from "./decisions";
-export * from "./lib/api";
-export * from "./lib/format";
-export * from "./lib/geo";
-export * from "./lib/health";
-export * from "./lib/hops";
-export * from "./lib/log";
-export * from "./lib/offers";
-export * from "./lib/site";
-export * from "./lib/sound";
-export * from "./lib/state";
-export * from "./map/actions";
-export * from "./map/engine";
-export * from "./map/glyphs";
-export * from "./map/MapView";
-export * from "./router";
-export * from "./screens/CameraView";
-export * from "./screens/Decide";
-export * from "./screens/Incidents";
-export * from "./screens/Operation";
-export * from "./screens/Shell";
-export * from "./screens/Watch";
-export * from "./store";
-export * from "./ui/bits";
-export * from "./ui/Icon";
-export * from "./ui/photo";
-export * from "./view/Hud";
-export * from "./view/Picture";
-export * from "./view/Inside";
-export { Ground, hasGround } from "./map/Ground";
+/** What Mirador and its demo share: the whole panel, and the kit it is made of. */
+export * from "./kit";
+export * from "./panel/host";
+export { Panel } from "./panel/Panel";
+export { OwnPassword } from "./panel/People";

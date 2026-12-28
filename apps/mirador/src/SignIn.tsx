@@ -1,7 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { api, ApiError, chosePassword, signIn, Password, signOut, Swallow, t, useStore, Wordmark } from "@oroneta/ui";
-import dusk from "../assets/dusk.avif";
-import { OwnPassword } from "./People";
+import { api, ApiError, chosePassword, OwnPassword, signIn, Password, signOut, Swallow, t, useStore, Wordmark } from "@oroneta/ui";
+import dusk from "./assets/dusk.avif";
 
 const w = t.signin;
 export function SignIn() {

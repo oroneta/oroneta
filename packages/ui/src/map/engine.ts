@@ -554,7 +554,7 @@ export class PortMap {
     const w = name.length * 3.5 + 3;
     if (label && (hot || (this.cam.k > 0.5 && clear([q.x - w, q.y + 7, q.x + w, q.y + 21], [...this.towerLabels(), ...this.names])))) this.text(g, name, q.x, q.y + 14, { size: 12, color: C.label });
   }
-  /** Only in Oroneta Live: somebody who is really there. No camera of the port has to have seen them. */
+  /** Only in the demo: somebody who is really there. No camera of the port has to have seen them. */
   private person(g: CanvasRenderingContext2D, q: XY) {
     g.fillStyle = C.white; g.strokeStyle = "rgba(8,8,10,.9)"; g.lineWidth = 3;
     g.beginPath(); g.arc(q.x, q.y - 6, 3.4, 0, 7); g.roundRect(q.x - 4.5, q.y - 1.5, 9, 10, 3); g.stroke(); g.fill();

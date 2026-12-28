@@ -32,8 +32,8 @@ export const en = {
   layer: { bandada: "Flock", troncal: "Backbone" },
   sensors: { camera: "camera", tof: "distance sensor", optical_flow: "optical flow", gnss: "GNSS", gnss_rtk: "RTK GNSS", thermal: "thermal camera", light: "light", camera360: "360 camera", speaker: "speaker", zoom: "zoom camera", lidar: "lidar", parachute: "parachute" } as Record<string, string>,
   nav: {
-    dashboard: "Dashboard", operations: "Operations", fleet: "Fleet", routes: "Routes", incidents: "Incidents", network: "Network", blackbox: "Black box", simulator: "Simulator", people: "People", account: "Account",
-    short: { people: "People", dashboard: "Home", operations: "Map", fleet: "Fleet", routes: "Routes", incidents: "Alerts", network: "Network", blackbox: "Log", simulator: "Tests" }, more: "More", moreTitle: "More screens",
+    dashboard: "Dashboard", operations: "Operations", fleet: "Fleet", routes: "Routes", incidents: "Incidents", network: "Network", blackbox: "Black box", simulator: "Simulator", people: "People", account: "Account", discover: "Discover",
+    short: { people: "People", dashboard: "Home", operations: "Map", fleet: "Fleet", routes: "Routes", incidents: "Alerts", network: "Network", blackbox: "Log", simulator: "Tests", discover: "Discover" }, more: "More", moreTitle: "More screens",
     system: "System", main: "Main", home: "Home", skip: "Skip to content", shortcuts: "Shortcuts", open: (name: string, c: number) => `${name}, ${c} open`,
   },
   common: { close: "Close", cancel: "Cancel", retry: "Try again", nobody: "Nobody right now", view: "View", details: "Details" },
@@ -146,7 +146,7 @@ export const en = {
   },
   dashboard: {
     drones: "Drones", dronesN: (c: number) => n(c, "drone", "drones"), up: "In the air", upN: (a: number, b?: number) => (b ? `${a} of ${b}` : `${a}`), of: (b: number) => `of ${b}`, nestsWord: (c: number) => (c === 1 ? "nest" : "nests"), nests: "Charging", nestsN: (c: number) => n(c, "nest", "nests"), orders: "Messages delivered",
-    glad: "Glad to see you again.", copilot: "The flock is ready.", start: "Go to the map",
+    glad: "Good to have you here.", copilot: "The flock is ready.", start: "Go to the map",
     air: "In the air", airText: "Of what one operator may fly", airNone: "Out of the nest", flying: "flying",
     charge: "Flock battery", charging: "Charging", care: "Need care", average: "Average", ready: "charged",
     activity: "Activity", activityText: (h: string) => `Orders and incidents of each hour, last ${h}`, hour: "Hour", given: "Orders", alerts: "Incidents", quiet: "Nothing in the log yet.", chart: (o: number, a: number) => `${n(o, "order", "orders")} and ${n(a, "incident", "incidents")}`,

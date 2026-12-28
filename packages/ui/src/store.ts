@@ -8,8 +8,9 @@ import { dist } from "./lib/geo";
 import type { Pending } from "./decisions";
 import { applyLive } from "./lib/state";
 import { chirp } from "./lib/sound";
+import { local, tabOnly } from "./lib/storage";
 
-export type Screen = "dashboard" | "operations" | "incidents" | "fleet" | "routes" | "network" | "blackbox" | "simulator" | "people";
+export type Screen = "dashboard" | "operations" | "incidents" | "fleet" | "routes" | "network" | "blackbox" | "simulator" | "people" | "discover";
 export type Focus = { kind: "incident" | "sentinel" | "nest" | "vessel"; id: string } | null;
 export interface Compose { op: OrderOp | null; pos?: LatLon; alt?: number; radius: number }
 export type LayerName = "zones" | "patrol" | "heard" | "routes" | "vessels" | "links" | "radio" | "labels" | "photo";
@@ -59,7 +60,7 @@ const readJson = <T,>(raw: string | null): T | null => { try { return raw ? (JSO
 
 const initial: State = {
   user: null, outside: null, oneTime: null, endsAt: null, needsCode: false, ended: null, conn: "connecting", lastAt: 0, offset: 0, snap: null, log: [], drones: [], focus: null, compose: null, sentOrder: null, stepping: null,
-  layers: { ...defaults, ...readJson<Partial<State["layers"]>>(localStorage.getItem(LAYERS_KEY)) },
+  layers: { ...defaults, ...readJson<Partial<State["layers"]>>(local().getItem(LAYERS_KEY)) },
   camera: null, recall: false, help: false, toasts: [], pending: {}, unsent: {}, overruled: {}, opened: [],
 };
 export const useStore = create<State>(() => initial);
@@ -127,7 +128,7 @@ function whyEnded(): string {
   const { endsAt, outside } = get(), w = t.session;
   return endsAt !== null && Date.now() > endsAt - 5000 ? w.overTime(hourMinute(serverNow())) : outside ? w.overIdle(outside.idleMin) : w.overOther;
 }
-const keepSession = (s: Session, keep: boolean) => { sessionStorage.setItem(SESSION_KEY, JSON.stringify(s)); if (keep) localStorage.setItem(SESSION_KEY, JSON.stringify(s)); };
+const keepSession = (s: Session, keep: boolean) => { tabOnly().setItem(SESSION_KEY, JSON.stringify(s)); if (keep) local().setItem(SESSION_KEY, JSON.stringify(s)); };
 export async function signIn(email: string, password: string, keep: boolean, code?: string) {
   const s = await api.signIn(email, password, code);
   keepSession(s, keep && !s.remote);
@@ -137,7 +138,7 @@ export async function signIn(email: string, password: string, keep: boolean, cod
 }
 /** The own password is there: now the panel opens. */
 export function chosePassword() {
-  const s = readJson<Session>(sessionStorage.getItem(SESSION_KEY) ?? localStorage.getItem(SESSION_KEY));
+  const s = readJson<Session>(tabOnly().getItem(SESSION_KEY) ?? local().getItem(SESSION_KEY));
   set({ oneTime: null });
   if (s) startSession({ ...s, changePassword: undefined });
 }
@@ -157,8 +158,8 @@ export function signOut(reason?: string) {
   stopLive = () => {};
   clearTimeout(over);
   setToken("");
-  sessionStorage.removeItem(SESSION_KEY);
-  localStorage.removeItem(SESSION_KEY);
+  tabOnly().removeItem(SESSION_KEY);
+  local().removeItem(SESSION_KEY);
   set({ ...initial, layers: get().layers, toasts: [], ended: reason ?? null });
   // Nobody may be looking: the screen that goes quiet says so once, aloud.
   if (reason) chirp();
@@ -166,7 +167,7 @@ export function signOut(reason?: string) {
 setOnExpired(() => signOut(whyEnded()));
 setOnOneTime(() => { stopLive(); stopLive = () => {}; if (!get().oneTime) set({ oneTime: {} }); });
 export function resume() {
-  const s = readJson<Session>(sessionStorage.getItem(SESSION_KEY) ?? localStorage.getItem(SESSION_KEY));
+  const s = readJson<Session>(tabOnly().getItem(SESSION_KEY) ?? local().getItem(SESSION_KEY));
   if (s?.token && s.user) startSession(s);
 }
 
@@ -205,7 +206,7 @@ export async function takeOver(drone: string) {
 export const compose = (c: Partial<Compose> | null) => set((s) => ({ compose: c && { op: null, radius: 40, ...s.compose, ...c }, sentOrder: null, ...(c && { stepping: null }) }));
 export const toggleLayer = (l: LayerName) => set((s) => {
   const layers = { ...s.layers, [l]: !s.layers[l] };
-  localStorage.setItem(LAYERS_KEY, JSON.stringify(layers));
+  local().setItem(LAYERS_KEY, JSON.stringify(layers));
   return { layers };
 });
 export const markOpened = (id: string) => { if (!get().opened.includes(id)) set((s) => ({ opened: [...s.opened, id].slice(-200) })); };

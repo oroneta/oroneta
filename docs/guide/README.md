@@ -4,7 +4,7 @@ Oroneta watches large sites with drones and towers that work together: ports, so
 
 ![The five Oroneta drones](../images/product/family.jpg)
 
-**Try it now:** [Oroneta Live](https://oroneta.github.io/oroneta/) is a whole port in your browser. Send an intruder, start a fire or switch off a tower, and see what the flock does.
+**Try it now:** [the demo](https://oroneta.github.io/oroneta/) is the real panel with a simulated port, in your browser and without signing in. Send an intruder, start a fire or switch off a tower, and see what the flock does.
 
 ## Read
 
@@ -13,6 +13,7 @@ Oroneta watches large sites with drones and towers that work together: ports, so
 | Understand it in five minutes | [How it works](how-it-works.md) |
 | Compare the drones | [Drones](drones.md) |
 | Know the tower and the landing pad | [Centinela and Nest](centinela-and-nest.md) |
+| Watch a site with the panel | [The panel, for guards](guard-guide.md) |
 | Prepare a site | [Plan a site](plan-a-site.md) |
 | Know how orders travel without internet | [The radio](radio.md) |
 | Look up a word | [Glossary](glossary.md) |

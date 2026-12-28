@@ -1,6 +1,5 @@
-import { latency, nodeName, useStore } from "@oroneta/ui";
+import { go, latency, nodeName, useStore } from "@oroneta/ui";
 import { useMemo, useState, useSyncExternalStore } from "react";
-import { goTo } from "../App";
 import { useLive } from "../client";
 import { dissect, orderFields, type Field } from "../radio/dissect";
 
@@ -32,7 +31,7 @@ export function OneOrder() {
   // In the radio a drone is called D and its short number.
   const name = (id: string | null) => (id === null ? "everyone" : !snap ? id : id.startsWith("D") ? (snap.drones.find((d) => `D${d.shortId}` === id)?.name ?? id) : nodeName(snap, id));
   return (
-    <>
+    <section id="order" className="chapter" aria-label="One order">
       <h2>One order, byte by byte</h2>
       <p className="lead">This went through the simulated air a moment ago. The C code of ARIS made it, locked it and opened it: the same code that runs in the radio module. Only the waves are a model.</p>
       {!l || !chunk || !inside ? <div className="card empty"><strong>No order has gone out yet.</strong><div>The first one appears here by itself in a moment.</div></div> : (
@@ -54,9 +53,9 @@ export function OneOrder() {
             </details>
             <p className="quiet">{reply ? `The answer came back ${latency(Math.max(0, reply.end - l.start))} after the order went out: ${["accepted", "finished", "expired", "repeated", "outside limits", "not enough battery", "not supported", "no clock", "malformed", "route missing"][reply.plain![9]!] ?? "?"}.` : "The answer has not come back yet."} The type is in the range that ARIS keeps for experiments. A product on sale needs its own.</p>
           </div>
-          <p className="actions left"><button type="button" className="primary" onClick={() => goTo("port")}>Give an order of your own</button></p>
+          <p className="actions left"><button type="button" className="primary" onClick={() => go("operations")}>Give an order of your own</button></p>
         </>
       )}
-    </>
+    </section>
   );
 }

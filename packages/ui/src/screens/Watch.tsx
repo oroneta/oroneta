@@ -1,3 +1,4 @@
+import { local } from "../lib/storage";
 import type { Drone, LogEntry } from "@oroneta/contract";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { t } from "../i18n";
@@ -14,10 +15,10 @@ import { Tabs } from "./Incidents";
 const w = t.watch, RANK: Record<Drone["mode"], number> = { fault: 0, lost: 0, observe: 1, hold: 1, route: 2, takeoff: 2, return: 3, landing: 3, nest: 9 };
 /** A card that folds down to its title, and stays as it was left. */
 function Fold({ id, title, className, tabs, children }: { id: string; title: string; className: string; tabs: ReactNode; children: ReactNode }) {
-  const key = `mirador.fold.${id}`, [open, setOpen] = useState(() => localStorage.getItem(key) !== "1");
+  const key = `mirador.fold.${id}`, [open, setOpen] = useState(() => local().getItem(key) !== "1");
   return (
     <section className={`card ${className} ${open ? "" : "folded"}`} aria-label={title}>
-      <header><h2><button type="button" className="fold" aria-expanded={open} title={open ? w.fold(title.toLowerCase()) : w.unfold(title.toLowerCase())} onClick={() => { setOpen(!open); localStorage.setItem(key, open ? "1" : "0"); }}><Icon name="chevron" size={14} />{title}</button></h2>{open && tabs}</header>
+      <header><h2><button type="button" className="fold" aria-expanded={open} title={open ? w.fold(title.toLowerCase()) : w.unfold(title.toLowerCase())} onClick={() => { setOpen(!open); local().setItem(key, open ? "1" : "0"); }}><Icon name="chevron" size={14} />{title}</button></h2>{open && tabs}</header>
       {open && children}
     </section>
   );

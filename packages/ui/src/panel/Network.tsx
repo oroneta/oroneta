@@ -1,9 +1,16 @@
-import { useMemo } from "react";
-import { useSize } from "../ui";
-import { DUTY_LIMIT, Fig, fit, flying, focusOn, go, Ground, Icon, latency, nodeName, pct, Pill, project, remoteAccess, t, toXY, useStore, whole } from "@oroneta/ui";
+import { useMemo, type ReactNode } from "react";
+import { useSize } from "./charts";
+import { useHost } from "./host";
+import { DUTY_LIMIT, Fig, fit, flying, focusOn, go, Ground, Icon, latency, nodeName, pct, Pill, project, remoteAccess, t, Tabs, toXY, usePart, useStore, whole } from "../kit";
 
 const w = t.network, short = (n: string) => n.replace("Centinela ", "");
 export function Network() {
+  const more = useHost().network, second = usePart() === more?.id;
+  if (!more) return <Now />;
+  const tabs = <Tabs value={second ? "more" : "now"} onChange={(x) => go("network", x === "more" ? more.id : undefined)} options={{ now: t.nav.network, more: more.name }} />;
+  return second ? <div className="page">{tabs}{more.body}</div> : <Now tabs={tabs} />;
+}
+function Now({ tabs }: { tabs?: ReactNode }) {
   const snap = useStore((s) => s.snap!), { sentinels, radioRegions } = snap.site, r = snap.radio;
   // Drawn at the size it is shown, so that the names are as large as all others.
   const [box, W] = useSize<HTMLElement>(), H = Math.round(Math.max(300, Math.min(560, W * 0.56))), side = W < 520 ? 54 : 100;
@@ -16,6 +23,7 @@ export function Network() {
   const limit = DUTY_LIMIT[radioRegions?.bandada ?? "EU868"]?.limit;
   return (
     <div className="page">
+      {tabs}
       <section className="card facts-row" aria-label={w.now}>
         <div><Icon name="network" size={20} /><Fig label={w.online}>{net ? w.towers(net, sentinels.length) : w.none}</Fig><span>{!net ? w.noneText : net === sentinels.length ? w.allOnline : [byRadio && w.radioOnly(byRadio), down && w.isDown(down)].filter(Boolean).join(" ")}</span></div>
         <div><Icon name="home" size={20} /><Fig label={w.internet}>{remote ? w.internetOn : w.internetOff}</Fig><span>{remote ? w.internetOnText : w.internetOffText}</span></div>

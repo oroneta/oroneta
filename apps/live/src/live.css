@@ -1,26 +1,37 @@
 /* Only what Mirador does not have. Everything else comes from @oroneta/ui. */
-main{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#45444f transparent}
-.live .port{height:100%;min-height:560px;display:flex;flex-direction:column}
-.scenes{padding:0 20px 12px 24px;display:flex;align-items:center;gap:8px 20px;flex-wrap:wrap}
-.scene-buttons{display:flex;gap:6px;flex-wrap:wrap}
-.scene-buttons button{min-height:34px;padding:0 12px;font-size:13px;background:var(--surface)}
+.discover{gap:12px}.discover>.tabs,.page>.tabs:first-child{margin:0;align-self:flex-start;flex:none;max-width:100%;overflow-x:auto;scrollbar-width:none}
+.simulated.mark{margin-right:10px;border-color:var(--violet-text);color:#d3ccff}
+.docs-link{display:inline-flex;align-items:center;gap:8px;min-height:32px;color:inherit;text-decoration:none}.docs-link:hover{color:#fff;text-decoration:underline;text-underline-offset:3px}
+.opening .pitch{font-size:17px;color:var(--text)}.opening .pitch strong{font-weight:500}
+
+/* The first thing that somebody sees. It is in the page, not over it. */
+.hello{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);padding:0;overflow:hidden;min-height:228px}
+.hello>img{position:absolute;inset:0 0 0 auto;width:60%;height:100%;object-fit:cover;object-position:50% 42%;mask-image:linear-gradient(90deg,transparent,#000 45%)}
+.hello>div{grid-column:1;grid-row:1;position:relative;display:grid;align-content:center;gap:10px;padding:24px 0 24px 28px}.hello h2{font-size:clamp(24px,2.3vw,34px);font-weight:300;letter-spacing:-.02em;line-height:1.15}.hello p{font-size:15px;line-height:1.5}.hello p.quiet{font-size:13px}
+.hello .actions{margin-top:8px;gap:18px}.hello .icon-btn{position:absolute;right:10px;top:10px;background:rgba(12,11,16,.7)}.hello .render{position:absolute;right:14px;bottom:10px;color:#fff;text-shadow:0 0 5px #0c0b10,0 0 2px #0c0b10}
+
+/* The map leaves the row free. In Mirador it fills everything. */
+@media (min-width:760px){.body:has(>.try)>.operations{position:relative;inset:auto;flex:1;min-height:0}}
+/* Try it: a row under the screen, so that it lies over nothing. */
+.try{position:relative;z-index:5;border-top:1px solid var(--line);background:var(--bg);padding:7px 20px 7px 16px;display:grid;gap:6px;flex:none}
+.try-row{display:flex;align-items:center;gap:6px 16px;min-width:0}.try-row .what{color:var(--text-2);font-size:13px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.try-row.time{font-size:13px;flex-wrap:wrap}.try-row.time .what{flex:1 1 320px;white-space:normal}.try-row.time>button{min-height:32px}.try-row .tabs{margin:0}.try-row a.link{color:var(--violet-text);text-underline-offset:3px}
+.try-fold{min-height:34px;padding:0 10px;flex:none;font-weight:700;background:none;white-space:nowrap}.try-fold svg:last-child{transform:rotate(180deg)}.try.open .try-fold svg:last-child{transform:none}
+.scene-buttons{display:flex;gap:6px;flex-wrap:wrap;min-width:0}
+.scene-buttons button{min-height:34px;padding:0 12px;font-size:13px;background:var(--surface);white-space:nowrap}
 .scene-buttons button[aria-pressed=true]{background:var(--violet);color:#fff}
-.scenes .pitch{flex:1 0 100%;font-size:15px}.pitch strong{font-weight:500}.pitch span{color:var(--text-2)}.pitch button{font-weight:500;color:var(--violet-text)}
-.scenes .what{flex:1 1 380px;color:var(--text-2);font-size:13px;min-height:36px;display:flex;align-items:center}
-.stage{position:relative;flex:1;min-height:0}
-.controls{display:flex;align-items:center;gap:8px 18px;padding:9px 20px 9px 24px;flex-wrap:wrap}
-.controls .tabs{margin:0}.radio-count{margin-left:auto;font-size:13px;font-variant-numeric:tabular-nums}
+body:has(.try) .toasts.low{bottom:84px}body:has(.try.open) .toasts.low{bottom:132px}body:has(.try):has(.alarm) .toasts{bottom:120px}
 .opening ol{display:grid;gap:6px;font-size:14px}.opening li{padding-left:22px;position:relative;opacity:.55}.opening li.now{opacity:1;color:var(--text)}.opening li.done{opacity:.9}
 .opening li::before{content:"";position:absolute;left:2px;top:.45em;width:8px;height:8px;border-radius:2px;border:1px solid #6b6a78}.opening li.now::before{background:var(--violet);border-color:var(--violet-text)}.opening li.done::before{background:var(--green);border-color:var(--green)}
 .opening progress{appearance:none;width:260px;height:4px;border:0;border-radius:2px;background:#34333d;overflow:hidden}.opening progress::-webkit-progress-bar{background:#34333d}.opening progress::-webkit-progress-value{background:var(--violet)}.opening progress::-moz-progress-bar{background:var(--violet)}
 .trouble{font-size:13px;font-weight:700;color:var(--amber)}
-.slow-key{position:absolute;left:60px;bottom:12px;max-width:calc(100% - 440px);background:rgba(21,20,25,.92);border-radius:var(--radius);box-shadow:inset 3px 0 0 var(--violet);padding:10px 14px 10px 16px;display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;font-size:12px;color:#d5dae4}
-.slow-key strong{flex:1 0 100%;font-size:13px;color:#fff}.slow-key span{display:flex;align-items:center;gap:6px}
+.slow-key{background:var(--surface);border-radius:var(--radius);box-shadow:inset 3px 0 0 var(--violet);padding:7px 10px 7px 16px;display:flex;flex-wrap:wrap;gap:4px 16px;align-items:center;font-size:12px;color:#d5dae4}
+.slow-key strong{font-size:13px;color:#fff}.slow-key p{display:flex;flex-wrap:wrap;gap:4px 14px}.slow-key span{display:flex;align-items:center;gap:6px}
 .slow-key button{min-height:28px;font-size:12px}
 .slow-key i{width:12px;height:3px;border-radius:2px;background:#9d8dff}.slow-key .ring{height:12px;border-radius:50%;background:none;border:2px solid #a0aec0}.slow-key .r{background:var(--green)}.slow-key .k{background:var(--blue)}.slow-key .g{background:#a0aec0}
 .slow-key .x{height:12px;background:linear-gradient(45deg,transparent 42%,var(--red) 42% 58%,transparent 58%),linear-gradient(-45deg,transparent 42%,var(--red) 42% 58%,transparent 58%)}
 
-.chapter{padding:56px 24px 40px;display:grid;gap:16px;max-width:1320px;border-top:1px solid var(--line)}
+.chapter{display:grid;gap:16px}
 .chapter>h2{font-size:26px;letter-spacing:-.015em}
 .chapter>.lead{font-size:15px;max-width:72ch;margin-bottom:8px}.chapter a{color:var(--violet-text);text-underline-offset:3px}
 .chapter>*{min-width:0}
@@ -57,42 +68,41 @@ main{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-
 .truth{display:grid;grid-template-columns:repeat(3,1fr);margin-top:14px}.truth dt{font-weight:700}.truth dd{color:var(--text-2)}
 .colophon{color:var(--text-2);font-size:13px;display:grid;gap:6px;max-width:100ch;margin-top:12px}
 
-@media (max-width:1100px){.steps{grid-template-columns:1fr 1fr}.show{grid-template-columns:1fr}.slow-key{max-width:calc(100% - 390px)}.radio-count{display:none}}
+@media (max-width:1100px){.steps{grid-template-columns:1fr 1fr}.show{grid-template-columns:1fr}}
 @media (max-width:759px){
-  .live .port{height:auto;min-height:0}
-  .scenes{padding:0 12px 10px 16px}.scene-buttons{flex-wrap:nowrap;overflow-x:auto;margin:0 -12px 0 -16px;padding:0 16px;scrollbar-width:none;flex:1 0 calc(100% + 28px)}.scene-buttons button{flex:none}
-  .scenes .what{min-height:54px;flex-basis:100%}.scenes .pitch{font-size:14px}
-  .stage.operations{height:max(520px,calc(100dvh - 215px));flex:none}
-  .controls{padding:8px 12px 12px 16px}
-  .slow-key{left:8px;right:8px;bottom:auto;top:8px;max-width:none;margin-left:44px;padding:8px 10px}.slow-key span:nth-of-type(n+2){display:none}
-  .chapter{padding:36px 16px 28px}.chapter>h2{font-size:22px}.steps,.three,.truth{grid-template-columns:minmax(0,1fr)}.steps li{gap:6px}
   .viewer{height:56vh}.way .across{display:none}.way .down{display:block;max-width:360px;margin:0 auto}
   .fields td:first-child{justify-content:flex-start}.fields td:last-child{text-align:left}.figures{display:table}.figures thead{display:table-header-group}.figures tbody{display:table-row-group}.figures tr{display:table-row}.figures td{display:table-cell;border-top:1px solid var(--line);padding:8px 8px 8px 0;text-align:left}
   .letter>header{flex-direction:column;align-items:stretch}.which select{width:100%;max-width:none;flex:1}
-  .live .recall{white-space:nowrap}
 }
 
 /* The same hand as the panel: thin large words, thin lines, 5 px. */
-.chapter{padding:72px 32px 56px;gap:18px;max-width:1640px}.chapter>h2{font-size:clamp(28px,3vw,42px);font-weight:300;letter-spacing:-.02em;line-height:1.12}.chapter>.lead{font-size:16px;line-height:1.55;max-width:68ch;margin-bottom:14px}
+.chapter{padding:20px 8px 24px;gap:18px;max-width:1640px}.chapter>h2{font-size:clamp(28px,3vw,42px);font-weight:300;letter-spacing:-.02em;line-height:1.12}.chapter>.lead{font-size:16px;line-height:1.55;max-width:68ch;margin-bottom:14px}
 .chapter .card h2{font-size:20px;font-weight:400}.letter h3{font-size:12px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--text-2)}
 .steps li{padding:0;overflow:hidden;gap:0}.steps svg{border-radius:0;background:#17161f}.steps h3{font-size:17px;font-weight:500;margin:16px 16px 6px}.steps p{margin:0 16px}.steps button{margin:14px 16px 16px}
 .steps .ground{filter:brightness(.72) saturate(.8)}.steps .field{fill:rgba(102,78,255,.26);stroke:#9d8dff}.steps .flight.back{stroke:var(--amber)}
 .viewer{border:1px solid var(--line);background:linear-gradient(rgba(157,141,255,.05) 1px,transparent 1px) 0 0/100% 40px,linear-gradient(90deg,rgba(157,141,255,.05) 1px,transparent 1px) 0 0/40px 100%,radial-gradient(ellipse at 50% 45%,#211e35,#101016 72%)}
 .figs.four{grid-template-columns:1fr 1fr;gap:16px 20px;margin:16px 0;padding:14px 0;border-block:1px solid var(--line)}
 .truth{gap:0 28px}.truth>div{border-top:1px solid var(--line);padding:12px 0}.truth dt{font-size:15px;font-weight:500;margin-bottom:3px}
-@media (max-height:780px){.live .step-eye{height:64px}}
 /* The project opens with one picture from side to side. */
-.hero{position:relative;margin:-72px -32px 20px;max-width:none;overflow:hidden;background:#0c0b10}.hero img{display:block;width:100%;height:clamp(300px,52vh,620px);object-fit:cover}
+.hero{position:relative;margin:0 0 12px;border-radius:var(--radius);max-width:none;overflow:hidden;background:#0c0b10}.hero img{display:block;width:100%;height:clamp(300px,52vh,620px);object-fit:cover}
 .hero::after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 35%,rgba(12,11,16,.9)),linear-gradient(90deg,rgba(12,11,16,.6),transparent 60%)}
 .hero figcaption{position:absolute;z-index:1;left:32px;right:32px;bottom:28px;display:grid;gap:12px}.hero h2{font-size:clamp(16px,1.6vw,22px);font-weight:500;letter-spacing:.3em;text-transform:uppercase}.hero h2 strong{display:block;font-size:1.9em;letter-spacing:.14em;margin-top:6px}
 .three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}.three li{padding:0;overflow:hidden;display:flex;flex-direction:column}.three img{display:block;width:100%;height:auto;aspect-ratio:8/5;object-fit:cover;object-position:top;background:linear-gradient(160deg,#1b2733,#33465a 60%,#39465a)}.three li:last-child img{object-fit:contain;padding:6%}
 .three h3{font-size:17px;font-weight:500;color:var(--text);margin:16px 16px 6px}.three p{margin:0 16px;color:var(--text-2);flex:1}.three small{margin:12px 16px 16px}
-@media (max-width:759px){.chapter{padding:44px 16px 32px}.hero{margin:-44px -16px 12px}.hero img{height:300px}.hero figcaption{left:16px;right:16px;bottom:18px}.hero h2{letter-spacing:.2em}.hero h2 strong{letter-spacing:.08em}}
+@media (max-width:759px){.chapter{padding:12px 0 24px}.hero img{height:300px}.hero figcaption{left:16px;right:16px;bottom:18px}.hero h2{letter-spacing:.2em}.hero h2 strong{letter-spacing:.08em}}
 @media (max-width:759px){.three{grid-template-columns:minmax(0,1fr)}}
 
-/* Who this is, on a phone too. */
-.top-brand{display:none}.pitch .use{color:var(--text)}
+.one{display:block;width:100%;height:auto;border-radius:var(--radius);margin-top:14px;background:#17161f}
 /* The bytes are for who wants them. A wide window shows them at once. */
 .letter summary{cursor:pointer;color:var(--violet-text);font-weight:500;padding:12px 0;min-height:44px}.letter summary:focus-visible{outline:2px solid var(--violet-text)}
 @media (min-width:760px){.letter summary{display:none}}
-@media (max-width:759px){.top-brand{display:flex;align-items:center;gap:8px;color:inherit;text-decoration:none;min-height:44px;flex:none}.top-brand strong{font-size:15px;font-weight:500}.live .topbar .crumb h1{display:none}.pitch .use{display:block;margin:2px 0}}
+@media (max-width:1180px) and (min-width:760px){.docs-link span{display:none}}
+@media (max-width:759px){
+  /* The menu with the name is at the bottom here, so the mark carries it. */
+  .crumb small .mark{font-size:0}.crumb small .mark::before{content:"Oroneta demo, simulated";font-size:11px}
+  .crumb small span:has(+.mark){display:none}.docs-link{min-width:40px;min-height:44px;justify-content:center}.docs-link span{display:none}
+  .hello{display:block;min-height:0}.hello>div{padding:18px 16px}.hello h2{padding-right:36px}
+  .try{padding:4px 8px}.try-fold{min-height:44px}.scene-buttons{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.scene-buttons button{min-height:44px;flex:none}
+  .try-row.time{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.try-row.time>*{flex:none;white-space:nowrap}.try-row.time .what{display:none}.try-row.time>button,.try-row.time .tabs button{min-height:40px}
+  .slow-key p{display:none}body:has(.try):has(.alarm) .toasts{bottom:calc(124px + env(safe-area-inset-bottom))}
+}

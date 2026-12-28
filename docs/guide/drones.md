@@ -19,7 +19,7 @@ Time in the air is hovering until 20 % of the battery is left, without wind. All
 
 ## Nano
 
-![Nano in the studio](../images/product/nano.jpg)
+![Nano between the shelves of a warehouse](../images/product/nano-indoors.jpg)
 
 Goes where the others do not fit. Rings around its propellers, and a sensor that measures the distance to walls and shelves.
 
@@ -43,7 +43,7 @@ Patrols with a view all around, and can repeat orders for the small ones.
 
 ## Pro
 
-![The camera of the Pro](../images/product/pro-detail.jpg)
+![Pro in the studio](../images/product/pro.jpg)
 
 Stays for a long time and carries the radio further.
 

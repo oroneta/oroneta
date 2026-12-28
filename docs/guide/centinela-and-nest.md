@@ -11,6 +11,8 @@ A post of about 5 metres that looks like a street lamp.
 
 ## Nest, the landing pad
 
+![A Mini on its Nest at dusk](../images/product/nest-dusk.jpg)
+
 A drone lands on it, charges through its feet and waits for the next order. No cables and no hands.
 
 | | Nest S | Nest M | Nest L |

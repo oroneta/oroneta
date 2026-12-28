@@ -2,7 +2,7 @@
 
 Drones and towers that watch large sites together. A Centinela sees first, a drone goes to check, a person decides. Orders travel by ARIS radio, without internet.
 
-![The five drones](docs/images/family.jpg)
+![The five drones](docs/images/product/family.jpg)
 
 **Try it:** [a whole port in your browser](https://oroneta.github.io/oroneta/). **Read about it:** [the documentation](docs/guide).
 

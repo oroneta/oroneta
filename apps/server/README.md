@@ -107,9 +107,9 @@ Alarms come at random, two of three on the fence and the rest in the yard. One o
 | One Plus out, the worst of the two, 10 days | 46 s, 68 s, 126 s | 99.8 % | 0 of 412 | 100 % | 12.8 |
 | One Mini out, the worst of the five, 10 days | 47 s, 70 s, 135 s | 98.5 % | 0 of 412 | 100 % | 12.8 |
 | The pilot: 2 Centinelas, 4 Mini and 1 Plus, 10 days | 47 s, 81 s, 133 s | 98.5 % | 0 of 412 | 99.8 % | 12.8 |
-| Only the Plus fly rounds, 10 days | 44 s, 68 s, 118 s | 100 % | 0 of 412 | 98 % and 99 % | 9.8 |
+| Only the Plus fly rounds, 10 days | 44 s, 68 s, 118 s | 100 % | 0 of 412 | 65 % and 71 % | 8.1 |
 
-26 December 2026, with `spec/fleet.json` of that day (the new Plus, QN100). Before, with the spares on a shelf and the old Plus: 97.3 % in 2 minutes, 79 s for 9 of 10, and 84.5 % with a Mini out.
+28 December 2026: since then the Plus charges at 10 A, 66 minutes from 20 to 90 % instead of 51. Flown again for 10 days each at 20 C, at 35 C, with one Plus out and with only the Plus on the rounds. Only the last one changed: it was 9.8 hours. The others are of 26 December 2026, with `spec/fleet.json` of that day (the new Plus, QN100). Before, with the spares on a shelf and the old Plus: 97.3 % in 2 minutes, 79 s for 9 of 10, and 84.5 % with a Mini out.
 At 35 C it is the same as at 20 C: in the calculations the nest keeps Mini and Plus cool enough to charge at full speed.
 The figures in one line of "the worst" can come from different drones or towers. The last five are at 20 C with an alarm every 30 minutes.
 Hours in the air a day with that rate: each Plus 4.7, the first Mini of the north 4.5 and of the south 3.9, the others 0.4 to 0.8.

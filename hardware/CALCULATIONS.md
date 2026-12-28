@@ -43,32 +43,32 @@ From 20 % to 90 %. Above 90 % the charge is slow and wears the cells. **Nothing 
 
 | | Nano | Micro | Mini | Plus | Pro |
 |---|---|---|---|---|---|
-| Charge chosen | 2C, **1.7 A** | 2C, **1.7 A** | 1.5C, **7.5 A** | 0.9C, **13.5 A** | 1C, **22 A** |
+| Charge chosen | 2C, **1.7 A** | 2C, **1.7 A** | 1.5C, **7.5 A** | 0.67C, **10 A** | 1C, **22 A** |
 | First design | 0.85 A | 0.85 A | 5 A | 15 A | 12 A |
 | Voltage limit | 13.05 V | 17.4 V | 25.2 V | 25.2 V | 50.4 V |
 | 20 to 90 %, cells alone, first design | 47 min | 47 min | 47 min | 47 min | 79 min |
-| 20 to 90 %, cells alone | 28 min | 28 min | 34 min | 51 min | 47 min |
-| 20 to 99 %, cells alone | 58 min | 58 min | 64 min | 81 min | 76 min |
+| 20 to 90 %, cells alone | 28 min | 28 min | 34 min | 66 min | 47 min |
+| 20 to 99 %, cells alone | 58 min | 58 min | 64 min | 96 min | 76 min |
 | Hover from 90 to 20 % | 7 min | 11 min | 21 min | 23 min | 41 min |
 
 The cells are not the limit: heat is. A pack comes back warm from the flight and must cool while it charges. Below, flight and charge follow each other without a pause, for hours. In brackets, the highest temperature of the pack.
 
 | Place | Nano | Micro | Mini | Plus | Pro |
 |---|---|---|---|---|---|
-| 20 C, shade, fan | 28 min (25 C) | 28 min (23 C) | 34 min (37 C) | 51 min (35 C) | 47 min (30 C) |
-| 20 C, shade, no fan | 28 min (26 C) | 28 min (23 C) | 34 min (46 C) | 51 min (38 C) | 47 min (36 C) |
-| 35 C, shade, fan | 28 min (40 C) | 28 min (38 C) | 35 min (52 C) | 51 min (50 C) | 65 min (43 C) |
-| 35 C, shade, no fan | 28 min (41 C) | 28 min (38 C) | 45 min (53 C) | 54 min (53 C) | 88 min (43 C) |
-| 35 C, sun, fan, pearl back | 46 min (44 C) | 36 min (41 C) | 41 min (55 C) | 55 min (55 C) | 125 min (46 C) |
-| 35 C, sun, fan, night-blue back | does not finish (51 C) | does not finish (49 C) | 66 min (59 C) | 112 min (60 C) | does not finish (51 C) |
+| 20 C, shade, fan | 28 min (25 C) | 28 min (23 C) | 34 min (37 C) | 66 min (34 C) | 47 min (30 C) |
+| 20 C, shade, no fan | 28 min (26 C) | 28 min (23 C) | 34 min (46 C) | 66 min (37 C) | 47 min (36 C) |
+| 35 C, shade, fan | 28 min (40 C) | 28 min (38 C) | 35 min (52 C) | 66 min (49 C) | 65 min (43 C) |
+| 35 C, shade, no fan | 28 min (41 C) | 28 min (38 C) | 45 min (53 C) | 66 min (51 C) | 88 min (43 C) |
+| 35 C, sun, fan, pearl back | 46 min (44 C) | 36 min (41 C) | 41 min (55 C) | 68 min (54 C) | 125 min (46 C) |
+| 35 C, sun, fan, night-blue back | does not finish (51 C) | does not finish (49 C) | 66 min (59 C) | 130 min (60 C) | does not finish (51 C) |
 | 35 C, sun, no fan, night-blue back | does not finish (74 C) | does not finish (71 C) | does not finish (72 C) | does not finish (79 C) | does not finish (71 C) |
 
 **Honest reading**
 
-- In mild weather and shade the Plus needs about **51 min** and the Pro **47 min**. In summer at 35 C, in shade, 51 and 65 min, if they fly without a pause.
+- In mild weather and shade the Plus needs about **66 min** and the Pro **47 min**. In summer at 35 C, in shade, 66 and 65 min, if they fly without a pause.
 - A stronger charger does not help in summer. It only adds heat.
 - **In full sun a night-blue drone hardly charges.** A light back solves most of it: Nano, Micro, Mini and Plus have one, and the Pro can be printed in light. A fixed roof is not safe, see [the Nest](nest/README.md).
-- The Plus stays at 13.5 A because of its charge board: 90 C is the limit of the design, calculated beside a pack at 50 C. 15 A would save about 4 min.
+- The Plus stays at 10 A because of the charger in the Nest: its seller advises half of its 20 A for long use. Its charge board is made for 13.5 A, which would save 15 min.
 - Plus and Pro run their own two fans while they charge.
 - Any temperature over 60 C in the table means that the drone lands already too hot, before charging. The Mini and the Plus need a rest or a shorter flight on such a day.
 - The charge current falls from full at 50 C to zero at 60 C (P50B), and from 40 to 45 C for the other packs. The maker of the P50B stops at 70 C.
@@ -77,15 +77,15 @@ The cells are not the limit: heat is. A pack comes back warm from the flight and
 
 | | Nano | Micro | Mini | Plus | Pro |
 |---|---|---|---|---|---|
-| Current in each foot, two feet on each side | 0.85 A | 0.85 A | 3.8 A | 6.8 A | 11 A |
-| Current if one foot fails | 1.7 A | 1.7 A | 7.5 A | 13.5 A | 22 A |
-| Heat in a foot, 20 mohm | 0.01 W (0.06 W if the other one fails) | 0.01 W (0.06 W if the other one fails) | 0.28 W (1.12 W if the other one fails) | 0.91 W (3.65 W if the other one fails) | 2.42 W (9.68 W if the other one fails) |
-| Mains power while charging | 35 W | 44 W | 225 W | 397 W | 1270 W |
+| Current in each foot, two feet on each side | 0.85 A | 0.85 A | 3.8 A | 5 A | 11 A |
+| Current if one foot fails | 1.7 A | 1.7 A | 7.5 A | 10 A | 22 A |
+| Heat in a foot, 20 mohm | 0.01 W (0.06 W if the other one fails) | 0.01 W (0.06 W if the other one fails) | 0.28 W (1.12 W if the other one fails) | 0.50 W (2.00 W if the other one fails) | 2.42 W (9.68 W if the other one fails) |
+| Mains power while charging | 35 W | 44 W | 225 W | 296 W | 1270 W |
 | Nest | S | S | S | M | L |
 
 Each contact is rated for the whole current. The controller measures each one and stops when the two feet of a side differ by more than a half, or at 60 C.
 
-If somebody puts the Nest inside a closed cabinet, the air must take the heat out: about **3 m3/h for each watt, for one degree**. For 5 C more than outside, a Plus with its charger losses needs 38 m3/h and a Pro 106 m3/h.
+If somebody puts the Nest inside a closed cabinet, the air must take the heat out: about **3 m3/h for each watt, for one degree**. For 5 C more than outside, a Plus with its charger losses needs 31 m3/h and a Pro 106 m3/h.
 
 ### How long the batteries last
 
@@ -95,7 +95,7 @@ If somebody puts the Nest inside a closed cabinet, the air must take the heat ou
 | Flights of 90 to 20 % | 210 to 430 | 210 to 430 | 710 to 1430 | 710 to 1430 | 430 to 1710 |
 | Hours of flight | 25 to 50 h | 39 to 80 h | 257 to 517 h | 272 to 549 h | 294 to 1169 h |
 
-The P50B sheet shows about 90 % left after 500 cycles at 1C and nearly the same at 3C, with a gentle discharge, and 80 to 84 % with a hard one. The line is drawn on by us. A Plus that flies day and night makes about 19 flights a day: its battery is worn in **36 to 73 days**. The figures of the other packs are guesses or the seller's words.
+The P50B sheet shows about 90 % left after 500 cycles at 1C and nearly the same at 3C, with a gentle discharge, and 80 to 84 % with a hard one. The line is drawn on by us. A Plus that flies day and night makes about 16 flights a day: its battery is worn in **44 to 88 days**. The figures of the other packs are guesses or the seller's words.
 
 **A year of rounds, not of flight without end.** The routes of the invented port in `spec/port-llevant.json`, 24 hours a day, each flown by the first drone of its list. A round uses only a part of the battery, and wear is counted by that part (ASSUMED).
 

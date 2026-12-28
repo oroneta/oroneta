@@ -8,12 +8,13 @@ It finds the drone under its feet, charges it and tells the server. It works wit
 
 | | Nest S | Nest M, the same board |
 |---|---|---|
-| Supply | 36 V, 226 W | 36 V, 394 W |
-| Current to the charger | 5.8 A | 10.5 A |
-| Heat of the parts of this board | 3.3 W | 3.9 W |
-| Heat of its copper, 1 oz | 0.1 W | 0.4 W |
-| Air in the closed box, with the strip board, at 60 C outside | 67 C | 72 C |
-| Heat of the charger module, outside the box | 21 W | 38 W |
+| Supply | 36 V, 226 W | 36 V, 296 W |
+| Current to the drone, the most | 7.5 A, Mini | **10 A**, Plus |
+| Current to the charger | 5.8 A | 7.8 A |
+| Heat of the parts of this board | 3.3 W | 3.5 W |
+| Heat of its copper, 1 oz | 0.1 W | 0.2 W |
+| Air in the closed box, with the strip board, at 60 C outside | 67 C | 69 C |
+| Heat of the charger module, outside the box | 21 W | 28 W |
 
 All calculated: the parts with `tools/calc.py`, the copper with `tools/copper.py`, which reads the finished board. **None has been measured.** The part with the least margin is the 12 V converter: its maker gives full power up to 80 C, and here it gives a third of it. Size: 134 x 90 mm, 1.6 mm board, four M3 holes at 126 x 82 mm. The highest parts, network plug and 12 V converter, are 12 to 14 mm.
 
@@ -72,6 +73,15 @@ There is no copper in the gaps between them. Only light, transformers, and two h
 
 The charger is a Sinilink XY-6020L: 6 to 70 V in, up to 20 A out. The most it gives is (in / 1.1) - 2 volts, so 25.2 V needs 29.9 V: that is why the supply has 36 V. The supply for both sizes is a Mean Well HLG-480H-36A. The HLG-320H-36A is enough for the S, but it was dearer in December 2026.
 
+**The Nest M gives 10 A, not 13.5.** The seller advises half of the 20 A for long use. The Plus then needs 66 minutes from 20 to 90 % instead of 51 (calculated with `../../calc/charge.py`, 20 C, shade). We looked at two other ways:
+
+| Way | Why not now |
+|---|---|
+| Two XY-6020L side by side, 6.75 A each | The maker says nothing about joining outputs. One that is off can take current back from the other, and both have the same address: it needs a second serial port, a second wire against too much voltage and a part that stops the way back. That is another board |
+| A bigger module: Riden RD6030, 30 A, about 200 EUR; Sinilink XY7025, 25 A | We found no figure of its maker for use without end, hot. Half of 25 A is 12.5 A. Riden publishes no registers |
+
+The strip board and the charge board of the Plus are made for 13.5 A: a better module can use it later.
+
 The module is 42 mm high and has a fan. It does not go into the controller box: it stands in the air of the Nest's fan, with a cover against rain. The box for this board, the strip board and Pluma is about 140 x 210 x 30 mm outside.
 
 ## Radio
@@ -91,7 +101,7 @@ Bench supply with current limit, multimeter, oscilloscope. No battery.
 7. **Supply slowly down**: A opens at 26.4 to 28.6 V, and closes again near 29.6 V.
 8. **24 V, then slowly up, on pin 6 of CHARGER SERIAL**, against pin 1: A opens at 25.9 to 29.2 V. **If it opens under 25.5 V, change R7 before you charge a Mini.**
 9. **Charger** joined, its output free, limit 1 A. Read its registers. Order 13 V and 0.3 A and measure with the multimeter. Then a load of 0.2 A: this shows if the scale of the current is right.
-10. **With the strip board**: its own first power-on, steps 1 to 11, now with this charger. Then 7.5 A for one hour in the closed box, in its place under the deck. No part over 100 C, U8 under 90 C, the charger under 80 C. For the M, 13.5 A only if it stayed under 60 C.
+10. **With the strip board**: its own first power-on, steps 1 to 11, now with this charger. Then 7.5 A for one hour in the closed box, in its place under the deck. No part over 100 C, U8 under 90 C, the charger under 80 C. For the M, then 10 A for 70 minutes, only if it stayed under 60 C.
 11. **Network** with 100 m of cable, for one day.
 12. Only now a drone, outside, half full, with 1 A.
 

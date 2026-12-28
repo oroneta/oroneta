@@ -20,7 +20,7 @@ PACK = {
  "QN020": dict(LIHV, name="Nano", nest="S", s=3, ah=0.85, rh=.013, c=56, ain=.007, aout=.016, plan=.007, now=1.0, c_rate=2.0, cycles=(150, 300)),
  "QN035": dict(LIHV, name="Micro", nest="S", s=4, ah=0.85, rh=.013, c=73, ain=.0085, aout=.020, plan=.008, now=1.0, c_rate=2.0, cycles=(150, 300)),
  "QN060": dict(P50, name="Mini", nest="S", s=6, ah=5.0, rh=.016, c=446, ain=.024, aout=.069, plan=.028, now=1.0, c_rate=1.5, cycles=(500, 1000)),
- "QN100": dict(P50, name="Plus", nest="M", s=6, ah=15.0, rh=.0053, c=1342, ain=.067, aout=.126, plan=.062, now=1.0, c_rate=.9, cycles=(500, 1000)),
+ "QN100": dict(P50, name="Plus", nest="M", s=6, ah=15.0, rh=.0053, c=1342, ain=.067, aout=.126, plan=.062, now=1.0, c_rate=10/15, cycles=(500, 1000)),
  "QN210": dict(cut=4.2, taper=(40, 45), src="MAKER page of the series says 2C and over 1,200 cycles, but gives no charge figure for this pack; a sister pack says 300 cycles. No data sheet found. 1C and the temperature limits ASSUMED",
                name="Pro", nest="L", s=12, ah=22.0, rh=.003, c=3600, ain=.115, aout=.246, plan=.100, now=12/22, c_rate=1.0, cycles=(300, 1200)),
 }
@@ -91,7 +91,7 @@ def section(R):
     w("## Charging on the Nest\n\nFrom 20 % to 90 %. Above 90 % the charge is slow and wears the cells. **Nothing is measured.** The heat figures can be wrong by 30 % or more: a thermometer in the first pack decides.\n")
     w("| | "+" | ".join(X[c]["p"]["name"] for c in C)+" |\n|---|"+"---|"*len(C))
     def row(t, f): w(f"| {t} | "+" | ".join(f(X[c]) for c in C)+" |")
-    row("Charge chosen", lambda x: f"{x['p']['c_rate']:g}C, **{x['amps']:.3g} A**"); row("First design", lambda x: f"{x['p']['now']*x['p']['ah']:.2g} A"); row("Voltage limit", lambda x: f"{x['volts']:.4g} V")
+    row("Charge chosen", lambda x: f"{x['p']['c_rate']:.2g}C, **{x['amps']:.3g} A**"); row("First design", lambda x: f"{x['p']['now']*x['p']['ah']:.2g} A"); row("Voltage limit", lambda x: f"{x['volts']:.4g} V")
     row("20 to 90 %, cells alone, first design", lambda x: f"{x['now']:.0f} min"); row("20 to 90 %, cells alone", lambda x: f"{x['cell']:.0f} min"); row("20 to 99 %, cells alone", lambda x: f"{x['full']:.0f} min")
     row("Hover from 90 to 20 %", lambda x: f"{int(x['fly'])} min")
     w("\nThe cells are not the limit: heat is. A pack comes back warm from the flight and must cool while it charges. Below, flight and charge follow each other without a pause, for hours. In brackets, the highest temperature of the pack.\n")
@@ -101,7 +101,7 @@ def section(R):
     P, Q = X["QN100"], X["QN210"]
     for t in [f"In mild weather and shade the Plus needs about **{P['amb'][0]['min']:.0f} min** and the Pro **{Q['amb'][0]['min']:.0f} min**. In summer at 35 C, in shade, {P['amb'][2]['min']:.0f} and {Q['amb'][2]['min']:.0f} min, if they fly without a pause.",
               "A stronger charger does not help in summer. It only adds heat.", "**In full sun a night-blue drone hardly charges.** A light back solves most of it: Nano, Micro, Mini and Plus have one, and the Pro can be printed in light. A fixed roof is not safe, see [the Nest](nest/README.md).",
-              "The Plus stays at 13.5 A because of its charge board: 90 C is the limit of the design, calculated beside a pack at 50 C. 15 A would save about 4 min.",
+              "The Plus stays at 10 A because of the charger in the Nest: its seller advises half of its 20 A for long use. Its charge board is made for 13.5 A, which would save 15 min.",
               "Plus and Pro run their own two fans while they charge.",
               "Any temperature over 60 C in the table means that the drone lands already too hot, before charging. The Mini and the Plus need a rest or a shorter flight on such a day.",
               "The charge current falls from full at 50 C to zero at 60 C (P50B), and from 40 to 45 C for the other packs. The maker of the P50B stops at 70 C."]: w("- "+t)

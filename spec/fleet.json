@@ -132,12 +132,12 @@
    "cruise_min": 32,
    "cost_parts_eur": 3000,
    "figures": "calculated",
-   "charge_a": 13.5,
-   "charge_min_20_90": 51,
-   "charge_min_20_90_hot": 51,
-   "charge_min_20_99": 81,
+   "charge_a": 10.0,
+   "charge_min_20_90": 66,
+   "charge_min_20_90_hot": 66,
+   "charge_min_20_99": 96,
    "flight_min_90_20": 23,
-   "nest_mains_w": 400,
+   "nest_mains_w": 300,
    "battery_flights": [
     710,
     1430

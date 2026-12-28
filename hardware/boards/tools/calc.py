@@ -102,7 +102,7 @@ print("  charger: 25.2 V out needs %.1f V in (in / 1.1 - 2); switch A opens unde
 print("  switch A: limit %.1f to %.1f A, fast trip at %.0f to %.0f A; rise %.0f V/s, %.0f ms to 36 V, %.2f A into 1000 uF; power limit %.0f W" % (48.5e-3 / 3e-3, 61.5e-3 / 3e-3, 80e-3 / 3e-3, 130e-3 / 3e-3, 16e-6 / 47e-9, 36 * 47e-9 / 16e-6 * 1e3, 16e-6 / 47e-9 * 1e-3, 15e3 / (1.3e5 * 3e-3)))
 print("  after opening, the 1000 uF of the charger need %.1f s to fall from 36 to 19 V through 9.4 k" % (9400 * 1e-3 * math.log(36 / 19)))
 print("  both watchdogs: the beat may stop for %.0f to %.0f ms; 36 V reads %.2f V (x %.2f)" % (680 * .1 * .89, 680 * .1 * 1.21, 36 * 68 / 1008, 1008 / 68))
-for n, i, strips in (("Nest S", 7.5, 1.45), ("Nest M", 13.5, 3.6)):
+for n, i, strips in (("Nest S", 7.5, 1.45), ("Nest M", 10., 2.0)):
     pin = i * 25.2 / .9; a = pin / 36; logic, p12 = 1.0, 14.; f, r_ = a * a * 1.4e-3 * 1.5, a * a * 3e-3; dc = p12 * (1 / .87 - 1); all_ = 2 * f + r_ + dc + logic
     print("  %s: the charger takes %.0f W, %.1f A at 36 V, and loses %.0f W in itself; supply %.0f W" % (n, pin, a, pin * .1, pin + p12 / .87))
     print("    here: %.2f W in each transistor, %.2f W in R1, %.1f W in U8, %.1f W in the logic: %.1f W; with the strip board %.1f W, air in the box %.0f K over the air outside, so %.0f C at 60 C (0.08 m2, 8 W/m2K)" % (f, r_, dc, logic, all_, all_ + strips, (all_ + strips) / .64, 60 + (all_ + strips) / .64))

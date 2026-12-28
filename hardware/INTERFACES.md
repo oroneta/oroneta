@@ -161,7 +161,7 @@ The feet are the charging contacts: gold-plated brass domes.
 | Nest | Drones | Deck | Feet, half distance from the centre (x, y) | Dome radius | Foot may miss by | Voltage, current limit |
 |---|---|---|---|---|---|---|
 | **S** | Nano, Micro, Mini | **12 flat strips** | Nano 29.9, 68.5 mm; Micro and Mini 50.0, 62.0 mm | 2.2, 2.7 and 4.2 mm | **160 mm**, turned up to 15 degrees | 13.05 V, 1.7 A; 17.4 V, 1.7 A; 25.2 V, 7.5 A |
-| **M** | Plus | **13 flat strips** | 105.1, 130.0 mm | 6.2 mm | **160 mm**, turned up to 15 degrees | 25.2 V, 13.5 A |
+| **M** | Plus | **13 flat strips** | 105.1, 130.0 mm | 6.2 mm | **160 mm**, turned up to 15 degrees | 25.2 V, 10 A |
 | L | Pro | Cones, strips planned | 165.0, 190.0 mm | 9.0 mm | 85 mm | 50.4 V, 22 A |
 
 * Left feet are +, right feet are -. Front and rear of a side are joined inside the drone.
@@ -235,9 +235,9 @@ Not measured. The sensor's full data sheet is not in our hands: its values are t
 
 **Radio.** The Nest has its own Pluma, 6-pin JST-SH, straight to the controller.
 
-**Controller.** Drawn, never built: [the board](boards/nest-controller/README.md), 134 x 90 mm. Pins, charger and rules: [spec/NEST.md](../spec/NEST.md). With the strip switch board and the radio it needs a box of about 140 x 210 x 30 mm. **The charger module is 42 mm high and makes 21 W (S) or 38 W (M) of heat: it stands outside that box, in the air of the fan, under its own cover.**
+**Controller.** Drawn, never built: [the board](boards/nest-controller/README.md), 134 x 90 mm. Pins, charger and rules: [spec/NEST.md](../spec/NEST.md). With the strip switch board and the radio it needs a box of about 140 x 210 x 30 mm. **The charger module is 42 mm high and makes 21 W (S) or 28 W (M) of heat: it stands outside that box, in the air of the fan, under its own cover.**
 
-**Network and supply of a Nest.** One outdoor shielded Cat6 cable, 100 m at most, or fibre with a converter if it is longer. A small switch in the Nest splits it: controller, and video module with PoE of 15 W. It all runs from the Nest's 36 V supply (the charger module needs 29.9 V or more to give 25.2 V): about 280 W of mains while a Mini charges, 450 W a Plus, with the video module. Antennas of video and ARIS stand on a post, 1.5 m or more from the edge of the deck and 1 m from each other. Estimates.
+**Network and supply of a Nest.** One outdoor shielded Cat6 cable, 100 m at most, or fibre with a converter if it is longer. A small switch in the Nest splits it: controller, and video module with PoE of 15 W. It all runs from the Nest's 36 V supply (the charger module needs 29.9 V or more to give 25.2 V): about 280 W of mains while a Mini charges, 350 W a Plus, with the video module. Antennas of video and ARIS stand on a post, 1.5 m or more from the edge of the deck and 1 m from each other. Estimates.
 
 ### Charge board, one in each drone
 
@@ -250,9 +250,9 @@ It takes the current of the four feet to the battery, keeps the cells equal and 
 | Mass, with foot wires | 2 g | 3 g | 8 g | 12 g | 25 g |
 | Cells | 3S LiHV | 4S LiHV | 6S | 6S3P | 2 x 6S in series |
 | Full voltage | 13.05 V | 17.4 V | 25.2 V | 25.2 V | 2 x 25.2 V |
-| Charging current | 1.7 A | 1.7 A | 7.5 A | 13.5 A | 22 A |
-| From 20 to 90 %, shade, 20 C | 28 min | 28 min | 34 min | 51 min | 47 min |
-| The same at 35 C | 28 min | 28 min | 35 min | 51 min | 65 min |
+| Charging current | 1.7 A | 1.7 A | 7.5 A | 10 A, the limit of the charger; the board is made for 13.5 A | 22 A |
+| From 20 to 90 %, shade, 20 C | 28 min | 28 min | 34 min | 66 min | 47 min |
+| The same at 35 C | 28 min | 28 min | 35 min | 66 min | 65 min |
 | Full current up to, zero at (pack) | 40, 45 C | 40, 45 C | 50, 60 C | 50, 60 C | 40, 45 C |
 | Balancing current, each cell | 30 mA | 30 mA | 40 mA | 40 mA | 90 mA |
 | Resistor | 1.0 k | 2.2 k | 4.7 k | 10 k | 22 k |

@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; font-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<title>The panel from outside the site · Oroneta</title>
+<meta name="description" content="Prepared, not in service. Nothing is open to the internet. The door, the server behind it and the keys are tested together on one computer. The tunnel and ">
+<meta name="theme-color" content="#0c0b10">
+<link rel="icon" href="icon.png">
+<link rel="preload" href="fonts/PlusJakartaDisplay-Regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="site.css">
+<script src="site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to the content</a>
+<header>
+  <button id="open" type="button" aria-expanded="false" aria-controls="menu">Menu</button>
+  <a class="brand" href="index.html"><img src="icon.png" width="22" height="22" alt="">Oroneta <span>Docs</span></a>
+  <div class="find" role="search">
+    <input id="q" type="search" placeholder="Search" aria-label="Search the documentation" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="hits">
+    <kbd>/</kbd>
+    <div id="hits" role="listbox" aria-label="Results" hidden></div>
+  </div>
+  <a class="demo" href="../">Open the demo</a>
+</header>
+<div class="frame">
+  <nav id="menu" aria-label="Pages"><p>Start</p><ul><li><a href="index.html">Welcome</a></li><li><a href="how-it-works.html">How it works</a></li><li><a href="glossary.html">Glossary</a></li></ul><p>The system</p><ul><li><a href="drones.html">Drones</a></li><li><a href="centinela-and-nest.html">Centinela and Nest</a></li><li><a href="radio.html">The radio</a></li></ul><p>Use it</p><ul><li><a href="plan-a-site.html">Plan a site</a></li></ul><p>Reference</p><ul><li><a href="manual.html">Product manual</a></li><li><a href="remote-access.html" aria-current="page">Remote access</a></li><li><a href="regulation.html">Regulation</a></li></ul></nav>
+  <main id="content" tabindex="-1">
+    <p class="group">Reference</p>
+    <article><h1 id="the-panel-from-outside-the-site">The panel from outside the site</h1>
+<aside class="note important"><p><strong>Prepared, not in service. Nothing is open to the internet.</strong> The door, the server behind it and the keys are tested together on one computer. <strong>The tunnel and the firewall have never run.</strong>
+Do not open the port before <a href="#before-you-open-it">the last section</a> is complete.</p></aside>
+<h2 id="what-we-recommend">What we recommend<a class="anchor" href="#what-we-recommend" aria-label="Link to this section">#</a></h2>
+<p><strong>A private network, WireGuard.</strong> Each phone or laptop has its own key. Without a key, the site does not even answer.</p>
+<div class="table" tabindex="0"><table><thead><tr><th scope="col"></th><th scope="col">Private network (recommended)</th><th scope="col">Panel on a public address</th></tr></thead><tbody><tr><td>What a stranger sees</td><td>Nothing. Its port does not answer</td><td>The sign-in page, day and night</td></tr><tr><td>A weakness in the panel</td><td>Only people with a key can reach it</td><td>Anybody can use it</td></tr><tr><td>Care that it needs</td><td>A key for each device. Little to update</td><td>Domain, certificates, and updates the same day</td></tr><tr><td>A lost phone</td><td>Out with one command</td><td>Its password still works from anywhere</td></tr><tr><td>The cost</td><td>An app on each device</td><td>No app</td></tr></tbody></table></div>
+<p>A port without its own IT team cannot watch a public page every day. That is the reason.
+<strong>It does not work if</strong> the site has no public address, as in most 4G contracts. Ask the operator for a fixed one. A relay of a third party is another decision, and it is not here.</p>
+<h2 id="how-it-works">How it works<a class="anchor" href="#how-it-works" aria-label="Link to this section">#</a></h2>
+<div class="code"><button type="button">Copy</button><pre tabindex="0"><code>phone or laptop  --- WireGuard, one UDP port ---&gt;  site computer
+                                                    10.77.0.1:443    the door (Caddy, TLS 1.3)
+                                                    127.0.0.1:4101   the server, for outside
+                                                    127.0.0.1:4100   the server, for the site</code></pre></div>
+<ul><li>The server only listens on its own computer, as today.</li><li>The door listens only inside the private network. If the tunnel is not up, the door does not start.</li><li>A device reaches the panel and nothing else: not the cameras, not the Centinelas, not other devices.</li></ul>
+<h2 id="what-protects-it">What protects it<a class="anchor" href="#what-protects-it" aria-label="Link to this section">#</a></h2>
+<div class="table" tabindex="0"><table><thead><tr><th scope="col">Barrier</th><th scope="col">Who does it</th><th scope="col">State</th></tr></thead><tbody><tr><td>A key for each device, and an extra one shared with the site</td><td><a href="https://github.com/oroneta/oroneta/blob/main/tools/remote/remote.py"><code>remote.py</code></a></td><td>Keys tested. Tunnel not tried</td></tr><tr><td>Only one UDP port from outside, and only the panel from the private network</td><td><a href="https://github.com/oroneta/oroneta/blob/main/tools/remote/firewall.nft"><code>firewall.nft</code></a></td><td>Written, not tried</td></tr><tr><td>Encryption also inside, with the site's own certificate</td><td><a href="https://github.com/oroneta/oroneta/blob/main/tools/remote/Caddyfile"><code>Caddyfile</code></a></td><td>Tested</td></tr><tr><td>A device cannot say that it is another one, or that it is on site</td><td><code>Caddyfile</code></td><td>Tested</td></tr><tr><td>The simulator and the way of the Centinelas are closed from outside</td><td><code>Caddyfile</code>, and the server</td><td>Tested</td></tr><tr><td>No session or password in the logs of the door</td><td><code>Caddyfile</code></td><td>Tested</td></tr><tr><td><strong>Second factor for everybody from outside</strong>, also to look. A code from an app, used once</td><td>Server</td><td>Tested through the door</td></tr><tr><td>Enrolment in the second factor, only on site</td><td>Server</td><td>Tested through the door</td></tr><tr><td>A session of the site is worth nothing outside, nor the other way round</td><td>Server</td><td>Tested through the door</td></tr><tr><td>The session ends after 30 minutes without use, and after 8 hours</td><td>Server</td><td>Tested in the server</td></tr><tr><td>Limits of attempts by account and by device, and of requests by device</td><td>Server</td><td>Attempts: tested through the door. The rest: in the server</td></tr><tr><td>Who connects, from which device, and who is refused, in the black box</td><td>Server</td><td>Tested in the server</td></tr></tbody></table></div>
+<p>From outside, a person can do what the account allows, and the same rules stop a wrong order. <strong>There are no sticks</strong>, here or on site.</p>
+<h2 id="if-it-falls">If it falls<a class="anchor" href="#if-it-falls" aria-label="Link to this section">#</a></h2>
+<div class="table" tabindex="0"><table><thead><tr><th scope="col">What falls</th><th scope="col">What still works</th></tr></thead><tbody><tr><td>Internet, the tunnel or the door</td><td>Everything on site: panel, patrols, alerts, orders. Outside, nothing</td></tr><tr><td>The server</td><td>Centinelas keep their patrol, and drones <a href="https://github.com/oroneta/oroneta/blob/main/firmware/README.md#when-it-hears-no-centinela">come home</a>. No panel, anywhere</td></tr><tr><td>The phone of the person</td><td>Another person with an account. <strong>Never have only one, and never only outside</strong></td></tr></tbody></table></div>
+<p><strong>Remote access is a convenience, not a way to operate.</strong> Somebody on site has to be able to take over.</p>
+<h2 id="steps">Steps<a class="anchor" href="#steps" aria-label="Link to this section">#</a></h2>
+<p>You need: a Linux computer at the site with WireGuard and Caddy, a fixed public address, and the router's password. Ask the port for permission first.</p>
+<div class="table" tabindex="0"><table><thead><tr><th scope="col">Step</th><th scope="col">What</th></tr></thead><tbody><tr><td>1. The keys of the site, once</td><td><code>tools/remote/remote.py init --endpoint port.example:51820</code></td></tr><tr><td>2. Each device</td><td><code>./remote.py add laura-phone --for laura@port.example</code></td></tr><tr><td>3. The site end</td><td>Copy <code>private/oroneta.conf</code> to <code>/etc/wireguard/</code>, only for root. <code>systemctl enable --now wg-quick@oroneta</code></td></tr><tr><td>4. The firewall</td><td>Put your network card in <code>firewall.nft</code>, and load it</td></tr><tr><td>5. The door</td><td>Copy <code>Caddyfile</code> to <code>/etc/caddy/</code>. It must start after the tunnel</td></tr><tr><td>6. The device, <strong>in person</strong></td><td>Load its file in the WireGuard app and the site's certificate, <code>root.crt</code> of Caddy. Delete the file</td></tr><tr><td>7. The server</td><td>Start it with <code>ORONETA_REMOTE_PORT=4101</code>. Without it, the server has no way in for the door</td></tr><tr><td>8. The second factor</td><td>On site, each person enrols in the panel</td></tr><tr><td>9. The router, last</td><td>Send UDP 51820 to the site computer. <strong>No other port</strong></td></tr><tr><td>10. From outside</td><td><code>https://10.77.0.1</code>. If the browser warns about the certificate, stop: do not accept it</td></tr></tbody></table></div>
+<p><strong>A lost phone, or somebody leaves:</strong> <code>./remote.py revoke laura-phone</code>, load <code>oroneta.conf</code> again, and in the panel, <strong>Disable</strong> the account. An administrator can do that also from outside. The same day.
+<strong>The keys</strong> are in <code>tools/remote/private/</code>, on that computer. They are not in the repository.</p>
+<h2 id="what-it-cannot-do-yet">What it cannot do yet<a class="anchor" href="#what-it-cannot-do-yet" aria-label="Link to this section">#</a></h2>
+<ul><li>The Docker setup of the server does not carry the way in for the door.</li></ul>
+<h2 id="before-you-open-it">Before you open it<a class="anchor" href="#before-you-open-it" aria-label="Link to this section">#</a></h2>
+<ol><li>The tunnel and the firewall tried on a real Linux computer, with a scan from outside: only silence.</li><li>Somebody who updates that computer every month, by name.</li><li>The data protection papers: outside the site, cameras are still personal data. <a href="regulation.html">Regulation</a>.</li><li>An outside review. Nobody independent has looked at this.</li></ol>
+<h2 id="tests">Tests<a class="anchor" href="#tests" aria-label="Link to this section">#</a></h2>
+<div class="code"><button type="button">Copy</button><pre tabindex="0"><code>python3 tools/remote/test/test_remote.py     # needs Docker, the image caddy:2-alpine and node. It downloads nothing</code></pre></div></article>
+    <nav class="turn" aria-label="Before and next"><a rel="prev" href="manual.html"><small>Before</small>Product manual</a><a rel="next" href="regulation.html"><small>Next</small>Regulation</a></nav>
+    <footer><a href="https://github.com/oroneta/oroneta/blob/main/docs/REMOTE-ACCESS.md">See this page on GitHub</a><span>© Oroneta</span></footer>
+  </main>
+  <nav id="toc" aria-label="On this page"><p>On this page</p><ul><li><a href="#what-we-recommend">What we recommend</a></li><li><a href="#how-it-works">How it works</a></li><li><a href="#what-protects-it">What protects it</a></li><li><a href="#if-it-falls">If it falls</a></li><li><a href="#steps">Steps</a></li><li><a href="#what-it-cannot-do-yet">What it cannot do yet</a></li><li><a href="#before-you-open-it">Before you open it</a></li><li><a href="#tests">Tests</a></li></ul></nav>
+</div>
+</body>
+</html>

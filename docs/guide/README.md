@@ -11,6 +11,7 @@ Oroneta watches large sites with drones and towers that work together: ports, so
 | You want to | Page |
 |---|---|
 | Understand it in five minutes | [How it works](how-it-works.md) |
+| See the pictures | [Gallery](gallery.md) |
 | Compare the drones | [Drones](drones.md) |
 | Know the tower and the landing pad | [Centinela and Nest](centinela-and-nest.md) |
 | Watch a site with the panel | [The panel, for guards](guard-guide.md) |

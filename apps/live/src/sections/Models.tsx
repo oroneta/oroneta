@@ -30,6 +30,7 @@ export function Drones() {
               <div className="figs four"><Fig label="Mass" unit={m.mass_g >= 1000 ? "kg" : "g"}>{m.mass_g >= 1000 ? (m.mass_g / 1000).toFixed(2) : m.mass_g}</Fig><Fig label="Flight" unit="min">{m.flight_min}</Fig><Fig label="Wind limit" unit="m/s">{m.wind_ms}</Fig><Fig label="Charge, 20 to 90 %" unit="min">{m.charge_min_20_90}</Fig></div>
               <dl><Row label="Sees with">{t.list(m.sensors.map((s) => t.sensors[s] ?? s))}</Row><Row label="ARIS radios">{m.radios}</Row><Row label="Sleeps in">Nest {m.nest}</Row></dl>
               <Shot className="family" of={FAMILY} />
+              <p><a href="./docs/gallery.html">See all the pictures</a></p>
     </>
           ) : (
             <table className="table figures"><thead><tr><th>Model</th><th>Mass, by design</th><th>Flight, by design</th></tr></thead><tbody>{drones.map((d) => <tr key={d.code}><td>{d.name}<small>{d.prop_in}-inch propellers</small></td><td>{grams(d.mass_g)}</td><td>{d.flight_min} min</td></tr>)}</tbody></table>

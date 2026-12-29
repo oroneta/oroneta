@@ -48,3 +48,17 @@ document.addEventListener("keydown", (e) => {
 const links = [...document.querySelectorAll("#toc a")], parts = links.map((a) => document.getElementById(decodeURIComponent(a.hash.slice(1))));
 const follow = () => { let i = parts.findLastIndex((p) => p.getBoundingClientRect().top < 140); if (innerHeight + scrollY > document.body.scrollHeight - 4) i = parts.length - 1; links.forEach((a, j) => a.classList.toggle("here", j === Math.max(0, i))); };
 if (links.length) { addEventListener("scroll", follow, { passive: true }); follow(); }
+
+/** A picture opens large in the same page. Without this script, its link opens the file. */
+const shots = [...document.querySelectorAll(".picture")];
+if (shots.length && window.HTMLDialogElement) {
+  const box = el("dialog", "", "viewer"), img = el("img"), says = el("p"), bar = el("div"); let n = 0;
+  const show = (i) => { n = (i + shots.length) % shots.length; img.src = shots[n].href; img.alt = shots[n].querySelector("img").alt; says.textContent = img.alt; };
+  const button = (text, label, act) => { const b = el("button", text); b.type = "button"; b.setAttribute("aria-label", label); b.addEventListener("click", act); return b; };
+  bar.append(says, ...(shots.length > 1 ? [button("←", "Picture before", () => show(n - 1)), button("→", "Next picture", () => show(n + 1))] : []), button("Close", "Close the picture", () => box.close()));
+  box.append(img, bar); box.setAttribute("aria-label", "Picture"); document.body.append(box);
+  box.addEventListener("keydown", (e) => { if (e.key === "ArrowLeft") show(n - 1); if (e.key === "ArrowRight") show(n + 1); });
+  img.addEventListener("click", () => box.close());
+  box.addEventListener("close", () => { document.body.style.overflow = ""; img.removeAttribute("src"); shots[n].focus({ preventScroll: true }); shots[n].scrollIntoView({ block: "nearest" }); });
+  shots.forEach((a, i) => a.addEventListener("click", (e) => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); show(i); box.showModal(); document.body.style.overflow = "hidden"; }));
+}

@@ -11,6 +11,7 @@ const SOURCE = "https://github.com/oroneta/oroneta/blob/main/";
 const PAGES = [
   ["Start", "guide/README.md", "index", "Welcome"],
   ["Start", "guide/how-it-works.md", "how-it-works", "How it works"],
+  ["Start", "guide/gallery.md", "gallery", "Gallery"],
   ["Start", "guide/glossary.md", "glossary", "Glossary"],
   ["The system", "guide/drones.md", "drones", "Drones"],
   ["The system", "guide/centinela-and-nest.md", "centinela-and-nest", "Centinela and Nest"],
@@ -42,6 +43,17 @@ function picture(src, alt, file) {
   if (!existsSync(from)) { broken.push(`${relative(ROOT, file)} -> ${src}`); return ""; }
   images.set(from, basename(from));
   return `<a class="picture" href="images/${esc(basename(from))}"><img src="images/${esc(basename(from))}" alt="${esc(alt)}" loading="lazy"></a>`;
+}
+/** Pictures alone, one per line: a grid of small copies. Each one opens the large picture. */
+const ALONE = /^!\[([^\]]*)\]\(([^)\s]+)\)$/;
+function gallery(lines, file) {
+  return `<div class="gallery">${lines.map((l) => {
+    const [, alt, src] = ALONE.exec(l.trim()), from = resolve(dirname(file), src), little = join(dirname(from), "small", basename(from));
+    const html = picture(src, alt, file);
+    if (!html || !existsSync(little)) return html;
+    images.set(little, `small/${basename(from)}`);
+    return `<figure>${html.replace('<img src="images/', '<img src="images/small/')}<figcaption>${esc(alt)}</figcaption></figure>`;
+  }).join("")}</div>`;
 }
 function inline(text, file) {
   const kept = [], keep = (html) => `\u0000${kept.push(html) - 1}\u0000`;
@@ -94,7 +106,7 @@ function markdown(source, file, headings = [], anchor = slugger()) {
         return `<li>${box ? (box[1] === "x" ? "☑ " : "☐ ") : ""}${inline(text, file)}${rest.length ? markdown(rest.join("\n"), file, [], anchor) : ""}</li>`; }).join("")}</${tag}>`);
     } else {
       const text = [l]; for (i++; i < lines.length && lines[i].trim() && !starts(lines[i]); i++) text.push(lines[i]);
-      out.push(`<p>${text.map((t) => inline(t, file)).join("\n")}</p>`);
+      out.push(text.length > 1 && text.every((t) => ALONE.test(t.trim())) ? gallery(text, file) : `<p>${text.map((t) => inline(t, file)).join("\n")}</p>`);
     }
   }
   return out.join("\n");
@@ -116,7 +128,7 @@ const index = built.flatMap((p) => p.html.split(/(?=<h[1-6] id=)/).filter((s) =>
 }));
 const template = readFileSync(join(HERE, "page.html"), "utf8");
 const groups = [...new Set(PAGES.map(([g]) => g))];
-rmSync(OUT, { recursive: true, force: true }); mkdirSync(join(OUT, "images"), { recursive: true }); mkdirSync(join(OUT, "fonts"));
+rmSync(OUT, { recursive: true, force: true }); mkdirSync(join(OUT, "images/small"), { recursive: true }); mkdirSync(join(OUT, "fonts"));
 built.forEach((p, i) => {
   const menu = groups.map((g) => `<p>${g}</p><ul>${built.filter((q) => q.group === g).map((q) => `<li><a href="${q.slug}.html"${q === p ? ' aria-current="page"' : ""}>${q.name}</a></li>`).join("")}</ul>`).join("");
   const toc = p.headings.filter((h) => h.depth === 2), before = built[i - 1], after = built[i + 1];

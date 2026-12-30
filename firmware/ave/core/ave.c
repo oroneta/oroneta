@@ -432,6 +432,8 @@ static void upload_step(ave_t *a)
 #define SIGHT_SURE_MS 1000u
 #define TOUCH_M       0.15f                 /* so low it is already landing: it finishes */
 #define GATE_M        0.35f                 /* under this it has to be over the nest: the feet may miss by 160 mm */
+#define STAND_SEEN_M  0.4f                  /* what it saw from here down says where it stands */
+#define STAND_OLD_MS  10000u                /* the autopilot takes a while to be sure that it is on the ground */
 #define GATE_OFF_M    0.15f
 
 bool ave_target_line(ave_t *a, const char *l)
@@ -465,6 +467,12 @@ bool ave_target_line(ave_t *a, const char *l)
 }
 
 static bool sees_nest(const ave_t *a) { return a->sighted && SINCE(a, a->sight_at) < SIGHT_OLD_MS; }
+/* Its motors have just stopped. What it saw last, from almost on the deck, is where it stands */
+static void stood(ave_t *a)
+{
+    a->stands = a->cfg.nest_target && a->landing && a->down == DOWN_GO && a->sighted && a->sight_m < STAND_SEEN_M && SINCE(a, a->sight_at) < STAND_OLD_MS;
+    if (a->stands) a->stand_mm = (uint16_t)fminf(1000, ceilf(a->sight_off * 1000));
+}
 static bool faces_well(const ave_t *a)
 {
     if (!a->cfg.has_heading) return true;
@@ -1034,6 +1042,8 @@ static size_t state_frame(ave_t *a, uint8_t net, uint8_t *out, size_t cap)
     s.has_time = clock_now(a, &t);          /* with two radios, the older state may arrive last */
     s.time = (uint16_t)t;
     s.pilot = ap_ok(a) && piloted(a);
+    s.has_off = s.mode == TRINO_IN_NEST && a->stands;
+    s.off_mm = a->stand_mm;
     size_t n = trino_state_encode(&s, b, sizeof b);
     return n ? aris_send_typed(net, ARIS_ALL, false, TRINO_STATE, b, n, out, cap) : 0;
 }
@@ -1111,7 +1121,10 @@ static void on_mav(void *ctx, const mav_msg_t *m)
         a->ap_at = a->now;
         a->tx.sys = a->tx.target = m->sys;
         a->tx.target_comp = m->comp;
+        const bool flew = a->armed;
         a->armed = m->p[6] & 0x80;
+        if (a->armed) a->stands = false;
+        else if (flew) stood(a);
         a->copter_mode = m->p[0];
         return;
     }

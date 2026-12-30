@@ -210,6 +210,40 @@
    }
   },
   {
+   "name": "state of a drone that stands in the middle of its nest",
+   "type": 1,
+   "msg": "state",
+   "hex": "3100000f0000100000040049c00000c10007c50002c60064c90000",
+   "fields": {
+    "alt_cm": 0,
+    "speed_cms": 0,
+    "dir_ddeg": 0,
+    "short_id": 7,
+    "battery": 73,
+    "mode": 0,
+    "charge": 2,
+    "charge_pct": 100,
+    "off_mm": 0
+   }
+  },
+  {
+   "name": "state of a drone that stands to one side in its nest",
+   "type": 1,
+   "msg": "state",
+   "hex": "3100000f0000100000040049c00000c10007c50002c60064c92003e8",
+   "fields": {
+    "alt_cm": 0,
+    "speed_cms": 0,
+    "dir_ddeg": 0,
+    "short_id": 7,
+    "battery": 73,
+    "mode": 0,
+    "charge": 2,
+    "charge_pct": 100,
+    "off_mm": 1000
+   }
+  },
+  {
    "name": "GO to one drone",
    "type": 65296,
    "msg": "order",
@@ -686,6 +720,20 @@
    "msg": "state",
    "hex": "c10007c80002",
    "why": "only 1 exists"
+  },
+  {
+   "name": "state that stands more than a metre off",
+   "type": 1,
+   "msg": "state",
+   "hex": "c10007c92003e9",
+   "why": "0 to 1000"
+  },
+  {
+   "name": "state that stands less than nothing off",
+   "type": 1,
+   "msg": "state",
+   "hex": "c10007c900ff",
+   "why": "0 to 1000"
   },
   {
    "name": "alert of class 0",

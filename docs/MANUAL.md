@@ -123,6 +123,15 @@ Only Nest S (Nano, Micro, Mini) and Nest M (Plus) have a controller. Each landin
 | 6. The battery does not accept charge | Too cold, too hot or damaged. The drone says which |
 | 7. Not for that model | Take it to its own nest |
 | 8. On hold | Somebody stopped it from the server. It ends alone after a day |
+
+**The shell of a Nest on a post** opens and closes by itself. The card of the Nest shows it. [Its rules](../spec/NEST.md#the-shell-on-a-post).
+
+| The shell | Do |
+|---|---|
+| Stays open over a drone that you have put there | Nothing. The drone learns where it stands in its first flight |
+| Stays open over a drone that has landed | Look if it stands in the middle, and if a branch or ice is in the way |
+| Does not move in strong wind | Nothing. Over 20 m/s it does not begin to move |
+| Stuck | Take away what stops it, then press its button. Keep your hands out: it moves at once. Until then its drones do not leave, and others take their work |
 | 9. Reversed or shorted | Take the drone away. A tool on the deck? If not, its charge board is damaged |
 | 20, 21, 22, 26, 27 | The strip switch board or its cable. **Do not use the nest** |
 | 23 | The charger or its switch. **Do not use the nest** |

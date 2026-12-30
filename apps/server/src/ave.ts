@@ -6,7 +6,7 @@ import { RESULT, TYPE, TrinoError, decodeHomePart, decodeOrder, decodeRoutePart,
 import type { Airspace, AirspaceBook } from "./airspace.ts";
 import type { Layer } from "./field.ts";
 import { TRIGGER_PCT, climbS, drain, flightPct, groundSpeed, reserve } from "./energy.ts";
-import { bearing, circle, dist, inflate, inside, pathLength, segmentHits, type P, type Poly } from "./geo.ts";
+import { bearing, circle, dist, inflate, inside, lerp, pathLength, segmentHits, type P, type Poly } from "./geo.ts";
 import { SENSOR } from "./separation.ts";
 import { WayIn, wayCorner, wayCovers, wayLeg, wayNodes, waySafe, type Way } from "./way.ts";
 import type { Rng } from "./rng.ts";
@@ -22,6 +22,8 @@ const FAR_MS = 300_000, FAR_BAD_MS = 20_000, FAR_EACH_MS = 700, FAR_NEWS_MS = 50
 const FLOCK_QUIET_MS = 25_000, CALLED_MS = 60_000;
 /** On its charge board. The nest lowers the current if it hears nothing for 30 s. */
 const NEST_MS = 10_000;
+/** The landing lights: from this height, for this long, and so many times. Like the firmware, but always from the same height. */
+const LOOK_M = 6, LOOK_MS = 8000, LOOKS = 3;
 const ACCEL = 2.5, CORNER_MS = 3;
 
 export interface Outgoing { type: number; bytes: Uint8Array; delayMs: number; /** To every Centinela in range, not to one. */ all?: boolean; /** The node that brought the order, when it was a drone that repeats. */ to?: string; /** Which radio says it first. Absent: the flock. */ layer?: Layer }
@@ -43,6 +45,10 @@ export class SimDrone {
   noFly: number;
   /** What its camera program would say. The simulator has none: missing. */ eyes: TrinoEyes | undefined;
   chargePower = true;
+  /** Where it stands in its nest, from the middle, by its landing sensor. */ offMm: number | undefined;
+  /** It could not land on its nest and stands on the safe place next to it. */ beside: P | null = null;
+  /** Can it see the landing lights of its nest? A shell that is not open has none. */ lights: () => boolean = () => true;
+  private looks = 0; private lookUntil = 0; private aside: P | null = null;
   lastHeard: number;
   lastOrder: number | undefined;
   /** Seen from tests: battery at the last landing. */
@@ -93,6 +99,7 @@ export class SimDrone {
     this.cellsC = this.model.cells?.air ?? 0;
     this.battery = spec.battery; this.lastHeard = now; this.noFly = world.noFlyVersion;
     this.leg = [this.pad, this.pad];
+    if (world.nests.get(spec.nest)!.post) this.offMm = this.standsAt();
     this.noGo = onBoard(world);
     const s = this.air.indoor ? SENSOR.indoorM : SENSOR.gnssM;
     this.nav = { x: rng.gauss() * s, y: rng.gauss() * s };
@@ -105,10 +112,10 @@ export class SimDrone {
   get said(): TrinoMode { return this.mode === "hold" && this.looked ? "observe" : this.mode; }
   get flying(): boolean { return this.mode !== "nest"; }
   /** Where it really is: gusts move it, and its sensors deceive it. */
-  get pos(): P { return this.mode === "nest" ? this.pad : { x: this.at.x + this.offset.x - this.nav.x, y: this.at.y + this.offset.y - this.nav.y }; }
+  get pos(): P { return this.mode === "nest" ? (this.beside ?? this.pad) : { x: this.at.x + this.offset.x - this.nav.x, y: this.at.y + this.offset.y - this.nav.y }; }
   get trueAlt(): number { return this.mode === "nest" ? 0 : Math.max(0, this.alt - this.baro); }
   /** Where it says that it is. */
-  private get seenAt(): P { return { x: this.at.x + this.offset.x + this.gnssError.x, y: this.at.y + this.offset.y + this.gnssError.y }; }
+  private get seenAt(): P { if (this.mode === "nest" && this.beside) return { x: this.beside.x + this.gnssError.x, y: this.beside.y + this.gnssError.y }; return { x: this.at.x + this.offset.x + this.gnssError.x, y: this.at.y + this.offset.y + this.gnssError.y }; }
   private get returning(): boolean { return this.mode === "return" || this.mode === "landing"; }
 
   /* ---- radio ---- */
@@ -125,7 +132,7 @@ export class SimDrone {
     for (const t of this.towers.values()) if (now - t.at < 35_000 && (!best || t.snr > best.snr)) best = t;
     return best?.deaf ?? false;
   }
-  private get charging(): boolean { return this.mode === "nest" && this.chargePower && this.battery < 100; }
+  private get charging(): boolean { return this.mode === "nest" && this.chargePower && !this.beside && this.battery < 100; }
   /** Its cells, C, and whether they are too hot to take off. */
   cellsC = 0; tooHot = false;
   private warm(dt: number): void {
@@ -146,7 +153,8 @@ export class SimDrone {
   private stateBytes(now: number): Uint8Array {
     const [lat, lon] = this.world.frame.toLatLon(this.seenAt);
     return encodeState({ shortId: this.spec.shortId, time: Math.floor(now / 1000) & 0xffff, ...(this.pilot ? { pilot: true as const } : {}), mode: this.said, battery: Math.max(0, Math.min(100, Math.floor(this.battery))), lat, lon, alt: this.alt, speed: this.speed, direction: this.heading, ...(this.eyes ? { eyes: this.eyes } : {}), ...(this.lastOrder === undefined ? {} : { lastOrder: this.lastOrder }), ...(this.mode === "nest" && this.noFly ? { noFly: this.noFly } : {}),
-      ...(this.mode === "nest" ? { charge: this.charging ? "charging" : this.chargePower ? "full" : "waiting", ...(this.charging ? { chargePct: Math.round((100 * chargeRate(this.model.charge, this.battery)) / chargeRate(this.model.charge, 0)) } : {}) } as const : {}) });
+      ...(this.mode === "nest" && !this.beside && this.offMm !== undefined ? { offMm: this.offMm } : {}),
+      ...(this.mode === "nest" ? { charge: this.beside ? "off" : this.charging ? "charging" : this.chargePower ? "full" : "waiting", ...(this.charging ? { chargePct: Math.round((100 * chargeRate(this.model.charge, this.battery)) / chargeRate(this.model.charge, 0)) } : {}) } as const : {}) });
   }
   private reply(order: number, result: number, data = 0, delayMs = 0, all = false): void {
     this.out.push({ all, ...(this.replyTo && !all ? { to: this.replyTo } : {}), layer: this.replyBy, type: TYPE.reply, bytes: encodeReply({ shortId: this.spec.shortId, orderId: order, result, data }), delayMs });
@@ -341,7 +349,7 @@ export class SimDrone {
     this.warm(dt);
     const windMs = this.air.indoor ? 0 : Math.hypot(wind.x, wind.y);
     if (this.mode === "nest") {
-      if (this.chargePower) this.battery = Math.min(100, this.battery + (chargeRate(this.model.charge, this.battery) / 60) * dt);
+      if (this.chargePower && !this.beside) this.battery = Math.min(100, this.battery + (chargeRate(this.model.charge, this.battery) / 60) * dt);
     } else {
       this.drift(dt);
       if (this.way && !this.homeward && this.mode !== "takeoff") this.wayLeg = wayLeg(this.way, this.wayLeg, this.seenAt);
@@ -355,17 +363,37 @@ export class SimDrone {
     if (this.model.radios === 2 && now - this.farSaid >= (!this.flockBad(now) ? FAR_MS : this.farNews ? FAR_NEWS_MS : this.farMs)) { this.farSaid = now; this.farNews = false; this.out.push({ type: TYPE.state, bytes: this.stateBytes(now), delayMs: 0, layer: "troncal" }); }
   }
 
+  /** 6 m over its nest it looks for the landing lights, like Ave: three times, and then it comes down on the safe place. False: it waits, or goes there. */
+  private goesDown(dt: number, now: number): boolean {
+    if (this.aside) {
+      const d = dist(this.at, this.aside), go = Math.min(d, 2 * dt);
+      if (d > 0.1) { this.at = lerp(this.at, this.aside, go / d); return false; }
+      return true;
+    }
+    if (this.alt > LOOK_M || this.alt < LOOK_M - 3 || this.lights()) { this.lookUntil = 0; return true; }
+    if (!this.lookUntil) this.lookUntil = now + LOOK_MS;
+    else if (now >= this.lookUntil) {
+      this.lookUntil = 0;
+      if (++this.looks >= LOOKS) { const n = this.world.nests.get(this.spec.nest)!; this.aside = n.safePlace ? this.world.frame.toXY(n.safePlace) : { x: this.pad.x + n.dir.x * 14, y: this.pad.y + n.dir.y * 14 }; }
+    }
+    return false;
+  }
+  /** Calculated for the approach: 45 mm at most. Its own dice, so that the rest of a scene does not depend on it. */
+  private standsAt(): number { return Math.round(45 * (((this.spec.shortId * 7919 + Math.round(this.battery * 1000)) % 997) / 997)); }
   private fly(dt: number, now: number, windMs: number): void {
     const m = this.model;
     let airSpeed = windMs;
     if (this.mode === "takeoff") {
       this.alt = Math.min(this.layer, this.alt + m.climbMs * dt);
       if (this.alt >= this.layer) { this.setMode("route", now); this.steer(); }
+    } else if (this.mode === "landing" && !this.goesDown(dt, now)) {
+      this.speed = 0;
     } else if (this.mode === "landing") {
       this.alt = Math.max(0, this.alt - (this.alt > 5 ? m.sinkMs : 0.7) * dt);
       if (this.alt <= 0) {
+        this.beside = this.aside; this.offMm = this.aside ? undefined : this.standsAt(); this.aside = null; this.looks = 0;
         this.at = this.pad; this.leg = [this.pad, this.pad]; this.homeward = null; this.way = null; this.speed = 0; this.landedWith = this.battery; this.light = this.speaker = false; this.gnssError = { x: 0, y: 0 }; this.baro = 0;
-        if (this.returnOrder !== null) { this.reply(this.returnOrder, RESULT.done); this.returnOrder = null; }
+        if (this.returnOrder !== null) { this.reply(this.returnOrder, RESULT.done, this.beside ? 1 : 0); this.returnOrder = null; }
         this.setMode("nest", now);
       }
     } else {

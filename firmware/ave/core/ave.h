@@ -167,6 +167,8 @@ typedef struct {
     uint8_t  tries;                                                     /* times that it did not see it, or lost it */
     uint32_t down_at;
     bool     sighted;                                                   /* the sensor that looks down: its last beacon */
+    bool     stands;                                                    /* it came down on its nest and saw where: stand_mm from the middle */
+    uint16_t stand_mm;
     float    sight_off, sight_m;                                        /* metres to the side, and of distance */
     uint32_t sight_at, sight_since, lean_at;
     float    roll, pitch;

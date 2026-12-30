@@ -77,6 +77,7 @@ A drone counts its flock as **bad** if one of these is true:
 | 198 | `charge_pct` | 0-100: how much of the full current the battery takes now. Always together with `charge` |
 | 199 | `time` | the low 16 bits of the Unix second when the state was made. Always 2 bytes, unsigned. 0 is a time like any other |
 | 200 | `pilot` | 1: a person flies it with a hand controller. Any other value is an error. Nobody flies it: left out |
+| 201 | `off_mm` | 0-1000: how far from the middle of its Nest it stands, in mm, by its own landing sensor. Only in the nest. Not known, for example because a person put it there: left out. [The shell](NEST.md#the-shell-on-a-post) does not close without it |
 
 * ARIS Data writes signed numbers in as few bytes as possible. `short_id` 40000 takes 3 bytes, because in 2 it would be negative.
 * `last_order` is read as unsigned: keep the low 32 bits.

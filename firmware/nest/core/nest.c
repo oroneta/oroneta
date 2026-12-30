@@ -19,6 +19,8 @@
 #define SILENT_MS     30000u
 #define HOUR_MS       3600000u
 #define DAY_MS        86400000u
+#define ALONE_MS      20000u            /* so long without the server, the shell opens: nobody could ask for it. The Centinelas send drones by themselves after 30 s */
+#define MAINS_MV      30000u
 #define RAW_60C       955               /* 10 k, B 3380, with 10 k to 5 V */
 #define BAD           3                 /* turns, 1 ms each, that something wrong has to last. The promise is 10 ms */
 
@@ -202,6 +204,7 @@ static void hears(nest_t *n, const aris_msg_t *m)
         h->at = n->in.now;
         h->mode = s.mode;
         h->pilot = s.pilot;
+        h->off_mm = s.has_off ? s.off_mm : UINT16_MAX;
         if (s.has_battery) h->battery = s.battery;
         if (s.has_charge) {
             h->charge = s.charge;
@@ -210,6 +213,9 @@ static void hears(nest_t *n, const aris_msg_t *m)
             else if (!h->on) { h->on = true; h->on_at = h->at; }
         }
         if (s.mode != TRINO_IN_NEST) { n->near = true; n->near_at = n->in.now; }
+        if (s.mode == TRINO_RETURNING || s.mode == TRINO_LANDING || s.mode == TRINO_NO_LINK) { n->coming = true; n->coming_at = n->in.now; }
+        if (i == n->mine && (s.mode != TRINO_IN_NEST || s.pilot)) n->rests = false;
+        if (i == n->mine && (s.mode == TRINO_EN_ROUTE || s.mode == TRINO_HOLDING || s.mode == TRINO_OBSERVING)) n->gone = true;
         /* It is going to fly, or somebody has it: dark at once */
         if (i == n->who && (s.mode != TRINO_IN_NEST || s.pilot) && (n->state == NEST_CHARGE || n->phase >= PAUSE)) { say(n, "nest: the drone is not at rest"); check(n); }
     }
@@ -645,7 +651,8 @@ static void beacon(nest_t *n)
     if (n->near && SINCE(n, n->near_at) > 60000) n->near = false;
     if (n->radio_ok && SINCE(n, n->radio_at) > 25000) n->radio_ok = false;
     const bool nobody = n->state == NEST_EMPTY || (n->state == NEST_FAULT && n->reason != NEST_NO_BOARD && n->reason != NEST_BAD_SUPPLY);
-    const bool on = nobody && (n->expect || n->near || !n->radio_ok) && n->in.now % 1000 < 900;
+    const bool open = n->in.shell == SHELL_NONE || n->in.shell == SHELL_OPEN;     /* the two switches of the shell cut the light anyway */
+    const bool on = open && nobody && (n->expect || n->near || !n->radio_ok) && n->in.now % 1000 < 900;
     if (on && !n->lit) n->lit_at = n->in.now;
     if (!on && n->lit && SINCE(n, n->lit_at) > 500) {
         const bool none = n->in.adc[ADC_BEACON] * (5.f / 4096 * 147 / 47) < .3f;
@@ -656,10 +663,30 @@ static void beacon(nest_t *n)
     n->out.orders = (n->out.orders & ~NEST_BEACON) | (on ? NEST_BEACON : 0);
 }
 
+/* Does the shell have to be open? In doubt, yes: a drone may be in the air. It closes when a drone stands well, or when nobody is on the way and there is a server to say so */
+static void shell(nest_t *n)
+{
+    if (n->leave && SINCE(n, n->leave_at) > n->leave_ms) n->leave = false;
+    if (n->coming && SINCE(n, n->coming_at) > 60000) n->coming = false;
+    if (n->windy && SINCE(n, n->windy_at) > 180000) n->windy = false;
+    if (n->in.online) n->online_at = n->in.now;
+    else if (SINCE(n, n->online_at) > DAY_MS) n->online_at = n->in.now - DAY_MS;
+    const bool alone = SINCE(n, n->online_at) > ALONE_MS;
+    if (n->who >= 0) { n->mine = n->who; if (n->heard[n->who].mode == TRINO_IN_NEST) n->gone = false; }
+    if (n->state == NEST_EMPTY) n->rests = n->gone = false;
+    if ((n->state == NEST_CHARGE || n->state == NEST_FULL || n->state == NEST_WAIT) && n->who >= 0) {
+        const nest_heard_t *h = &n->heard[n->who];
+        if (h->heard && SINCE(n, h->at) < ZERO_MS && h->mode == TRINO_IN_NEST && !h->pilot && h->off_mm <= SHELL_SAFE_MM) n->rests = true;
+    }
+    const bool nobody = (n->state == NEST_EMPTY || n->gone) && !n->expect && !n->coming && n->radio_ok && n->in.supply_mv > MAINS_MV;
+    n->out.shell_open = alone || n->leave || !(n->rests || nobody);
+    n->out.shell_still = n->windy;
+}
+
 static void outside(nest_t *n)
 {
     const uint8_t reason = n->reason ? n->reason : n->bad_beacon ? NEST_BAD_BEACON : 0;
-    const uint32_t now_is = (uint32_t)n->state | (uint32_t)reason << 4 | (uint32_t)(n->who + 1) << 12;
+    const uint32_t now_is = (uint32_t)n->state | (uint32_t)reason << 4 | (uint32_t)(n->who + 1) << 12 | (uint32_t)n->in.shell << 20;
     if (n->held && SINCE(n, n->held_at) > DAY_MS) n->held = false;
     aris_rx_idle(&n->radio, n->in.now);
     if (SINCE(n, n->ask_at) > 10000) {
@@ -693,6 +720,8 @@ bool nest_init(nest_t *n, const nest_cfg_t *c, const nest_ops_t *ops, void *ctx,
     n->told = UINT32_MAX;
     n->beat_at = n->scan_next = n->charger_since = n->volts_since = n->supply_since = n->alive_since = n->differ_since = n->feed_at = now;
     n->ask_at = now - 10001;
+    n->online_at = now;
+    n->mine = -1;
     n->feeding = true;
     empty(n);
     return true;
@@ -719,6 +748,7 @@ void nest_step(nest_t *n, const nest_in_t *in, nest_out_t *out)
     const bool fan = n->state == NEST_CHARGE || n->rained || (n->fanning && (int32_t)(n->fan_until - n->in.now) > 0);
     n->out.orders = (n->out.orders & ~NEST_FAN) | (fan ? NEST_FAN : 0);
     beacon(n);
+    shell(n);
     outside(n);
     /* The beat is here and nowhere else. A cable that does not bring our orders back does not get it */
     if (!n->stop_beat && n->no_echo < 20 && SINCE(n, n->beat_at) >= 5) { n->out.beat = !n->out.beat; n->beat_at = n->in.now; }

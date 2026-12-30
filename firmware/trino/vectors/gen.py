@@ -32,6 +32,8 @@ def state(f):
         b += q(199, f["time"], 2)
     if f.get("pilot"):
         b += q(200, 1)
+    if "off_mm" in f:
+        b += q(201, f["off_mm"])
     return b
 
 
@@ -88,6 +90,8 @@ ok("state with the time when it was made", "state", state, T_STATE, **FLY, time=
 ok("state with a time that would be negative if read signed", "state", state, T_STATE, **FLY, time=65534)
 ok("state made at the second when the time goes round to 0", "state", state, T_STATE, **FLY, time=0)
 ok("state of a drone that a pilot flies", "state", state, T_STATE, **{**FLY, "mode": 3}, time=1790000000 & 0xFFFF, pilot=1)
+ok("state of a drone that stands in the middle of its nest", "state", state, T_STATE, **REST, battery=73, mode=0, charge=2, charge_pct=100, off_mm=0)
+ok("state of a drone that stands to one side in its nest", "state", state, T_STATE, **REST, battery=73, mode=0, charge=2, charge_pct=100, off_mm=1000)
 H = dict(issued_at=1790000000, ttl_s=60)
 ok("GO to one drone", "order", order, T_ORDER, op=1, order_id=1001, dest=1, target=7, lat_e7=LAT, lon_e7=LON, alt_m=40, speed_dms=120, **H)
 ok("HOLD for all", "order", order, T_ORDER, op=2, order_id=1002, dest=0, target=0, **H)
@@ -130,6 +134,8 @@ no("state with a time of one byte", "state", T_STATE, q(193, 7) + q(199, 5), "ti
 no("state with a time of four bytes", "state", T_STATE, q(193, 7) + q(199, 1790000000, 4), "time always has 2 bytes")
 no("state with pilot 0", "state", T_STATE, q(193, 7) + q(200, 0), "without a pilot it is left out")
 no("state with pilot 2", "state", T_STATE, q(193, 7) + q(200, 2), "only 1 exists")
+no("state that stands more than a metre off", "state", T_STATE, q(193, 7) + q(201, 1001), "0 to 1000")
+no("state that stands less than nothing off", "state", T_STATE, q(193, 7) + q(201, -1), "0 to 1000")
 no("alert of class 0", "alert", T_ALERT, g["alert of a person by thermal"][:7] + b"\0" + g["alert of a person by thermal"][8:], "unknown class")
 no("route without points", "route", T_ROUTE, rt[:5] + b"\0", "zero points")
 no("route with 13 points", "route", T_ROUTE, rt[:5] + b"\x0d" + rt[6:17] * 13, "more than 12 points")

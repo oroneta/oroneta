@@ -4,7 +4,8 @@
  */
 import { LEVEL, MOVES, STEP, ahead, turned } from "./steps.ts";
 import { PatrolLog } from "./watch.ts";
-import type { AlertClass, Drone, Incident, LatLon, Live, Nest, NestPlace, Order, OrderRequest, PatrolWatch, Rehearsal, StepCheck, StepMove, StepRequest, Route, Sensor, Sentinel, SimEvent, Site, Snapshot } from "@oroneta/contract";
+import { LEAVE_AGAIN_MS, LEAVE_S, OPEN_S, type Shells } from "./shells.ts";
+import type { AlertClass, Drone, Incident, LatLon, Live, Nest, NestPlace, Order, OrderRequest, PatrolWatch, Rehearsal, StepCheck, StepMove, StepRequest, Route, Sensor, Sentinel, ShellState, SimEvent, Site, Snapshot } from "@oroneta/contract";
 import { DIRECTION_ONLY, RESULT, TYPE, TrinoError, decodeAlert, decodeReply, decodeState, encodeHome, encodeRoute, type Alert, type OrderBody, type RoutePoint, type State, type TrinoCharge } from "@oroneta/trino";
 import { type Airspace, AirspaceBook } from "./airspace.ts";
 import { CoverageMap } from "./coverage.ts";
@@ -69,7 +70,7 @@ interface Known {
   /** Number of the last order that it accepted. */ obeyed: number;
   /** The height that it has now, or likes best. */ layer: number; directAt: number; /** When each radio of its own was last heard, and by whom. */ ways: Ways; /** What is said about its radios now, and when it was last called by the backbone. */ warned: string; calledAt: number; next: Shape | null; then: Then | null; /** It holds here and looks at the incident: there is no free circle around it. */ watch: P | null; /** Holding since. */ waitFrom: number; retryAt: number; off: boolean; /** Why it does not charge. */ noCharge?: string | undefined;
   spec: DroneSpec; model: Model; air: Airspace; state: State | null; xy: P; at: number; /** When it said that: `at` is when we heard it. */ said: number; /** The time of that state by its own clock, 16 bits of seconds, and whether that clock went right. */ clock: { time: number; agrees: boolean } | null;
-  link: Drone["link"]; /** Since when a person has it on a hand controller. */ pilotAt: number; /** Since when it is on the safe place next to its nest, and not on it. */ beside: number; job: Job | null; restUntil: number; target?: P; manual: string | null; /** The order that `manual` comes from. */ manualId: string;
+  link: Drone["link"]; /** Since when a person has it on a hand controller. */ pilotAt: number; /** Since when it is on the safe place next to its nest, and not on it. */ beside: number; /** Since when its nest knows that it is going to leave, and when we said it last. */ leaveAt: number; leaveTold: number; /** Since when it says that it is on the ground. */ downAt: number; job: Job | null; restUntil: number; target?: P; manual: string | null; /** The order that `manual` comes from. */ manualId: string;
   /** Somebody moves it by steps. `aim`: when it was last told to turn its nose back, and how many times. */ steps: { by: string; until: number; heading: number; order: Order | null; aim: { at: number; n: number } } | null; ended: { at: number; why: string } | null;
   /** Its last flight order was a circle, so "observe" means moving. */ circling: boolean; /** Its cameras do not see: since when, and since when they see again. */ blind: { since: number; again: number } | null; /** Milliseconds of this piece of patrol without seeing. */ unseen: number; idleSince: number; recalledAt: number;
 }
@@ -138,11 +139,11 @@ export class Bandada {
     this.incidentN = this.incidents.reduce((m, i) => Math.max(m, Number(i.id.slice(2)) || 0), 0);
     for (const spec of world.drones) {
       const air = book.get(spec);
-      this.known.set(spec.id, { pilotAt: 0, beside: 0, manualId: "", steps: null, ended: null, circling: false, blind: null, unseen: 0, obeyed: 0, layer: spec.layerM, directAt: 0, ways: { bandada: null, troncal: null }, warned: "", calledAt: 0, next: null, then: null, watch: null, waitFrom: 0, retryAt: 0, off: false, spec, model: world.model(spec), air, state: null, xy: air.pad, at: 0, said: 0, clock: null, link: { via: null, hops: 0, snr: 0, lastHeard: 0, layer: null }, job: null, restUntil: 0, manual: null, idleSince: 0, recalledAt: 0 });
+      this.known.set(spec.id, { pilotAt: 0, beside: 0, downAt: 0, leaveAt: 0, leaveTold: -Infinity, manualId: "", steps: null, ended: null, circling: false, blind: null, unseen: 0, obeyed: 0, layer: spec.layerM, directAt: 0, ways: { bandada: null, troncal: null }, warned: "", calledAt: 0, next: null, then: null, watch: null, waitFrom: 0, retryAt: 0, off: false, spec, model: world.model(spec), air, state: null, xy: air.pad, at: 0, said: 0, clock: null, link: { via: null, hops: 0, snr: 0, lastHeard: 0, layer: null }, job: null, restUntil: 0, manual: null, idleSince: 0, recalledAt: 0 });
     }
     this.coverage = new CoverageMap(world);
     this.coverage.rebuild(this.outdoor());
-    this.dispatch = new Dispatch(field, { towersFor: (d) => this.towersFor(this.known.get(d)!), obeyed: (d, id) => { this.known.get(d)!.obeyed = id; }, shadowed: (d) => this.shadowed(this.known.get(d)!), farFirst: (d) => this.farFirst(this.known.get(d)!), changed: (order) => { hooks.push({ t: "order", data: order }); hooks.saveOrder(this.dispatch.save(order)); }, result: (order, drone, result, lease, beside) => this.answered(order, drone, result, lease, beside) }, o.now);
+    this.dispatch = new Dispatch(field, { mayLeave: (d) => this.mayLeave(this.known.get(d)!), towersFor: (d) => this.towersFor(this.known.get(d)!), obeyed: (d, id) => { this.known.get(d)!.obeyed = id; }, shadowed: (d) => this.shadowed(this.known.get(d)!), farFirst: (d) => this.farFirst(this.known.get(d)!), changed: (order) => { hooks.push({ t: "order", data: order }); hooks.saveOrder(this.dispatch.save(order)); }, result: (order, drone, result, lease, beside) => this.answered(order, drone, result, lease, beside) }, o.now);
     this.dispatch.restore((o.orders ?? []).filter((x) => x.legs.every((l) => world.byId.has(l.drone))), (drone, ids) => this.corridors.of(drone).find((l) => ids.some((id) => l.ids.includes(id))));
     field.events = {
       uplink: (u) => this.uplink(u), txDone: (tag, ok) => this.dispatch.txDone(tag, ok, this.now), sentinel: (id, c) => this.sentinelChanged(id, c),
@@ -246,7 +247,9 @@ export class Bandada {
     if (s.lastOrder !== undefined) this.dispatch.follows(s.shortId, s.lastOrder, said, u.hops, this.now);
     if (s.lastOrder !== undefined && s.mode === "hold" && s.speed <= 0.5 && this.now - k.waitFrom > DONE_LOST_MS) this.dispatch.arrived(s.shortId, s.lastOrder, (at) => dist(this.world.frame.toXY(at), k.xy) < 15, u.hops, this.now);
     this.follow(k);
-    if (!flying) this.dispatch.landed(k.spec.id, this.now);
+    /* Its answer comes with this state, and says whether it is on its nest or beside it: time for it to arrive. */
+    if (flying) k.downAt = 0; else k.downAt ||= this.now;
+    if (!flying && this.now - k.downAt > 8000) this.dispatch.landed(k.spec.id, this.now);
     if (was && was !== "nest" && s.mode === "nest") {
       /* Told to stop while it was taking off, it stays in its nest. The order of a person that comes after that stop is still on its way. */
       if (!k.manual || !this.dispatch.pending(k.manualId, k.spec.id)) { k.target = undefined; k.manual = null; }
@@ -538,6 +541,9 @@ export class Bandada {
     if (s.mode === "lost") return "It has no link and is going home";
     if (s.mode === "landing") return "It is landing";
     if (s.mode === "nest" && s.noFly !== this.world.noFlyVersion) return s.noFly === undefined ? "It has no no-fly zones on board. Load them first" : "Its no-fly zones are out of date. Load them again";
+    const shell = s.mode === "nest" ? this.shell(k.spec.nest, k.spec.bay) : undefined;
+    if (shell === "stuck") return "The shell of its nest does not open. Somebody has to look at it";
+    if (shell === null) return "Its nest does not say whether its shell is open";
     if (this.wind(k) > k.model.wind_ms) return `Wind of ${this.wind()} m/s is over its limit of ${k.model.wind_ms} m/s`;
     return null;
   }
@@ -549,7 +555,8 @@ export class Bandada {
     for (let i = 1; i < points.length; i++) { const leg = k.air.path(points[i - 1]!, points[i]!); if (!leg) return null; path.push(...leg); }
     const metres = pathLength([here, ...path]), up = inNest ? climbS(k.model, k.layer) : 0;
     const v = groundSpeed(k.model, this.wind(k));
-    return { path, metres, etaS: up + (metres / v) * 1.08 + 2, use: flightPct(k.model, metres, this.wind(k)) + drain(k.model, 0) * up };
+    const shell = inNest ? this.shell(k.spec.nest, k.spec.bay) : undefined;
+    return { path, metres, etaS: up + (shell === undefined || shell === "open" ? 0 : OPEN_S) + (metres / v) * 1.08 + 2, use: flightPct(k.model, metres, this.wind(k)) + drain(k.model, 0) * up };
   }
   /** Candidates for a place, best first: time to arrive, plus what it costs to take each one. */
   private rank(at: P, o: { models?: string[]; notOnly?: Sensor; stealPatrols?: boolean; workS: number; exclude?: string[]; airborneOnly?: boolean; ready?: number; /** Someone in the air is waiting for it: sooner is worth more than a round, or the usual model. */ urgent?: boolean }): { k: Known; score: number; etaS: number; goal: P }[] {
@@ -1315,7 +1322,7 @@ export class Bandada {
   drones(): Drone[] {
     return [...this.known.values()].map((k) => {
       const p = this.position(k), s = k.state, mode = s?.mode ?? "nest", duty = k.job && this.duties.get(k.job.duty);
-      const text = mode === "nest" ? (k.beside ? "Beside its nest: somebody has to put it back" : (s?.battery ?? 0) < 100 ? "Charging" : "Ready in its nest") : mode === "landing" ? "Landing" : mode === "return" ? "Returning to its nest" : mode === "lost" ? "No link: returns by itself" : mode === "fault" ? "Fault"
+      const text = mode === "nest" ? (this.now - k.leaveTold < LEAVE_AGAIN_MS && this.shell(k.spec.nest, k.spec.bay) === "opening" ? "Its nest opens for it" : k.beside ? "Beside its nest: somebody has to put it back" : (s?.battery ?? 0) < 100 ? "Charging" : "Ready in its nest") : mode === "landing" ? "Landing" : mode === "return" ? "Returning to its nest" : mode === "lost" ? "No link: returns by itself" : mode === "fault" ? "Fault"
         : duty ? (k.job!.phase === "called" && duty.crew.length > 1 ? `Taking over from ${this.name(duty.crew.find((x) => x !== k.spec.id)!)}: ${duty.label}` : duty.label) : k.pilotAt ? "Flown by hand by a pilot" : k.steps ? `Moved by ${k.steps.by}` : k.manual ? "Under direct order" : "Holding";
       return {
         id: k.spec.id, shortId: k.spec.shortId, dic: k.spec.dic, name: k.spec.name, model: k.spec.model, mode, pos: this.toLL(p), alt: Math.round((s?.alt ?? 0) * 10) / 10, heading: Math.round(s?.direction ?? 0), speed: Math.round((s?.speed ?? 0) * 10) / 10,
@@ -1326,20 +1333,32 @@ export class Bandada {
       };
     });
   }
+  /** The shells of the nests on a post. */
+  shells?: Shells;
+  /** Undefined: its nest has no shell. null: nobody says how it is. */
+  private shell(nest: string, bay: number): ShellState | null | undefined { const s = this.shells?.of(nest, bay, this.now); return s === undefined && this.world.nests.get(nest)!.post ? null : s; }
+  /** Out of its nest, or under an open shell that has had a second to hear that it has to stay so. */
+  private mayLeave(k: Known): boolean {
+    const { nest, bay, shortId } = k.spec, shell = this.shell(nest, bay);
+    if (shell === undefined || (k.state && k.state.mode !== "nest")) return true;
+    if (this.now - k.leaveTold >= LEAVE_AGAIN_MS) { if (this.now - k.leaveTold > LEAVE_S * 1000) k.leaveAt = this.now; k.leaveTold = this.now; this.shells?.leave(nest, bay, shortId, this.now); }
+    return shell === "open" && this.now - k.leaveAt >= 1000;
+  }
   /** How the real nests are. Absent: in the simulator. */
   places?: (nest: string, now: number) => NestPlace[] | undefined;
   nests(): Nest[] {
     return this.world.file.nests.map((n) => {
       const home = [...this.known.values()].filter((k) => k.spec.nest === n.id && k.state?.mode === "nest"), occupants = home.map((k) => k.spec.id);
-      return { id: n.id, name: n.name, pos: n.pos, size: n.size, ...(n.indoor ? { indoor: true as const } : {}), bays: n.bays, occupants, ...(occupants[0] ? { occupant: occupants[0] } : {}), ...this.placed(n.id, home.some((k) => k.state!.battery < 100)), ...(n.video ? { video: true } : {}) };
+      return { id: n.id, name: n.name, pos: n.pos, size: n.size, ...(n.indoor ? { indoor: true as const } : {}), bays: n.bays, occupants, ...(occupants[0] ? { occupant: occupants[0] } : {}), ...this.placed(n.id, home.some((k) => k.state!.battery < 100)), ...(n.video ? { video: true } : {}), ...this.shelled(n.id, n.bays) };
     });
   }
+  private shelled(id: string, bays: number): Pick<Nest, "shells"> { const all = Array.from({ length: bays }, (_, bay) => this.shell(id, bay)); return all.some((x) => x !== undefined) ? { shells: all.map((x) => x ?? null) } : {}; }
   private placed(id: string, low: boolean): Pick<Nest, "charging" | "online" | "places"> {
     const places = this.places?.(id, this.now);
     return places ? { charging: places.some((p) => p.charging), online: places.some((p) => p.online), places } : { charging: low, online: true };
   }
   /** On their way to their nest, for its landing light. */
-  coming(): { nest: string; bay: number; shortId: number }[] { return [...this.known.values()].filter((k) => k.state?.mode === "return" || k.state?.mode === "landing").map((k) => ({ nest: k.spec.nest, bay: k.spec.bay, shortId: k.spec.shortId })); }
+  coming(): { nest: string; bay: number; shortId: number }[] { return [...this.known.values()].filter((k) => k.state?.mode === "return" || k.state?.mode === "landing" || k.state?.mode === "lost").map((k) => ({ nest: k.spec.nest, bay: k.spec.bay, shortId: k.spec.shortId })); }
   setDuty(id: string, pct: number): void { const s = this.sentinels.find((x) => x.id === id); if (s) s.dutyPct = pct; }
   sentinelList(): Sentinel[] { return this.sentinels; }
   /** Routes with the drones on them now, so the panel can show who patrols what. */

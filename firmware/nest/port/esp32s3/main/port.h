@@ -19,4 +19,5 @@ typedef struct { char text[256]; } net_line_t;
 void net_start(const nest_cfg_t *c, const char *ca);            /* ca: NULL for the public certificates */
 void net_say(const char *text);         /* never waits: if there is no server, it is lost */
 bool net_hear(net_line_t *l);
+bool net_online(void);
 #endif

@@ -509,6 +509,9 @@ export class PortMap {
       const q = this.at(n.pos), r = { S: 6, M: 7.5, L: 9 }[n.size];
       g.fillStyle = "#151419"; g.strokeStyle = this.isFocus("nest", n.id) ? C.violetLight : n.online ? "#8b93a3" : C.red; g.lineWidth = 1.3;
       g.beginPath(); g.roundRect(q.x - r, q.y - r, 2 * r, 2 * r, 2); g.fill(); g.stroke();
+      /* Its shell, in two halves: beside it when it is open. */
+      const wings = n.shells?.includes("stuck") ? C.amber : n.shells?.some((x) => x && x !== "closed") ? C.violetLight : null;
+      if (wings) { g.strokeStyle = wings; g.lineWidth = 2; for (const side of [-1, 1]) { g.beginPath(); g.arc(q.x + side * (r - 1), q.y, r - 1, side > 0 ? -1 : Math.PI - 1, side > 0 ? 1 : Math.PI + 1); g.stroke(); } }
       if (this.cam.k > 1.4 && v.layers.labels) this.text(g, n.name, q.x, q.y + r + 10, { size: 12, color: C.label });
     } });
 

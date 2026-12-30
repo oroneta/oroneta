@@ -344,6 +344,8 @@ function PlaceCard({ kind, id }: { kind: "sentinel" | "nest" | "vessel"; id: str
       <section className="card selected" aria-label={n.name}>
         <header><div><h2>{n.name}</h2><small>{n.id} · {t.ops.size(n.size)}{n.indoor && ` · ${t.ops.indoor}`}</small></div>{close}</header>
         <p className="status"><Pill tone={n.online ? "ok" : "bad"}>{n.online ? t.ops.working_ : t.ops.offline}</Pill>{n.charging && <Pill tone="info">{t.ops.charging}</Pill>}{n.video && <Pill tone="idle">{t.ops.videoHere}</Pill>}</p>
+        {n.shells && <dl>{n.shells.map((s, i) => <Row key={i} label={n.shells!.length > 1 ? `${t.ops.shell} ${i + 1}` : t.ops.shell}><Pill tone={s === null || s === "stuck" ? "warn" : s === "closed" ? "idle" : "info"}>{s === null ? t.ops.shellUnknown : t.ops.shells[s]}</Pill></Row>)}</dl>}
+        {!n.places && n.shells?.includes("stuck") && <p className="notice">{t.ops.shellStuck}</p>}
         {n.places?.filter((p) => p.why || !p.online).map((p) => <p key={p.bay} className="notice">{t.ops.place(p.bay + 1)}: {p.why ?? t.ops.offline}</p>)}
         {here.length ? <ul className="many">{here.map((d) => <li key={d.id}><DroneLine d={d} onClick={() => selectDrones([d.id])} /></li>)}</ul> : <p className="quiet">{t.ops.nobodyHome}</p>}
       </section>

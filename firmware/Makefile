@@ -50,7 +50,7 @@ $(B)/test_nest: nest/test/test_nest.c $(B)/deck.o $(NEST) $(wildcard nest/core/*
 # Every part alone, several at once. JOBS=1 if you want to read them in order
 JOBS ?= 6
 WAYS  := $(addprefix way-,1 2 3 4 5 6 7 8 9 10 11 12)
-DECKS := $(addprefix nest-,land why break rain long)
+DECKS := $(addprefix nest-,land why shell break rain long)
 test:
 	@$(MAKE) --no-print-directory -j$(JOBS) $(WAYS) $(DECKS) t-mav t-trino t-ave t-pulses t-centinela t-port
 	@echo "all good"

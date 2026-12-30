@@ -191,6 +191,7 @@ charger ──serial──────┘                 └──text──> s
 | File | What |
 |---|---|
 | [`core/nest.c`](nest/core/nest.c) | States, tests, limits, beacon |
+| [`core/shell.c`](nest/core/shell.c) | The two halves of the [shell](../spec/NEST.md#the-shell-on-a-post), for its own board. `nest.c` says when |
 | [`core/scan.c`](nest/core/scan.c) | Tests the transistors and finds the feet, with 1.2 mA. Through rain, with 43 mA |
 | [`core/xy6020.c`](nest/core/xy6020.c) | The charger. Its registers come from documents: nobody has read a real one |
 | [`core/text.c`](nest/core/text.c) | [Configuration](nest/nest.example.conf) and messages with the server |

@@ -28,6 +28,7 @@ The server knows only what the radio brings. A drone moves when the bytes arrive
 | `corridors.ts`, `separation.ts` | Which lines in the air belong to whom, and how far apart they are |
 | `airspace.ts` | Paths around no-fly zones and obstacles |
 | `cielo.ts`, `ave.ts` | The simulated port and each simulated drone |
+| `shells.ts` | The [shells](../../spec/NEST.md#the-shell-on-a-post) of the Nests on a post, simulated |
 | `radio.ts`, `aris.ts` | The air: simple model, or the real ARIS code in another process |
 | `gateway.ts` | Real Centinelas instead of the simulator, by WebSocket. The messages are at the top of the file |
 | `store.ts`, `second.ts`, `people.ts` | Users, passwords, sessions, the second factor and the black box |
@@ -63,17 +64,17 @@ The site is invented, 6 × 4 km, with 2.5 drones for each one in the air. `pnpm 
 HOME, the way home, is about half of the bytes that the server sends. It adds about 0.6 s to each order, and 1 to 2 points to each layer at 60 drones. That was compared with an older ARIS library and HELLO every 30 s.
 
 **The port has 18 drones: the quays all the time, both perimeters every 20 minutes and the high watch every 30.**
-Continuous watch on all four is an option, with 24 to 28 drones.
+Continuous watch on all four is an option, with 25 to 28 drones.
 If the four were continuous: time with a drone on its line and in contact, lowest of 10 runs of 8 quiet hours. Calculated flight and charge times, nothing measured:
 
 | Fleet | North | South | Quays | High watch |
 |---|---|---|---|---|
 | 18 drones, 20 C | 63 % | 75 % | 82 % | 75 % |
 | 18 drones, 35 C | 54 % | 69 % | 79 % | 49 % |
-| 24 drones, 20 C: 1 Pro, 3 Plus and 2 Mini more | 98 % | 98 % | 99 % | 99 % |
-| 28 drones, 35 C: 3 Pro, 4 Plus and 3 Mini more | 96 % | 97 % | 98 % | 99 % |
+| 25 drones, 20 C: 1 Pro, 4 Plus and 2 Mini more | 97 % | 96 % | 98 % | 98 % |
+| 28 drones, 35 C: 3 Pro, 4 Plus and 3 Mini more | 97 % | 96 % | 98 % | 98 % |
 
-24 and 28 are the smallest fleets found, not proven to be the smallest, and with the Pro before 25 December. They leave no spare drone for repairs, nor for the daily charge that balances the cells (the hour at full voltage is not simulated).
+The rows of 25 and 28 were run again on 30 December 2026, with the shells of the Nests. With 24 at 20 C, one of the 10 runs fell to 89 % in the north. Both fleets leave no spare drone for repairs, nor for the daily charge that balances the cells (the hour at full voltage is not simulated).
 
 **What the port keeps of its plan with an incident every 30 minutes.** 30 days of 8 hours for each line. In turns: an intruder, a fire, a Centinela down. A person decides 2 minutes after the proposal. Simulated on 26 December 2026, nothing measured:
 
@@ -112,6 +113,7 @@ Alarms come at random, two of three on the fence and the rest in the yard. One o
 28 December 2026: since then the Plus charges at 10 A, 66 minutes from 20 to 90 % instead of 51. Flown again for 10 days each at 20 C, at 35 C, with one Plus out and with only the Plus on the rounds. Only the last one changed: it was 9.8 hours. The others are of 26 December 2026, with `spec/fleet.json` of that day (the new Plus, QN100). Before, with the spares on a shelf and the old Plus: 97.3 % in 2 minutes, 79 s for 9 of 10, and 84.5 % with a Mini out.
 At 35 C it is the same as at 20 C: in the calculations the nest keeps Mini and Plus cool enough to charge at full speed.
 The figures in one line of "the worst" can come from different drones or towers. The last five are at 20 C with an alarm every 30 minutes.
+**With the shells of the Nests** a drone waits until its shell is open. 10 days at 20 C with an alarm every 30 minutes, run on 30 December 2026 with and without them: median 48 s and not 43, 9 of 10 in 68 s and not 63, the worst 123 s and not 116, and 99.8 % in 2 minutes. All rounds kept. The table is from before the shells.
 Hours in the air a day with that rate: each Plus 4.7, the first Mini of the north 4.5 and of the south 3.9, the others 0.4 to 0.8.
 
 **Orders answered in 5 s.** The simple radio model is too kind when a Centinela is down, so this is what counts, with the real ARIS code (16 hours each):

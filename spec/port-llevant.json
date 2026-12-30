@@ -2706,6 +2706,7 @@
    "exit": "s",
    "headingDeg": 180,
    "video": true,
+   "post": true,
    "safePlace": [
     39.7517253,
     -0.1767765
@@ -2723,6 +2724,7 @@
    "exit": "n",
    "headingDeg": 0,
    "video": true,
+   "post": true,
    "safePlace": [
     39.748036,
     -0.1729209
@@ -2740,6 +2742,7 @@
    "exit": "s",
    "headingDeg": 180,
    "video": true,
+   "post": true,
    "safePlace": [
     39.7455165,
     -0.1784122
@@ -2757,6 +2760,7 @@
    "exit": "n",
    "headingDeg": 0,
    "video": true,
+   "post": true,
    "safePlace": [
     39.7440947,
     -0.1696495

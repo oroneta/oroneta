@@ -7,7 +7,7 @@ static bool place_ok(int32_t lat, int32_t lon) { return lat >= -900000000 && lat
 
 /* ---- State: ARIS Data ---- */
 
-enum { Q_BATTERY = 4, Q_SPEED = 15, Q_DIRECTION = 16, Q_POSITION = 48, Q_ALTITUDE = 49, Q_MODE = 192, Q_SHORT_ID, Q_LAST_ORDER, Q_NO_FLY, Q_EYES, Q_CHARGE, Q_CHARGE_PCT, Q_TIME, Q_PILOT };
+enum { Q_BATTERY = 4, Q_SPEED = 15, Q_DIRECTION = 16, Q_POSITION = 48, Q_ALTITUDE = 49, Q_MODE = 192, Q_SHORT_ID, Q_LAST_ORDER, Q_NO_FLY, Q_EYES, Q_CHARGE, Q_CHARGE_PCT, Q_TIME, Q_PILOT, Q_OFF };
 
 static bool charge_ok(int64_t v) { return (v >= TRINO_OFF_FEET && v <= TRINO_OPENED) || (v >= TRINO_COLD && v <= TRINO_CUT_OFF); }
 
@@ -28,7 +28,7 @@ size_t trino_state_encode(const trino_state_t *s, uint8_t *out, size_t cap)
 {
     size_t n = 1;                           /* next byte + 1, so that 0 means that something did not fit */
     if (s->short_id < 1 || s->short_id > 65534 || (s->has_mode && s->mode > TRINO_FAULT) || (s->has_battery && s->battery > 100) ||
-        (s->has_direction && s->dir_ddeg > 3599) || (s->has_no_fly && !s->no_fly) || (s->has_eyes && s->eyes > TRINO_NOT_LOOKING) || (s->has_charge && (!charge_ok(s->charge) || s->charge_pct > 100)) || (s->has_position && !place_ok(s->lat_e7, s->lon_e7))) return 0;
+        (s->has_direction && s->dir_ddeg > 3599) || (s->has_no_fly && !s->no_fly) || (s->has_eyes && s->eyes > TRINO_NOT_LOOKING) || (s->has_charge && (!charge_ok(s->charge) || s->charge_pct > 100)) || (s->has_position && !place_ok(s->lat_e7, s->lon_e7)) || (s->has_off && s->off_mm > 1000)) return 0;
     if (s->has_position)  n = put_q(out, cap, n, Q_POSITION, (int64_t)((uint64_t)(uint32_t)s->lat_e7 << 32 | (uint32_t)s->lon_e7), 8);
     if (s->has_altitude)  n = put_q(out, cap, n, Q_ALTITUDE, s->alt_cm, 0);
     if (s->has_speed)     n = put_q(out, cap, n, Q_SPEED, s->speed_cms, 0);
@@ -42,6 +42,7 @@ size_t trino_state_encode(const trino_state_t *s, uint8_t *out, size_t cap)
     if (s->has_charge)  { n = put_q(out, cap, n, Q_CHARGE, s->charge, 0); n = put_q(out, cap, n, Q_CHARGE_PCT, s->charge_pct, 0); }
     if (s->has_time)      n = put_q(out, cap, n, Q_TIME, s->time, 2);
     if (s->pilot)         n = put_q(out, cap, n, Q_PILOT, 1, 0);
+    if (s->has_off)       n = put_q(out, cap, n, Q_OFF, s->off_mm, 0);
     return n ? n - 1 : 0;
 }
 
@@ -124,6 +125,11 @@ trino_err_t trino_state_decode(trino_state_t *s, const uint8_t *in, size_t len)
         case Q_PILOT:
             if (v != 1) return TRINO_ERR_MALFORMED;
             s->pilot = true;
+            break;
+        case Q_OFF:
+            if (v < 0 || v > 1000) return TRINO_ERR_MALFORMED;
+            s->off_mm = (uint16_t)v;
+            s->has_off = true;
             break;
         case Q_NO_FLY:
             v = size == 2 ? v & 0xFFFF : v;

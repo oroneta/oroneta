@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
-"""The whole chain with the real programs: server <-> bridge of the Centinela <-> pretend radio <-> Ave <-> pretend copter.
+"""The whole chain with the real programs: server <-> bridge of the Centinela <-> pretend radio <-> Ave <-> pretend copter, with a pretend Nest.
 Usage: test_chain.py AVE FAKE_COPTER. Needs node 22 or later and the packages of the server. Passwords and database live only in this run."""
-import json, os, pathlib, pty, secrets, select, socket, struct, subprocess, sys, tempfile, threading, time, urllib.request
+import json, os, pathlib, pty, secrets, select, socket, struct, subprocess, sys, tempfile, threading, time, urllib.error, urllib.request
 
 root = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(root / "centinela"))
@@ -13,6 +13,15 @@ drone = next(d for d in site["drones"] if d["model"] == "QN035")
 sys.path.insert(0, str(root.parent / "tools/provision"))
 from provision import landing
 nest = landing(next(n for n in site["nests"] if n["id"] == drone["nest"]), drone["bay"])     # its own place in the nest
+place = f'{drone["nest"]}/{drone["bay"] + 1}'
+# A pretend Nest with its shell: it opens when the server says that a drone leaves or comes, in 6 s, and writes each state
+NEST = """import { WebSocket } from "ws";
+const ws = new WebSocket(process.env.AT, { headers: { authorization: `Bearer ${process.env.TOKEN}` } });
+let shell = "closed";
+const say = () => ws.send(JSON.stringify({ t: "nest", state: "empty", reason: 0, shell }));
+ws.on("open", () => { say(); setInterval(say, 1000); console.log(shell); });
+ws.on("message", (m) => { if (shell !== "closed" || !["leave", "expect"].includes(JSON.parse(m).t)) return; shell = "opening"; console.log(shell); say(); setTimeout(() => { shell = "open"; console.log(shell); say(); }, 6000); });
+"""
 T, D = bytes([2, 0, 0, 0, 0, 1]), bytes([2, 0, 0, 0, 0, 7])
 ends, stop = {}, False
 
@@ -73,7 +82,7 @@ def until(what, test, seconds):
     raise SystemExit(f"FAIL {what}: {look()}\n" + "\n".join(str({k: o.get(k) for k in ("id", "op", "by", "pos", "routeId", "status", "replies")}) for o in call("snapshot")["orders"][-12:]))
 
 
-port, session, secret, password = free_port(socket.SOCK_STREAM), "", secrets.token_urlsafe(24), secrets.token_urlsafe(15)
+port, session, secret, nest_secret, password = free_port(socket.SOCK_STREAM), "", secrets.token_urlsafe(24), secrets.token_urlsafe(24), secrets.token_urlsafe(15)
 programs = []
 with tempfile.TemporaryDirectory() as d:
     pathlib.Path(d, "token").write_text(secret)
@@ -92,7 +101,7 @@ flight_min = 20
 reserve_pct = 25
 """ + subprocess.run(["node", "--disable-warning=ExperimentalWarning", str(root.parent / "apps/server/scripts/no-fly.ts")], check=True, capture_output=True, text=True).stdout)     # without them the server does not let it take off
     env = {**os.environ, "ORONETA_ENV": f"{d}/none.env", "ORONETA_DB": ":memory:", "ORONETA_PORT": str(port), "ORONETA_HOST": "127.0.0.1", "ORONETA_SEAL_KEY": secrets.token_urlsafe(32),
-           "ORONETA_CENTINELAS": json.dumps({site["sentinels"][0]["id"]: secret}), "ORONETA_ADMIN_PASSWORD": password + "a", "ORONETA_OPERATOR_PASSWORD": password, "ORONETA_VIEWER_PASSWORD": password + "v"}
+           "ORONETA_CENTINELAS": json.dumps({site["sentinels"][0]["id"]: secret}), "ORONETA_NESTS": json.dumps({place: nest_secret}), "ORONETA_ADMIN_PASSWORD": password + "a", "ORONETA_OPERATOR_PASSWORD": password, "ORONETA_VIEWER_PASSWORD": password + "v"}
     tower, mine, mav = module(T), module(D), free_port(socket.SOCK_DGRAM)
     threading.Thread(target=air, daemon=True).start()
     try:
@@ -104,7 +113,24 @@ reserve_pct = 25
         programs.append(subprocess.Popen([sys.argv[1], "--conf", f"{d}/drone.conf", "--aris", mine, "--mav", f"udp:{mav}"], stdin=subprocess.DEVNULL, stderr=subprocess.DEVNULL))
         until("the server sees the drone", lambda: look()[0]["link"]["lastHeard"] > 0, 30)
         time.sleep(3)
-        go = call("orders", {"op": "GO", "to": {"drones": [drone["id"]]}, "pos": [nest[0] + .0008, nest[1]]})["id"]
+        fly = {"op": "GO", "to": {"drones": [drone["id"]]}, "pos": [nest[0] + .0008, nest[1]]}
+        try:
+            call("orders", fly)
+            raise SystemExit("FAIL it leaves without knowing how its shell is")
+        except urllib.error.HTTPError as e:
+            assert e.code == 422 and b"shell" in e.read()
+            print("ok   nobody says how the shell is: it does not leave", flush=True)
+        said = pathlib.Path(d, "shell")
+        with open(said, "w") as out:
+            programs.append(subprocess.Popen(["node", "--input-type=module", "-e", NEST], cwd=root.parent / "apps/server", env={**os.environ, "AT": f"ws://127.0.0.1:{port}/api/nest", "TOKEN": nest_secret}, stdout=out))
+        until("the nest says that its shell is closed", lambda: said.read_text().split() == ["closed"], 20)
+        time.sleep(1)
+        go = call("orders", fly)["id"]
+        until("the shell opens for it", lambda: said.read_text().split()[-1] == "opening", 10)
+        while said.read_text().split()[-1] == "opening":
+            assert look()[0]["mode"] == "nest", "it left under a shell that was not open"
+            time.sleep(.2)
+        print("ok   it waits until the shell is open", flush=True)
         until("GO: the drone says that it arrived", lambda: "Done" in look()[1].get(go, []), 90)
         back = call("orders", {"op": "RETURN", "to": {"all": True}})["id"]
         until("RETURN for all: accepted", lambda: "Accepted" in look()[1].get(back, []), 20)

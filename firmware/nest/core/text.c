@@ -137,7 +137,7 @@ static const member_t *get(const member_t *m, int k, const char *key)
 }
 static bool is(const member_t *m, bool text, const char *v) { return m && m->text == text && m->vn == strlen(v) && !memcmp(m->val, v, m->vn); }
 
-/* It can only ask for less: a light, a lower level, no charge */
+/* It can only ask for less: a light, an open shell, a lower level, no charge */
 bool nest_server(nest_t *n, const char *text, size_t len)
 {
     member_t m[6];
@@ -149,6 +149,19 @@ bool nest_server(nest_t *n, const char *text, size_t len)
         n->expect_ms = (x > 900 ? 900 : x) * 1000;
         n->expect_at = n->in.now;
         n->expect = true;
+        return true;
+    }
+    if (is(t, true, "leave")) {                             /* a drone is going to take off from here */
+        if (!(v = get(m, k, "s")) || v->text || !number(v->val, v->vn, &x) || !x) return false;
+        n->leave_ms = (x > 900 ? 900 : x) * 1000;
+        n->leave_at = n->in.now;
+        n->leave = true;
+        return true;
+    }
+    if (is(t, true, "wind")) {
+        if (!(v = get(m, k, "ms")) || v->text || !number(v->val, v->vn, &x)) return false;
+        n->windy = x > SHELL_WIND_MS;
+        n->windy_at = n->in.now;
         return true;
     }
     if (is(t, true, "level")) {
@@ -186,6 +199,7 @@ size_t nest_report(const nest_t *n, char *b, size_t cap)
     if (on) add(b, cap, &k, ",\"volts\":%.1f,\"amps\":%.1f", (double)n->rail, (double)fmaxf(n->amps, 0));
     if (n->contact >= 0) add(b, cap, &k, ",\"contactMohm\":%d", n->contact);
     if (n->strip_c != INT16_MIN) add(b, cap, &k, ",\"stripC\":%d", n->strip_c);
+    if (n->in.shell != SHELL_NONE) add(b, cap, &k, ",\"shell\":\"%s\"", shell_name(n->in.shell));
     add(b, cap, &k, ",\"boardC\":%d,\"reason\":%u}", n->in.board_c, n->reason ? n->reason : n->bad_beacon ? NEST_BAD_BEACON : 0);
     return k < cap ? k : 0;
 }

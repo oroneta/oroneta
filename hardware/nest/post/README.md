@@ -90,7 +90,7 @@ With the shell closed the drone is in the shade, and the fan of the Nest brings 
 
 ## Still to draw
 
-* The shell board, and its line to the [controller](../../boards/nest-controller/README.md). How they talk is in [spec/NEST.md](../../../spec/NEST.md#the-shell-on-a-post).
+* The shell board, and its line to the [controller](../../boards/nest-controller/README.md). Its program is [written and tested](../../../firmware/nest/core/shell.c) on a pretend shell, with the rules of [spec/NEST.md](../../../spec/NEST.md#the-shell-on-a-post).
 * The same head for the Nest M, larger. Until then the Plus uses the low Nest M.
 * The bracket of the hinges, with the maker of the shell.
 

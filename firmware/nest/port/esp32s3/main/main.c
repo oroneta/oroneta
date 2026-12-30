@@ -62,6 +62,8 @@ static void safety(void *a)
         if (xy6020_step(&charger, in.fed && out.feed_a, in.now, b)) board_charger_write(b, 8);
         in.charger_ok = xy6020_ok(&charger, in.now);
         in.charger_ma = charger.ma;
+        in.online = net_online();
+        in.shell = SHELL_NONE;          /* until there is a shell board, with its line */
         nest_step(&nest, &in, &out);
         charger.set_mv = out.mv;
         charger.set_ma = out.ma;

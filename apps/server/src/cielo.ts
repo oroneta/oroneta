@@ -1,4 +1,5 @@
 /** Cielo, the simulator: the port, the weather, the drones, the Centinelas and what goes wrong. The server sees it only through `Field`. */
+import { SimShells } from "./shells.ts";
 import type { RadioStats, SimEvent, Vessel } from "@oroneta/contract";
 import { TYPE, decodeBeacon, decodeState, encodeAlert, encodeBeacon, encodeOrder, type OrderBody, type State, type TrinoClass, type TrinoSensor } from "@oroneta/trino";
 import type { AirspaceBook } from "./airspace.ts";
@@ -23,6 +24,8 @@ const REPEATS = new Set(["QN100", "QN210"]);
 /** A drone that relays says again the states of the others at most this often in all, and each of them once in 15 s: the backbone may be used 10 % of the time. */
 const ECHO_MS = 3000, ECHO_EACH_MS = 15_000, ECHO_NEST_MS = 40_000;
 /** Whoever says the states of others again: when the next turn is, when each one had its last, and the newest state of each that waits. */
+/** Alone for this long, the Centinelas send drones by themselves: as in firmware/centinela. By then every shell is open. */
+const EDGE_MS = 30_000;
 interface Echo { echoAt: number; echoed: Map<number, number>; waiting: Map<number, { at: number; nest: boolean; bytes: Uint8Array }> }
 /** Takes note of a state, and if there is a turn gives the one to say now: those in flight first, and of them who has waited longest. If it went to whoever speaks first, one could be left out for more than a minute. */
 function nextEcho(e: Echo, bytes: Uint8Array, now: number): Uint8Array | null {
@@ -65,6 +68,8 @@ export class Cielo implements Field {
   readonly drones: SimDrone[];
   readonly towers: Tower[];
   readonly things: Thing[] = [];
+  /** The shells of the nests on a post. */ readonly shells: SimShells;
+  /** Since when no Centinela reaches the server. */ private aloneAt = 0;
   now: number;
   private readonly world: World; private readonly radioEngine: Radio; private readonly rng: Rng;
   private readonly boats: Boat[];
@@ -86,6 +91,8 @@ export class Cielo implements Field {
     this.world = world; this.radioEngine = radio; this.now = o.now; this.rng = new Rng(o.seed);
     this.alertId = this.edgeOrder = Math.floor(o.now / 1000) >>> 0;
     this.drones = world.drones.map((d) => new SimDrone(world, book, d, new Rng(o.seed * 1000 + d.shortId), o.now));
+    this.shells = new SimShells(world, o.now);
+    for (const d of this.drones) d.lights = () => (this.shells.of(d.spec.nest, d.spec.bay) ?? "open") === "open";
     this.towers = world.sentinels.map((s) => ({ ...s, online: true, internet: true, buffer: [], heardAt: new Map(), beaconAt: o.now + this.rng.range(0, BEACON_MS), farAt: o.now + this.rng.range(0, BEACON_FAR_MS), flockAt: o.now, said: new Map(), echoAt: 0, echoed: new Map(), waiting: new Map() }));
     this.boats = world.file.vessels.map(({ track, speedMs, ...v }) => ({ v: { ...v }, at: world.frame.toXY(v.pos), track: (track ?? []).map(world.frame.toXY), i: 0, speed: speedMs ?? 0 }));
     radio.events = { delivered: (d) => this.delivered(d), done: (r) => { if (r.tag.startsWith("s:")) this.toServer(r.from, () => this.events.txDone(r.tag.slice(2), r.ok)); else { if (r.ok) this.heard(r.from, r.layer); if (!r.ok) this.detours.get(r.tag)?.(); this.detours.delete(r.tag); } }, hops: (h) => this.events.hops(h) };
@@ -128,6 +135,9 @@ export class Cielo implements Field {
     this.now += ms;
     const dt = ms / 1000;
     this.weather(dt);
+    const reached = this.towers.some((t) => t.online && t.internet);
+    if (reached) this.aloneAt = this.now;
+    this.shells.step(ms, this.now, this.windMs(), this.drones, reached);
     for (const d of this.drones) d.step(dt, this.now, this.wind);
     for (const b of this.boats) if (b.track.length) {
       const next = b.track[b.i]!, d = dist(b.at, next), go = b.speed * dt;
@@ -268,7 +278,7 @@ export class Cielo implements Field {
       /* One at a time in the height that is kept for them: the next leaves its nest when the one before is down. */
       const up = heard.filter(there);
       if (up.some(({ h }) => h.state.mode !== "hold" || h.state.battery <= 45) || (!up.length && mine.some(({ h }) => h.state.mode === "takeoff" || h.state.mode === "route"))) continue;
-      const pick = up[0] ?? heard.filter(({ c, h }) => !taken.has(c.shortId) && h.state.mode === "nest" && h.state.noFly === s.noFly && h.state.battery > 85).sort((x, y) => y.h.state.battery - x.h.state.battery)[0];
+      const pick = up[0] ?? (this.now - this.aloneAt < EDGE_MS ? [] : heard).filter(({ c, h }) => !taken.has(c.shortId) && h.state.mode === "nest" && h.state.noFly === s.noFly && h.state.battery > 85).sort((x, y) => y.h.state.battery - x.h.state.battery)[0];
       if (!pick) continue;
       s.on = [pick.c.shortId]; taken.add(pick.c.shortId);
       const { c, h } = pick, bytes = order(h, c.shortId, { op: "ROUTE", routeId: c.radioRouteId, turns: 1, wayId: c.wayId });

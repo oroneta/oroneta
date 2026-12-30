@@ -16,8 +16,8 @@ test("a Micro that was asleep gets the same order again when it has woken up", a
     inner.obey = (o, ...x) => { asked.push({ id: o.id, at: b.app.now }); if (up === Infinity) up = b.app.now + 40_000; if (b.app.now >= up) return obey(o, ...x); return [RESULT.noTime, 40]; };
     const o = k.order({ op: "GO", to: { drones: ["micro-1"] }, pos: b.app.world.frame.toLatLon(d.air.nearestFree({ x: at.x + 120, y: at.y - 60 })!) }, "t");
     assert.equal(o.ttlS, 120);
-    await b.run(5);
-    assert.ok(o.replies.some((r) => r.result === "It is waking up"), JSON.stringify(o.replies));
+    /* The shell of its nest opens first. */
+    assert.ok(await b.until(() => o.replies.some((r) => r.result === "It is waking up"), 12), JSON.stringify(o.replies));
     assert.ok(await b.until(() => d.flying, 60));
     assert.equal(asked.length, 2, "nobody asks while it wakes up");
     assert.equal(asked[0]!.id, asked[1]!.id);

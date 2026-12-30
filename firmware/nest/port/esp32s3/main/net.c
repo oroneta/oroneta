@@ -25,7 +25,7 @@
 enum { SCK = 35, MOSI = 36, MISO = 37, CS = 38, INT = 39, RST = 40 };
 static const char *TAG = "net";
 static QueueHandle_t up, down;
-static volatile bool cable;
+static volatile bool cable, talks;
 static char host[96], auth[96];
 static const char *cert;
 static int port = 443;
@@ -37,6 +37,7 @@ void net_say(const char *t)
     strcpy(l.text, t);
     xQueueSend(up, &l, 0);
 }
+bool net_online(void) { return talks; }
 bool net_hear(net_line_t *l) { return down && xQueueReceive(down, l, 0) == pdTRUE; }
 
 static void on_ip(void *a, esp_event_base_t b, int32_t id, void *d) { (void)a; (void)b; (void)d; cable = id == IP_EVENT_ETH_GOT_IP; }
@@ -113,7 +114,7 @@ static void task(void *a)
             if (cert) esp_transport_ssl_set_cert_data(ssl, cert, (int)strlen(cert)); else esp_transport_ssl_crt_bundle_attach(ssl, esp_crt_bundle_attach);
             esp_transport_ws_set_path(ws, "/api/nest");
             esp_transport_ws_set_auth(ws, auth);
-            if (esp_transport_connect(ws, host, port, 10000) >= 0) { ESP_LOGI(TAG, "with the server"); pause = 1000; talk(ws); }
+            if (esp_transport_connect(ws, host, port, 10000) >= 0) { ESP_LOGI(TAG, "with the server"); pause = 1000; talks = true; talk(ws); talks = false; }
             else pause = pause < 30000 ? pause * 2 : 30000;
             ESP_LOGW(TAG, "without server");
             esp_transport_close(ws);

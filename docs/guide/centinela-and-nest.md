@@ -18,6 +18,9 @@ Outdoors it stands on a post, like a street lamp. A white shell keeps the drone 
 * **Up high, out of the way:** the deck is 4.6 metres over the ground, away from vehicles, water and curious hands.
 * **Open in 6 seconds,** with nothing left above the drone.
 * **It opens first, the drone comes later.** The landing lights work only when both halves are fully open.
+* **It never waits for the network:** if the Nest loses contact with the server, it opens by itself, ready for its drone.
+* **Gentle:** if a half touches something, it goes back and tries again later.
+* **You see it live:** the panel shows each shell, on the map and in the card of the Nest.
 * **Ready for a power cut:** its own battery moves the shell and keeps the landing lights on for hours (calculated).
 * **It gives light** to the place around it, like the Centinela.
 

@@ -60,6 +60,8 @@ typedef struct {
     uint8_t  eyes;                          /* trino_eyes_t: only those that have a camera program */
     uint8_t  charge, charge_pct;            /* trino_charge_t, and the part of the full current that the battery takes now. Both or none */
     uint16_t time;                          /* low 16 bits of the Unix second when the state was made. 0 is a time like any other */
+    bool     has_off;
+    uint16_t off_mm;                        /* in its nest: how far from the middle it stands, by its own landing sensor. 0-1000 */
     bool     pilot;                         /* a person flies it with a hand controller */
 } trino_state_t;
 

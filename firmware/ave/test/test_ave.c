@@ -1046,6 +1046,11 @@ static void test_nest(void)
     EQ(come_down(), 0);
     CHECK(ave_distance(C.pos, NEST) < 1 && C.targets > 40);
     CHECK(fabsf(A.sight_off - ave_distance(C.pos, NEST)) < 0.05f);      /* its lean does not look like metres */
+    /* its nest reads where it stands, and closes the shell only with that. It forgets it when it leaves */
+    run(40000);
+    CHECK(newest_state().has_off && abs((int)newest_state().off_mm - (int)lroundf(1000 * ave_distance(C.pos, NEST))) < 50);
+    start(); run(40000); CHECK(!newest_state().has_off);                /* just switched on, it does not know */
+    with_nest(); start(); fly(); EQ(come_down(), 0); fly(); CHECK(!newest_state().has_off);
     with_nest(); no_metres = true; start(); fly();
     EQ(come_down(), 0);
     CHECK(ave_distance(C.pos, NEST) < 1);
@@ -1065,6 +1070,7 @@ static void test_nest(void)
     /* nobody turned the beacon on: three looks, each one from higher, and to the safe place */
     with_nest(); beacon_on = false; start(); fly();
     come_down();
+    run(40000); CHECK(!newest_state().has_off);
     CHECK(top > 13 && top < 15);
     CHECK(ave_distance(C.pos, at(20, 0)) < 1 && C.targets == 0);
     /* it only sees it from high: it goes up each time, never blind to the ground of the nest */

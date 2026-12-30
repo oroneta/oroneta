@@ -31,6 +31,7 @@ export async function serve(s: Settings): Promise<Running> {
   });
   const nests = s.nests ? new Nests(s.nests, new Map(app.world.file.nests.map((n) => [n.id, n.bays])), log) : undefined;
   if (nests) app.bandada.places = (id, now) => nests.of(id, now);
+  if (nests) app.bandada.shells = nests.shells;
   http = new Http({ app, store, speed: s.speed, sessionHours: s.sessionHours, remote: { sessionHours: s.remoteSessionHours ?? 8, idleMin: s.remoteIdleMin ?? 30 }, origins: s.origins, dist: s.dist, log, ...(gateway ? { gateway } : {}), ...(nests ? { nests } : {}) });
   log("server", "Server started", { radio: app.field.radio().engine, field: app.field.kind });
   await new Promise<void>((resolve, reject) => http!.server.once("error", reject).listen(s.port, s.host, resolve));
@@ -48,7 +49,7 @@ export async function serve(s: Settings): Promise<Running> {
     const ms = Math.floor(owed / STEP_MS) * STEP_MS;
     owed -= ms;
     if (ms) await app!.advance(ms);
-    if (t - shownAt >= 480) { shownAt = t; nests?.expect(app!.bandada.coming(), app!.now); http!.tick(); }
+    if (t - shownAt >= 480) { shownAt = t; nests?.expect(app!.bandada.coming(), app!.now); nests?.wind(app!.field.windMs(), app!.now); http!.tick(); }
     if (on) timer = setTimeout(run, Math.max(0, 100 - (Date.now() - t)));
   };
   const run = () => { loop().catch((e) => { if (!on) return; console.error("The simulation stopped:", e); process.exitCode = 1; void stop(); }); };

@@ -67,7 +67,7 @@ test("orders, routes and incidents through the API", async () => {
   const pos = r.app.world.frame.toLatLon({ x: -620, y: -560 }), body = { op: "GO", to: { drones: ["mini-5"] }, pos };
   const p = await call("POST", "/api/rehearse", { role: "viewer", body }); assert.equal(p.json.ok, true);
   const o = await call("POST", "/api/orders", { role: "operator", body }); assert.equal(o.status, 200); assert.equal(o.json.by, "operator@test.example");
-  await r.app.advance(5000);
+  await r.app.advance(12_000);
   const seen = (await call("GET", "/api/snapshot", { role: "viewer" })).json as Snapshot; assert.equal(seen.orders.find((x) => x.id === o.json.id)!.status, "accepted");
   const bad = await call("POST", "/api/orders", { role: "operator", body: { ...body, pos: r.app.world.frame.toLatLon({ x: -360, y: -465 }) } });
   assert.equal(bad.status, 422); assert.match(bad.json.error, /No-fly zone: Fuel tanks/);
@@ -182,7 +182,7 @@ test("black box: append-only, and any change shows", () => {
 });
 
 test("gateway: a real Centinela signs in with its token, and orders and states go through it", async () => {
-  const secret = randomBytes(24).toString("base64url"), g = await serve(settings({ centinelas: { "CN-06": secret } })), t = await login(g, "operator");
+  const secret = randomBytes(24).toString("base64url"), nest = randomBytes(24).toString("base64url"), g = await serve(settings({ centinelas: { "CN-06": secret }, nests: { "NI-08/3": nest } })), t = await login(g, "operator");
   try {
     assert.equal(await ws(g.port, "/api/centinela", { authorization: "Bearer nope" }), 401);
     assert.equal(await ws(r.port, "/api/centinela", { authorization: `Bearer ${secret}` }), 404, "not with the simulator");
@@ -197,6 +197,14 @@ test("gateway: a real Centinela signs in with its token, and orders and states g
     const without = await call("POST", "/api/orders", { on: g, token: t, body: { op: "GO", to: { drones: ["mini-5"] }, pos: g.app.world.frame.toLatLon({ x: -620, y: -560 }) } });
     assert.ok(without.status >= 400); assert.match(without.json.error, /no no-fly zones on board/);
     rx(TYPE.state, state); assert.ok(await wait(() => battery() === 97));
+    /* Its nest is on a post. Nobody says whether the shell is open: it does not go. */
+    const go = () => call("POST", "/api/orders", { on: g, token: t, body: { op: "GO", to: { drones: ["mini-5"] }, pos: g.app.world.frame.toLatLon({ x: -620, y: -560 }) } });
+    assert.match((await go()).json.error, /does not say whether its shell is open/);
+    const ne = await ws(g.port, "/api/nest", { authorization: `Bearer ${nest}` }); assert.ok(typeof ne !== "number");
+    const shell = (x: string) => ne.ws.send(JSON.stringify({ t: "nest", state: "full", reason: 0, shell: x })), shown = () => g.app.bandada.nests().find((n) => n.id === "NI-08")!;
+    shell("ajar"); shell("stuck"); assert.ok(await wait(() => shown().shells?.[2] === "stuck")); assert.deepEqual(shown().shells, [null, null, "stuck"]); assert.ok(shown().places![0]!.fault); assert.match(shown().places![0]!.why!, /shell does not move/);
+    assert.match((await go()).json.error, /does not open/);
+    shell("closed"); assert.ok(await wait(() => shown().shells?.[2] === "closed"));
     c.got.length = 0;
     const o = await call("POST", "/api/orders", { on: g, token: t, body: { op: "GO", to: { drones: ["mini-5"] }, pos: g.app.world.frame.toLatLon({ x: -620, y: -560 }) } });
     assert.equal(o.status, 200, JSON.stringify(o.json));
@@ -207,6 +215,10 @@ test("gateway: a real Centinela signs in with its token, and orders and states g
     const part = c.got.find((m) => m.t === "tx" && m.type === TYPE.route), sent = decodeRoutePart(fromHex(part.hex));
     assert.ok(sent.points.length > 1); assert.ok(!c.got.some((m) => m.t === "tx" && m.type === TYPE.order));
     c.ws.send(JSON.stringify({ t: "done", tag: part.tag, ok: true }));
+    /* It asks for the shell at once, and the order waits until it is open. */
+    assert.ok(await wait(() => ne.got.some((m) => m.t === "leave"))); assert.deepEqual(ne.got.find((m) => m.t === "leave"), { t: "leave", drone: d.shortId, s: 60 });
+    shell("opening"); await new Promise((x) => setTimeout(x, 2500)); assert.ok(!c.got.some((m) => m.t === "tx" && m.type === TYPE.order), "no take-off under a shell that is not open");
+    shell("open"); assert.ok(await wait(() => shown().shells?.[2] === "open")); await g.app.advance(1200);
     assert.ok(await wait(() => c.got.some((m) => m.t === "tx" && m.type === TYPE.order)));
     const order = decodeOrder(fromHex(c.got.find((m) => m.t === "tx" && m.type === TYPE.order).hex)); assert.ok(order.op === "ROUTE" && order.routeId === sent.routeId && order.wayId === wayId); assert.equal(order.target, d.shortId);
     /* It says that its way home is not complete: everything goes again, and the order with another number. */

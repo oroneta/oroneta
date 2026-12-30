@@ -141,21 +141,32 @@ The table is for an even film; ponds of 2 or 3 mm of clean rain can also be too 
 
 ## The shell, on a post
 
-Outdoors the Nest S stands [on a post](../hardware/nest/post/README.md), under a shell of two halves. **This part is agreed and not in the program yet.** It has its own small board, still to be drawn, with its own battery.
+Outdoors the Nest S stands [on a post](../hardware/nest/post/README.md), under a shell of two halves that move by themselves. It is programmed and tested on a pretend shell: [`shell.c`](../firmware/nest/core/shell.c) for the halves, `nest.c` for when. The small board that will run `shell.c`, with its own battery, and its line to the controller are still to be drawn.
+
+**The controller decides, the shell board moves.** Many times a second the controller says two things: "it has to be open" or "it may close", and "do not move, there is wind". After 2 s without a word, the shell opens.
 
 | State | Halves | Landing lights | It leaves when |
 |---|---|---|---|
-| `closed` | Both on their closed switch | No power | A drone is expected, has an order to leave, or is heard near |
+| `closed` | Both on their closed switch | No power | It has to be open |
 | `opening` | Moving, 6 s | No power | Both open switches: `open`. More than 12 s: `stuck` |
-| `open` | Both on their open switch | As the controller says | The deck has a drone that stands well and rests, or nobody is expected: after 30 s, `closing` |
-| `closing` | Moving | No power | Both closed switches: `closed`. A touch or a new drone: `opening` |
-| `stuck` | Not where they should be | No power | A person has looked at it |
+| `open` | Both on their open switch | As the controller says | Nobody has needed it for 30 s, and both light barriers are free: `closing` |
+| `closing` | Moving | No power | Both closed switches: `closed`. A touch, something in a barrier, or somebody needs it: `opening` |
+| `stuck` | Not where they should be, or a half on both switches at once | No power | A person has looked at it and presses its button |
 
-* **Doubt means open while a drone of this Nest is in the air.** Without radio, server or mains it opens and stays open, up to 20 m/s of wind.
-* **The landing lights get their power through the two open switches, in series.** So a drone never comes down on a closed or half-open shell: without lights it goes to its [safe place](../docs/MANUAL.md#a-nest-with-a-beacon), as it does today.
-* **No take-off before `open`.** The server sends the order to leave only then. A drone that hears nothing stays.
-* **It closes only if** the scan has found the drone, its motors are off, it stands within 80 mm of the middle by its own landing sensor, and both light barriers are free. If not, it charges with the shell open.
-* **A touch** is a current over the limit for 0.1 s: stop, and back to `open`.
+**It has to be open** if any of these is true:
+
+* The server says that a drone leaves (`leave`) or comes (`expect`).
+* A drone of its list says by radio that it flies home, lands or has lost its way.
+* The radio of the Nest does not answer, or the mains are gone.
+* The server has been silent for 20 s. The Centinelas send drones by themselves after 30 s, and then it is already open.
+* A drone stands on the deck, and it is not known to stand within 80 mm of the middle.
+
+**Where it stands** comes from the drone: `off_mm` in its [State](TRINO.md), the last sight of its landing sensor before the motors stopped. A drone that a person has put there does not know it, so the shell stays open until its first flight.
+
+* **The landing lights get their power through the two open switches, in series.** So a drone never comes down on a closed or half-open shell: without lights it goes to its [safe place](../docs/MANUAL.md#a-nest-with-a-beacon).
+* **No take-off before `open`.** The server says `leave`, waits, and sends the drone only when the shell says `open`. If it does not open in time, another drone goes.
+* **A touch** is a current over the limit for 0.1 s: stop, and back to `open`. It tries again after 30 s, and after three touches in a row, after 10 minutes. The limit, 2.5 A, is an estimate until the first one is measured.
+* **Over 20 m/s of wind it does not begin to move.** If it is moving, it finishes.
 * The deck does not depend on it: every rule of the charge on this page is the same, with the shell open or closed. A Nest without a shell leaves `shell` out.
 
 ## To the server
@@ -168,17 +179,19 @@ Nest to server, every 10 s and at each change:
 {"t": "nest", "state": "charge", "model": "QN060", "drone": 7, "volts": 24.1, "amps": 7.4, "contactMohm": 32, "stripC": 31, "boardC": 38, "reason": 0}
 ```
 
-`model`, `drone`, `volts`, `amps`, `contactMohm` and `stripC` are left out when they are not known. A Nest with a shell will add `"shell": "open"`, with the names of [its states](#the-shell-on-a-post).
+`model`, `drone`, `volts`, `amps`, `contactMohm` and `stripC` are left out when they are not known. A Nest with a shell adds `"shell": "open"`, with the names of [its states](#the-shell-on-a-post).
 
 Server to Nest:
 
 | Message | It does |
 |---|---|
-| `{"t": "expect", "drone": 7, "s": 300}` | A drone is on its way: the beacon goes on for `s` seconds, 900 at most |
+| `{"t": "expect", "drone": 7, "s": 300}` | A drone is on its way: the shell opens and the beacon goes on, for `s` seconds, 900 at most |
+| `{"t": "leave", "drone": 7, "s": 60}` | A drone is going to take off: the shell opens and stays open for `s` seconds, 900 at most. The server says it again every 20 s while the drone is there |
+| `{"t": "wind", "ms": 14}` | The wind, in m/s: over 20 the shell does not begin to move. It is forgotten after 3 minutes |
 | `{"t": "level", "pct": 90}` | Stop at this level, 50 to 100. Until the next one, or a restart |
 | `{"t": "hold", "on": true}` | Do not charge. It ends with `false`, or after 24 h |
 
-Anything else is dropped. No message can start a charge, raise a limit or skip a test.
+Anything else is dropped. No message can start a charge, raise a limit, skip a test or close a shell.
 
 | `reason` | Meaning | State |
 |---|---|---|

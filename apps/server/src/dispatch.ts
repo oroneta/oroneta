@@ -18,7 +18,7 @@ export const RESULT_TEXT: Record<number, string> = {
   [RESULT.accepted]: "Accepted", [RESULT.done]: "Done", [RESULT.expired]: "It arrived too late", [RESULT.repeated]: "Already received", [RESULT.outOfBounds]: "Outside its limits",
   [RESULT.lowBattery]: "Not enough battery to do it and come back, or its cells are too hot", [RESULT.unsupported]: "This drone cannot do it now", [RESULT.noTime]: "Its clock is wrong. It only obeys hold and return", [RESULT.malformed]: "The message was damaged", [RESULT.noRoute]: "The route did not arrive complete",
 };
-interface Leg { drone: string; shortId: number; radios: number; trinoId: number; /** All the numbers that it has had, the last one too. */ ids: number[]; /** It refused a later copy. Perhaps because it already does what an earlier one said: its next state tells. */ doubt?: { r: Reply; hops: number; at: number } | undefined; body: OrderBody; /** What has to be on board before the order: the way home, and the route. */ parts: { type: number; bytes: Uint8Array; ok: boolean; sentAt: number; /** Times that it was lost. */ tries?: number; /** Copies without a receipt yet. */ out?: number; /** Both radios have it. */ both?: boolean }[]; status: Exclude<OrderStatus, "partial">; firstAt: number; lastTry: number; tries: number; both?: boolean; broadcast: boolean; closed: boolean; lease: Lease | undefined;
+interface Leg { drone: string; shortId: number; radios: number; trinoId: number; /** All the numbers that it has had, the last one too. */ ids: number[]; /** It refused a later copy. Perhaps because it already does what an earlier one said: its next state tells. */ doubt?: { r: Reply; hops: number; at: number } | undefined; body: OrderBody; /** What has to be on board before the order: the way home, and the route. */ /** It waits for the shell of its nest. */ shut?: boolean; parts: { type: number; bytes: Uint8Array; ok: boolean; sentAt: number; /** Times that it was lost. */ tries?: number; /** Copies without a receipt yet. */ out?: number; /** Both radios have it. */ both?: boolean }[]; status: Exclude<OrderStatus, "partial">; firstAt: number; lastTry: number; tries: number; both?: boolean; broadcast: boolean; closed: boolean; lease: Lease | undefined;
   /** It must stop first: the order that says so, and until it has been seen still nothing else goes out. */ stop: { id: number; sentAt: number } | null; /** Said by the backbone for others to repeat. */ far: boolean }
 /** An order that moves a drone, on the air. `until`: it can still arrive, and be obeyed after a newer one. */
 interface OnAir { id: number; /** Of the copies without a receipt yet: HOLD and RETURN go by both radios at once. */ tags: Set<string>; /** One of the copies arrived. */ got: boolean; from: number; until: number }
@@ -29,6 +29,7 @@ export interface DispatchHooks {
   /** Only a drone that repeats orders reaches it. */
   shadowed(drone: string): boolean;
   /** With two radios: orders begin by the backbone. */ farFirst(drone: string): boolean;
+  /** It may take off now. If its nest has a shell, this asks for it: false until it is open. */ mayLeave(drone: string): boolean;
   changed(o: Order): void;
   /** It obeys the order with this number: what it said before that is old. */
   obeyed(drone: string, id: number): void;
@@ -155,7 +156,7 @@ export class Dispatch {
     for (const l of o.legs) {
       if (l.closed || l.status === "accepted") continue;
       if (l.doubt) { if (now - l.doubt.at > DOUBT_MS) this.reply(l.doubt.r, l.doubt.hops, now, true); continue; }
-      if (late) { l.status = "expired"; l.closed = true; this.note(o.order, l, "No answer before it expired", now, 0); this.hooks.result(o.order, l.drone, RESULT.expired, l.lease); continue; }
+      if (late) { l.status = "expired"; l.closed = true; this.note(o.order, l, l.shut ? "The shell of its nest did not open in time" : "No answer before it expired", now, 0); this.hooks.result(o.order, l.drone, RESULT.expired, l.lease); continue; }
       if (l.stop) {
         /* What is still on the air goes first: if it arrived after the order to stop, the drone would leave again. */
         if (!this.settled(l.drone, now, l.stop.id)) continue;
@@ -171,6 +172,8 @@ export class Dispatch {
         /* Whoever has not answered the broadcast gets the order alone. */
         if (o.copies === 0 && now - l.firstAt > 9000 && l.firstAt) { l.trinoId = ++this.nextId; l.broadcast = false; l.lastTry = -Infinity; this.name(o, l); } else continue;
       }
+      /* The shell of its nest opens while the parts of the order go. The order itself waits for it. */
+      const shut = l.shut = (l.body.op === "GO" || l.body.op === "ORBIT" || l.body.op === "ROUTE") && !this.hooks.mayLeave(l.drone);
       /* The parts in order, a few at once: over the backbone each receipt takes a second, and one by one the order would leave after five of them. */
       if (l.parts.some((p) => !p.ok)) {
         for (const [n, p] of l.parts.entries()) {
@@ -181,6 +184,7 @@ export class Dispatch {
         }
         if (l.parts.some((p) => !p.ok)) continue;
       }
+      if (shut) continue;
       const air = !l.both && this.roomForCopy(l) && !l.far && now - l.lastTry > OTHER_MS && now - l.lastTry <= RETRY_MS ? this.onAir.get(l.drone)?.find((x) => x.id === l.trinoId && !x.got && x.tags.size) : undefined;
       if (air) {
         const tag = `${l.trinoId}/${l.shortId}:ob`;

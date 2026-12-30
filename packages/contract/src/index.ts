@@ -47,8 +47,12 @@ export interface Nest { id: string; name: string; pos: LatLon; size: "S" | "M" |
   bays?: number; occupants?: string[];
   /** It has a network cable and carries a video module, like a Centinela: drones near it send their picture. */
   video?: boolean;
+  /** On a post, under a shell of two halves (spec/NEST.md): how the one of each landing place is. null: nobody says it. Absent: this nest has no shell. */
+  shells?: (ShellState | null)[];
   /** Its landing places that have a real controller (spec/NEST.md), and how each one is. */
   places?: NestPlace[] }
+/** stuck: a person has to look at it. */
+export type ShellState = "closed" | "opening" | "open" | "closing" | "stuck";
 export interface NestPlace { bay: number; online: boolean; charging: boolean; /** A person has to look at it. */ fault: boolean; /** Ready to show. */ why?: string; /** Who it says is on it. */ shortId?: number; amps?: number }
 export interface Zone { id: string; name: string; kind: "land" | "water" | "geofence" | "no_fly" | "restricted" | "building"; polygon: LatLon[]; heightM?: number }
 export interface Vessel { id: string; name: string; pos: LatLon; heading: number; lengthM: number }

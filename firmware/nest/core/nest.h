@@ -8,6 +8,7 @@
 #define NEST_H
 #include "../../trino/aris_host.h"
 #include "../../trino/trino.h"
+#include "shell.h"
 
 #define NEST_STRIPS 13
 #define NEST_DRONES 64                  /* that may land here, in its configuration */
@@ -53,6 +54,8 @@ typedef struct {
     int16_t  board_c;
     bool     charger_ok;                /* the charger answered in the last second, obeys, and has no fault of its own */
     uint16_t charger_ma;                /* what it says that it gives */
+    bool     online;                    /* there is a connection with the server */
+    uint8_t  shell;                     /* shell_state_t, as its board says. SHELL_NONE: this Nest has no shell */
 } nest_in_t;
 
 typedef struct {
@@ -61,6 +64,7 @@ typedef struct {
     bool     feed_a, feed_b;            /* the two transistors in the 36 V line of the charger */
     uint16_t mv, ma;                    /* what the charger has to give. ma 0: off */
     bool     green, amber;
+    bool     shell_open, shell_still;   /* for the shell board, many times a second: it has to be open. It may not move, because of the wind */
 } nest_out_t;
 
 typedef struct {
@@ -76,6 +80,7 @@ typedef struct {                        /* what a drone said last */
     uint32_t at, zero_at, on_at;
     bool     heard, zero, on, pilot;
     uint8_t  mode, charge, pct, battery;
+    uint16_t off_mm;                    /* from the middle of the deck. UINT16_MAX: it does not know */
 } nest_heard_t;
 
 typedef struct {
@@ -125,6 +130,10 @@ typedef struct {
     uint32_t   expect_at, expect_ms, near_at, ask_at, radio_at, lit_at;
     bool       expect, near, radio_ok, lit, bad_beacon;
     uint8_t    dark_leds;
+    /* shell */
+    uint32_t   leave_at, leave_ms, coming_at, online_at, windy_at;
+    bool       leave, coming, windy, rests, gone;       /* rests: a drone stands well on the deck, motors off. gone: the last one says that it flies away from here */
+    int        mine;                    /* the last that was on the deck, or -1 */
     /* server */
     bool       held;
     uint32_t   held_at, told_at, told;
@@ -134,7 +143,7 @@ typedef struct {
 bool nest_init(nest_t *n, const nest_cfg_t *c, const nest_ops_t *ops, void *ctx, uint32_t now);
 void nest_step(nest_t *n, const nest_in_t *in, nest_out_t *out);
 void nest_aris_rx(nest_t *n, const uint8_t *p, size_t len);
-/* A message of the server. False: it was not one of the three, and nothing changed */
+/* A message of the server. False: it was not one of those of spec/NEST.md, and nothing changed */
 bool nest_server(nest_t *n, const char *text, size_t len);
 size_t nest_report(const nest_t *n, char *out, size_t cap);
 

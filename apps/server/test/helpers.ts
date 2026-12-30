@@ -16,6 +16,8 @@ export async function bench(o: Partial<NodeOptions> = {}): Promise<Bench> {
   const watch = () => {
     now = app.now;
     const up: SimDrone[] = app.cielo!.drones.filter((d) => d.flying);
+    /* In every scene: nobody passes through a shell that is not open. */
+    for (const d of up) { const s = app.cielo!.shells.of(d.spec.nest, d.spec.bay); if (s !== undefined && s !== "open" && d.alt < 3 && Math.hypot(d.at.x - d.pad.x, d.at.y - d.pad.y) < 1.5) throw new Error(`${d.spec.name} (${d.mode}) at ${d.alt.toFixed(1)} m, and the shell of its nest is ${s}`); }
     for (let i = 0; i < up.length; i++) {
       const a = up[i]!, p = a.pos;
       worst.battery = Math.min(worst.battery, a.battery);

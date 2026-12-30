@@ -22,9 +22,11 @@ static size_t answer_n;
 static char report[256];
 static int reports;
 static bool door;
+/* the shell and its board: where each half is, 0 shut to 1 wide */
+static struct { bool there, cut, looked, barrier, dead[2]; double at[2], block; shell_t s; uint32_t ran_at; } sh;
 /* the drone */
-static struct { uint16_t id; uint8_t model, mode; bool pilot, silent, auth; } dr;
-static bool radio_dead, asleep, fine;
+static struct { uint16_t id; uint8_t model, mode; bool pilot, silent, auth; int off; } dr;
+static bool radio_dead, asleep, fine, offline;
 /* what may never happen */
 static int bad_sign, bad_strip, bad_volts, bad_join;
 static uint32_t since;
@@ -51,6 +53,8 @@ static void say_state(uint16_t id, uint8_t mode, bool pilot, bool auth, uint8_t 
     trino_state_t s = { 0 };
     s.has_mode = s.has_battery = true;
     s.has_charge = mode == 0;
+    s.has_off = mode == 0 && dr.off >= 0;
+    s.off_mm = (uint16_t)dr.off;
     s.mode = mode; s.short_id = id; s.charge = charge; s.charge_pct = pct; s.battery = battery; s.pilot = pilot;
     p[19] = (uint8_t)(TRINO_STATE >> 8); p[20] = (uint8_t)TRINO_STATE;
     const size_t k = trino_state_encode(&s, p + 21, sizeof p - 21);
@@ -100,11 +104,30 @@ static void watch(void)
     }
 }
 
+/* 6 s from one end to the other. `block`: there is something in the way of the first half, there */
+static void halves(uint32_t dt)
+{
+    shell_in_t in = { .now = now, .clear = !sh.barrier, .told = !sh.cut && now % 100 < dt, .open = out.shell_open, .still = out.shell_still, .looked = sh.looked };
+    for (int i = 0; i < 2; i++) {
+        const int m = sh.s.motor[i];
+        const double was = sh.at[i];
+        double to = fmin(1, fmax(0, was + (sh.dead[i] ? 0 : m * (double)dt / 6000)));
+        in.ma[i] = m ? 1100 : 0;
+        if (!i && sh.block > 0 && ((was >= sh.block && to < sh.block) || (was <= sh.block && to > sh.block))) { to = was; in.ma[i] = 5000; }
+        sh.at[i] = to;
+        in.shut[i] = to <= 0;
+        in.wide[i] = to >= 1;
+    }
+    sh.looked = false;
+    shell_step(&sh.s, &in);
+}
+
 static void turn(uint32_t dt)
 {
     nest_in_t in = { 0 };
     uint8_t f[8];
     now += dt;
+    if (sh.there) halves(dt);
     board_turn(&b, now);
     if (answer_n && now >= answer_at) { xy6020_rx(&x, answer, answer_n, now); answer_n = 0; }
     drone_radio();
@@ -128,6 +151,8 @@ static void turn(uint32_t dt)
     in.board_c = b.board_c;
     in.charger_ok = xy6020_ok(&x, now);
     in.charger_ma = x.ma;
+    in.online = !offline;
+    in.shell = sh.there ? sh.s.state : SHELL_NONE;
     nest_step(&n, &in, &out);
     x.set_mv = out.mv;
     x.set_ma = out.ma;
@@ -170,7 +195,9 @@ static void start(bool big)
     dr.auth = true;
     answer_n = 0;
     info_at = change_at = 0;
-    radio_dead = asleep = fine = false;
+    radio_dead = asleep = fine = offline = false;
+    dr.off = -1;
+    memset(&sh, 0, sizeof sh);
     said_charge = 0;
     bad_sign = bad_strip = bad_volts = bad_join = 0;
     since = now;
@@ -701,6 +728,114 @@ static void beacon(void)
     land(NEST_MINI, 0, 0, 0, .5); CHECK(until(NEST_CHARGE, 40000)); run(12000); CHECK(!n.lit);      /* and it charges */
     CHECK(strstr(report, "\"state\":\"charge\"") && strstr(report, "\"reason\":24"));
 }
+static bool shell_is(int state, uint32_t ms) { for (const uint32_t end = now + ms; (int32_t)(end - now) > 0;) { if (sh.s.state == state) return true; turn(calm() ? 5 : 1); } return sh.s.state == state; }
+static void with_shell(void)
+{
+    start(false);
+    sh.there = true;
+    sh.at[0] = sh.at[1] = 0;
+    shell_init(&sh.s, now);
+    CHECK(shell_is(SHELL_OPEN, 7000));                      /* it starts open */
+    CHECK(shell_is(SHELL_CLOSED, 40000));                   /* nobody is on the way: closed */
+    run(11000);
+    CHECK(strstr(report, "\"shell\":\"closed\""));
+}
+static void shell_comes_home(void)
+{
+    with_shell();
+    run(100000); EQ(sh.s.state, SHELL_CLOSED);
+    /* its drone flies its round near here: nothing. It comes home: open, and only then the landing light */
+    say_state(7, TRINO_EN_ROUTE, false, true, 0, 0, 80); run(9000); EQ(sh.s.state, SHELL_CLOSED); CHECK(!n.lit);
+    CHECK(srv("{\"t\":\"expect\",\"drone\":7,\"s\":60}"));
+    uint32_t t = now;
+    while (sh.s.state != SHELL_OPEN && now - t < 9000) { turn(5); CHECK(!(out.orders & NEST_BEACON) || sh.s.state == SHELL_OPEN); }
+    CHECK(now - t > 5500 && now - t < 6500);
+    bool light = false;
+    for (int i = 0; i < 1500; i++) { turn(1); light |= n.lit; }
+    CHECK(light && !n.bad_beacon);
+    CHECK(strstr(report, "\"shell\":\"open\""));
+    /* it stands well: 30 s after it says so, closed, and it goes on charging */
+    dr.off = 45;
+    land(NEST_MINI, 0, 0, 0, .5);
+    CHECK(until(NEST_CHARGE, 40000)); EQ(sh.s.state, SHELL_OPEN);
+    CHECK(shell_is(SHELL_CLOSED, 60000)); EQ(n.state, NEST_CHARGE);
+        /* and it stays so while it looks at it again and again */
+    for (int i = 0; i < 700; i++) { run(1000); if (sh.s.state != SHELL_CLOSED) break; }
+    EQ(sh.s.state, SHELL_CLOSED);
+    /* it has to leave */
+    CHECK(srv("{\"t\":\"leave\",\"drone\":7,\"s\":60}"));
+    CHECK(shell_is(SHELL_OPEN, 6500));
+    dr.mode = TRINO_TAKING_OFF; run(5200); lift(); run(3000);
+    say_state(7, TRINO_EN_ROUTE, false, true, 0, 0, 80); run(20000); EQ(sh.s.state, SHELL_OPEN);    /* a minute from the word of the server, and 30 s more */
+    CHECK(shell_is(SHELL_CLOSED, 75000));
+    CHECK(!srv("{\"t\":\"leave\",\"drone\":7}") && !srv("{\"t\":\"wind\"}") && !srv("{\"t\":\"open\",\"s\":60}"));
+    /* it hears it come, without a word of the server */
+    say_state(7, TRINO_RETURNING, false, true, 0, 0, 40);
+    CHECK(shell_is(SHELL_OPEN, 7000));
+    safe();
+}
+/* Over what does it never close */
+static void shell_stays_open(void)
+{
+    static const int off[] = { -1, 81, 1000 };
+    for (int k = 0; k < 3; k++) {
+        with_shell(); srv("{\"t\":\"expect\",\"drone\":7,\"s\":60}"); CHECK(shell_is(SHELL_OPEN, 7000));
+        dr.off = off[k]; land(NEST_MINI, 0, 0, 0, .5); CHECK(until(NEST_CHARGE, 40000));
+        run(200000); EQ(sh.s.state, SHELL_OPEN); EQ(n.state, NEST_CHARGE);
+    }
+    /* something in a light barrier, and then not */
+    with_shell(); srv("{\"t\":\"expect\",\"drone\":7,\"s\":60}"); CHECK(shell_is(SHELL_OPEN, 7000));
+    dr.off = 0; sh.barrier = true; land(NEST_MINI, 0, 0, 0, .5); CHECK(until(NEST_CHARGE, 40000));
+    run(100000); EQ(sh.s.state, SHELL_OPEN);
+    sh.barrier = false; CHECK(shell_is(SHELL_CLOSED, 10000));
+    /* a person takes the drone with a hand controller */
+    dr.pilot = true; run(11000); CHECK(shell_is(SHELL_OPEN, 7000)); run(60000); EQ(sh.s.state, SHELL_OPEN);
+    /* no radio, no server, no mains, no word of the controller */
+    with_shell(); radio_dead = true; run(40000); EQ(sh.s.state, SHELL_OPEN); run(100000); EQ(sh.s.state, SHELL_OPEN);
+    with_shell(); offline = true; run(18000); EQ(sh.s.state, SHELL_CLOSED); run(9000); EQ(sh.s.state, SHELL_OPEN); run(100000); EQ(sh.s.state, SHELL_OPEN);
+    offline = false; CHECK(shell_is(SHELL_CLOSED, 40000));
+    with_shell(); b.supply = 0; b.dirty = true; run(20000); EQ(sh.s.state, SHELL_OPEN);
+    with_shell(); sh.cut = true; run(8500); EQ(sh.s.state, SHELL_OPEN); run(100000); EQ(sh.s.state, SHELL_OPEN);
+}
+static void shell_touches(void)
+{
+    /* it closes on something: stop, back, and again 30 s later. After three, it waits ten minutes */
+    with_shell(); srv("{\"t\":\"expect\",\"drone\":7,\"s\":5}"); CHECK(shell_is(SHELL_OPEN, 7000));
+    sh.block = .5;
+    for (int k = 0; k < 3; k++) {
+        CHECK(shell_is(SHELL_CLOSING, 41000));
+        const uint32_t t = now;
+        CHECK(shell_is(SHELL_OPENING, 4000)); CHECK(now - t > 2900 && now - t < 3300); EQ(sh.s.motor[0], 0);
+        CHECK(sh.at[0] >= .5);
+        CHECK(shell_is(SHELL_OPEN, 5000));
+    }
+    run(500000); EQ(sh.s.state, SHELL_OPEN);
+    sh.block = 0; CHECK(shell_is(SHELL_CLOSED, 120000));
+    /* a drone comes while it closes */
+    srv("{\"t\":\"expect\",\"drone\":7,\"s\":5}"); CHECK(shell_is(SHELL_OPEN, 7000)); CHECK(shell_is(SHELL_CLOSING, 41000)); run(3000);
+    srv("{\"t\":\"expect\",\"drone\":7,\"s\":60}"); run(200); EQ(sh.s.state, SHELL_OPENING); CHECK(shell_is(SHELL_OPEN, 3500));
+    /* ice: it pushes for 12 s and says so. Without light nobody lands. A person looks at it */
+    with_shell(); sh.block = .1; srv("{\"t\":\"expect\",\"drone\":7,\"s\":600}");
+    CHECK(shell_is(SHELL_STUCK, 13000)); run(20000);
+    EQ(sh.s.state, SHELL_STUCK); CHECK(!sh.s.motor[0] && !sh.s.motor[1] && !n.lit && strstr(report, "\"shell\":\"stuck\""));
+    sh.block = 0; run(5000); EQ(sh.s.state, SHELL_STUCK);
+    sh.looked = true; CHECK(shell_is(SHELL_OPEN, 7000));
+    /* a motor does not turn */
+    with_shell(); sh.dead[1] = true; srv("{\"t\":\"leave\",\"drone\":7,\"s\":60}"); CHECK(shell_is(SHELL_STUCK, 13000));
+    /* a switch that is always closed */
+    shell_t s; shell_in_t in = { .now = 5, .clear = true, .shut = { true, true }, .wide = { true, false } };
+    shell_init(&s, 0); shell_step(&s, &in); EQ(s.state, SHELL_STUCK); CHECK(!s.motor[0] && !s.motor[1]);
+}
+/* Over 20 m/s it does not begin to move. If it was moving, it finishes */
+static void shell_in_the_wind(void)
+{
+    with_shell(); CHECK(srv("{\"t\":\"wind\",\"ms\":21}")); run(200);
+    srv("{\"t\":\"expect\",\"drone\":7,\"s\":600}"); run(60000); EQ(sh.s.state, SHELL_OPENING); CHECK(sh.at[0] == 0 && sh.at[1] == 0 && !n.lit);
+    CHECK(srv("{\"t\":\"wind\",\"ms\":20}")); CHECK(shell_is(SHELL_OPEN, 7000));
+    srv("{\"t\":\"wind\",\"ms\":30}"); srv("{\"t\":\"expect\",\"drone\":7,\"s\":1}"); run(100000); EQ(sh.s.state, SHELL_OPEN);
+    run(90000); EQ(sh.s.state, SHELL_CLOSED);               /* what the server said 3 minutes ago is not known any more */
+    srv("{\"t\":\"leave\",\"drone\":7,\"s\":60}"); run(3000); srv("{\"t\":\"wind\",\"ms\":30}"); CHECK(shell_is(SHELL_OPEN, 4000));
+}
 static void leaves(void)
 {
     charging(NEST_MINI); fine = true; say_state(7, TRINO_TAKING_OFF, false, true, 0, 0, 50); CHECK(dark_in(5) <= 2);
@@ -811,6 +946,8 @@ static void at_the_door(void)
             l[k] = 0;
             if (!strcmp(l, "!land")) land(NEST_MINI, 0, 0, 0, .5);
             else if (!strcmp(l, "!break")) { b.p[3] = STUCK_ON; b.dirty = true; }
+            else if (!strcmp(l, "!shell")) { sh.there = true; shell_init(&sh.s, now); }
+            else if (!strcmp(l, "!middle")) dr.off = 20;
             else printf("!%s\n", nest_server(&n, l, k) ? "taken" : "dropped");
             k = 0;
         }
@@ -830,6 +967,7 @@ int main(int c, char **v)
 #define PART(p) if (!strcmp(part, "all") || !strcmp(part, p))
     PART("land") { RUN(every_model_charges); RUN(landings_s); RUN(landings_m); RUN(astray); }
     PART("why") { RUN(configuration); RUN(messages); RUN(no_answer); RUN(two_answer); RUN(dirty); RUN(hot); RUN(refused); RUN(other_model); RUN(held); RUN(reversed); RUN(beacon); RUN(leaves); }
+    PART("shell") { RUN(shell_comes_home); RUN(shell_stays_open); RUN(shell_touches); RUN(shell_in_the_wind); }
     PART("rain") { RUN(rain); RUN(rain_and_silence); RUN(rain_begins); RUN(rain_and_metal); }
     PART("break") { RUN(strip_broken_before); RUN(strip_breaks_while_charging); RUN(wires_break); RUN(common_switch); RUN(charger_broken); RUN(supplies_fail); }
     PART("long") { RUN(again_and_again); RUN(until_full); RUN(noise); RUN(modbus); }

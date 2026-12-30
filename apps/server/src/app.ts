@@ -32,7 +32,9 @@ export class App {
     if (o.field) return new App(world, book, o.field, null, o);
     const cielo = new Cielo(world, book, o.radio ?? new ModelRadio(o.seed), { seed: o.seed, now: o.now });
     await cielo.start();
-    return new App(world, book, cielo, cielo, o);
+    const app = new App(world, book, cielo, cielo, o);
+    app.bandada.shells = cielo.shells;
+    return app;
   }
   /** Advances the simulated clock. With real Centinelas, time is the clock of the machine. */
   async advance(ms: number, each?: () => void): Promise<void> {

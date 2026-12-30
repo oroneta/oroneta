@@ -21,7 +21,7 @@
 static bool same_state(const trino_state_t *a, const trino_state_t *b)
 {
     return F(has_position) && F(has_altitude) && F(has_speed) && F(has_direction) && F(has_battery) && F(has_mode) && F(has_order) && F(lat_e7) && F(lon_e7) &&
-           F(alt_cm) && F(speed_cms) && F(dir_ddeg) && F(battery) && F(mode) && F(short_id) && F(last_order) && F(has_no_fly) && F(no_fly) && F(has_eyes) && F(eyes) && F(has_charge) && F(charge) && F(charge_pct) && F(has_time) && F(time) && F(pilot);
+           F(alt_cm) && F(speed_cms) && F(dir_ddeg) && F(battery) && F(mode) && F(short_id) && F(last_order) && F(has_no_fly) && F(no_fly) && F(has_eyes) && F(eyes) && F(has_charge) && F(charge) && F(charge_pct) && F(has_time) && F(time) && F(pilot) && F(has_off) && F(off_mm);
 }
 static bool same_order(const trino_order_t *a, const trino_order_t *b)
 {

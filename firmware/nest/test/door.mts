@@ -27,10 +27,20 @@ try {
   const d = g.app.world.drones.find((x) => x.nest === "NI-06" && x.bay === 1)!, [lat, lon] = g.app.world.frame.toLatLon({ x: -300, y: 300 });
   radio.send(JSON.stringify({ t: "rx", type: TYPE.state, hex: toHex(encodeState({ shortId: d.shortId, mode: "return", battery: 40, lat, lon, alt: 40, speed: 8, direction: 0 })), hops: 1, snr: 9, layer: "bandada", ms: 20, at: Date.now(), auth: true }));
   await wait(() => said.includes("!light") && said.includes("!taken"), "its drone flies home: the server says it, and the landing light goes on");
+  /* The same Nest on a post: nobody comes down before its shell is open. It closes over a drone that stands well, and opens before one leaves */
+  const shell = () => g.app.bandada.nests().find((n: { id: string }) => n.id === "NI-06")!.shells![1];
+  assert.equal(shell(), null);
+  deck.stdin.write("!shell\n!middle\n");
+  await wait(() => shell() === "opening", "it has a shell, and it opens because a drone comes");
+  await wait(() => shell() === "open", "the server sees it open");
   deck.stdin.write("!land\n");
   await wait(() => place().charging && (place().amps ?? 0) > 7, "it sees it charge, with drone and amperes");
   assert.equal(place().shortId, 7);
   assert.equal(place().why, undefined);
+  const slow = async (what: () => boolean, name: string) => { for (let i = 0; i < 12 && !what(); i++) await new Promise((r) => setTimeout(r, 1000)); assert.ok(what(), name); console.log(`ok   ${name}`); };
+  await slow(() => shell() === "closed", "nobody else is on the way: it closes, and goes on charging");
+  g.app.bandada.shells!.leave("NI-06", 1, d.shortId, g.app.now);
+  await wait(() => shell() === "open", "the drone has to leave: open");
   ws.send("rubbish");
   deck.stdin.write('{"t":"charge","amps":99}\n');
   await wait(() => said.includes("!dropped"), "an order that does not exist is dropped");

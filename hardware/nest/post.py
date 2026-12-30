@@ -15,7 +15,7 @@ A.buy("drive", "Worm gear motor 12 V, 5 rpm, 40 Nm at the shaft, holds without p
 A.buy("hinge", "Stainless hinge pin of 12 mm with two bushes and a bracket", 4, 180, 14, "generic", "estimate")
 A.buy("switch", "Sealed limit switch, two for each half: fully open, fully closed", 4, 25, 9, "generic", "estimate")
 A.buy("beam", "Infrared light barrier along each long side, 90 mm over the deck: blades in the way of the shell", 2, 40, 18, "generic", "estimate")
-A.buy("shellboard", "Shell board: two motor bridges with current limit, switches, light barriers, supply of the beacon through both open switches", 1, 80, 60, "own design", "target, board not designed", "", "made by us")
+A.buy("shellboard", "Shell board: two motor bridges with current limit, switches, light barriers, supply of the beacon through both open switches", 1, 80, 60, "hardware/boards/nest-shell (own design)", "parts 15 USD at LCSC in December 2026, board and assembly estimated; drawn, never built", "", "made by us")
 A.buy("battery", "LiFePO4 battery 12.8 V 6 Ah with its charger: shell, beacon and radio in a power cut", 1, 850, 58, "generic", "estimate")
 A.buy("lamp", "Lamp ring 12 V 10 W warm white, IP67, as in the Centinela", 1, 250, 35, "generic", "estimate")
 A.buy("seal", "EPDM lip seal for the edge and the joint of the halves, 3.5 m", 1, 300, 18, "generic", "estimate")

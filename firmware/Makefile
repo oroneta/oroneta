@@ -2,6 +2,7 @@
 # make        the programs for this computer (build/)
 # make test   every test, with the address and undefined behaviour sanitizers
 # make nest-server  the pretend Nest against the real server. Needs node
+# make shell-board  the program of the shell board, for its STM32
 # make homes  writes spec/home-vectors.json again, with the code of the server. Needs node
 # make chain  the whole chain with the real server. Needs node
 # make sitl   against the real ArduCopter, simulated: make sitl SITL=/path/to/arducopter. It downloads nothing
@@ -47,12 +48,20 @@ $(B)/deck.o: nest/test/board.c nest/test/board.h nest/core/xy6020.h charge/charg
 $(B)/test_nest: nest/test/test_nest.c $(B)/deck.o $(NEST) $(wildcard nest/core/*.h) charge/charge.c charge/charge.h $(TRINO) $(HEAD)
 	$(CC) $(WARN) $(SAN) -o $@ $< $(B)/deck.o $(NEST) charge/charge.c $(TRINO) -lm
 
+$(B)/test_post: nest/test/test_post.c nest/core/post.c nest/core/line.c nest/core/shell.c $(wildcard nest/core/*.h) test.h | $(B)
+	$(CC) $(WARN) $(SAN) -o $@ $< nest/core/post.c nest/core/line.c nest/core/shell.c -lm
+# The program of hardware/boards/nest-shell, STM32G031K8. Compiled, never run
+STM := halt/port/stm32g031
+shell-board: | $(B)
+	$(ARM)-gcc -std=gnu99 -mcpu=cortex-m0plus -mthumb -Os -Wall -Wextra -Wshadow -ffreestanding -fno-tree-loop-distribute-patterns -ffunction-sections -Wl,--gc-sections -nostartfiles -nostdlib -T $(STM)/flash.ld -o $(B)/shell.elf nest/port/stm32g031/main.c nest/core/post.c nest/core/line.c nest/core/shell.c $(STM)/start.c -lgcc
+	$(ARM)-objcopy -O binary $(B)/shell.elf $(B)/shell.bin && $(ARM)-size $(B)/shell.elf
+
 # Every part alone, several at once. JOBS=1 if you want to read them in order
 JOBS ?= 6
 WAYS  := $(addprefix way-,1 2 3 4 5 6 7 8 9 10 11 12)
 DECKS := $(addprefix nest-,land why shell break rain long)
 test:
-	@$(MAKE) --no-print-directory -j$(JOBS) $(WAYS) $(DECKS) t-mav t-trino t-ave t-pulses t-centinela t-port
+	@$(MAKE) --no-print-directory -j$(JOBS) $(WAYS) $(DECKS) t-mav t-trino t-ave t-pulses t-post t-centinela t-port
 	@echo "all good"
 $(WAYS): way-%: $(B)/test_way
 	$(B)/test_way $*
@@ -60,7 +69,7 @@ $(DECKS): nest-%: $(B)/test_nest
 	$(B)/test_nest $*
 t-mav:
 	python3 ave/test/mav_check.py
-t-trino t-ave t-pulses: t-%: $(B)/test_%
+t-trino t-ave t-pulses t-post: t-%: $(B)/test_%
 	$<
 t-centinela:
 	python3 centinela/test_centinela.py
@@ -91,4 +100,4 @@ size: | $(B)
 
 clean:
 	rm -rf $(B)
-.PHONY: all test $(WAYS) $(DECKS) t-mav t-trino t-ave t-pulses t-centinela t-port nest-server homes chain sitl sitl-dry size clean
+.PHONY: all test $(WAYS) $(DECKS) t-mav t-trino t-ave t-pulses t-post t-centinela t-port shell-board nest-server homes chain sitl sitl-dry size clean

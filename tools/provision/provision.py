@@ -318,7 +318,7 @@ def nest_conf(folder, site, unit, units):
     if len(fit) > 64:
         raise Stop("a nest takes 64 drones at most")
     token = json.loads((folder / "nests.json").read_text())[unit["name"]]
-    return "\n".join(["# Secret: it has the token of this landing place", f"name = {unit['name']}", f"size = {unit['model'][-1]}", f"level = {NEST_LEVEL}", f"server = {door['url']}", f"token = {token}",
+    return "\n".join(["# Secret: it has the token of this landing place", f"name = {unit['name']}", f"size = {unit['model'][-1]}", *(["shell = yes"] if unit["model"][-1] == "S" else []), f"level = {NEST_LEVEL}", f"server = {door['url']}", f"token = {token}",
                       *(f"ca = {l}" for l in door["ca"].splitlines() if l.strip()), *(f"drone = {ids[u['name']]}, {u['model']}, {u['address']}" for u in fit)]) + "\n"
 
 

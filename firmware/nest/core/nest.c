@@ -681,6 +681,7 @@ static void shell(nest_t *n)
     const bool nobody = (n->state == NEST_EMPTY || n->gone) && !n->expect && !n->coming && n->radio_ok && n->in.supply_mv > MAINS_MV;
     n->out.shell_open = alone || n->leave || !(n->rests || nobody);
     n->out.shell_still = n->windy;
+    n->out.mains = n->in.supply_mv > MAINS_MV;
 }
 
 static void outside(nest_t *n)

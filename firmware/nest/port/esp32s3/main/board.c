@@ -15,18 +15,19 @@
 #include <string.h>
 
 enum { SCK = 12, MOSI = 11, MISO = 13, LATCH = 21, BEAT = 8, CHAIN = 7, GOOD = 6, FEED_A = 15, FEED_B = 47, MID = 48, FED = 44, GREEN = 41, AMBER = 42,
-       RADIO_TX = 17, RADIO_RX = 18, RADIO_RST = 16, CHARGER_TX = 4, CHARGER_RX = 5 };
+       RADIO_TX = 17, RADIO_RX = 18, RADIO_RST = 16, CHARGER_TX = 4, CHARGER_RX = 5, SHELL = 43 };
 static const int CS[3] = { 10, 9, 14 };
 #define RADIO   UART_NUM_1
 #define CHARGER UART_NUM_2
+#define SHELL_LINE UART_NUM_0          /* the console is the USB */
 
 static spi_device_handle_t strips;
 static adc_oneshot_unit_handle_t adc;
 static adc_cali_handle_t cali;
 
-static void open_uart(uart_port_t u, int tx, int rx)
+static void open_uart(uart_port_t u, int tx, int rx, int baud)
 {
-    const uart_config_t c = { .baud_rate = 115200, .data_bits = UART_DATA_8_BITS, .parity = UART_PARITY_DISABLE, .stop_bits = UART_STOP_BITS_1, .flow_ctrl = UART_HW_FLOWCTRL_DISABLE, .source_clk = UART_SCLK_DEFAULT };
+    const uart_config_t c = { .baud_rate = baud, .data_bits = UART_DATA_8_BITS, .parity = UART_PARITY_DISABLE, .stop_bits = UART_STOP_BITS_1, .flow_ctrl = UART_HW_FLOWCTRL_DISABLE, .source_clk = UART_SCLK_DEFAULT };
     ESP_ERROR_CHECK(uart_driver_install(u, 4096, 1024, 0, NULL, 0));
     ESP_ERROR_CHECK(uart_param_config(u, &c));
     ESP_ERROR_CHECK(uart_set_pin(u, tx, rx, UART_PIN_NO_CHANGE, UART_PIN_NO_CHANGE));
@@ -53,8 +54,15 @@ void board_open(void)
     ESP_ERROR_CHECK(adc_oneshot_config_channel(adc, ADC_CHANNEL_0, &chan));
     ESP_ERROR_CHECK(adc_oneshot_config_channel(adc, ADC_CHANNEL_1, &chan));
     if (adc_cali_create_scheme_curve_fitting(&curve, &cali) != ESP_OK) cali = NULL;     /* then the 36 V read 0, and that is a fault */
-    open_uart(RADIO, RADIO_TX, RADIO_RX);
-    open_uart(CHARGER, CHARGER_TX, CHARGER_RX);
+    open_uart(RADIO, RADIO_TX, RADIO_RX, 115200);
+    open_uart(CHARGER, CHARGER_TX, CHARGER_RX, 115200);
+    /* One wire for both ways: the pin only pulls down, and the receiver hears the same pin */
+    open_uart(SHELL_LINE, UART_PIN_NO_CHANGE, UART_PIN_NO_CHANGE, 9600);
+    gpio_reset_pin(SHELL);
+    gpio_set_level(SHELL, 1);
+    gpio_set_direction(SHELL, GPIO_MODE_INPUT_OUTPUT_OD);
+    esp_rom_gpio_connect_out_signal(SHELL, U0TXD_OUT_IDX, false, false);
+    esp_rom_gpio_connect_in_signal(SHELL, U0RXD_IN_IDX, false);
     gpio_reset_pin(RADIO_RST);          /* it only pulls down: the radio has its own resistor */
     gpio_set_level(RADIO_RST, 0);
     gpio_set_direction(RADIO_RST, GPIO_MODE_OUTPUT_OD);
@@ -127,3 +135,5 @@ int  board_radio_read(uint8_t *b, size_t cap) { return uart_read_bytes(RADIO, b,
 void board_radio_write(const uint8_t *b, size_t n) { uart_write_bytes(RADIO, b, n); }
 int  board_charger_read(uint8_t *b, size_t cap) { return uart_read_bytes(CHARGER, b, cap, 0); }
 void board_charger_write(const uint8_t *b, size_t n) { uart_write_bytes(CHARGER, b, n); }
+int  board_shell_read(uint8_t *b, size_t cap) { return uart_read_bytes(SHELL_LINE, b, cap, 0); }
+void board_shell_write(const uint8_t *b, size_t n) { uart_write_bytes(SHELL_LINE, b, n); }

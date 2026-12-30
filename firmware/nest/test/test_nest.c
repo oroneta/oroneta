@@ -232,9 +232,10 @@ static void configuration(void)
     EQ(c.drone[2].model, NEST_MINI);
     EQ(c.drone[4].address[5], 9);
     EQ(nest_conf(&c, "name = A\nsize = S\ndrone = 7, QN060, 02:00:00:00:00:07\nlevel = 80\n"), 0);        /* without a server it also charges */
-    EQ(c.level, 80);
+    EQ(c.level, 80); EQ(c.shell, false);
+    EQ(nest_conf(&c, "name = A\nsize = S\nshell = yes\ndrone = 7, QN060, 02:00:00:00:00:07\n"), 0); EQ(c.shell, true);
     static const struct { const char *t; int r; } BAD[] = {
-        { "", -1 }, { "name = A\nsize = S\n", -1 }, { "size = XS\n", 1 }, { "level = 40\n", 1 }, { "level = 101\n", 1 }, { "server = ws://a\n", 1 }, { "token = short\n", 1 },
+        { "", -1 }, { "name = A\nsize = S\n", -1 }, { "size = XS\n", 1 }, { "shell = maybe\n", 1 }, { "level = 40\n", 1 }, { "level = 101\n", 1 }, { "server = ws://a\n", 1 }, { "token = short\n", 1 },
         { "drone = 0, QN060, 02:00:00:00:00:07\n", 1 }, { "drone = 7, QN210, 02:00:00:00:00:07\n", 1 }, { "drone = 7, QN060, 02:00:00:00:07\n", 1 }, { "drone = 7, QN060\n", 1 },
         { "drone = 7, QN060, 02:00:00:00:00:07, 3\n", 1 }, { "\n# x\ndrone = 7, QN060, 02:00:00:00:00:07\ndrone = 7, QN035, 02:00:00:00:00:08\n", 4 },
         { "drone = 7, QN060, 02:00:00:00:00:07\ndrone = 8, QN035, 02:00:00:00:00:07\n", 2 }, { "volts = 25\n", 1 }, { "name\n", 1 }, { "name = A\nname = B\n", 2 },

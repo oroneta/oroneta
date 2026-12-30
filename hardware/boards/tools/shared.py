@@ -28,6 +28,10 @@ PARTS.update({      # the Nest controller
     "HX1188": ("https://www.lcsc.com/datasheet/C9363.pdf", [(1, "TD+", "passive"), (2, "TCT", "passive"), (3, "TD-", "passive"), (4, "NC", "no_connect"), (5, "NC", "no_connect"), (6, "RD+", "passive"), (7, "RCT", "passive"), (8, "RD-", "passive")],
                [(16, "TX+", "passive"), (15, "CMT", "passive"), (14, "TX-", "passive"), (13, "NC", "no_connect"), (12, "NC", "no_connect"), (11, "RX+", "passive"), (10, "CMT", "passive"), (9, "RX-", "passive")]),
     "GDT3": ("https://www.lcsc.com/datasheet/C18342.pdf", [(1, "A", "passive"), (3, "B", "passive")], [(2, "E", "passive")])})
+PARTS.update({      # the shell board of the Nest
+    "DRV8873H": ("https://www.ti.com/lit/ds/symlink/drv8873.pdf", [(7, "IN1", "input"), (8, "IN2", "input"), (11, "nSLEEP", "input"), (9, "DISABLE", "input"), (3, "MODE", "input"), (4, "SR", "passive"), (5, "nITRIP", "passive"), (6, "nOL", "input"), (2, "nFAULT", "open_collector"), (10, "IPROPI1", "passive"), (12, "IPROPI2", "passive"), (1, "DVDD", "passive")],
+                [(13, "VM", "power_in"), (20, "VM", "power_in"), (21, "VCP", "passive"), (22, "CPH", "passive"), (23, "CPL", "passive"), (19, "OUT1", "passive"), (18, "OUT1", "passive"), (15, "OUT2", "passive"), (14, "OUT2", "passive"), (17, "SRC", "passive"), (16, "SRC", "passive"), G(24), (25, "PAD", "passive")]),
+    "PMOS_SO8": ("https://www.aosmd.com/pdfs/datasheet/AO4407A.pdf", [(4, "G", "input"), (1, "S", "passive"), (2, "S", "passive"), (3, "S", "passive")], [(5, "D", "passive"), (6, "D", "passive"), (7, "D", "passive"), (8, "D", "passive")])})
 o = ['(kicad_symbol_lib (version 20231120) (generator "oroneta") (generator_version "8.0")']
 E = "(effects (font (size 1.27 1.27))%s)"
 for name, (ds, left, right) in PARTS.items():

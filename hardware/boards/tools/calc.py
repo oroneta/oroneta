@@ -106,3 +106,11 @@ for n, i, strips in (("Nest S", 7.5, 1.45), ("Nest M", 10., 2.0)):
     pin = i * 25.2 / .9; a = pin / 36; logic, p12 = 1.0, 14.; f, r_ = a * a * 1.4e-3 * 1.5, a * a * 3e-3; dc = p12 * (1 / .87 - 1); all_ = 2 * f + r_ + dc + logic
     print("  %s: the charger takes %.0f W, %.1f A at 36 V, and loses %.0f W in itself; supply %.0f W" % (n, pin, a, pin * .1, pin + p12 / .87))
     print("    here: %.2f W in each transistor, %.2f W in R1, %.1f W in U8, %.1f W in the logic: %.1f W; with the strip board %.1f W, air in the box %.0f K over the air outside, so %.0f C at 60 C (0.08 m2, 8 W/m2K)" % (f, r_, dc, logic, all_, all_ + strips, (all_ + strips) / .64, 60 + (all_ + strips) / .64))
+print("== nest-shell")
+for i in (1.1, 2.5, 5.0): print("  one motor at %.1f A: %.2f W in its driver, at most" % (i, i * i * 2 * .155))
+print("  the driver limits at 5.5 to 7.5 A by itself; the program stops at 2.5 A, that reads %.2f V; 6.5 A read %.2f V" % (2.5 / 1100 * 470, 6.5 / 1100 * 470))
+lim = lambda v: v / 1.5; print("  charger: %.1f to %.1f V, %.2f to %.2f A; %.1f W from the 12 V; the transistor takes %.1f W with a battery at 10.5 V, %.1f W at 13 V" % (.588 * (1 + 22 * .98), .612 * (1 + 22 * 1.02), lim(.55), lim(.7), 13.8 * .43 / .88, 3.3 * .43, .8 * .43))
+for v in (13.3, 12.5): print("  battery at %.1f V: the 12 V have %.1f V through the four diodes, and %.1f V with Q3 on, at 1 A" % (v, v - 4 * .85, v - .45 - .02))
+load = 1.0 / .85 + .2 + .33 * 12 * .9; print("  in a power cut: %.1f W with the landing lights on, %.1f h with 80 %% of 6 Ah" % (load, 12.8 * 6 * .8 / load))
+pin = lambda v: 3.3 * 15 / 115 * v / 3.3; print("  divider of 100k and 15k: 14.6 V read %.2f V; the most it can read is %.1f V" % (pin(14.6), 3.3 * 115 / 15))
+p12 = 14 + 13.8 * .43 / .88; print("  the converter of the controller then gives %.0f of its 40 W, and the box is %.1f K warmer while the battery fills" % (p12, (13.8 * .43 / .88 * (1 / .87 - 1)) / .64))

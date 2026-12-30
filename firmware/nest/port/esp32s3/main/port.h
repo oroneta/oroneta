@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: MIT */
 #ifndef NEST_PORT_H
 #define NEST_PORT_H
+#include "../../../core/line.h"
 #include "../../../core/nest.h"
 
 /* board.c: the pins of spec/NEST.md */
@@ -13,6 +14,8 @@ int  board_radio_read(uint8_t *b, size_t cap);
 void board_radio_write(const uint8_t *b, size_t n);
 int  board_charger_read(uint8_t *b, size_t cap);
 void board_charger_write(const uint8_t *b, size_t n);
+int  board_shell_read(uint8_t *b, size_t cap);        /* the one wire to the shell board: what it says, and what we say */
+void board_shell_write(const uint8_t *b, size_t n);
 
 /* net.c: cable and server, in the other core. It only passes text */
 typedef struct { char text[256]; } net_line_t;

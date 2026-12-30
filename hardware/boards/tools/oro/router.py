@@ -6,7 +6,7 @@ HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 def route(B, X0, Y0, grid=.05):
     b, d, F, K = B.b, B.d, pcbnew.F_Cu, pcbnew.B_Cu; mm = pcbnew.FromMM; layers = (F, K, pcbnew.In2_Cu) if getattr(d, "INNER", 0) else (F, K); exe = B.work + "/route"
-    subprocess.check_call(["cc", "-O2", "-o", exe, HERE + "/route.c", "-lm"])
+    subprocess.check_call(["cc", "-O3", "-o", exe, HERE + "/route.c", "-lm"])
     rails = tuple(getattr(d, "RAILS", ("GND",))); pours = {}; wide = getattr(d, "WIDE", ()); clear = getattr(d, "CLEAR", .13); names = sorted({p.GetNetname() for p in b.GetPads() if p.GetNetname() and not p.GetNetname().startswith("unconnected")}); num = {n: i + 1 for i, n in enumerate(names)}
     for net, ls, pts in getattr(d, "POURS", ()): pours.setdefault(net, []).append((ls, pts))
     on = lambda t, l: t.Type() == pcbnew.PCB_VIA_T or t.IsOnLayer(l); out = []; groups = {}

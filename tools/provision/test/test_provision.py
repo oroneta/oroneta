@@ -279,7 +279,7 @@ class Provision(unittest.TestCase):
         self.assertEqual(sorted(tokens), ["NI-05", "NI-06/2"])
         self.assertTrue(len(set(tokens.values())) == 2 and all(len(t) >= 24 for t in tokens.values()))
         text = (f / "conf/NI-06-2.conf").read_text()
-        self.assertTrue(all(l in text.splitlines() for l in ("name = NI-06/2", "size = S", f"token = {tokens['NI-06/2']}", "server = wss://centinela.example:8443", "drone = 8, QN060, 02:00:00:00:00:08", "drone = 3, QN035, 02:00:00:00:00:06")), text)
+        self.assertTrue(all(l in text.splitlines() for l in ("name = NI-06/2", "size = S", "shell = yes", f"token = {tokens['NI-06/2']}", "server = wss://centinela.example:8443", "drone = 8, QN060, 02:00:00:00:00:08", "drone = 3, QN035, 02:00:00:00:00:06")), text)
         self.assertNotIn("QN100", text)
         self.assertIn("drone = 13, QN100, 02:00:00:00:00:09\n", (f / "conf/NI-05.conf").read_text())
         for p in (f / "nests.json", f / "server.json", f / "conf/NI-06-2.conf"):

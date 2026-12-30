@@ -28,6 +28,7 @@ static const char *TAG = "nest";
 static nest_t nest;
 static nest_cfg_t cfg;
 static xy6020_t charger;
+static line_t shell_line;
 static char text[TEXT_MAX + 1], ca[TEXT_MAX + 64], line[200];
 static size_t text_n, line_n;
 static bool writing, too_long;
@@ -63,7 +64,9 @@ static void safety(void *a)
         in.charger_ok = xy6020_ok(&charger, in.now);
         in.charger_ma = charger.ma;
         in.online = net_online();
-        in.shell = SHELL_NONE;          /* until there is a shell board, with its line */
+        if ((n = board_shell_read(b, sizeof b)) > 0) line_rx(&shell_line, b, (size_t)n, in.now);
+        if ((n = (int)line_step(&shell_line, (uint8_t)((out.shell_open ? LINE_OPEN : 0) | (out.shell_still ? LINE_STILL : 0) | (out.mains ? LINE_MAINS : 0)), in.now, b)) > 0) board_shell_write(b, (size_t)n);
+        in.shell = line_state(&shell_line, cfg.shell, in.now);
         nest_step(&nest, &in, &out);
         charger.set_mv = out.mv;
         charger.set_ma = out.ma;
@@ -152,6 +155,7 @@ void app_main(void)
     ESP_ERROR_CHECK(usb_serial_jtag_driver_install(&usb));
     if (load() && nest_conf(&cfg, text) == 0 && nest_init(&nest, &cfg, &OPS, NULL, now_ms())) {
         xy6020_init(&charger, cfg.big ? 15000 : 8500, now_ms());
+        line_init(&shell_line, now_ms());
         net_start(&cfg, certificate());
         xTaskCreatePinnedToCore(safety, "safety", 8192, NULL, configMAX_PRIORITIES - 2, NULL, 1);
     } else ESP_LOGE(TAG, "no good configuration: everything stays off until there is one");

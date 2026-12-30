@@ -33,6 +33,7 @@ The Nest S outdoors stands on a post, like a street lamp, 4.6 m over the ground.
 * **Two halves of glass fibre, 3 mm, white.** Radio and GNSS go through it. Each one turns 178 degrees on its long side and hangs beside the deck.
 * **One worm gear motor for each half.** It holds its place without power. Weight and wind of 15 m/s need 8.6 Nm, and the motor gives 40.
 * **It opens in 6 seconds.** It moves in wind up to 20 m/s.
+* **Its own board**: the [shell board](../../boards/nest-shell/README.md) moves the motors, reads the switches and looks after the battery. Its program is [tested](../../../firmware/nest/core/shell.c) on a pretend shell, with the rules of [spec/NEST.md](../../../spec/NEST.md#the-shell-on-a-post).
 * **Its own battery**: about 10 hours of shell, landing lights and radio in a power cut.
 
 ## Rules of the shell
@@ -90,8 +91,8 @@ With the shell closed the drone is in the shade, and the fan of the Nest brings 
 
 ## Still to draw
 
-* The shell board, and its line to the [controller](../../boards/nest-controller/README.md). Its program is [written and tested](../../../firmware/nest/core/shell.c) on a pretend shell, with the rules of [spec/NEST.md](../../../spec/NEST.md#the-shell-on-a-post).
 * The same head for the Nest M, larger. Until then the Plus uses the low Nest M.
 * The bracket of the hinges, with the maker of the shell.
+* The feed of the lamp ring, 10 W. It is not on the shell board: the lamp goes out in a power cut, and the battery is for the shell.
 
 The full list of parts is in [BOM.csv](BOM.csv).

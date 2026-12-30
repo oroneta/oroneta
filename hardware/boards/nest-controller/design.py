@@ -17,7 +17,7 @@ SMB, SMA, C12, SO4 = "Diode_SMD:D_SMB", "Diode_SMD:D_SMA", "Capacitor_SMD:C_1206
 
 def tvs(ref, x, y, net, low, part, code): comp(ref, "Device:D_Zener", part, x, y, {"1": net, "2": low}, rot=270, fp=SMB, mpn=part, lcsc=code, origin=CN)
 def sk(ref, x, y, a, k, part="SS310", code="C15874"): comp(ref, "Device:D_Schottky", part, x, y, {"1": k, "2": a}, rot=270, fp=SMA, mpn=part, lcsc=code, origin=CN)
-def xh(ref, n, x, y, nets, value): comp(ref, "Connector_Generic:Conn_01x%02d" % n, value, x, y, {str(i + 1): q for i, q in enumerate(nets)}, fp="Connector_JST:JST_XH_B%dB-XH-A_1x%02d_P2.50mm_Vertical" % (n, n), mpn="XH-%dA" % n, lcsc={3: "C2908601", 6: "C2908604"}[n], origin=CN)
+def xh(ref, n, x, y, nets, value): comp(ref, "Connector_Generic:Conn_01x%02d" % n, value, x, y, {str(i + 1): q for i, q in enumerate(nets)}, fp="Connector_JST:JST_XH_B%dB-XH-A_1x%02d_P2.50mm_Vertical" % (n, n), mpn="XH-%dA" % n, lcsc={3: "C2908601", 4: "C37815", 6: "C2908604"}[n], origin=CN)
 def opto(ref, x, y, a, k, e, co): comp(ref, "Isolator:LTV-357T", "EL357N(C)", x, y, {"1": a, "2": k, "3": e, "4": co}, fp=SO4, mpn="EL357N(C)(TA)-G", lcsc="C42379244", origin=TW, ds="https://www.everlighteurope.com/custom/files/datasheets/DPC-0000014.pdf")
 def big22(ref, x, y, a, b="GND"): cap(ref, "22u 25V", x, y, a, b, fp=C12, mpn="CL31A226KAHNNNE", lcsc="C12891", origin=KR)
 def led(ref, x, y, a, k, val="GREEN", mpn="KT-0603G", code="C12624"): comp(ref, "Device:LED", val, x, y, {"2": a, "1": k}, rot=90, fp="LED_SMD:LED_0603_1608Metric", mpn=mpn, lcsc=code, origin=CN)
@@ -61,7 +61,7 @@ def schematic():
     comp("U10", "Regulator_Linear:TLV1117-33", "TLV1117LV33", 460, 82, {"1": "GND", "3": "VL", "2": "+3V3"}, fp="Package_TO_SOT_SMD:SOT-223-3_TabPin2", mpn="TLV1117LV33DCYR", lcsc="C15578", origin=US); c("C19", "10u", 484, 84, "+3V3"); c("C20", "10u", 497, 84, "+3V3"); r("R17", "1.5k", 510, 82, "+3V3", "PWL"); led("D9", 523, 84, "PWL", "GND")
     text("The computer. Its antenna plug stays empty: the only radio is the module on J7", 20, 176)
     comp("U11", "RF_Module:ESP32-S3-WROOM-1", "ESP32-S3-WROOM-1U-N8", 75, 225, {"1": "GND", "40": "GND", "41": "GND", "2": "+3V3", "3": "EN", "4": "CHG_TX", "5": "CHG_RX", "6": "GOOD", "7": "CHAIN", "8": "SW_A", "9": "RADIO_RST", "10": "RADIO_TX", "11": "RADIO_RX", "12": "BEAT",
-         "13": "USB_DM", "14": "USB_DP", "15": None, "16": None, "17": "CS2", "18": "CS1", "19": "MOSI_", "20": "SCK_", "21": "MISO", "22": "CS3", "23": "LATCH", "24": "SW_B", "25": "MID_N", "26": None, "27": "BOOT", "28": "NSCK", "29": "NMOSI", "30": "NMISO", "31": "NCS", "32": "NINT", "33": "NRST", "34": "LGREEN", "35": "LAMBER", "36": "OUT_N", "37": None, "38": "VSUP_M", "39": "TEMP"},
+         "13": "USB_DM", "14": "USB_DP", "15": None, "16": None, "17": "CS2", "18": "CS1", "19": "MOSI_", "20": "SCK_", "21": "MISO", "22": "CS3", "23": "LATCH", "24": "SW_B", "25": "MID_N", "26": None, "27": "BOOT", "28": "NSCK", "29": "NMOSI", "30": "NMISO", "31": "NCS", "32": "NINT", "33": "NRST", "34": "LGREEN", "35": "LAMBER", "36": "OUT_N", "37": "SHELL_", "38": "VSUP_M", "39": "TEMP"},
          fp="RF_Module:ESP32-S3-WROOM-1U", mpn="ESP32-S3-WROOM-1U-N8", lcsc="C2980297", origin=CN)
     row(r, 130, 190, [("R18", "10k", "+3V3", "EN"), ("R19", "10k", "+3V3", "BOOT"), ("R20", "10k", "SW_A", "GND"), ("R21", "10k", "SW_B", "GND"), ("R22", "10k", "LGREEN", "GND"), ("R23", "10k", "LAMBER", "GND"), ("R24", "10k", "+3V3", "MID_N"), ("R25", "10k", "+3V3", "OUT_N"), ("R26", "10k", "NRST", "GND"), ("R27", "10k", "+3V3", "NINT"), ("R28", "10k", "+3V3", "NCS"), ("R29", "10k", "BEAT", "GND")])
     row(c, 130, 208, [("C21", "1u", "EN"), ("C22", "10u", "+3V3"), ("C23", "100n", "+3V3"), ("C24", "100n", "TEMP"), ("C25", "100n", "VSUP_M")])
@@ -81,6 +81,9 @@ def schematic():
     comp("F2", "Device:Polyfuse", "2A", 140, 300, {"1": "+12V", "2": "LV"}, fp="Fuse:Fuse_1812_4532Metric", mpn="BSMD1812-200-16V", lcsc="C883156", origin=CN)
     for q, x, n_, a, b_ in (("Q3", 165, "GREEN", "R40", 0), ("Q4", 200, "AMBER", "R41", 0)): r(a, "100", x - 14, 312, "L" + n_, "G_" + n_); comp(q, "Transistor_FET:AO3400A", "AO3400A", x, 305, {"1": "G_" + n_, "2": "GND", "3": n_ + "_K"}, fp=S, mpn="AO3400A", lcsc="C20917", origin=US)
     comp("J6", "Connector_Generic:Conn_01x04", "LIGHTS", 230, 305, {"1": "LV", "2": "GREEN_K", "3": "LV", "4": "AMBER_K"}, fp="Connector_JST:JST_PH_B4B-PH-K_1x04_P2.00mm_Vertical", mpn="B4B-PH-K-S(LF)(SN)", lcsc="C131334", origin=JP)
+    text("To the shell board, on a Nest on a post: 12 V both ways, and one wire that both ends pull down", 130, 326)
+    xh("J10", 4, 230, 340, ["+12V", "GND", "GND", "LINE"], "SHELL"); r("R59", "1k", 165, 338, "SHELL_", "LINE"); r("R60", "10k", 180, 338, "+3V3", "SHELL_")
+    comp("D14", "Device:D_Zener", "PESD3V3", 200, 340, {"1": "LINE", "2": "GND"}, rot=270, fp="Diode_SMD:D_SOD-323", mpn="PESD3V3L1BA,115", lcsc="C51450", origin="NL brand")
     text("Radio module: Pluma, or another with the same plug", 270, 282)
     comp("J7", "Connector_Generic_MountingPin:Conn_01x06_MountingPin", "RADIO", 290, 305, {"1": "+5V", "2": "GND", "3": "RADIO_RX", "4": "RTX", "5": "RADIO_RST", "6": None, "MP": "GND"}, fp="Connector_JST:JST_SH_SM06B-SRSS-TB_1x06-1MP_P1.00mm_Horizontal", mpn="SM06B-SRSS-TB(LF)(SN)", lcsc="C160405", origin=JP)
     r("R42", "1k", 312, 300, "RADIO_TX", "RTX"); c("C30", "10u", 325, 302, "+5V")
@@ -114,7 +117,7 @@ PLACE = {"J1": (16.6, 19.6, 90), "J2": (16.6, 70.4, 90), "D1": (23.0, 5.6, 90), 
          "R12": (37.6, 20.4, 0), "D3": (38.8, 23.4, 0), "R13": (40.8, 34.6, 90), "D4": (39.6, 30.8, 0), "R10": (51.6, 11.0, 0), "R11": (51.6, 17.0, 0),
          "U6": (33.6, 11.6, 0), "C5": (30.4, 10.0, 90), "C6": (37.4, 10.0, 90), "C7": (39.0, 10.0, 90), "R14": (30.4, 16.0, 0), "R15": (33.4, 16.0, 0), "R16": (36.4, 16.0, 0), "J3": (23.6, 85.3, 0),
          "F1": (29.3, 40.4, 270), "D5": (29.3, 47.4, 90), "C8": (32.9, 46.4, 90), "L1": (36.0, 38.4, 0), "C9": (34.0, 39.9, 90), "C10": (40.0, 47.2, 270), "U8": (46.0, 65.0, 270),
-         "C11": (67.0, 73.0, 0), "C12": (62.0, 63.6, 90), "D6": (66.4, 64.0, 90), "J4": (59.6, 85.2, 0), "F2": (74.6, 78.6, 0), "J6": (78.0, 85.2, 0), "Q3": (81.0, 79.6, 90), "Q4": (86.0, 79.6, 90), "R40": (81.0, 76.6, 0), "R41": (86.0, 76.6, 0), "R22": (81.0, 75.4, 0), "R23": (86.0, 75.4, 0),
+         "C11": (67.0, 73.0, 0), "C12": (62.0, 63.6, 90), "D6": (66.4, 64.0, 90), "J4": (59.6, 85.2, 0), "F2": (74.6, 78.6, 0), "J6": (84.8, 85.2, 0), "J10": (70.7, 85.2, 0), "D14": (78.4, 73.6, 0), "R59": (84.0, 73.0, 0), "R60": (84.0, 71.8, 0), "Q3": (81.0, 79.6, 90), "Q4": (86.0, 79.6, 90), "R40": (81.0, 76.6, 0), "R41": (86.0, 76.6, 0), "R22": (81.0, 75.4, 0), "R23": (86.0, 75.4, 0),
          "C14": (75.0, 66.0, 90), "U9": (79.0, 66.0, 0), "C15": (82.0, 64.0, 90), "L2": (85.6, 66.0, 0), "C16": (90.6, 66.0, 90), "C17": (93.4, 66.0, 90), "D7": (98.6, 64.0, 0), "D8": (98.6, 68.0, 0), "C18": (103.0, 66.0, 90), "U10": (108.6, 66.0, 0), "C19": (114.2, 64.0, 90), "C20": (114.2, 68.0, 90),
          "R17": (118.6, 80.0, 0), "D9": (122.0, 80.0, 0), "J8": (100.0, 86.4, 0), "U14": (100.0, 77.6, 0), "R43": (95.4, 79.6, 90), "R44": (104.6, 79.6, 90), "C31": (103.8, 76.6, 90), "J7": (114.0, 86.4, 0), "R42": (112.0, 80.6, 0), "C30": (108.6, 81.0, 90), "J5": (125.4, 49.0, 0), "R38": (120.0, 52.0, 0), "R39": (120.0, 54.6, 0),
          "U11": (82.0, 47.0, 0), "R18": (70.0, 39.6, 0), "C21": (70.0, 41.0, 0), "C22": (70.0, 37.4, 0), "C23": (70.0, 38.6, 0), "SW1": (64.0, 36.0, 0), "SW2": (64.0, 44.0, 0), "R19": (94.4, 56.0, 0), "R20": (68.6, 47.4, 0), "R21": (88.6, 59.4, 90), "R24": (90.0, 59.4, 90), "R25": (94.6, 43.0, 0), "R26": (94.6, 48.0, 0), "R27": (94.6, 49.2, 0), "R28": (94.6, 50.4, 0), "R29": (68.6, 52.4, 0),
@@ -140,7 +143,7 @@ if "pcbnew" in sys.modules:
     ALL = (F, I2, B)
     POURS = [("/VSUP", ALL, [(13.4, 7.0), (27.4, 7.0), (27.4, 25.8), (19.6, 25.8), (19.6, 16.0), (13.4, 16.0)]), ("/VSUP", (B,), [(24.0, 20.6), (30.3, 20.6), (30.3, 39.4), (28.2, 39.4), (28.2, 25.0), (24.0, 25.0)]), ("/VSUP", (F,), box(28.2, 35.8, 30.3, 39.4)), ("/SNS", (F,), box(19.6, 29.0, 27.4, 37.2)), ("/MID", (F, B), [(19.6, 38.0), (24.3, 38.0), (24.3, 40.4), (27.4, 40.4), (27.4, 45.7), (19.6, 45.7)]),
              ("/VCHG", ALL, [(19.6, 46.5), (24.3, 46.5), (24.3, 48.9), (27.4, 48.9), (27.4, 81.4), (13.4, 81.4), (13.4, 74.2), (19.6, 74.2)]), ("+12V", (F, B), [(54.6, 71.4), (65.4, 71.4), (65.4, 82.0), (60.8, 82.0), (60.8, 86.6), (57.8, 86.6), (57.8, 82.0), (54.6, 82.0)])]
-    STUBS = [("/MVCC", [(31.7, 11.6), (31.0, 11.0)], F, .3)]                  # the tab of U6 has a shape that the router does not know
+    STUBS = [("/MVCC", [(31.7, 11.6), (31.0, 11.0)], F, .3), ("/MVCC", [(31.7, 11.6), (31.0, 12.3)], F, .3)]                  # the tab of U6 has a shape that the router does not know
 FORCED = [("/EARTH", x, y) for x in (110.1, 116.7) for y in (9.0, 9.8, 18.8, 19.6)] + [("/VSUP", x, 36.5) for x in (28.7, 29.7)] + [("/VSUP", x, y) for x in (20.6, 21.9, 23.2, 24.5, 25.8) for y in (21.2, 22.4)] + [("/VCHG", x, y) for x in (20.4, 21.6, 22.8, 24.0, 25.2, 26.4) for y in (50.2, 51.4, 52.6)] + [("+12V", x, 79.4) for x in (56.0, 57.4, 58.8, 60.2)]
 NOSTITCH = [(0, 0, G1, H), (G1, 52.0, 55.0, 78.0), (54.0, 71.0, 66.0, 87.0), (E0, 0, W, EY + 3)]
 SWALLOW = [("F", 69.4, 5.2, 5.0)]
@@ -157,5 +160,5 @@ def ART(b):
     z = b.rule_area([F], pour=True); z.SetDoNotAllowVias(False); z.SetZoneName("metal case"); o = z.Outline(); o.NewOutline(); [o.Append(pcbnew.FromMM(100.0 + x), pcbnew.FromMM(60.0 + y)) for x, y in box(38.0, 52.6, 54.0, 77.4)]; b.b.Add(z)      # the case of U8 lies on the board
     t = lambda s, x, y, size=1.0, **k: b.text(s, x, y, size, **k)
     t("SUPPLY 36 V", 9.0, 26.4); t("+", 21.8, 12.4, 1.8)
-    t("CHARGER 36 V", 9.0, 63.6); t("CHARGER SERIAL", 30.0, 80.9); t("12 V TO STRIPS", 62.2, 80.9); t("LIGHTS", 81.4, 82.0); t("USB", 93.4, 85.0); t("RADIO", 114.0, 82.0); t("STRIPS", 126.6, 42.6); t("NETWORK", 126.0, 29.0, .8); t("EARTH", 130.0, 33.4, .8, a=90)
+    t("CHARGER 36 V", 9.0, 63.6); t("CHARGER SERIAL", 30.0, 80.9); t("12 V TO STRIPS", 62.2, 80.9); t("LIGHTS", 88.8, 82.2); t("SHELL", 74.4, 81.4); t("USB", 93.4, 85.0); t("RADIO", 114.0, 82.0); t("STRIPS", 126.6, 42.6); t("NETWORK", 126.0, 29.0, .8); t("EARTH", 130.0, 33.4, .8, a=90)
     t("RESET", 64.0, 32.0, .8); t("BOOT", 64.0, 40.2, .8); t("A", 60.8, 27.0); t("B", 60.8, 30.0)

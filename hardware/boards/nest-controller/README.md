@@ -52,6 +52,7 @@ There is no copper in the gaps between them. Only light, transformers, and two h
 | 12 V converter fails | No logic: both open |
 | The insulation of the converter breaks | Two paths for the minus: the strip board then reads less current than there is. The charger still limits. **Not found by itself**: step 4 below |
 | Lightning near the cable | Gas tubes to EARTH, transformer, and clamps at the chip. A direct hit destroys it |
+| Shell plug or cable loose | The shell opens by itself after 2 s, and the server hears `stuck`: no drone comes and none goes |
 | Radio plug or cable loose | No answer of the drone: no charge |
 
 ## Connections
@@ -64,6 +65,7 @@ There is no copper in the gaps between them. Only light, transformers, and two h
 | 12 V TO STRIPS, 3 pins | 12 V, GND, GND |
 | STRIPS, 2x7 | Flat cable, pin 1 to pin 1. Tie it down |
 | LIGHTS, 4 pins | 1 and 3 +12 V, 2 minus of green, 4 minus of amber. 2 A for both |
+| SHELL, 4 pins | Only on a post, to the [shell board](../nest-shell/README.md): 1 +12 V, 2 and 3 GND, 4 the wire. In a power cut the 12 V come in here from its battery |
 | RADIO, 6 pins | 1 5 V, 2 GND, 3 TX of the radio, 4 RX of the radio, 5 reset, 6 free |
 | NETWORK | 10/100, shielded cable. No power over it |
 | EARTH | M3 ring to the frame of the Nest, short and thick |
@@ -102,8 +104,9 @@ Bench supply with current limit, multimeter, oscilloscope. No battery.
 8. **24 V, then slowly up, on pin 6 of CHARGER SERIAL**, against pin 1: A opens at 25.9 to 29.2 V. **If it opens under 25.5 V, change R7 before you charge a Mini.**
 9. **Charger** joined, its output free, limit 1 A. Read its registers. Order 13 V and 0.3 A and measure with the multimeter. Then a load of 0.2 A: this shows if the scale of the current is right.
 10. **With the strip board**: its own first power-on, steps 1 to 11, now with this charger. Then 7.5 A for one hour in the closed box, in its place under the deck. No part over 100 C, U8 under 90 C, the charger under 80 C. For the M, then 10 A for 70 minutes, only if it stayed under 60 C.
-11. **Network** with 100 m of cable, for one day.
-12. Only now a drone, outside, half full, with 1 A.
+11. **Shell board**, if there is one: its own first power-on, steps 1 to 11. Then 36 V off with both joined: this board goes on, and MID and OUT say that the charger is dark.
+12. **Network** with 100 m of cable, for one day.
+13. Only now a drone, outside, half full, with 1 A.
 
 ## To order
 

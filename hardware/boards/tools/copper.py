@@ -10,7 +10,7 @@ if sys.argv[1] == "--read":                                          # runs insi
     xy = lambda c: [at(c.CPoint(i)) for i in range(c.PointCount())]
     for z in b.Zones():
         for k, l in enumerate(ids):
-            if z.GetNetname() in ("/PWR", "GND", "/VSUP", "/SNS", "/MID", "/VCHG", "/RGND") and not z.GetIsRuleArea() and z.IsOnLayer(l):
+            if z.GetNetname() in ("/PWR", "GND", "/VSUP", "/SNS", "/MID", "/VCHG", "/RGND", "/BT", "/BF", "/VB", "/M1A", "/M1B", "/M2A", "/M2B") and not z.GetIsRuleArea() and z.IsOnLayer(l):
                 f = z.GetFilledPolysList(l); out["poly"] += [(z.GetNetname(), k, xy(f.Outline(i)), [xy(f.Hole(i, j)) for j in range(f.HoleCount(i))]) for i in range(f.OutlineCount())]
     out["via"] = [(t.GetNetname(), *at(t.GetPosition()), t.GetDrill() / 1e6) for t in b.GetTracks() if t.Type() == pcbnew.PCB_VIA_T]
     for p in b.GetPads(): q = p.GetBoundingBox(); out["pad"].append((p.GetParentFootprint().GetReference(), p.GetNumber(), p.GetNetname(), *at(p.GetPosition()), q.GetWidth() / 1e6, q.GetHeight() / 1e6, p.GetDrillSize().x / 1e6, p.IsOnLayer(pcbnew.F_Cu)))
@@ -61,6 +61,9 @@ def solve(net, source, targets):
 if N == "nest-controller":
     way = [("supply to R1", "/VSUP", "J1", "R1"), ("R1 to Q1", "/SNS", "R1", "Q1"), ("Q1 to Q2", "/MID", "Q1", "Q2"), ("Q2 to the charger", "/VCHG", "Q2", "J2"), ("back", "/RGND", "J1", "J2")]; res = [(w[0], solve(w[1], w[2], [w[3]])[0]) for w in way]
     print("%s, %g oz outside, %g A, copper at 80 C, calculated" % (N, oz, amp)); [print("%-18s %5.2f milliohm %.2f W   at most %.1f A for each mm of width" % (n, *q)) for n, q in res]; print("all: %.2f milliohm, %.2f W" % (sum(q[0] for _, q in res), sum(q[1] for _, q in res))); sys.exit()
+if N == "nest-shell":                                                 # the way of the current of one motor at a time, there and back
+    res = [("battery to F1", solve("/BT", "J1", ["F1"])[0]), ("F1 to Q1", solve("/BF", "F1", ["Q1"])[0])] + [("Q1 to " + u, solve("/VB", "Q1", [u])[0]) for u in ("U2", "U3")] + [("%s to %s, %s" % (u, j, n), solve("/" + n, u, [j])[0]) for u, j, n in (("U2", "J2", "M1A"), ("U2", "J2", "M1B"), ("U3", "J3", "M2A"), ("U3", "J3", "M2B"))] + [(u + " back", solve("GND", "J1", [u])[0]) for u in ("U2", "U3")]
+    print("%s, %g oz outside, %g A, copper at 80 C, calculated" % (N, oz, amp)); [print("%-18s %5.2f milliohm %.2f W   at most %.1f A for each mm of width" % (n, *q)) for n, q in res]; sys.exit()
 up, down = solve("/PWR", "Q34", ["Q%d" % i for i in range(1, 14)]), solve("GND", "P15", ["Q%d" % (13 + i) for i in range(1, 14)])
 print("%s, %g oz outside, %g A, copper at 80 C, calculated" % (N, oz, amp))
 for i, (p, q) in enumerate(zip(up, down), 1): print("strip %2d   as +: %5.2f milliohm %.2f W   as -: %5.2f milliohm %.2f W   at most %.1f A for each mm of width" % (i, p[0], p[1], q[0], q[1], max(p[2], q[2])))

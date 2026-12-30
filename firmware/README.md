@@ -14,11 +14,13 @@ What flies and what stands on the pole. All of it is MIT, and none of it links c
 | [`charge`](charge) | The board in the drone that joins its battery to the feet | C99 |
 | [`nest`](nest) | The controller of a Nest: finds the drone on its strips and charges it | C99, no dynamic memory |
 | [`nest/port/esp32s3`](nest/port/esp32s3) | The same, on its board | C, ESP-IDF 5.0 |
+| [`nest/port/stm32g031`](nest/port/stm32g031) | The shell of a Nest on a post, on its [own board](../hardware/boards/nest-shell/README.md) | C99, 4.7 KB |
 | [`centinela`](centinela) | The bridge between the server and the radio of a tower | Python 3.9, nothing to install |
 
 ```bash
 make            # build/ave and build/nest for this computer
 make test       # everything, with the address and undefined behaviour sanitizers. Six parts at once: JOBS=1 to read them in order
+make shell-board    # the program of the shell board. Needs arm-none-eabi-gcc
 make nest-server    # the program of the Nest, with a pretend deck, against the real server. Needs node
 make chain      # server, bridge, Ave and pretend copter together. Needs node
 make sitl SITL=/path/to/arducopter    # against the real ArduCopter, simulated
@@ -195,6 +197,8 @@ charger ──serial──────┘                 └──text──> s
 | [`core/scan.c`](nest/core/scan.c) | Tests the transistors and finds the feet, with 1.2 mA. Through rain, with 43 mA |
 | [`core/xy6020.c`](nest/core/xy6020.c) | The charger. Its registers come from documents: nobody has read a real one |
 | [`core/text.c`](nest/core/text.c) | [Configuration](nest/nest.example.conf) and messages with the server |
+| [`core/line.c`](nest/core/line.c) | The [wire](../spec/NEST.md#the-line-of-the-shell) between the controller and the shell board, both ends |
+| [`core/post.c`](nest/core/post.c) | The shell board around `shell.c`: switches, light barriers, motor drivers, battery and the 12 V in a power cut |
 | [`port/esp32s3`](nest/port/esp32s3) | The board. One core has only the safety loop, the other the network and the USB |
 | [`test`](nest/test) | A pretend deck |
 

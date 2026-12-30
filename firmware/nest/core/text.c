@@ -81,6 +81,7 @@ int nest_conf(nest_cfg_t *c, const char *t)
         bool ok = false;
         if (KEY("name")) ok = copy(c->name, sizeof c->name, v, n);
         else if (KEY("size")) { ok = !size && n == 1 && (*v == 'S' || *v == 'M'); size = true; c->big = ok && *v == 'M'; }
+        else if (KEY("shell")) { c->shell = n == 3 && !memcmp(v, "yes", 3); ok = c->shell || (n == 2 && !memcmp(v, "no", 2)); }
         else if (KEY("level")) { ok = number(v, n, &x) && x >= 50 && x <= 100; c->level = ok ? (uint8_t)x : 0; }
         else if (KEY("server")) ok = copy(c->server, sizeof c->server, v, n) && !strncmp(c->server, "wss://", 6) && c->server[6];
         else if (KEY("token")) ok = copy(c->token, sizeof c->token, v, n) && n >= 24;

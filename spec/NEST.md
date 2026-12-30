@@ -37,7 +37,7 @@ One board and one program in each Nest S and M. It finds the drone under its fee
 | GOOD | 6 | | Charger switch A, B | 15, 47 |
 | Light green, amber | 41, 42 | | MID, OUT: what is live behind A, behind B | 48, 44 |
 | Board temperature | 1 | | 36 V reading | 2 |
-| | | | USB D-, D+: program and log | 19, 20 |
+| Shell board, one wire | 43 | | USB D-, D+: program and log | 19, 20 |
 
 TX and RX are seen from the ESP32. Pins 0, 3, 45 and 46 choose how it starts: nothing else uses them. All the lines that switch something have a resistor that keeps them off while it starts.
 
@@ -48,6 +48,7 @@ TX and RX are seen from the ESP32. Pins 0, 3, 45 and 46 choose how it starts: no
 | Network RST | 0 resets. The board holds it at 0 until the program sets it: 500 us or more, then wait 2 ms |
 | Network INT | 0 is active |
 | Radio RST | Open drain: 0 resets, released runs. Never set it to 1 |
+| Shell board | Open drain, both ends: 0 is a bit, released is rest. The start of the chip also writes there: its text is dropped |
 | 36 V reading | Volts x 14.82. It is measured from the minus of the strip board, so it is also wrong if the minus of the charger is not joined there |
 | Board temperature | 10 k thermistor, B 3380, to minus, with 10 k to 3.3 V: half of 3.3 V at 25 C, less when hot |
 
@@ -141,9 +142,9 @@ The table is for an even film; ponds of 2 or 3 mm of clean rain can also be too 
 
 ## The shell, on a post
 
-Outdoors the Nest S stands [on a post](../hardware/nest/post/README.md), under a shell of two halves that move by themselves. It is programmed and tested on a pretend shell: [`shell.c`](../firmware/nest/core/shell.c) for the halves, `nest.c` for when. The small board that will run `shell.c`, with its own battery, and its line to the controller are still to be drawn.
+Outdoors the Nest S stands [on a post](../hardware/nest/post/README.md), under a shell of two halves that move by themselves. It is programmed and tested on a pretend shell: [`shell.c`](../firmware/nest/core/shell.c) for the halves, `nest.c` for when. It runs on a small board with its own battery, the [shell board](../hardware/boards/nest-shell/README.md): drawn, never built.
 
-**The controller decides, the shell board moves.** Many times a second the controller says two things: "it has to be open" or "it may close", and "do not move, there is wind". After 2 s without a word, the shell opens.
+**The controller decides, the shell board moves.** Many times a second the controller says two things: "it has to be open" or "it may close", and "do not move, there is wind". After 2 s without a word, the shell opens. In the other direction, a shell that does not answer for 1 s counts as `stuck`: no drone comes and none goes.
 
 | State | Halves | Landing lights | It leaves when |
 |---|---|---|---|
@@ -167,7 +168,27 @@ Outdoors the Nest S stands [on a post](../hardware/nest/post/README.md), under a
 * **No take-off before `open`.** The server says `leave`, waits, and sends the drone only when the shell says `open`. If it does not open in time, another drone goes.
 * **A touch** is a current over the limit for 0.1 s: stop, and back to `open`. It tries again after 30 s, and after three touches in a row, after 10 minutes. The limit, 2.5 A, is an estimate until the first one is measured.
 * **Over 20 m/s of wind it does not begin to move.** If it is moving, it finishes.
+* **The light barriers are tested once a minute**: their emitters go out for 20 ms, and both receivers have to say "dark". If one does not, the shell stays open.
 * The deck does not depend on it: every rule of the charge on this page is the same, with the shell open or closed. A Nest without a shell leaves `shell` out.
+
+`shell = yes` in the configuration of the controller says that this Nest has a shell. Then a board that never answers also counts as `stuck`. Without that line a Nest without a shell works as always.
+
+### The line of the shell
+
+One wire for both ways, 9600 baud, 8N1, open drain, against GND. The controller asks every 100 ms and the board answers each good question once. Each end hears its own bytes too: the first one tells them apart. A word with a wrong sum is dropped. Program: [`line.c`](../firmware/nest/core/line.c).
+
+| Byte | Question | Answer |
+|---|---|---|
+| 0 | `A5` | `5A` |
+| 1 | 1 it has to be open, 2 do not move, 4 the mains are there | State: 1 closed, 2 opening, 3 open, 4 closing, 5 stuck |
+| 2 | Sum, high | News: 1 a driver has stopped by itself, 2 a motor takes no current, 4 a light barrier does not pass its test, 8 battery low, 16 battery too cold or too hot to fill, or without its sensor, 32 the battery feeds the 12 V, 64 it fills |
+| 3 | Sum, low | Left motor, 32 mA each step |
+| 4 | | Right motor, 32 mA each step |
+| 5 | | Battery, 0.1 V each step |
+| 6 | | Battery, C, with sign |
+| 7, 8 | | Sum |
+
+The sum is CRC-16/CCITT-FALSE of the bytes before it.
 
 ## To the server
 

@@ -112,3 +112,12 @@ m = Step(); m.prism(box(-9, 9, -9.6, 9.6), 0, .8, (.06, .06, .07)); m.prism(box(
 m = Step(); m.prism(box(-4.47, 4.47, -3.65, 3.35), .1, 3.2, NICKEL); m.prism(box(-4.1, 4.1, -3.68, -2.6), .5, 2.8, BODY); m.save("USB_C_16")
 m = Step(); m.prism(box(-3.55, 3.55, -6.35, 6.35), .3, 5.9, BODY); [m.prism(box(x * 3.55 if x > 0 else -4.9, 4.9 if x > 0 else -3.55, y * 1.27 - .635 - .2, y * 1.27 - .635 + .2), 0, .3, TIN) for x in (-1, 1) for y in range(-3, 5)]; m.prism(rrect(.8, .8, .39, cx=-2.6, cy=5.3), 5.9, 5.92, WHITE); m.save("LAN_SO16")
 m = Step(); m.prism(box(-2.55, 2.55, -2.55, 2.55), .05, 1.2, NICKEL); m.prism(rrect(2.6, 2.6, 1.29), 1.2, 1.5, BODY); [m.prism(box(x * 3 - .5, x * 3 + .5, y * 1.875 - .35, y * 1.875 + .35), 0, .3, TIN) for x in (-1, 1) for y in (-1, 1)]; m.save("TACT_5x5")
+m = Step(); c = -2.5                                                                                                                                  # the parts of the shell board. XT30 lying on the board: pad 1 at the origin, pad 2 at -5, mouth to +y
+m.prism(box(c - 5.2, c + 5.2, 1.8, 13.4), .2, 1.2, YEL); m.prism(box(c - 5.2, c + 5.2, 1.8, 13.4), 5.0, 6.0, YEL); m.prism(box(c - 5.2, c + 5.2, 1.8, 4.6), 1.2, 5.0, YEL)
+for q in (-1, 1): m.prism(box(min(c + q * 5.2, c + q * 4.3), max(c + q * 5.2, c + q * 4.3), 4.6, 13.4), 1.2, 5.0, YEL); m.prism(box(c + q * 5.5 - .3, c + q * 5.5 + .3, 9.7, 10.3), -1.6, 1.0, YEL)
+for x in (0, -5): m.prism(rrect(1.7, 1.7, .84, cx=x), -2.2, 3.9, GOLDP); m.prism(box(x - .85, x + .85, 0, 1.8), 2.2, 3.9, GOLDP); m.prism(box(x - 1, x + 1, 4.6, 11.8), 2.1, 4.1, GOLDP)
+m.save("XT30PW_M")
+m = Step(); m.prism(box(-1.95, 5.91, -4.8, 3.7), 0, 2.2, WHITE); m.prism(box(-1.95, 5.91, 2.5, 3.7), 2.2, 9.2, WHITE)
+for x in (0, 3.96): m.prism(box(x - .57, x + .57, -.57, .57), -3.4, 9.0, TIN)
+m.save("JST_VH2")
+m = Step(); m.prism(box(-2.2, 2.2, -1.3, 1.3), .05, 2.65, WHITE); [m.prism(box(min(x * 2.2, x * 3.05), max(x * 2.2, x * 3.05), -1.35, 1.35), 0, 2.7, TIN) for x in (-1, 1)]; m.save("FUSE_2410")

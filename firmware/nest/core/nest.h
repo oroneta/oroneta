@@ -36,6 +36,7 @@ typedef struct { uint16_t id; uint8_t model, address[6]; } nest_drone_t;
 typedef struct {
     char name[24], server[96], token[72];
     bool big;                           /* Nest M */
+    bool shell;                         /* it is on a post, under a shell with its board */
     uint8_t level;                      /* percent */
     uint8_t n;
     nest_drone_t drone[NEST_DRONES];
@@ -65,6 +66,7 @@ typedef struct {
     uint16_t mv, ma;                    /* what the charger has to give. ma 0: off */
     bool     green, amber;
     bool     shell_open, shell_still;   /* for the shell board, many times a second: it has to be open. It may not move, because of the wind */
+    bool     mains;                     /* the 36 V are there. Without them the battery of the shell board feeds the 12 V */
 } nest_out_t;
 
 typedef struct {

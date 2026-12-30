@@ -1,0 +1,152 @@
+{
+ "head_kg": 22.2,
+ "half_kg": 1.69,
+ "torque_weight_nm": 2.4,
+ "torque_15_nm": 8.6,
+ "torque_20_nm": 13.4,
+ "moves_up_to_ms": 29,
+ "wind_force_n": 860,
+ "wind_moment_nm": 2467,
+ "stress_mpa": 67,
+ "bolt_kn": 8.4,
+ "hz": 3.2,
+ "sway_12_mm": 2.6,
+ "sun_inside_c": 6,
+ "battery_h": 10,
+ "move_wh": 0.09,
+ "safe_mm": 80.0,
+ "deck_over_ground_mm": 4600.0,
+ "glb_mb": 0.95,
+ "interferences": 0,
+ "printed": {},
+ "cg": [
+  4.7,
+  -0.0,
+  -2506.3
+ ],
+ "mass_cad": 82254.3,
+ "ok": true,
+ "cost_eur": 1202,
+ "mass_total": 85164.3,
+ "parts": [
+  {
+   "name": "shell_left_open",
+   "pn": "shell_half",
+   "kind": "cut",
+   "mat": "petg_light",
+   "mass": 1686.51
+  },
+  {
+   "name": "hinge_left_rear",
+   "pn": "hinge_left_rear",
+   "kind": "bought",
+   "mat": "steel",
+   "mass": 180.0
+  },
+  {
+   "name": "hinge_left_front",
+   "pn": "hinge_left_front",
+   "kind": "bought",
+   "mat": "steel",
+   "mass": 180.0
+  },
+  {
+   "name": "drive_left",
+   "pn": "drive_left",
+   "kind": "bought",
+   "mat": "alu_black",
+   "mass": 1300.0
+  },
+  {
+   "name": "shell_right_open",
+   "pn": "shell_half",
+   "kind": "cut",
+   "mat": "petg_light",
+   "mass": 1688.5
+  },
+  {
+   "name": "hinge_right_rear",
+   "pn": "hinge_right_rear",
+   "kind": "bought",
+   "mat": "steel",
+   "mass": 180.0
+  },
+  {
+   "name": "hinge_right_front",
+   "pn": "hinge_right_front",
+   "kind": "bought",
+   "mat": "steel",
+   "mass": 180.0
+  },
+  {
+   "name": "drive_right",
+   "pn": "drive_right",
+   "kind": "bought",
+   "mat": "alu_black",
+   "mass": 1300.0
+  },
+  {
+   "name": "nest_s_deck",
+   "pn": "nest_s_deck",
+   "kind": "bought",
+   "mat": "petg",
+   "mass": 0
+  },
+  {
+   "name": "nest_s_strips",
+   "pn": "nest_s_strips",
+   "kind": "bought",
+   "mat": "gold",
+   "mass": 0
+  },
+  {
+   "name": "bowl",
+   "pn": "bowl",
+   "kind": "cut",
+   "mat": "petg_light",
+   "mass": 2905.97
+  },
+  {
+   "name": "band",
+   "pn": "band",
+   "kind": "cut",
+   "mat": "petg",
+   "mass": 385.53
+  },
+  {
+   "name": "arms",
+   "pn": "arms",
+   "kind": "cut",
+   "mat": "galv",
+   "mass": 2017.76
+  },
+  {
+   "name": "post",
+   "pn": "post",
+   "kind": "bought",
+   "mat": "galv",
+   "mass": 48000.0
+  },
+  {
+   "name": "lamp_ring",
+   "pn": "lamp_ring",
+   "kind": "bought",
+   "mat": "light",
+   "mass": 250.0
+  },
+  {
+   "name": "base_plate",
+   "pn": "base_plate",
+   "kind": "bought",
+   "mat": "galv",
+   "mass": 19000.0
+  },
+  {
+   "name": "cabinet",
+   "pn": "cabinet",
+   "kind": "bought",
+   "mat": "petg_light",
+   "mass": 3000.0
+  }
+ ]
+}

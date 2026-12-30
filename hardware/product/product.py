@@ -187,13 +187,42 @@ def turning(props, deg):
         for c in (act.fcurves if hasattr(act, "fcurves") else act.layers[0].strips[0].channelbags[0].fcurves):
             for q in c.keyframe_points: q.interpolation = "LINEAR"
     SC.frame_set(1)
+def bent(u, e): c, s = math.cos(u), math.sin(u); return math.copysign(abs(c)**(2/e), c), math.copysign(abs(s)**(2/e), s)
+def skin(name, mats, h, p, a0, a1, N=96, M=24, end=1., thick=.03, grow=0., plan=4.8, A=3.32, B=3.24):
+    """part of a soft box, from its edge (z = 0) to its top or bottom. The sizes of nest/post.py"""
+    v, f = [], []
+    for j in range(M+1):
+        t = end*j/M*math.pi/2; s, z = math.cos(t)**(2/p), math.sin(t)**(2/p)
+        for i in range(N+1): x, y = bent(a0+(a1-a0)*i/N, plan); v.append(((A+grow)*s*x, (B+grow)*s*y, h*z))
+    for j in range(M):
+        for i in range(N): q = j*(N+1)+i; f.append((q, q+1, q+N+2, q+N+1) if h > 0 else (q, q+N+1, q+N+2, q+1))
+    m = bpy.data.meshes.new(name); m.from_pydata(v, [], f); [m.materials.append(k) for k in mats]; m.validate(); o = bpy.data.objects.new(name, m); SC.collection.objects.link(o)
+    for q in m.polygons: q.use_smooth = True
+    s = o.modifiers.new("t", "SOLIDIFY"); s.thickness = thick; s.offset = -1; s.material_offset = s.material_offset_rim = len(mats)-1; o.modifiers.new("w", "WEIGHTED_NORMAL"); return o
+def pipe(name, pts, r, mat, closed=False):
+    c = bpy.data.curves.new(name, "CURVE"); c.dimensions = "3D"; c.bevel_depth = r; c.bevel_resolution = 4; s = c.splines.new("POLY"); s.points.add(len(pts)-1); s.use_cyclic_u = closed; [setattr(k, "co", (*q, 1)) for k, q in zip(s.points, pts)]; c.use_fill_caps = True; c.materials.append(mat); o = bpy.data.objects.new(name, c); SC.collection.objects.link(o); return o
+def post_nest(top=46., opening=1.):
+    """the Nest S on its post: deck at the height of a street lamp, shell in two halves"""
+    e, _, I = drone("nest", (0, 0, 0), 0, ground=False); e.location.z = top; hub = bpy.data.objects.new("post", None); SC.collection.objects.link(hub); hub.location = (0, 0, top)
+    for o in list(SC.objects):
+        if o.parent == e and any(k in o.name for k in ("levelling", "deck_screw")): o.hide_render = True
+    def own(o, to=None): o.parent = to or hub; return o
+    n = Net("podwhite"); white = n.done(n.bsdf((.57, .58, .61), .36)); lining, black = plain("lining", (.030, .031, .038), .55), plain("band", (.008, .008, .011), .3); n = Net("galvanised"); w = n.noise(.05, 4.); steel = n.done(n.bsdf(n.mix(n.ramp(w, .3, .7), (.36, .37, .39), (.50, .51, .53)), .48, .75)); violet, warm = glow("line", (.17, .03, 1.), 5.), glow("street", (1., .86, .66), 9.)
+    own(skin("bowl", [white, lining], -1.25, 2.5, 0, 2*math.pi, 160, end=.93)).location.z = -.34; own(skin("band", [black], -.30, 60, 0, 2*math.pi, 160, 2, end=.6, grow=-.05)).location.z = -.05
+    P = [bent(2*math.pi*i/160, 4.8) for i in range(160)]; own(pipe("line", [(3.305*x, 3.225*y, -.055) for x, y in P], .04, violet, True)); m = bpy.data.meshes.new("floor"); m.from_pydata([(3.24*x, 3.16*y, -.30) for x, y in P], [], [tuple(range(160))]); m.materials.append(lining); o = bpy.data.objects.new("floor", m); SC.collection.objects.link(o); own(o)
+    for g in (1, -1):
+        h = bpy.data.objects.new("hinge", None); SC.collection.objects.link(h); own(h); h.location = (0, g*3.24, .03); h.rotation_euler = (-g*math.radians(178)*opening, 0, 0); L = []
+        for i in range(81): t = math.pi*i/80; c, z = math.cos(t), math.sin(t); L.append((3.24*math.copysign(abs(c)**(2/2.7), c), g*.03, 1.64*z**(2/2.7)))
+        for o in (skin("half", [white, lining], 1.72, 2.7, 0 if g > 0 else math.pi, math.pi if g > 0 else 2*math.pi), pipe("lip", L, .022, violet)): own(o, h); o.location = (0, -g*3.24, 0)
+        for x in (-1.7, 1.7): own(pipe("knuckle", [(x-.3, 0, -.02), (x+.3, 0, -.02)], .09, lining), h)
+    pipe("pole", [(0, 0, .2), (0, 0, top-1.5)], .572, steel); pipe("collar", [(0, 0, top-2.3), (0, 0, top-1.4)], .70, steel); own(pipe("street", [(1.5*math.cos(a), 1.5*math.sin(a), -1.62) for a in np.linspace(0, 2*math.pi, 72, endpoint=False)], .06, warm, True)); return top
 def dusk():
-    """a Mini on its Nest S, wet concrete, after sunset"""
+    """a Mini leaves its Nest S, on a post, after sunset"""
     R = random.Random(5); POWER.update(light=9., light_green=5., light_red=6., violet_light=5.); sky([(0, (.95, .42, .16)), (.06, (.62, .34, .27)), (.17, (.20, .22, .36)), (.45, (.05, .085, .20)), (1, (.02, .035, .10))], .75, .05); plane("ground", 3000, 3000, (0, 0, 0), wet())
-    drone("nest", (0, 0, 0), 0); e, props, I = drone("qn060", (15, -22, 138.4), 5, seed=3); dark = plain("quay", (.12, .11, .115))
+    H = post_nest(); e, props, I = drone("qn060", (15, -22, H*100+330), 8, seed=3, tilt=(-3, 4)); turning(props, 160); dark = plain("quay", (.12, .11, .115))
     for i in range(26): y = -1500+R.uniform(0, 3000); block("shed", (R.uniform(80, 200), R.uniform(90, 330), R.uniform(35, 120)), (-1500-R.uniform(0, 700), y, 20), dark)
-    for i in range(46): lamp((-900-R.uniform(0, 900), R.uniform(-1100, 1100), R.uniform(14, 62)), R.uniform(.9, 1.7), R.choice([(1., .55, .22), (1., .55, .22), (1., .80, .55), (.75, .87, 1.), (1., .16, .08)]), R.uniform(25, 70))
-    soft((-14, 30, 24), (0, 0, 1.5), 7, 4, 900, (1., .70, .42)); soft((26, -20, 22), (0, 0, 1.5), 18, 12, 34, (.62, .76, 1.)); SC["view"] = "AgX"; SC["look"] = "AgX - Medium High Contrast"; SC["ev"] = 1.15; camera((40, 0, 135), 40, 7, 1420, 62, 4.5, focus=(120, 60, 180), shift=(.012, .015))
+    for i in range(60): lamp((-900-R.uniform(0, 900), R.uniform(-1100, 1100), R.uniform(14, 62)), R.uniform(.9, 1.7), R.choice([(1., .55, .22), (1., .55, .22), (1., .80, .55), (.75, .87, 1.), (1., .16, .08)]), R.uniform(25, 70))
+    soft((-14, 30, H+22), (0, 0, H+1.5), 7, 4, 700, (1., .70, .42)); soft((26, -20, H+22), (0, 0, H+1.5), 18, 12, 40, (.62, .76, 1.)); soft((30, 26, H-6), (0, 0, H), 14, 10, 14, (.70, .78, 1.)); SC["view"] = "AgX"; SC["look"] = "AgX - Medium High Contrast"; SC["ev"] = 1.15; camera((0, 0, H*100+95), 38, 4, 3150, 60, 5.6, focus=(120, 60, H*100+60), shift=(.0, .0))
 def port():
     """a Plus over a port at blue hour"""
     R = random.Random(11); POWER.update(light=14., light_green=9., light_red=9., violet_light=6.); sky([(0, (.80, .40, .22)), (.035, (.50, .32, .32)), (.12, (.17, .23, .42)), (.4, (.05, .10, .27)), (1, (.02, .045, .15))], 1.0, .03); n = Net("sea"); plane("sea", 60000, 60000, (0, 0, -300), n.done(n.bsdf((.01, .018, .03), .09, 0, n.bump(n.noise(.0004, 6., .6), 900.))))

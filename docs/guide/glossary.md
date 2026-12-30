@@ -10,7 +10,7 @@
 | **Hold** | The order to stay in place. It is always at hand |
 | **Incident** | Something that was seen and that a person has to decide about |
 | **Mirador** | The control panel. *Viewpoint* in Spanish |
-| **Nest** | The pad where a drone lands and charges |
+| **Nest** | The home of a drone: it lands and charges there. Outdoors it stands on a post, under a shell that opens in two |
 | **Pluma** | Our small radio board. *Feather* in Spanish |
 | **QingNiao, QN** | The family of drones |
 | **Round** | A route that repeats, for example every 30 minutes |

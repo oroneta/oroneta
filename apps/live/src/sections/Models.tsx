@@ -44,7 +44,8 @@ export function Drones() {
 
 const THINGS: { id: string; name: string; text: string; cell: number }[] = [
   { id: "CENTINELA", name: "Centinela", cell: 1, text: "A post of about 5 metres with a 360 camera and two ARIS radios: one for the drones, one for the other towers. A battery keeps it awake when the power fails." },
-  { id: "NEST-S", name: "Nest S", cell: 0.1, text: "For the Micro and the Mini, and indoors for the Nano. The drone lands, charges through its feet and waits." },
+  { id: "NEST-S-POST", name: "Nest on its post", cell: 1, text: "The home of a Mini or a Micro, at the height of a street lamp. Its shell opens in two halves, the drone leaves, and it comes back alone to charge." },
+  { id: "NEST-S", name: "Nest S, the deck", cell: 0.1, text: "Under the shell, or low on four feet indoors for the Nano. The drone lands on its strips and charges through its feet." },
   { id: "NEST-M", name: "Nest M", cell: 0.1, text: "For the Plus." },
   { id: "NEST-L", name: "Nest L", cell: 0.1, text: "For the Pro." },
   { id: "PLUMA", name: "Pluma", cell: 0.01, text: "Our small ARIS radio, 30 by 30 mm, for the drones where the boards of ARIS do not fit. It speaks the same protocol. Design, revision A." },

@@ -17,8 +17,9 @@ What to prepare before asking for a proposal.
 ## 3. The Nests
 
 - [ ] Near the middle of what each drone watches
-- [ ] Flat, open to the sky, away from people walking and from cranes
-- [ ] Where water does not collect
+- [ ] Open to the sky, away from people walking and from cranes
+- [ ] For a post: ground for its concrete block, and room to lay it down for service, 5 m to one side
+- [ ] For a low Nest: a flat place where water does not collect
 - [ ] Power, and network cable or fibre
 
 ## 4. The people

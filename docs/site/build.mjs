@@ -44,6 +44,13 @@ function picture(src, alt, file) {
   images.set(from, basename(from));
   return `<a class="picture" href="images/${esc(basename(from))}"><img src="images/${esc(basename(from))}" alt="${esc(alt)}" loading="lazy"></a>`;
 }
+/** A picture that links to a film, alone in its line, is a player. In GitHub the same line is a picture that opens the film. */
+const FILM = /^\[!\[([^\]]*)\]\(([^)\s]+)\)\]\(([^)\s]+\.mp4)\)$/;
+function film(line, file) {
+  const [, alt, ...parts] = FILM.exec(line.trim()), [poster, src] = parts.map((p) => resolve(dirname(file), p));
+  for (const [i, f] of [poster, src].entries()) if (existsSync(f)) images.set(f, basename(f)); else broken.push(`${relative(ROOT, file)} -> ${parts[i]}`);
+  return `<video class="film" controls playsinline preload="none" width="1920" height="1080" poster="images/${esc(basename(poster))}" src="images/${esc(basename(src))}" aria-label="${esc(alt)}"></video>`;
+}
 /** Pictures alone, one per line: a grid of small copies. Each one opens the large picture. */
 const ALONE = /^!\[([^\]]*)\]\(([^)\s]+)\)$/;
 function gallery(lines, file) {
@@ -106,7 +113,7 @@ function markdown(source, file, headings = [], anchor = slugger()) {
         return `<li>${box ? (box[1] === "x" ? "☑ " : "☐ ") : ""}${inline(text, file)}${rest.length ? markdown(rest.join("\n"), file, [], anchor) : ""}</li>`; }).join("")}</${tag}>`);
     } else {
       const text = [l]; for (i++; i < lines.length && lines[i].trim() && !starts(lines[i]); i++) text.push(lines[i]);
-      out.push(text.length > 1 && text.every((t) => ALONE.test(t.trim())) ? gallery(text, file) : `<p>${text.map((t) => inline(t, file)).join("\n")}</p>`);
+      out.push(text.length === 1 && FILM.test(l.trim()) ? film(l, file) : text.length > 1 && text.every((t) => ALONE.test(t.trim())) ? gallery(text, file) : `<p>${text.map((t) => inline(t, file)).join("\n")}</p>`);
     }
   }
   return out.join("\n");

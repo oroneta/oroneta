@@ -139,6 +139,25 @@ The table is for an even film; ponds of 2 or 3 mm of clean rain can also be too 
 
 **What it cannot see with rain:** a drone that is not in its list and is of a lower voltage. It can get the test voltage of another, 43 mA at most, and its own charge board opens. A new leak that grows slowly shows at the next pause, 2 minutes at most. And 30 mA protects the strips, not a person: that depends on the 25 V, and needs the electrical safety review.
 
+## The shell, on a post
+
+Outdoors the Nest S stands [on a post](../hardware/nest/post/README.md), under a shell of two halves. **This part is agreed and not in the program yet.** It has its own small board, still to be drawn, with its own battery.
+
+| State | Halves | Landing lights | It leaves when |
+|---|---|---|---|
+| `closed` | Both on their closed switch | No power | A drone is expected, has an order to leave, or is heard near |
+| `opening` | Moving, 6 s | No power | Both open switches: `open`. More than 12 s: `stuck` |
+| `open` | Both on their open switch | As the controller says | The deck has a drone that stands well and rests, or nobody is expected: after 30 s, `closing` |
+| `closing` | Moving | No power | Both closed switches: `closed`. A touch or a new drone: `opening` |
+| `stuck` | Not where they should be | No power | A person has looked at it |
+
+* **Doubt means open while a drone of this Nest is in the air.** Without radio, server or mains it opens and stays open, up to 20 m/s of wind.
+* **The landing lights get their power through the two open switches, in series.** So a drone never comes down on a closed or half-open shell: without lights it goes to its [safe place](../docs/MANUAL.md#a-nest-with-a-beacon), as it does today.
+* **No take-off before `open`.** The server sends the order to leave only then. A drone that hears nothing stays.
+* **It closes only if** the scan has found the drone, its motors are off, it stands within 80 mm of the middle by its own landing sensor, and both light barriers are free. If not, it charges with the shell open.
+* **A touch** is a current over the limit for 0.1 s: stop, and back to `open`.
+* The deck does not depend on it: every rule of the charge on this page is the same, with the shell open or closed. A Nest without a shell leaves `shell` out.
+
 ## To the server
 
 The Nest opens a WebSocket to `/api/nest` with `Authorization: Bearer <its token>`, like a Centinela. JSON, one object in each message. It comes only from the site network, never by remote access. Without the server, it goes on.
@@ -149,7 +168,7 @@ Nest to server, every 10 s and at each change:
 {"t": "nest", "state": "charge", "model": "QN060", "drone": 7, "volts": 24.1, "amps": 7.4, "contactMohm": 32, "stripC": 31, "boardC": 38, "reason": 0}
 ```
 
-`model`, `drone`, `volts`, `amps`, `contactMohm` and `stripC` are left out when they are not known.
+`model`, `drone`, `volts`, `amps`, `contactMohm` and `stripC` are left out when they are not known. A Nest with a shell will add `"shell": "open"`, with the names of [its states](#the-shell-on-a-post).
 
 Server to Nest:
 

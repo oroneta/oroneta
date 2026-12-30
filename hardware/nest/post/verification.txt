@@ -1,0 +1,12 @@
+NEST-S-POST post and opening shell for the Nest S. Automatic check, 2026-12-30 08:32
+Figures: {"head_kg": 22.2, "half_kg": 1.69, "torque_weight_nm": 2.4, "torque_15_nm": 8.6, "torque_20_nm": 13.4, "moves_up_to_ms": 29, "wind_force_n": 860, "wind_moment_nm": 2467, "stress_mpa": 67, "bolt_kn": 8.4, "hz": 3.2, "sway_12_mm": 2.6, "sun_inside_c": 6, "battery_h": 10, "move_wh": 0.09}
+Closed shell over QN020: 241 mm free in the middle, 161 mm at 80 mm off, free up to 160 mm: OK
+Closed shell over QN035: 192 mm free in the middle, 112 mm at 80 mm off, free up to 160 mm: OK
+Closed shell over QN060: 103 mm free in the middle, 22 mm at 80 mm off, free up to 90 mm: OK
+GLB: 0.95 MB
+Valid solids: 17/17
+Interferences over 1 mm3: 0 (pairs tested: 13)
+Different printed parts: 0
+Mass of the modelled parts: 82254 g. Centre of gravity: x=4.7 y=-0.0 z=-2506.3 mm
+RESULT: PASS
+Take-off mass (modelled + BOM): 85164 g. Parts cost estimate: 1202 EUR

@@ -4,6 +4,8 @@ Drones and towers that watch large sites together. A Centinela sees first, a dro
 
 ![The five drones](docs/images/product/family.jpg)
 
+[**Watch the film**](docs/images/product/trailer.mp4), 67 seconds.
+
 **Try it:** [a whole port in your browser](https://oroneta.github.io/oroneta/). **Read about it:** [the documentation](docs/guide).
 
 Oroneta is in development. The whole system runs in a simulated port, the hardware is designed and checked by computer, and the next step is measuring on real hardware.

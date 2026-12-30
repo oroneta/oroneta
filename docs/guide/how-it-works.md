@@ -11,7 +11,7 @@ Control panel ── network ──> Server ── site cable ──> Centinela 
 |---|---|
 | **Centinela** | A lamp post with a 360° camera and two radios. It watches all the time |
 | **Drones** | Five sizes, from the palm of a hand to 21-inch propellers. They patrol and go to look |
-| **Nest** | The pad where a drone lands, charges and waits |
+| **Nest** | Where a drone lands, charges and waits: a deck on a post, under a shell that opens in two |
 | **Server** | A small computer at the site. It decides which drone goes, and by which way |
 | **Mirador** | The control panel, in the browser |
 

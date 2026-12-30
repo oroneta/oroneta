@@ -7,6 +7,7 @@ const MODELS = {
   ...Object.fromEntries(["QN020", "QN035", "QN060", "QN100", "QN210"].map((c) => [c, `hardware/${c.toLowerCase()}/web/${c}.glb`])),
   CENTINELA: "hardware/centinela/web/CENTINELA.glb",
   ...Object.fromEntries(["S", "M", "L"].map((s) => [`NEST-${s}`, `hardware/nest/${s.toLowerCase()}/web/NEST-${s}.glb`])),
+  "NEST-S-POST": "hardware/nest/post/web/NEST-S-POST.glb",
   PLUMA: "hardware/pluma/renders/pluma.glb",
 };
 /* Pluma may not show the symbol of ARIS Radio, nor the seal of the ARIS Alliance before it is verified (brand/README.md, "ARIS marking").

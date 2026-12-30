@@ -1,8 +1,12 @@
 # Nest
 
-Where a drone lands and charges. Sizes S and M have a flat deck of twelve or thirteen contact strips: the drone may come down off centre, and the Nest finds which strips its feet touch. L still has four cones. Nothing moves.
+Where a drone lands and charges. Sizes S and M have a flat deck of twelve or thirteen contact strips: the drone may come down off centre, and the Nest finds which strips its feet touch. L still has four cones.
+
+**Outdoors the Nest S stands [on a post](post/README.md), like a street lamp, under a shell that opens in two halves.** Indoors, and in size M for now, the same deck stands low on four feet. This page is about the deck.
 
 > **Nothing has been built or flown.** This is a design checked by computer. Masses and times are calculated.
+
+![Nest S on its post, open](post/render/open.png)
 
 ![Nest S](s/render/three_quarter.png)
 
@@ -49,7 +53,7 @@ The calculation leaves out the air that the propellers throw on the deck: the tr
 3. **A safe place**: flat, free, 2 x 2 m or more, beside the Nest and not on it. A drone that cannot land on the deck goes there.
 4. Free sky above, and nothing higher than the deck within 1.5 m.
 5. Way of the cables: mains, and one shielded network cable of 100 m at most.
-6. A post for the two antennas, video and ARIS, 1.5 m or more from the deck and 1 m from each other.
+6. For a low Nest outdoors, a post for the two antennas, video and ARIS, 1.5 m or more from the deck and 1 m from each other. A Nest on a post carries them itself, below the deck.
 
 ## Wind on the deck
 
@@ -96,19 +100,18 @@ Drawn, never built. The figures are calculated.
 * **Strip wires**: strips 1 to 7 leave the box on one side and the others on the other side. They pass the base plate through two holes with a collar and run to the tail end of the strips. The fan has a collar too: the water runs to the five drain holes.
 * **The supply**, 262 x 125 x 44 mm, stands on the ground beside the Nest. It is lower than the deck.
 
-## Sun: why it has no roof
+## Sun: why it has no fixed roof
 
-The drone comes down from above, so nothing may stand over the deck or within 1.5 m of it. A fixed awning beside that free space would have to be high to throw its shade on size S, calculated for the latitude of Valencia: 7 m at noon in June, 5 m in August, 3 m two hours later. A post like that is a danger for the drone and for the camera of a Centinela. **So there is no fixed roof.**
+The drone comes down from above, so nothing may stand over the deck or within 1.5 m of it. A fixed awning beside that free space would have to be high to throw its shade on size S, calculated for the latitude of Valencia: 7 m at noon in June, 5 m in August, 3 m two hours later. A post like that is a danger for the drone and for the camera of a Centinela. **So there is no fixed roof.** The Nest on a post has a [shell that opens](post/README.md): its drone charges in the shade. For the low Nest:
 
 * **A light back does the work.** At 35 C in full sun, with the fan, a light Mini needs 41 min from 20 to 90 % and a dark one 66; a light Pro 125 min, and a dark one does not finish. Nano, Micro, Mini and Plus are light as drawn. The Pro is dark: for a hot place print its light version, `FINISH=light`.
 * Put the Nest where a building gives shade from noon to five, on its east or north side, if the sky above stays free.
-* A roof that moves is possible, but it is one more thing that can jam. We did not draw it.
 
 ## Look before you make it
 
 * **No strip has voltage** until the Nest has tested its own switches, has found the resistor of the feet and no leak, has tried the polarity with 50 mA, and the drone has answered by radio. See [INTERFACES.md](../INTERFACES.md#strip-switch-board-of-the-nests-s-and-m). The [switch board](../boards/nest-strips/README.md) and the [controller](../boards/nest-controller/README.md) are drawn, never built.
 * If the radio is jammed the drone lands, but it does not charge until it can answer.
-* It has no roof. Ice, snow and sand are not solved.
+* The low Nest has no roof: ice, snow and sand need a person. The [shell](post/README.md) of the Nest on a post keeps them out.
 * Times to charge in shade and sun are in [CALCULATIONS.md](../CALCULATIONS.md).
 * Infrared light at 1.5 m is weak, but check eye safety by EN 62471 before anybody looks into it from near.
 * Size L: cones only centre if the foot slides (slope 25 degrees, friction under 0.47), and they need a landing that is too exact for wind. It charges at 50.4 V and 22 A: electrical safety review.

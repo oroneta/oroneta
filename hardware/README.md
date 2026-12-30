@@ -32,7 +32,7 @@ Masses, times and prices are calculated or estimated on 2026-12-24. Nothing is m
 | [PRODUCTION.md](PRODUCTION.md) | Gates, tools, stations, tests, serial numbers, keys, ARIS seal |
 | `ORDER.md`, in each folder | What to send to a workshop and what to buy |
 | [centinela](centinela/README.md) | The tower |
-| [nest](nest/README.md) | The landing pad, three sizes |
+| [nest](nest/README.md) | The landing pad, three sizes, and [its post and shell](nest/post/README.md) |
 | [pluma](pluma/README.md) | Our small ARIS radio board |
 | `marking` | Artwork of the marking plates for prototypes |
 | `common`, `calc` | The scripts |
